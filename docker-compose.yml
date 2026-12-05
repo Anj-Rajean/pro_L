@@ -24,14 +24,25 @@ services:
       - "127.0.0.1:${MAILPIT_SMTP_PORT:-1025}:1025"
       - "127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025"
 
+  # Pile complète (démonstration ou préproduction) : docker compose --profile full up --build
   api:
     profiles: ["full"]
     build: ./backend
     env_file: ./backend/.env
     environment:
+      ENVIRONMENT: production
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-iolty}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-iolty}
       SMTP_HOST: mailpit
       SMTP_PORT: "1025"
+      EMAIL_BACKEND: smtp
+      UPLOAD_DIR: /data/uploads
+      FRONTEND_URL: ${PUBLIC_URL:-http://localhost:8080}
+      CORS_ORIGINS: "[]"
+      COOKIE_SECURE: "true"
+      # Désactivable uniquement pour les tests E2E locaux (inscriptions répétées).
+      RATE_LIMIT_ENABLED: ${RATE_LIMIT_ENABLED:-true}
+      # Seul le proxy Caddy du réseau Docker est cru pour X-Forwarded-For.
+      TRUSTED_PROXIES: '["172.16.0.0/12"]'
     depends_on:
       db:
         condition: service_healthy
@@ -41,10 +52,13 @@ services:
   web:
     profiles: ["full"]
     build: ./frontend
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
     ports:
-      - "127.0.0.1:8080:80"
+      - "127.0.0.1:${WEB_PORT:-8080}:80"
     depends_on:
-      - api
+      api:
+        condition: service_healthy
 
 volumes:
   pgdata:

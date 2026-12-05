@@ -51,6 +51,17 @@ export default defineConfig({
       include: ['src/**/*.{ts,tsx}'],
       exclude: ['src/test/**', 'src/**/*.test.{ts,tsx}', 'src/main.tsx', 'src/vite-env.d.ts'],
       reporter: ['text', 'html', 'lcov'],
+      // Seuils exigés : 80 % global, 90 % pour les composants critiques (auth, sécurité, client HTTP).
+      thresholds: {
+        statements: 80,
+        lines: 80,
+        functions: 80,
+        branches: 75,
+        'src/features/auth/**': { statements: 90, lines: 90 },
+        'src/components/ui/**': { statements: 90, lines: 90 },
+        'src/lib/**': { statements: 90, lines: 90 },
+        'src/routes/guards.tsx': { statements: 90, lines: 90 },
+      },
     },
   },
 })

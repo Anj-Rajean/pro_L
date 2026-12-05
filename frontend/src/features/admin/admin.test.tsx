@@ -2,56 +2,14 @@ import { screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 
-import { RequireAuth } from '@/routes/guards'
+import { renderAdmin } from '@/test/admin'
 import { permissions, roles, userDetail } from '@/test/fixtures'
-import { authenticated, renderRoutes, sessionUser, setCsrfCookie } from '@/test/render'
 import { server } from '@/test/server'
 
 import { InvitationsPage } from './InvitationsPage'
 import { PermissionsPage } from './PermissionsPage'
 import { UserDetailPage } from './UserDetailPage'
 import { UsersPage } from './UsersPage'
-
-const ADMIN_PERMS = [
-  'users.read',
-  'users.update',
-  'users.suspend',
-  'users.activate',
-  'users.change_role',
-  'users.create',
-  'sessions.revoke',
-  'mfa.reset',
-  'roles.read',
-  'roles.manage',
-  'permissions.manage',
-]
-
-function renderAdmin(path: string, pattern: string, element: React.ReactElement, perms = ADMIN_PERMS) {
-  setCsrfCookie()
-  server.use(
-    http.post('/api/v1/auth/refresh', () =>
-      HttpResponse.json(
-        authenticated(
-          sessionUser({
-            id: 'u-admin',
-            role_kind: 'ADMIN',
-            role_code: 'ADMIN',
-            role_name: 'Administrateur',
-            permissions: perms,
-          }),
-        ),
-      ),
-    ),
-    http.get('/api/v1/admin/roles', () => HttpResponse.json(roles)),
-  )
-  return renderRoutes(
-    [
-      { element: <RequireAuth />, children: [{ path: pattern, element }] },
-      { path: '/connexion', element: <h1>Connexion</h1> },
-    ],
-    path,
-  )
-}
 
 describe('Liste des utilisateurs', () => {
   it('transmet recherche, filtres et tri à l’API', async () => {

@@ -174,6 +174,15 @@ class TestClientIp:
         # Valeur invalide : ignorée.
         assert client_ip(_request("10.0.0.2", {"X-Forwarded-For": "pas-une-ip"})) is None
 
+    def test_trusted_proxy_networks(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        # Réseau Docker : l'adresse du proxy n'est pas connue à l'avance.
+        monkeypatch.setattr(get_settings(), "trusted_proxies", ["172.16.0.0/12", "::1"])
+        headers = {"X-Forwarded-For": "198.51.100.7, 172.18.0.5"}
+        assert client_ip(_request("172.18.0.4", headers)) == "198.51.100.7"
+        assert client_ip(_request("::1", {"X-Forwarded-For": "198.51.100.8"})) == "198.51.100.8"
+        # Pair hors du réseau de confiance : l'en-tête est ignoré.
+        assert client_ip(_request("192.0.2.1", headers)) == "192.0.2.1"
+
     def test_missing_peer_and_user_agent(self) -> None:
         info = client_info(_request(None))
         assert info.ip is None and info.user_agent is None

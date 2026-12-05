@@ -34,15 +34,30 @@ def _valid_ip(value: str | None) -> str | None:
         return None
 
 
+def _is_trusted(address: str, trusted: list[str]) -> bool:
+    """Adresse appartenant à un proxy de confiance (IP exacte ou réseau CIDR)."""
+    try:
+        ip = ipaddress.ip_address(address.strip())
+    except ValueError:
+        return False
+    for entry in trusted:
+        try:
+            if ip in ipaddress.ip_network(entry.strip(), strict=False):
+                return True
+        except ValueError:
+            continue
+    return False
+
+
 def client_ip(request: Request) -> str | None:
     peer = request.client.host if request.client else None
     trusted = get_settings().trusted_proxies
     forwarded = request.headers.get("x-forwarded-for")
-    if forwarded and peer and peer in trusted:
-        # Le dernier saut non fiable est la vraie IP cliente.
+    if forwarded and peer and _is_trusted(peer, trusted):
+        # Le dernier saut non fiable est la vraie IP cliente (les précédents peuvent être forgés).
         hops = [h.strip() for h in forwarded.split(",") if h.strip()]
         for hop in reversed(hops):
-            if hop not in trusted:
+            if not _is_trusted(hop, trusted):
                 return _valid_ip(hop)
     return _valid_ip(peer)
 

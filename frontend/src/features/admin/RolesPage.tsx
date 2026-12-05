@@ -201,6 +201,7 @@ export function RolesPage() {
             <div className="border-separator flex flex-wrap gap-1 border-t pt-3">
               <Link
                 to={`/admin/permissions?role=${role.id}`}
+                aria-label={`Permissions du rôle ${role.name}`}
                 className="rounded-control text-footnote text-accent hover:bg-accent-soft px-2 py-1 font-semibold"
               >
                 Permissions
@@ -210,6 +211,7 @@ export function RolesPage() {
                   variant="plain"
                   size="sm"
                   icon={<Pencil className="size-3.5" aria-hidden="true" />}
+                  aria-label={`Modifier le rôle ${role.name}`}
                   onClick={() => setEditing(role)}
                 >
                   Modifier
@@ -222,6 +224,7 @@ export function RolesPage() {
                   icon={<Trash2 className="size-3.5" aria-hidden="true" />}
                   disabled={role.user_count > 0}
                   title={role.user_count > 0 ? 'Réattribuez d’abord les membres de ce rôle.' : undefined}
+                  aria-label={`Supprimer le rôle ${role.name}`}
                   onClick={() => setDeleting(role)}
                 >
                   Supprimer

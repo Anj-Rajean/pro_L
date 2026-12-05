@@ -1,0 +1,33 @@
+# SITE_ADDRESS : « :80 » en local, ou le nom de domaine en production (HTTPS automatique).
+{$SITE_ADDRESS::80} {
+	encode zstd gzip
+
+	# L'API garde ses propres en-têtes de sécurité (CSP stricte, no-store).
+	handle /api/* {
+		request_body {
+			max_size 5MB
+		}
+		reverse_proxy {$API_UPSTREAM:api:8000}
+	}
+
+	handle {
+		root * /srv
+		header {
+			# Pas de script ni de style en ligne, aucune ressource tierce.
+			Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+			X-Content-Type-Options "nosniff"
+			X-Frame-Options "DENY"
+			Referrer-Policy "strict-origin-when-cross-origin"
+			Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+			Cross-Origin-Opener-Policy "same-origin"
+			-Server
+		}
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+		@html not path /assets/*
+		header @html Cache-Control "no-cache"
+		# Application monopage : toute route inconnue sert index.html.
+		try_files {path} /index.html
+		file_server
+	}
+}

@@ -1,0 +1,7 @@
+node_modules
+dist
+coverage
+test-results
+playwright-report
+e2e/.admin.json
+e2e/.totp-steps.json

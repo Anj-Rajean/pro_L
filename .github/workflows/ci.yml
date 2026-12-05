@@ -1,0 +1,190 @@
+# Intégration continue IOLTY : qualité, sécurité, tests (PostgreSQL réel), E2E et images Docker.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: "3.12"
+  NODE_VERSION: "22"
+
+jobs:
+  secrets:
+    name: Recherche de secrets
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  backend:
+    name: Backend (Ruff, mypy, bandit, pip-audit, pytest)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: iolty
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: iolty_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U iolty -d iolty_test" --health-interval 5s --health-timeout 3s --health-retries 20
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      TEST_DATABASE_URL: postgresql+psycopg://iolty:ci-only-password@localhost:5432/iolty_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: backend/requirements.lock
+      - name: Installation
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install -r requirements.lock -e .
+      - name: Lint (Ruff)
+        run: .venv/bin/ruff check . && .venv/bin/ruff format --check .
+      - name: Typage (mypy strict)
+        run: .venv/bin/mypy app
+      - name: Analyse de sécurité (bandit)
+        run: .venv/bin/bandit -q -r app
+      - name: Vulnérabilités des dépendances (pip-audit)
+        run: .venv/bin/pip-audit -r requirements.prod.lock
+      - name: Migrations (upgrade, downgrade, upgrade)
+        env:
+          DATABASE_URL: ${{ env.TEST_DATABASE_URL }}
+          JWT_SECRET: ci-uniquement-secret-de-test-suffisamment-long-0123456789
+          MFA_ENCRYPTION_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+        run: |
+          .venv/bin/alembic upgrade head
+          .venv/bin/alembic downgrade base
+          .venv/bin/alembic upgrade head
+          .venv/bin/alembic downgrade base
+      - name: Tests unitaires, d'intégration et de sécurité (couverture ≥ 90 %)
+        run: .venv/bin/pytest --cov=app --cov-report=term --cov-report=xml
+      - name: Couverture auth / MFA / autorisations ≥ 95 %
+        run: .venv/bin/coverage report --include='app/auth/*,app/mfa/*,app/rbac/*' --fail-under=95 --skip-covered
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: couverture-backend
+          path: backend/coverage.xml
+
+  frontend:
+    name: Frontend (ESLint, Prettier, tsc, Vitest, build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Installation
+        run: npm ci
+      - name: Lint (ESLint, dont jsx-a11y)
+        run: npm run lint
+      - name: Formatage (Prettier)
+        run: npm run format:check
+      - name: Typage (TypeScript strict)
+        run: npm run typecheck
+      - name: Vulnérabilités des dépendances (npm audit)
+        run: npm audit --audit-level=moderate
+      - name: Tests (Vitest + RTL, seuils de couverture 80 % / 90 %)
+        run: npm run test:coverage
+      - name: Build de production
+        run: npm run build
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: couverture-frontend
+          path: frontend/coverage/lcov.info
+
+  e2e:
+    name: E2E Playwright (API réelle, PostgreSQL, Mailpit)
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: iolty
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: iolty_e2e
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U iolty -d iolty_e2e" --health-interval 5s --health-timeout 3s --health-retries 20
+      mailpit:
+        image: axllent/mailpit:latest
+        ports: ["1025:1025", "8025:8025"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: backend/requirements.lock
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Installation et configuration éphémère
+        run: |
+          python -m venv backend/.venv
+          backend/.venv/bin/pip install -r backend/requirements.lock -e backend
+          npm ci --prefix frontend
+          # Secrets générés pour ce seul job : rien n'est stocké dans le dépôt.
+          {
+            echo "ENVIRONMENT=development"
+            echo "DATABASE_URL=postgresql+psycopg://iolty:ci-only-password@localhost:5432/iolty_e2e"
+            echo "JWT_SECRET=$(python -c 'import secrets;print(secrets.token_urlsafe(48))')"
+            echo "MFA_ENCRYPTION_KEY=$(python -c 'import base64,os;print(base64.urlsafe_b64encode(os.urandom(32)).decode())')"
+            echo "FRONTEND_URL=http://localhost:5173"
+            echo "COOKIE_SECURE=false"
+            echo "EMAIL_BACKEND=smtp"
+            echo "SMTP_HOST=localhost"
+            echo "SMTP_PORT=1025"
+          } > backend/.env
+          cd backend && .venv/bin/alembic upgrade head && .venv/bin/python -m app.seed
+      - name: Navigateurs Playwright
+        run: cd frontend && npx playwright install --with-deps chromium firefox webkit
+      - name: Parcours E2E (Chromium, Firefox, WebKit)
+        env:
+          E2E_BROWSERS: chromium,firefox,webkit
+        run: cd frontend && npx playwright test
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: rapport-playwright
+          path: frontend/playwright-report
+
+  images:
+    name: Images Docker de production
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Construction des images API et interface
+        run: docker compose --profile full build

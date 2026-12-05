@@ -28,3 +28,7 @@ data/
 .idea/
 *.swp
 .~lock.*
+
+# Construction Python
+build/
+*.egg-info/
