@@ -59,8 +59,9 @@ from app.seed import seed  # noqa: E402
 
 
 def migrate(engine: Engine) -> None:
-    from alembic import command
     from alembic.config import Config
+
+    from alembic import command
 
     with engine.begin() as connection:
         connection.execute(text("DROP SCHEMA public CASCADE; CREATE SCHEMA public;"))

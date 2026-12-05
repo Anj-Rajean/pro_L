@@ -119,7 +119,11 @@ def resend(
 
 
 def revoke(db: Session, invitation_id: uuid.UUID, actor: User, client: ClientInfo) -> None:
-    invitation = db.get(UserInvitation, invitation_id, with_for_update=True)
+    invitation = db.scalar(
+        select(UserInvitation)
+        .where(UserInvitation.id == invitation_id)
+        .with_for_update(of=UserInvitation)
+    )
     if invitation is None:
         raise not_found("Invitation introuvable.")
     if invitation.accepted_at is not None:

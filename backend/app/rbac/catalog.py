@@ -51,6 +51,8 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
 )
 
 PERMISSION_CODES = frozenset(p.code for p in PERMISSIONS)
+# Permissions d'administration : on ne peut accorder que celles que l'on détient soi-même.
+ADMIN_PERMISSION_CODES = frozenset(p.code for p in PERMISSIONS if p.category == "Administration")
 
 _ACCOUNT = ("profile.read", "profile.update", "security.manage")
 

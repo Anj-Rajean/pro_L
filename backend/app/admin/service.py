@@ -32,7 +32,7 @@ from app.invitations.models import UserInvitation
 from app.mfa import service as mfa
 from app.mfa.models import UserMfa
 from app.notifications.service import Notifier
-from app.rbac.catalog import LOCKED_ADMIN_PERMISSIONS, PERMISSION_CODES
+from app.rbac.catalog import ADMIN_PERMISSION_CODES, LOCKED_ADMIN_PERMISSIONS, PERMISSION_CODES
 from app.rbac.models import Permission, Role
 from app.users import repository as users
 from app.users.models import User
@@ -191,8 +191,9 @@ def _protect_last_admin(db: Session, target: User) -> None:
 
 
 def _can_grant(actor: User, codes: set[str]) -> None:
-    """Empêche l'élévation de privilèges : on ne délègue que ce que l'on possède."""
-    excess = codes - actor.role.permission_codes
+    """Empêche l'élévation de privilèges : un pouvoir d'administration ne se délègue que si on le
+    détient. Les permissions métier (demandes, devis, tâches) relèvent du rôle attribué."""
+    excess = (codes & ADMIN_PERMISSION_CODES) - actor.role.permission_codes
     if excess:
         raise forbidden(
             "privilege_escalation",
@@ -505,8 +506,17 @@ def _permissions_for(db: Session, codes: list[str]) -> list[Permission]:
     return list(db.scalars(select(Permission).where(Permission.code.in_(set(codes)))))
 
 
+def _check_known(codes: set[str]) -> None:
+    unknown = codes - PERMISSION_CODES
+    if unknown:
+        raise validation_failed(
+            "permission_codes", f"Permissions inconnues : {', '.join(sorted(unknown))}."
+        )
+
+
 def create_role(db: Session, actor: User, data: dict[str, Any], client: ClientInfo) -> RoleOut:
     codes = set(data.pop("permission_codes"))
+    _check_known(codes)
     _can_grant(actor, codes)
     if db.scalar(
         select(Role).where(
@@ -571,6 +581,7 @@ def set_role_permissions(
             "self_role_edit", "Vous ne pouvez pas modifier les permissions de votre propre rôle."
         )
     wanted = set(codes)
+    _check_known(wanted)
     before = role.permission_codes
     # Ajouts comme retraits ne portent que sur des permissions détenues par l'acteur.
     _can_grant(actor, wanted ^ before)
