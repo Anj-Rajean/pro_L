@@ -1,0 +1,66 @@
+import { useId, type ReactNode } from 'react'
+
+import { cn } from '@/lib/cn'
+
+export interface FieldRenderProps {
+  id: string
+  'aria-invalid': boolean | undefined
+  'aria-describedby': string | undefined
+  'aria-required': boolean | undefined
+}
+
+export interface FieldProps {
+  label: string
+  error?: string | undefined
+  hint?: ReactNode
+  required?: boolean
+  className?: string
+  hideLabel?: boolean
+  children: (props: FieldRenderProps) => ReactNode
+}
+
+/** Associe libellé, aide et erreur au contrôle (lecteurs d'écran compris). */
+export function Field({ label, error, hint, required, className, hideLabel, children }: FieldProps) {
+  const id = useId()
+  const hintId = hint ? `${id}-hint` : undefined
+  const errorId = error ? `${id}-error` : undefined
+  const describedBy = [errorId, hintId].filter(Boolean).join(' ') || undefined
+  return (
+    <div className={cn('flex flex-col gap-1.5', className)}>
+      <label
+        htmlFor={id}
+        className={cn(
+          'text-footnote text-label-2 font-medium',
+          required && "after:text-label-3 after:ml-0.5 after:content-['*']",
+          hideLabel && 'sr-only',
+        )}
+      >
+        {label}
+      </label>
+      {children({
+        id,
+        'aria-invalid': error ? true : undefined,
+        'aria-describedby': describedBy,
+        'aria-required': required || undefined,
+      })}
+      {error ? (
+        <p id={errorId} className="text-footnote text-danger" role="alert">
+          {error}
+        </p>
+      ) : null}
+      {hint ? (
+        <div id={hintId} className="text-footnote text-label-3">
+          {hint}
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
+export const controlClass = cn(
+  'h-11 w-full rounded-control border border-separator bg-surface px-3.5 text-body text-label',
+  'placeholder:text-label-3 transition-[border-color,box-shadow] duration-150',
+  'hover:border-separator-strong focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent-soft',
+  'aria-[invalid=true]:border-danger aria-[invalid=true]:focus:ring-danger-soft',
+  'disabled:cursor-not-allowed disabled:bg-fill disabled:text-label-3',
+)

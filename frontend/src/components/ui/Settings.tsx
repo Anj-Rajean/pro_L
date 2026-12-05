@@ -1,0 +1,134 @@
+import { ChevronRight } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { Link } from 'react-router'
+
+import { cn } from '@/lib/cn'
+
+/** Groupe de réglages façon « Réglages » : titre, liste arrondie, note de bas. */
+export function SettingsSection({
+  title,
+  description,
+  footer,
+  children,
+  className,
+}: {
+  title?: string
+  description?: string
+  footer?: ReactNode
+  children: ReactNode
+  className?: string
+}) {
+  return (
+    <section className={cn('flex flex-col gap-2', className)}>
+      {title ? (
+        <div className="px-1">
+          <h2 className="text-headline font-semibold">{title}</h2>
+          {description ? <p className="text-footnote text-label-3">{description}</p> : null}
+        </div>
+      ) : null}
+      <div className="rounded-card border-separator bg-surface shadow-card overflow-hidden border">
+        {children}
+      </div>
+      {footer ? <div className="text-footnote text-label-3 px-1">{footer}</div> : null}
+    </section>
+  )
+}
+
+export function SettingsRow({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <div className={cn('border-separator border-b px-4 py-3.5 last:border-0 sm:px-5', className)}>
+      {children}
+    </div>
+  )
+}
+
+export function SettingsLink({
+  to,
+  icon,
+  label,
+  value,
+}: {
+  to: string
+  icon?: ReactNode
+  label: string
+  value?: ReactNode
+}) {
+  return (
+    <Link
+      to={to}
+      className="border-separator hover:bg-fill/60 flex items-center gap-3 border-b px-4 py-3.5 transition-colors last:border-0 sm:px-5"
+    >
+      {icon ? <span className="text-label-2">{icon}</span> : null}
+      <span className="text-body flex-1">{label}</span>
+      {value ? <span className="text-body text-label-3">{value}</span> : null}
+      <ChevronRight className="text-label-3 size-4" aria-hidden="true" />
+    </Link>
+  )
+}
+
+export function SecurityCard({
+  icon,
+  title,
+  status,
+  tone = 'neutral',
+  description,
+  action,
+}: {
+  icon: ReactNode
+  title: string
+  status: string
+  tone?: 'success' | 'warning' | 'neutral'
+  description: string
+  action?: ReactNode
+}) {
+  const tones = {
+    success: 'bg-success-soft text-success',
+    warning: 'bg-warning-soft text-warning',
+    neutral: 'bg-fill text-label-2',
+  }
+  return (
+    <div className="rounded-card border-separator bg-surface shadow-card flex flex-col gap-4 border p-5 sm:flex-row sm:items-center">
+      <div className={cn('flex size-11 shrink-0 items-center justify-center rounded-full', tones[tone])}>
+        {icon}
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <h3 className="text-headline font-semibold">{title}</h3>
+          <span className={cn('text-caption rounded-full px-2 py-0.5 font-semibold', tones[tone])}>
+            {status}
+          </span>
+        </div>
+        <p className="text-body text-label-2 mt-0.5">{description}</p>
+      </div>
+      {action ? <div className="shrink-0">{action}</div> : null}
+    </div>
+  )
+}
+
+export function Card({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <div className={cn('rounded-card border-separator bg-surface shadow-card border p-5 sm:p-6', className)}>
+      {children}
+    </div>
+  )
+}
+
+export function PageHeader({
+  title,
+  description,
+  actions,
+}: {
+  title: string
+  description?: ReactNode
+  actions?: ReactNode
+}) {
+  return (
+    <header className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <div>
+        <h1 className="text-title1 font-bold tracking-tight">{title}</h1>
+        {description ? <p className="text-body text-label-2 mt-1">{description}</p> : null}
+      </div>
+      {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
+    </header>
+  )
+}

@@ -46,7 +46,8 @@ def store(data: bytes) -> str:
             square.save(output, format="WEBP", quality=85, method=4)
     except AppError:
         raise
-    except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError):
+    # Pillow signale les PNG corrompus (CRC, données tronquées) par SyntaxError.
+    except (UnidentifiedImageError, OSError, ValueError, SyntaxError, Image.DecompressionBombError):
         raise _invalid("Le fichier n'est pas une image valide.") from None
     key = f"{secrets.token_urlsafe(24)}.webp"
     (_directory() / key).write_bytes(output.getvalue())

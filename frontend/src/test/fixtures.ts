@@ -1,0 +1,108 @@
+import type { Permission, Profile, Role, UserDetail } from '@/lib/types'
+
+export const profile = (overrides: Partial<Profile> = {}): Profile => ({
+  id: '00000000-0000-4000-8000-000000000001',
+  email: 'client@iolty.mg',
+  email_verified: true,
+  first_name: 'Voahangy',
+  last_name: 'Randria',
+  phone: null,
+  avatar_url: null,
+  status: 'active',
+  role: { id: 'r-client', code: 'CLIENT', name: 'Client', kind: 'CLIENT' },
+  created_at: '2026-11-01T08:00:00Z',
+  last_login_at: '2026-12-05T08:00:00Z',
+  mfa_enabled: false,
+  client_profile: { address: null, city: null, region: null, postal_code: null },
+  engineer_profile: null,
+  ...overrides,
+})
+
+export const roles: Role[] = [
+  {
+    id: 'r-client',
+    code: 'CLIENT',
+    name: 'Client',
+    description: '',
+    kind: 'CLIENT',
+    is_system: true,
+    mfa_required: false,
+    user_count: 3,
+    permissions: ['profile.read'],
+  },
+  {
+    id: 'r-eng',
+    code: 'ENGINEER',
+    name: 'Ingénieur',
+    description: '',
+    kind: 'ENGINEER',
+    is_system: true,
+    mfa_required: true,
+    user_count: 1,
+    permissions: ['profile.read'],
+  },
+  {
+    id: 'r-admin',
+    code: 'ADMIN',
+    name: 'Administrateur',
+    description: '',
+    kind: 'ADMIN',
+    is_system: true,
+    mfa_required: true,
+    user_count: 1,
+    permissions: [
+      'users.read',
+      'roles.read',
+      'roles.manage',
+      'permissions.manage',
+      'users.activate',
+      'audit.read',
+    ],
+  },
+]
+
+export const permissions: Permission[] = [
+  { id: 'p1', code: 'users.read', category: 'Administration', description: 'Consulter les utilisateurs' },
+  { id: 'p2', code: 'audit.read', category: 'Administration', description: 'Consulter le journal d’audit' },
+  { id: 'p3', code: 'profile.read', category: 'Compte', description: 'Consulter son profil' },
+]
+
+export const userDetail = (overrides: Partial<UserDetail> = {}): UserDetail => ({
+  id: 'u-eng',
+  email: 'faly@iolty.mg',
+  first_name: 'Faly',
+  last_name: 'Andrianina',
+  status: 'active',
+  role: { id: 'r-eng', code: 'ENGINEER', name: 'Ingénieur', kind: 'ENGINEER' },
+  avatar_url: null,
+  mfa_enabled: true,
+  created_at: '2026-11-01T08:00:00Z',
+  last_login_at: null,
+  phone: null,
+  email_verified: true,
+  mfa_enabled_at: '2026-11-02T08:00:00Z',
+  recovery_codes_remaining: 10,
+  client_profile: null,
+  engineer_profile: {
+    specialization: 'Structure',
+    qualification: null,
+    years_experience: 8,
+    registration_number: null,
+    professional_address: null,
+    bio: null,
+    availability: 'busy',
+    availability_note: null,
+  },
+  sessions: [
+    {
+      id: 's1',
+      device: 'Ordinateur',
+      browser: 'Firefox',
+      ip_address: '10.0.0.2',
+      created_at: '2026-12-05T08:00:00Z',
+      last_activity_at: '2026-12-05T08:00:00Z',
+      expires_at: '2026-12-12T08:00:00Z',
+    },
+  ],
+  ...overrides,
+})

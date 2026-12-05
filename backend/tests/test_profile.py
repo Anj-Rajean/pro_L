@@ -158,6 +158,21 @@ def test_avatar_rejects_malicious_files(client, make_user) -> None:
     )
 
 
+def test_avatar_rejects_corrupted_images(client, make_user) -> None:
+    """Un PNG à l'en-tête valide mais aux données corrompues ou tronquées est refusé (422, pas 500)."""
+    headers = auth_headers(client, make_user())
+    valid = _png((16, 16))
+    idat = valid.index(b"IDAT")
+    bad_crc = valid[: idat + 6] + bytes([valid[idat + 6] ^ 0xFF]) + valid[idat + 7 :]
+    truncated = valid[: idat + 8]
+    for name, content in (("crc.png", bad_crc), ("tronque.png", truncated)):
+        response = client.post(
+            f"{API}/users/me/avatar", headers=headers, files={"file": (name, content, "image/png")}
+        )
+        assert response.status_code == 422, name
+        assert response.json()["error"]["message"] == "Le fichier n'est pas une image valide."
+
+
 def test_avatar_path_traversal(client) -> None:
     for key in ("..%2F..%2Fetc%2Fpasswd", "../../.env", "x.webp"):
         assert client.get(f"{API}/media/avatars/{key}").status_code == 404
