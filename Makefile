@@ -8,8 +8,8 @@ PY     := backend/.venv/bin/python
 VENV   := backend/.venv/bin
 NPM    := npm --prefix frontend
 
-.PHONY: help install up down db-up migrate seed admin api web dev \
-        lint format typecheck test test-back test-front coverage e2e e2e-all \
+.PHONY: help install up down migrate seed api web dev \
+        create-admin demo lint format typecheck test test-back test-front coverage e2e e2e-all \
         audit security build stack stack-down purge ci clean
 
 help: ## Afficher cette aide
@@ -36,9 +36,12 @@ migrate: ## Appliquer les migrations Alembic
 seed: ## Seed idempotent : permissions, rôles système, politique de sécurité
 	cd backend && .venv/bin/python -m app.seed
 
-admin: ## Créer un administrateur (mot de passe saisi au clavier) : make admin EMAIL=… FIRST=… LAST=…
-	@test -n "$(EMAIL)" -a -n "$(FIRST)" -a -n "$(LAST)" || { echo "Usage : make admin EMAIL=a@exemple.mg FIRST=Prénom LAST=Nom"; exit 2; }
+create-admin: ## Créer un administrateur (mot de passe saisi au clavier) : make create-admin EMAIL=… FIRST=… LAST=…
+	@test -n "$(EMAIL)" -a -n "$(FIRST)" -a -n "$(LAST)" || { echo "Usage : make create-admin EMAIL=a@exemple.mg FIRST=Prénom LAST=Nom"; exit 2; }
 	cd backend && .venv/bin/python -m app.cli create-admin --email "$(EMAIL)" --first-name "$(FIRST)" --last-name "$(LAST)"
+
+demo: ## Comptes de démonstration client et ingénieur (hors production, mots de passe aléatoires affichés une fois)
+	cd backend && .venv/bin/python -m app.cli demo
 
 api: ## Lancer l'API en développement (http://127.0.0.1:8000/docs)
 	cd backend && .venv/bin/uvicorn app.main:app --reload --host 127.0.0.1 --port 8000

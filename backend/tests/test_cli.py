@@ -98,6 +98,12 @@ def test_purge_applies_retention(cli_db: Session, capsys) -> None:
                 email="recent@iolty.mg", success=True, reason="success", created_at=clock.utcnow()
             ),
             RateLimitEvent(key="login:ancien", created_at=old),
+            AuditLog(
+                action="test.ancien", details={}, created_at=clock.utcnow() - timedelta(days=366)
+            ),
+            AuditLog(
+                action="test.recent", details={}, created_at=clock.utcnow() - timedelta(days=300)
+            ),
         ]
     )
     cli_db.flush()
@@ -108,4 +114,35 @@ def test_purge_applies_retention(cli_db: Session, capsys) -> None:
         select(func.count()).select_from(RateLimitEvent).where(RateLimitEvent.key == "login:ancien")
     )
     assert count == 0
+    # Journal d'audit conservé un an.
+    actions = {
+        a for (a,) in cli_db.execute(select(AuditLog.action).where(AuditLog.action.like("test.%")))
+    }
+    assert actions == {"test.recent"}
     assert capsys.readouterr().out.startswith("Purge :")
+
+
+def test_demo_accounts_random_and_idempotent(cli_db: Session, capsys) -> None:
+    assert cli.main(["demo"]) == 0
+    first = capsys.readouterr().out
+    client = users.by_email(cli_db, "client.demo@iolty.mg")
+    engineer = users.by_email(cli_db, "ingenieur.demo@iolty.mg")
+    assert client is not None and client.role.code == "CLIENT" and client.status == "active"
+    assert engineer is not None and engineer.role.code == "ENGINEER"
+    assert engineer.engineer_profile is not None
+    # Mot de passe aléatoire, affiché une seule fois, conforme à la politique.
+    password = first.split("client.demo@iolty.mg", 1)[1].split()[0]
+    assert verify_password(client.password_hash, password)
+    # Relancer ne recrée ni ne réinitialise rien.
+    assert cli.main(["demo"]) == 0
+    assert "existe déjà" in capsys.readouterr().out
+    assert verify_password(client.password_hash, password)
+
+
+def test_demo_accounts_refused_in_production(cli_db: Session, monkeypatch, capsys) -> None:
+    from app.core.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "environment", "production")
+    assert cli.main(["demo"]) == 2
+    assert "production" in capsys.readouterr().err
+    assert users.by_email(cli_db, "client.demo@iolty.mg") is None

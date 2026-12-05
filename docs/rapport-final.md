@@ -1,0 +1,83 @@
+# Rapport final — module de gestion des utilisateurs IOLTY
+
+Date du rapport : 6 décembre 2026. Branche : `feature/gestion-utilisateurs`.
+
+Tous les chiffres ci-dessous proviennent d'exécutions réelles sur le poste de développement : PostgreSQL 16 dans Docker, Python 3.12, Node 22. Ce qui n'a pas pu être exécuté est indiqué comme tel.
+
+## 1. Ce qui a été livré
+
+### Fonctionnalités
+
+| Domaine | Livré |
+|---|---|
+| Inscription | Client uniquement, email normalisé, règles de mot de passe, acceptation des CGU, vérification par email (24 h, renvoi possible), réponse non énumérante |
+| Connexion | Vérification du statut, adresse vérifiée exigée, message générique, limitation par IP et verrouillage par compte, redirection selon le rôle ou vers la page demandée, historique des connexions, alerte en cas de nouvel appareil |
+| Sessions | Jeton d'accès en mémoire (15 min) ; cookie de renouvellement HttpOnly `SameSite=Strict` avec rotation et détection de rejeu ; CSRF ; liste des appareils ; fermeture d'une session, des autres ou de toutes |
+| Mot de passe | Oubli et réinitialisation (30 min, usage unique, toutes les sessions fermées) ; changement (mot de passe actuel requis, autres sessions fermées) ; notifications |
+| MFA TOTP | Activation avec réauthentification, QR code et clé manuelle ; obligatoire par rôle avec enrôlement à la connexion ; défi de 5 min et 5 essais ; anti-rejeu ; 10 codes de récupération affichés une fois ; régénération ; désactivation (mot de passe + code) ; réinitialisation par un administrateur avec procédure tracée |
+| Profil | Identité, téléphone malgache (E.164), adresse client (22 régions), photo (validée et ré-encodée), changement d'adresse email confirmé par lien, profil professionnel de l'ingénieur et disponibilité, préférences de notification |
+| Administration | Tableau de bord (statistiques et graphiques accessibles) ; recherche, filtres et tri des comptes ; fiche détaillée sans aucun secret ; modification, suspension, réactivation, désactivation logique ; changement de rôle (mot de passe exigé) ; révocation de sessions ; réinitialisation MFA ; invitations (envoi, renvoi, révocation) ; rôles personnalisés ; matrice des permissions modifiable avec verrous ; journal d'audit filtrable ; politique de sécurité |
+| Exploitation | Seed idempotent ; `make create-admin` (mot de passe saisi au clavier, aucun compte par défaut) ; `make demo` (refusé en production, mots de passe aléatoires) ; `make purge` (tentatives et sessions 90 j, audit 1 an) |
+
+### Interface
+
+- **31 routes**, chacune avec ses états de chargement, d'erreur et de liste vide ; voir [design-system.md](design-system.md#écrans).
+- Design inspiré des Apple HIG, en thème clair et sombre, avec la police système de l'appareil (aucune police propriétaire distribuée).
+- Accessibilité visée WCAG 2.2 AA : contrastes mesurés tous ≥ 4,6:1, navigation complète au clavier, ESLint jsx-a11y sans erreur.
+- Mise en page vérifiée par Playwright à 390, 768, 1440 et 1920 px, sans défilement horizontal.
+
+### Livrables techniques
+
+- API : 61 routes documentées dans OpenAPI et dans [api.md](api.md).
+- Images Docker de l'API et de l'interface. Caddy applique une CSP stricte (aucun script ni style en ligne).
+- Makefile et CI GitHub Actions : 5 tâches, 32 étapes.
+- Documentation : README, plus 10 documents dans `docs/` avec 12 diagrammes Mermaid (flux, séquences, classes, modèle relationnel).
+
+## 2. Résultats vérifiés
+
+| Vérification | Résultat |
+|---|---|
+| Tests backend (pytest, PostgreSQL réel) | **160 réussis, 0 échec** |
+| Couverture backend | **96,2 %** (seuil de 90 % imposé) ; auth + MFA + RBAC **95,4 %** (seuil de 95 % imposé) ; `cli.py` inclus |
+| Tests frontend (Vitest, RTL, MSW) | **140 réussis, 0 échec** |
+| Couverture frontend | **92,5 %** des instructions (seuil de 80 %) ; composants critiques : `components/ui` 97,7 %, `features/auth` 93,1 %, `lib` 95,3 %, `routes/guards` 95,7 % (seuil de 90 %) |
+| E2E Playwright, serveurs de développement | **22 réussis** (11 parcours × Chromium et Firefox) |
+| E2E Playwright, images Docker de production (Caddy, CSP, cookies `Secure`) | **22 réussis** (Chromium et Firefox) |
+| Ruff, mypy strict, ESLint, Prettier, `tsc` strict | 0 erreur |
+| Bandit | 0 problème (5 378 lignes analysées) |
+| pip-audit (dépendances d'exécution), npm audit | 0 vulnérabilité connue |
+| Migrations Alembic | Montée et descente répétées sans erreur sur une base vide |
+| `make ci` (reproduction locale de la CI hors E2E) | Réussi |
+
+## 3. Défauts trouvés par les tests et corrigés
+
+| Défaut | Correction |
+|---|---|
+| Un code OTP collé avec une espace (« 123 456 ») était tronqué | Le champ ne limite plus la longueur brute ; il filtre les chiffres |
+| Après la MFA, la page redirigeait vers la connexion, car le défi était déjà consommé | La redirection est centralisée : la garde des pages visiteurs lit la destination donnée par le contexte d'authentification |
+| La redirection après connexion n'était pas filtrée | `safeInternalPath` refuse les URL externes, `//…` et `/\…` |
+| Un PNG à l'en-tête valide mais corrompu provoquait une erreur 500 | Erreur 422 « Le fichier n'est pas une image valide. » |
+| Dans le conteneur, le dossier des photos n'était pas inscriptible (chemin hérité de `.env`) | `UPLOAD_DIR=/data/uploads` imposé par Docker Compose |
+| Ordre instable de l'historique de connexion (même horodatage PostgreSQL dans une transaction) | Horodatage applicatif et tri départagé par identifiant |
+| Les journaux de l'application étaient désactivés lorsque les migrations s'exécutaient dans le même processus | `fileConfig(..., disable_existing_loggers=False)` |
+| Plusieurs boutons « Modifier » et « Supprimer » portaient le même nom accessible | Noms distincts (« Modifier le rôle Chef de chantier ») |
+| `cli.py` était exclu de la couverture | Exclusion supprimée ; la commande est testée |
+
+Aucune assertion n'a été affaiblie : chaque test qui a échoué a conduit à corriger le code, ou à corriger le test quand c'était le test qui supposait mal le comportement attendu. Dans ce dernier cas, la raison est expliquée en commentaire.
+
+## 4. Limites et points non vérifiés
+
+- **WebKit (Safari)** : les tests E2E n'ont pas pu être exécutés localement, faute de la bibliothèque `libavif16` sur le poste. Pour l'installer : `sudo apt-get install libavif16` ou `sudo npx playwright install-deps webkit`. La CI les prévoit.
+- **CI GitHub Actions** : le workflow est écrit et ses étapes ont été reproduites localement avec `make ci`, mais il **n'a pas encore été exécuté sur GitHub**, car le dépôt n'a pas été poussé. gitleaks n'est pas installé localement et ne s'exécute que dans la CI.
+- **Diagrammes Mermaid** : la syntaxe a été relue, mais les diagrammes **n'ont pas été rendus par un outil de validation**. Le téléchargement de `mermaid-cli` n'a pas été autorisé sur le poste. GitHub les affichera ; une erreur de syntaxe y serait visible immédiatement.
+- **OWASP ZAP** : non disponible, donc pas d'analyse dynamique. Les attaques courantes sont couvertes par `tests/test_security.py`.
+- **Skill « Apple Design »** : absent de l'environnement ; les principes publics des HIG ont été appliqués directement.
+- **Accessibilité** : vérifiée par l'analyse statique, les tests par rôles et les contrastes calculés. Aucun audit avec un lecteur d'écran réel (NVDA, VoiceOver) n'a été fait ; c'est recommandé avant la soutenance.
+- **Hors périmètre**, conformément à la conception : connexion Google, modules métier (demandes, devis, projets, planification, prédiction ; seules leurs permissions sont déclarées), anonymisation et export des données personnelles (prévus après la soutenance, le schéma le permet).
+
+## 5. Avant la soutenance
+
+1. Pousser la branche et vérifier que la CI GitHub est entièrement verte, y compris gitleaks et WebKit.
+2. Sur la machine de démonstration : `make stack`, puis `make create-admin` et `make demo` (noter les mots de passe affichés).
+3. Préparer une application TOTP (Google Authenticator, Aegis…) pour les comptes ingénieur et administrateur, et conserver leurs codes de récupération.
+4. Faire un passage avec un lecteur d'écran sur les écrans de connexion et d'administration.
