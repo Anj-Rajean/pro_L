@@ -246,7 +246,7 @@ def login_history(db: Session, user: User, limit: int = 50) -> list[LoginAttempt
         db.scalars(
             select(LoginAttempt)
             .where(LoginAttempt.user_id == user.id)
-            .order_by(LoginAttempt.created_at.desc())
+            .order_by(LoginAttempt.created_at.desc(), LoginAttempt.id.desc())
             .limit(limit)
         )
     )

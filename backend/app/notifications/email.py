@@ -76,5 +76,5 @@ def deliver(message: OutgoingEmail) -> None:
     """Envoi tolérant : une panne SMTP ne doit ni bloquer ni révéler d'information à l'appelant."""
     try:
         get_email_sender().send(message)
-    except Exception:  # pragma: no cover - dépend de l'infrastructure
+    except Exception:
         logger.exception("Échec d'envoi d'email (%s)", message.subject)

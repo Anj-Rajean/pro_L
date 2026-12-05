@@ -81,6 +81,8 @@ def _record_attempt(
             user_agent=client.user_agent,
             success=success,
             reason=reason,
+            # Horodatage applicatif : distinct pour chaque tentative d'une même transaction.
+            created_at=clock.utcnow(),
         )
     )
 
