@@ -1,0 +1,55 @@
+"""Point d'entrée de l'API IOLTY."""
+
+from __future__ import annotations
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.admin.router import router as admin_router
+from app.auth.router import router as auth_router
+from app.core.config import get_settings
+from app.core.errors import install_error_handlers
+from app.core.logging import configure_logging
+from app.core.middleware import SecurityHeadersMiddleware
+from app.users.router import media_router
+from app.users.router import router as users_router
+
+
+def create_app() -> FastAPI:
+    settings = get_settings()
+    configure_logging()
+    app = FastAPI(
+        title="API IOLTY",
+        version="1.0.0",
+        description="Plateforme de simulation, de gestion et de suivi des projets de construction "
+        "de maisons individuelles. Authentification : jeton d'accès JWT (en-tête `Authorization: "
+        "Bearer`) renouvelé via un cookie HttpOnly et l'en-tête `X-CSRF-Token`.",
+        docs_url=None if settings.is_production else "/docs",
+        redoc_url=None if settings.is_production else "/redoc",
+        openapi_url=None if settings.is_production else "/openapi.json",
+    )
+    install_error_handlers(app)
+    app.add_middleware(SecurityHeadersMiddleware)
+    if settings.cors_origins:
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=settings.cors_origins,
+            allow_credentials=True,
+            allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE"],
+            allow_headers=["Authorization", "Content-Type", "X-CSRF-Token"],
+            max_age=600,
+        )
+    prefix = settings.api_prefix
+    app.include_router(auth_router, prefix=prefix)
+    app.include_router(users_router, prefix=prefix)
+    app.include_router(media_router, prefix=prefix)
+    app.include_router(admin_router, prefix=prefix)
+
+    @app.get(f"{prefix}/health", tags=["Système"], summary="État du service")
+    def health() -> dict[str, str]:
+        return {"status": "ok"}
+
+    return app
+
+
+app = create_app()

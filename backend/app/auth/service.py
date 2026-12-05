@@ -1,0 +1,568 @@
+"""Cas d'utilisation de l'authentification (cf. boky.docx, séquence « Authentification »)."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+
+from sqlalchemy import func, select, update
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.audit import service as audit
+from app.auth import rate_limit, sessions
+from app.auth.models import (
+    EmailVerificationToken,
+    KnownDevice,
+    LoginAttempt,
+    PasswordResetToken,
+    UserSession,
+)
+from app.core import clock
+from app.core.config import get_settings
+from app.core.errors import AppError, bad_request, forbidden, unauthorized, validation_failed
+from app.core.request_meta import ClientInfo
+from app.core.security import (
+    generate_token,
+    hash_password,
+    hash_token,
+    password_needs_rehash,
+    verify_password,
+)
+from app.core.validation import normalize_email, password_problems
+from app.mfa import service as mfa
+from app.notifications.service import Notifier
+from app.policy.service import get_policy
+from app.users import repository as users
+from app.users.models import User
+
+GENERIC_LOGIN_ERROR = "Adresse email ou mot de passe incorrect."
+
+
+# --- Résultats -------------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Authenticated:
+    user: User
+    tokens: sessions.IssuedTokens
+    recovery_codes_remaining: int | None = None
+
+
+@dataclass(frozen=True)
+class ChallengeIssued:
+    purpose: str  # "login" (code à saisir) ou "enroll" (MFA obligatoire à configurer)
+    token: str
+    expires_at: datetime
+
+
+LoginResult = Authenticated | ChallengeIssued
+
+
+# --- Outils ----------------------------------------------------------------------------------
+
+
+def check_password_policy(db: Session, password: str, email: str | None, field: str) -> None:
+    problems = password_problems(
+        password, email=email, min_length=get_policy(db).password_min_length
+    )
+    if problems:
+        raise validation_failed(field, " ".join(problems))
+
+
+def _record_attempt(
+    db: Session, email: str, user: User | None, client: ClientInfo, success: bool, reason: str
+) -> None:
+    db.add(
+        LoginAttempt(
+            email=email[:254],
+            user_id=user.id if user else None,
+            ip_address=client.ip,
+            user_agent=client.user_agent,
+            success=success,
+            reason=reason,
+        )
+    )
+
+
+def _issue_email_token(db: Session, user: User, email: str, purpose: str) -> str:
+    db.execute(
+        update(EmailVerificationToken)
+        .where(
+            EmailVerificationToken.user_id == user.id,
+            EmailVerificationToken.purpose == purpose,
+            EmailVerificationToken.used_at.is_(None),
+        )
+        .values(used_at=clock.utcnow())
+        .execution_options(synchronize_session=False)
+    )
+    raw = generate_token()
+    db.add(
+        EmailVerificationToken(
+            user_id=user.id,
+            email=email,
+            purpose=purpose,
+            token_hash=hash_token(raw),
+            expires_at=clock.utcnow() + get_settings().verification_ttl,
+        )
+    )
+    return raw
+
+
+def _consume_email_token(db: Session, raw: str, purpose: str) -> EmailVerificationToken:
+    token = db.scalar(
+        select(EmailVerificationToken)
+        .where(EmailVerificationToken.token_hash == hash_token(raw))
+        .with_for_update()
+    )
+    if (
+        token is None
+        or token.purpose != purpose
+        or token.used_at is not None
+        or token.expires_at <= clock.utcnow()
+    ):
+        raise bad_request("invalid_token", "Ce lien est invalide ou a expiré.")
+    token.used_at = clock.utcnow()
+    return token
+
+
+# --- Inscription -----------------------------------------------------------------------------
+
+
+def register(
+    db: Session,
+    *,
+    email: str,
+    password: str,
+    first_name: str,
+    last_name: str,
+    phone: str | None,
+    client: ClientInfo,
+    notifier: Notifier,
+) -> None:
+    """Inscription publique : toujours le rôle CLIENT. Réponse identique si l'email existe."""
+    rate_limit.hit(db, f"register:ip:{client.ip}", limit=5, window=timedelta(hours=1))
+    check_password_policy(db, password, email, "password")
+
+    existing = users.by_email(db, email)
+    if existing is not None:
+        if existing.status != "deactivated":
+            notifier.registration_attempt_on_existing(existing.email, existing.first_name)
+        return
+
+    try:
+        user = users.create_user(
+            db,
+            email=email,
+            password_hash=hash_password(password),
+            first_name=first_name,
+            last_name=last_name,
+            phone=phone,
+            role=users.role_by_code(db, "CLIENT"),
+            status="pending_verification",
+        )
+        user.terms_accepted_at = clock.utcnow()
+        token = _issue_email_token(db, user, email, "verify")
+        audit.record(
+            db,
+            "user.registered",
+            actor_id=user.id,
+            target_type="user",
+            target_id=user.id,
+            client=client,
+        )
+        db.commit()
+    except IntegrityError:
+        # Inscription concurrente avec la même adresse : même réponse générique.
+        db.rollback()
+        return
+    notifier.verify_email(user.email, user.first_name, token)
+
+
+def verify_email(db: Session, raw_token: str, client: ClientInfo) -> None:
+    token = _consume_email_token(db, raw_token, "verify")
+    user = users.by_id(db, token.user_id, lock=True)
+    if user is None or user.email != token.email:
+        raise bad_request("invalid_token", "Ce lien est invalide ou a expiré.")
+    user.email_verified_at = user.email_verified_at or clock.utcnow()
+    if user.status == "pending_verification":
+        user.status = "active"
+    audit.record(
+        db,
+        "user.email_verified",
+        actor_id=user.id,
+        target_type="user",
+        target_id=user.id,
+        client=client,
+    )
+    db.commit()
+
+
+def resend_verification(db: Session, email: str, client: ClientInfo, notifier: Notifier) -> None:
+    rate_limit.hit(db, f"resend:ip:{client.ip}", limit=10, window=timedelta(hours=1))
+    rate_limit.hit(db, f"resend:email:{email}", limit=3, window=timedelta(hours=1))
+    user = users.by_email(db, email)
+    if user is None or user.status != "pending_verification":
+        return
+    token = _issue_email_token(db, user, user.email, "verify")
+    db.commit()
+    notifier.verify_email(user.email, user.first_name, token)
+
+
+# --- Connexion -------------------------------------------------------------------------------
+
+
+def _locked(db: Session, email: str) -> bool:
+    policy = get_policy(db)
+    since = clock.utcnow() - timedelta(minutes=policy.lockout_minutes)
+    failures = db.scalar(
+        select(func.count())
+        .select_from(LoginAttempt)
+        .where(
+            LoginAttempt.email == email,
+            LoginAttempt.success.is_(False),
+            LoginAttempt.created_at > since,
+        )
+    )
+    return (failures or 0) >= policy.lockout_threshold
+
+
+def login(
+    db: Session, raw_email: str, password: str, client: ClientInfo, notifier: Notifier
+) -> LoginResult:
+    rate_limit.hit(db, f"login:ip:{client.ip}", limit=30, window=timedelta(minutes=15))
+    try:
+        email = normalize_email(raw_email)
+    except ValueError:
+        verify_password(None, password)
+        raise unauthorized("invalid_credentials", GENERIC_LOGIN_ERROR) from None
+
+    if _locked(db, email):
+        # Même réponse que le compte existe ou non : pas d'énumération possible.
+        _record_attempt(db, email, None, client, False, "locked")
+        db.commit()
+        raise AppError(
+            429,
+            "account_locked",
+            "Trop de tentatives échouées. Réessayez dans quelques minutes.",
+            headers={"Retry-After": str(get_policy(db).lockout_minutes * 60)},
+        )
+
+    user = users.by_email(db, email)
+    valid = verify_password(user.password_hash if user else None, password)
+    if not valid or user is None or user.status == "deactivated":
+        _record_attempt(db, email, user, client, False, "bad_credentials")
+        db.commit()
+        raise unauthorized("invalid_credentials", GENERIC_LOGIN_ERROR)
+
+    # À partir d'ici, le mot de passe est correct : les messages précis ne révèlent rien.
+    if user.status == "suspended":
+        _record_attempt(db, email, user, client, False, "suspended")
+        db.commit()
+        raise forbidden("account_suspended", "Ce compte est suspendu. Contactez l'administrateur.")
+    if user.status == "pending_verification" and get_policy(db).require_email_verification:
+        _record_attempt(db, email, user, client, False, "email_not_verified")
+        db.commit()
+        raise forbidden(
+            "email_not_verified", "Confirmez votre adresse email avant de vous connecter."
+        )
+
+    if password_needs_rehash(user.password_hash):
+        user.password_hash = hash_password(password)
+
+    if mfa.is_enabled(db, user):
+        return _challenge(db, user, "login", client)
+    if user.role.mfa_required:
+        return _challenge(db, user, "enroll", client)
+    return complete_login(db, user, client, notifier, method="password")
+
+
+def _challenge(db: Session, user: User, purpose: str, client: ClientInfo) -> ChallengeIssued:
+    token = mfa.create_challenge(db, user, purpose, client)
+    db.commit()
+    return ChallengeIssued(purpose, token, clock.utcnow() + get_settings().mfa_challenge_ttl)
+
+
+def complete_login(
+    db: Session,
+    user: User,
+    client: ClientInfo,
+    notifier: Notifier,
+    *,
+    method: str,
+    recovery_codes_remaining: int | None = None,
+) -> Authenticated:
+    """Dernière étape commune : crée la session et délivre les jetons."""
+    tokens = sessions.open_session(db, user, client)
+    now = clock.utcnow()
+    user.last_login_at = now
+    _record_attempt(db, user.email, user, client, True, method)
+    audit.record(
+        db,
+        "auth.login",
+        actor_id=user.id,
+        target_type="session",
+        target_id=tokens.session.id,
+        client=client,
+        details={"method": method},
+    )
+    _remember_device(db, user, client, notifier, now)
+    db.commit()
+    return Authenticated(user, tokens, recovery_codes_remaining)
+
+
+def _remember_device(
+    db: Session, user: User, client: ClientInfo, notifier: Notifier, now: datetime
+) -> None:
+    fingerprint = client.fingerprint
+    device = db.scalar(
+        select(KnownDevice).where(
+            KnownDevice.user_id == user.id, KnownDevice.fingerprint == fingerprint
+        )
+    )
+    if device is not None:
+        device.last_seen_at = now
+        return
+    first_login = (
+        db.scalar(
+            select(func.count()).select_from(KnownDevice).where(KnownDevice.user_id == user.id)
+        )
+        == 0
+    )
+    db.add(KnownDevice(user_id=user.id, fingerprint=fingerprint, last_seen_at=now))
+    if not first_login and get_policy(db).notify_new_device:
+        audit.record(
+            db,
+            "auth.new_device",
+            actor_id=user.id,
+            target_type="user",
+            target_id=user.id,
+            client=client,
+        )
+        notifier.new_device_login(
+            user.email, user.first_name, client.device, client.browser, client.ip, now
+        )
+
+
+def verify_mfa_login(
+    db: Session, challenge_token: str, code: str, client: ClientInfo, notifier: Notifier
+) -> Authenticated:
+    challenge, user = mfa.open_challenge(db, challenge_token, "login")
+    if not mfa.verify_totp(db, user, code):
+        remaining = mfa.fail_challenge(db, challenge)
+        _record_attempt(db, user.email, user, client, False, "mfa_failed")
+        audit.record(
+            db,
+            "auth.mfa_failed",
+            actor_id=user.id,
+            target_type="user",
+            target_id=user.id,
+            client=client,
+        )
+        db.commit()
+        raise _mfa_error(remaining)
+    mfa.consume_challenge(challenge)
+    return complete_login(db, user, client, notifier, method="totp")
+
+
+def verify_recovery_login(
+    db: Session, challenge_token: str, recovery_code: str, client: ClientInfo, notifier: Notifier
+) -> Authenticated:
+    challenge, user = mfa.open_challenge(db, challenge_token, "login")
+    if not mfa.use_recovery_code(db, user, recovery_code):
+        remaining = mfa.fail_challenge(db, challenge)
+        _record_attempt(db, user.email, user, client, False, "recovery_failed")
+        db.commit()
+        raise _mfa_error(remaining, field="recovery_code", message="Code de récupération invalide.")
+    mfa.consume_challenge(challenge)
+    left = mfa.remaining_recovery_codes(db, user)
+    audit.record(
+        db,
+        "auth.recovery_code_used",
+        actor_id=user.id,
+        target_type="user",
+        target_id=user.id,
+        client=client,
+        details={"remaining": left},
+    )
+    notifier.recovery_code_used(user.email, user.first_name, left)
+    return complete_login(
+        db, user, client, notifier, method="recovery_code", recovery_codes_remaining=left
+    )
+
+
+def _mfa_error(remaining: int, field: str = "code", message: str = "Code incorrect.") -> AppError:
+    if remaining <= 0:
+        return unauthorized("mfa_challenge_invalid", "Trop d'essais. Reconnectez-vous.")
+    return AppError(400, "invalid_mfa_code", message, [{"field": field, "message": message}])
+
+
+# --- Enrôlement MFA obligatoire pendant la connexion -----------------------------------------
+
+
+def enrollment_setup(db: Session, challenge_token: str) -> mfa.SetupData:
+    _, user = mfa.open_challenge(db, challenge_token, "enroll")
+    data = mfa.start_setup(db, user)
+    db.commit()
+    return data
+
+
+def enrollment_confirm(
+    db: Session, challenge_token: str, code: str, client: ClientInfo, notifier: Notifier
+) -> tuple[Authenticated, list[str]]:
+    challenge, user = mfa.open_challenge(db, challenge_token, "enroll")
+    try:
+        codes = mfa.confirm_setup(db, user, code)
+    except AppError:
+        db.rollback()
+        challenge, user = mfa.open_challenge(db, challenge_token, "enroll")
+        mfa.fail_challenge(db, challenge)
+        raise
+    mfa.consume_challenge(challenge)
+    audit.record(
+        db, "mfa.enabled", actor_id=user.id, target_type="user", target_id=user.id, client=client
+    )
+    notifier.mfa_enabled(user.email, user.first_name)
+    return complete_login(db, user, client, notifier, method="totp_enrollment"), codes
+
+
+# --- Déconnexion -----------------------------------------------------------------------------
+
+
+def logout(db: Session, session: UserSession | None, client: ClientInfo) -> None:
+    if session is None:
+        return
+    sessions.revoke(db, session, "logout")
+    audit.record(
+        db,
+        "auth.logout",
+        actor_id=session.user_id,
+        target_type="session",
+        target_id=session.id,
+        client=client,
+    )
+    db.commit()
+
+
+def logout_all(db: Session, user: User, client: ClientInfo) -> int:
+    count = sessions.revoke_all(db, user.id, "logout_all")
+    audit.record(
+        db,
+        "auth.logout_all",
+        actor_id=user.id,
+        target_type="user",
+        target_id=user.id,
+        client=client,
+        details={"sessions": count},
+    )
+    db.commit()
+    return count
+
+
+# --- Mot de passe ----------------------------------------------------------------------------
+
+
+def forgot_password(db: Session, email: str, client: ClientInfo, notifier: Notifier) -> None:
+    rate_limit.hit(db, f"forgot:ip:{client.ip}", limit=10, window=timedelta(hours=1))
+    rate_limit.hit(db, f"forgot:email:{email}", limit=3, window=timedelta(hours=1))
+    user = users.by_email(db, email)
+    if user is None or user.status in ("suspended", "deactivated"):
+        return
+    db.execute(
+        update(PasswordResetToken)
+        .where(PasswordResetToken.user_id == user.id, PasswordResetToken.used_at.is_(None))
+        .values(used_at=clock.utcnow())
+        .execution_options(synchronize_session=False)
+    )
+    raw = generate_token()
+    db.add(
+        PasswordResetToken(
+            user_id=user.id,
+            token_hash=hash_token(raw),
+            expires_at=clock.utcnow() + get_settings().reset_ttl,
+            requested_ip=client.ip,
+        )
+    )
+    audit.record(
+        db,
+        "auth.password_reset_requested",
+        actor_id=user.id,
+        target_type="user",
+        target_id=user.id,
+        client=client,
+    )
+    db.commit()
+    notifier.password_reset(user.email, user.first_name, raw)
+
+
+def reset_password(
+    db: Session, raw_token: str, password: str, client: ClientInfo, notifier: Notifier
+) -> None:
+    rate_limit.hit(db, f"reset:ip:{client.ip}", limit=10, window=timedelta(hours=1))
+    token = db.scalar(
+        select(PasswordResetToken)
+        .where(PasswordResetToken.token_hash == hash_token(raw_token))
+        .with_for_update()
+    )
+    if token is None or token.used_at is not None or token.expires_at <= clock.utcnow():
+        raise bad_request("invalid_token", "Ce lien est invalide ou a expiré.")
+    user = users.by_id(db, token.user_id, lock=True)
+    if user is None or user.status in ("suspended", "deactivated"):
+        raise bad_request("invalid_token", "Ce lien est invalide ou a expiré.")
+    check_password_policy(db, password, user.email, "password")
+    token.used_at = clock.utcnow()
+    _set_password(user, password)
+    if user.status == "pending_verification":
+        # Le lien reçu par email prouve la possession de l'adresse.
+        user.status = "active"
+        user.email_verified_at = clock.utcnow()
+    sessions.revoke_all(db, user.id, "password_reset")
+    audit.record(
+        db,
+        "auth.password_reset",
+        actor_id=user.id,
+        target_type="user",
+        target_id=user.id,
+        client=client,
+    )
+    db.commit()
+    notifier.password_changed(user.email, user.first_name)
+
+
+def change_password(
+    db: Session,
+    user: User,
+    current_session_id: object,
+    current_password: str,
+    new_password: str,
+    client: ClientInfo,
+    notifier: Notifier,
+) -> None:
+    rate_limit.hit(db, f"reauth:user:{user.id}", limit=5, window=timedelta(minutes=15))
+    if not verify_password(user.password_hash, current_password):
+        raise validation_failed("current_password", "Mot de passe actuel incorrect.")
+    check_password_policy(db, new_password, user.email, "new_password")
+    _set_password(user, new_password)
+    sessions.revoke_all(db, user.id, "password_changed", except_session_id=current_session_id)  # type: ignore[arg-type]
+    audit.record(
+        db,
+        "auth.password_changed",
+        actor_id=user.id,
+        target_type="user",
+        target_id=user.id,
+        client=client,
+    )
+    db.commit()
+    notifier.password_changed(user.email, user.first_name)
+
+
+def _set_password(user: User, password: str) -> None:
+    user.password_hash = hash_password(password)
+    user.password_changed_at = clock.utcnow()
+
+
+def reauthenticate(db: Session, user: User, password: str) -> None:
+    """Confirme l'identité avant une opération sensible (limité en débit)."""
+    rate_limit.hit(db, f"reauth:user:{user.id}", limit=5, window=timedelta(minutes=15))
+    if not verify_password(user.password_hash, password):
+        raise validation_failed("password", "Mot de passe incorrect.")
