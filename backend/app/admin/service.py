@@ -25,6 +25,7 @@ from app.audit.models import AuditLog
 from app.auth import sessions
 from app.auth.models import LoginAttempt, UserSession
 from app.auth.service import reauthenticate
+from app.construction.models import ConstructionRequest
 from app.core import clock
 from app.core.errors import bad_request, conflict, forbidden, not_found, validation_failed
 from app.core.request_meta import ClientInfo
@@ -32,6 +33,7 @@ from app.invitations.models import UserInvitation
 from app.mfa import service as mfa
 from app.mfa.models import UserMfa
 from app.notifications.service import Notifier
+from app.projects.models import Project
 from app.rbac.catalog import ADMIN_PERMISSION_CODES, LOCKED_ADMIN_PERMISSIONS, PERMISSION_CODES
 from app.rbac.models import Permission, Role
 from app.users import repository as users
@@ -198,6 +200,45 @@ def _protect_last_admin(db: Session, target: User) -> None:
         raise conflict("last_admin", "Impossible : c'est le dernier administrateur actif.")
 
 
+# Affectations « en cours » d'un ingénieur :
+# demandes à l'étude ou en devis, projets non réceptionnés.
+ACTIVE_REQUEST_STATUSES = ("affectee", "etude", "faisable", "devis")
+ACTIVE_PROJECT_STATUSES = ("planifie", "en_cours", "suspendu", "termine")
+
+
+def _protect_engineer_assignments(db: Session, target: User) -> None:
+    """Refuse de retirer un ingénieur qui a des affectations en cours (à réaffecter d'abord)."""
+    if target.role.kind != "ENGINEER":
+        return
+    demands = (
+        db.scalar(
+            select(func.count())
+            .select_from(ConstructionRequest)
+            .where(
+                ConstructionRequest.engineer_id == target.id,
+                ConstructionRequest.status.in_(ACTIVE_REQUEST_STATUSES),
+            )
+        )
+        or 0
+    )
+    projects = (
+        db.scalar(
+            select(func.count())
+            .select_from(Project)
+            .where(Project.engineer_id == target.id, Project.status.in_(ACTIVE_PROJECT_STATUSES))
+        )
+        or 0
+    )
+    if demands or projects:
+        parts = [f"{demands} demande{'s' if demands > 1 else ''}"] if demands else []
+        parts += [f"{projects} projet{'s' if projects > 1 else ''}"] if projects else []
+        raise conflict(
+            "engineer_has_assignments",
+            "Impossible : cet ingénieur a des affectations en cours "
+            f"({' et '.join(parts)}). Réaffectez-les d'abord.",
+        )
+
+
 def _can_grant(actor: User, codes: set[str]) -> None:
     """Empêche l'élévation de privilèges : un pouvoir d'administration ne se délègue que si on le
     détient. Les permissions métier (demandes, devis, tâches) relèvent du rôle attribué."""
@@ -244,6 +285,7 @@ def suspend(
     if target.status == "suspended":
         return target
     _protect_last_admin(db, target)
+    _protect_engineer_assignments(db, target)
     target.status = "suspended"
     count = sessions.revoke_all(db, target.id, "account_suspended")
     audit.record(
@@ -292,6 +334,7 @@ def deactivate(db: Session, actor: User, target: User, reason: str, client: Clie
     if target.status == "deactivated":
         return target
     _protect_last_admin(db, target)
+    _protect_engineer_assignments(db, target)
     target.status = "deactivated"
     target.deleted_at = clock.utcnow()
     sessions.revoke_all(db, target.id, "account_deactivated")
@@ -343,6 +386,8 @@ def change_role(
     _can_grant(actor, role.permission_codes)
     if target.role.kind == "ADMIN" and role.kind != "ADMIN":
         _protect_last_admin(db, target)
+    if role.kind != "ENGINEER":
+        _protect_engineer_assignments(db, target)
     previous = target.role
     target.role = role
     target.role_id = role.id
