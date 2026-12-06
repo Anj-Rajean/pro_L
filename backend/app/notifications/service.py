@@ -221,6 +221,26 @@ class Notifier:
     def account_activated(self, to: str, name: str) -> None:
         self.security_event(to, name, "Compte réactivé", "Votre compte IOLTY est de nouveau actif.")
 
+    def account_deleted(self, to: str, name: str) -> None:
+        self.security_event(
+            to,
+            name,
+            "Compte supprimé",
+            "Votre compte IOLTY a été supprimé à votre demande : vos données personnelles ont été "
+            "effacées. Les demandes, devis et projets déjà engagés sont conservés sans votre nom. "
+            "Si vous n'êtes pas à l'origine de cette suppression, contactez l'administrateur.",
+        )
+
+    def google_linked(self, to: str, name: str) -> None:
+        self.security_event(
+            to,
+            name,
+            "Connexion Google associée",
+            "Votre compte Google vient d'être associé à votre compte IOLTY : vous pouvez "
+            "désormais vous connecter avec Google. Si ce n'est pas vous, changez votre mot de "
+            "passe et contactez l'administrateur.",
+        )
+
     def role_changed(self, to: str, name: str, role_name: str) -> None:
         self.security_event(
             to,

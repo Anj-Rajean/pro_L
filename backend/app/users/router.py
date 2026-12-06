@@ -6,14 +6,17 @@ import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, Query, Response, UploadFile, status
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 
+from app.auth import cookies
 from app.auth.deps import AuthContext, Client, DbSession, NotifierDep, require_permission
 from app.auth.schemas import TokenIn
+from app.core import clock
 from app.core.errors import not_found
 from app.core.schemas import Message
-from app.users import avatars, service
+from app.users import avatars, privacy, service
 from app.users.schemas import (
+    DeleteAccountIn,
     EmailChangeIn,
     LoginHistoryOut,
     NotificationPreferencesIn,
@@ -49,6 +52,52 @@ def me(auth: ReadAuth, db: DbSession) -> ProfileOut:
 )
 def update_me(body: ProfileUpdateIn, auth: UpdateAuth, db: DbSession, client: Client) -> ProfileOut:
     return service.update_profile(db, auth.user, body, client)
+
+
+@router.get(
+    "/export",
+    summary="Exporter mes données personnelles",
+    description="Fichier JSON contenant toutes les données personnelles du compte (profil, "
+    "sessions, historique, simulations, demandes, devis transmis, projets, activité). Aucun "
+    "secret n'y figure.",
+    response_class=JSONResponse,
+    responses={429: {"description": "Trop d'exports"}},
+)
+def export_me(auth: ReadAuth, db: DbSession, client: Client) -> JSONResponse:
+    data = privacy.export_data(db, auth.user, client)
+    stamp = clock.utcnow().strftime("%Y%m%d")
+    return JSONResponse(
+        data,
+        headers={
+            "Content-Disposition": f'attachment; filename="iolty-mes-donnees-{stamp}.json"',
+            "Cache-Control": "no-store",
+        },
+    )
+
+
+@router.post(
+    "/delete",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Supprimer mon compte",
+    description="Irréversible. Exige le mot de passe et la saisie de « SUPPRIMER ». Les données "
+    "personnelles sont effacées ; les demandes, devis et projets déjà engagés sont conservés sans "
+    "nom. Refusé tant qu'un dossier est en cours.",
+    responses={
+        400: {"description": "Confirmation manquante"},
+        409: {"description": "Dossiers en cours"},
+        422: {"description": "Mot de passe incorrect"},
+    },
+)
+def delete_me(
+    body: DeleteAccountIn, auth: ReadAuth, db: DbSession, client: Client, notifier: NotifierDep
+) -> Response:
+    email, first_name = privacy.delete_own_account(
+        db, auth.user, body.password, body.confirmation, client
+    )
+    notifier.account_deleted(email, first_name)
+    response = Response(status_code=status.HTTP_204_NO_CONTENT)
+    cookies.clear_auth_cookies(response)
+    return response
 
 
 @router.post(
@@ -95,6 +144,28 @@ def email_change_confirm(
 ) -> Message:
     service.confirm_email_change(db, body.token, client, notifier)
     return Message(message="Adresse modifiée. Reconnectez-vous avec votre nouvelle adresse.")
+
+
+@router.delete(
+    "/google",
+    response_model=ProfileOut,
+    summary="Dissocier mon compte Google",
+    responses={
+        404: {"description": "Aucun compte associé"},
+        409: {"description": "Sans mot de passe"},
+    },
+)
+def unlink_google(
+    auth: SecurityAuth, db: DbSession, client: Client, notifier: NotifierDep
+) -> ProfileOut:
+    result = service.unlink_google(db, auth.user, client)
+    notifier.security_event(
+        auth.user.email,
+        auth.user.first_name,
+        "Connexion Google dissociée",
+        "Votre compte Google n'est plus associé à IOLTY. Connectez-vous avec votre mot de passe.",
+    )
+    return result
 
 
 @router.get("/permissions", response_model=PermissionsOut, summary="Mes permissions")

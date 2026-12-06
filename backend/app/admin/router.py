@@ -31,6 +31,7 @@ from app.admin.schemas import (
 )
 from app.audit import service as audit
 from app.auth.deps import AuthContext, Client, DbSession, NotifierDep, require_permission
+from app.auth.schemas import PasswordIn
 from app.core.errors import not_found
 from app.core.schemas import Page
 from app.invitations import service as invitations
@@ -209,6 +210,22 @@ def deactivate(
 ) -> UserDetailOut:
     target = service.get_user(db, user_id, lock=True)
     return service.user_detail(db, service.deactivate(db, auth.user, target, body.reason, client))
+
+
+@router.post(
+    "/users/{user_id}/anonymize",
+    response_model=UserDetailOut,
+    summary="Effacer les données personnelles d'un compte désactivé",
+    description="Irréversible. Exige le mot de passe de l'administrateur. Les demandes, devis et "
+    "projets sont conservés et rattachés à un compte anonyme. Refusé tant que le compte a des "
+    "dossiers en cours.",
+    responses={**E403, **E404, **E409},
+)
+def anonymize(
+    user_id: uuid.UUID, body: PasswordIn, auth: UsersSuspend, db: DbSession, client: Client
+) -> UserDetailOut:
+    target = service.get_user(db, user_id, lock=True)
+    return service.user_detail(db, service.anonymize(db, auth.user, target, body.password, client))
 
 
 @router.put(

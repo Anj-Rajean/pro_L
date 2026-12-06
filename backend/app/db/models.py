@@ -5,9 +5,11 @@ from app.auth.models import (
     EmailVerificationToken,
     KnownDevice,
     LoginAttempt,
+    OAuthLoginTicket,
     PasswordResetToken,
     RateLimitEvent,
     RefreshToken,
+    UserIdentity,
     UserSession,
 )
 from app.construction.models import ConstructionRequest, RequestEvent, TechnicalStudy
@@ -49,6 +51,7 @@ __all__ = [
     "MfaChallenge",
     "MfaRecoveryCode",
     "NotificationPreference",
+    "OAuthLoginTicket",
     "PasswordResetToken",
     "Permission",
     "Prediction",
@@ -71,6 +74,7 @@ __all__ = [
     "TaskPhoto",
     "TechnicalStudy",
     "User",
+    "UserIdentity",
     "UserInvitation",
     "UserMfa",
     "UserSession",

@@ -33,6 +33,7 @@ class UserListItem(OutputModel):
     mfa_enabled: bool
     created_at: datetime
     last_login_at: datetime | None
+    anonymized_at: datetime | None = None
 
 
 class AdminSessionOut(OutputModel):

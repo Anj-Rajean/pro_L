@@ -233,3 +233,7 @@ class AcceptInvitationIn(InputModel):
 
     _strong = field_validator("password")(classmethod(lambda cls, v, info: _strong(v, info)))
     _confirm = field_validator("password_confirm")(_confirm("password"))
+
+
+class ProvidersOut(OutputModel):
+    google: bool

@@ -178,6 +178,8 @@ class ProfileOut(OutputModel):
     created_at: datetime
     last_login_at: datetime | None
     mfa_enabled: bool
+    has_password: bool
+    google_linked: bool
     client_profile: ClientProfileOut | None
     engineer_profile: EngineerProfileOut | None
 
@@ -218,3 +220,8 @@ class LoginHistoryOut(OutputModel):
     @classmethod
     def _ip(cls, v: object) -> str | None:
         return None if v is None else str(v)
+
+
+class DeleteAccountIn(InputModel):
+    password: str = Field(min_length=1, max_length=PASSWORD_MAX)
+    confirmation: str = Field(min_length=1, max_length=20)

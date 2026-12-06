@@ -25,14 +25,28 @@ _hasher = PasswordHasher()
 _DUMMY_HASH = _hasher.hash(secrets.token_urlsafe(16))
 
 
+# Préfixe d'un « hash » qui ne correspond à aucun mot de passe (compte créé via Google, compte
+# anonymisé). Il n'est jamais un hash Argon2 valide.
+UNUSABLE_PASSWORD_PREFIX = "!"  # noqa: S105  # nosec B105
+
+
 def hash_password(password: str) -> str:
     return _hasher.hash(password)
 
 
+def unusable_password() -> str:
+    return f"{UNUSABLE_PASSWORD_PREFIX}{secrets.token_hex(16)}"
+
+
+def has_usable_password(password_hash: str | None) -> bool:
+    return bool(password_hash) and not str(password_hash).startswith(UNUSABLE_PASSWORD_PREFIX)
+
+
 def verify_password(password_hash: str | None, password: str) -> bool:
     """Vérifie un mot de passe en temps constant, y compris si le compte n'existe pas."""
+    usable = has_usable_password(password_hash)
     try:
-        return _hasher.verify(password_hash or _DUMMY_HASH, password) and password_hash is not None
+        return _hasher.verify(password_hash if usable else _DUMMY_HASH, password) and usable  # type: ignore[arg-type]
     except (VerifyMismatchError, VerificationError, InvalidHashError):
         return False
 

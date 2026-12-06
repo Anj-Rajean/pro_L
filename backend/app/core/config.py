@@ -59,6 +59,10 @@ class Settings(BaseSettings):
     # Rate limiting
     rate_limit_enabled: bool = True
 
+    # Connexion Google (OpenID Connect). Désactivée tant que les deux valeurs ne sont pas définies.
+    google_client_id: str | None = None
+    google_client_secret: SecretStr | None = None
+
     @field_validator("jwt_secret")
     @classmethod
     def _jwt_secret_long(cls, value: SecretStr) -> SecretStr:
@@ -85,6 +89,16 @@ class Settings(BaseSettings):
             if self.email_backend != "smtp":
                 raise ValueError("EMAIL_BACKEND doit être 'smtp' en production")
         return self
+
+    @property
+    def google_enabled(self) -> bool:
+        return bool(self.google_client_id and self.google_client_secret)
+
+    @property
+    def google_redirect_uri(self) -> str:
+        # L'API est servie sous la même origine que l'interface (Caddy en production, proxy Vite
+        # en développement) : l'adresse de retour est donc celle du frontend.
+        return f"{self.frontend_url.rstrip('/')}{self.api_prefix}/auth/google/callback"
 
     @property
     def is_production(self) -> bool:

@@ -39,6 +39,9 @@ class User(UUIDPrimaryKey, Timestamps, Base):
         CheckConstraint(
             "(status = 'deactivated') = (deleted_at IS NOT NULL)", name="deleted_consistent"
         ),
+        CheckConstraint(
+            "anonymized_at IS NULL OR status = 'deactivated'", name="anonymized_deactivated"
+        ),
         Index("ix_users_role_status", "role_id", "status"),
         Index("ix_users_created_at", "created_at"),
     )
@@ -60,6 +63,8 @@ class User(UUIDPrimaryKey, Timestamps, Base):
     last_login_at: Mapped[datetime | None]
     password_changed_at: Mapped[datetime] = mapped_column(server_default=func.now())
     deleted_at: Mapped[datetime | None]
+    # Données personnelles effacées (suppression du compte) : irréversible.
+    anonymized_at: Mapped[datetime | None]
 
     role: Mapped[Role] = relationship(lazy="joined")
     client_profile: Mapped[ClientProfile | None] = relationship(

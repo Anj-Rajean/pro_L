@@ -10,6 +10,7 @@ from fastapi import APIRouter, Depends, Response, status
 from app.auth.deps import Auth, AuthContext, Client, DbSession, NotifierDep, require_permission
 from app.core.errors import forbidden
 from app.quotes import service
+from app.quotes.pdf import render_quote_pdf
 from app.quotes.schemas import (
     QuoteCreateIn,
     QuoteOut,
@@ -56,6 +57,26 @@ def create_quote(
 @router.get("/quotes/{quote_id}", response_model=QuoteOut, summary="Détail d'un devis")
 def get_quote(quote_id: uuid.UUID, auth: Auth, db: DbSession) -> QuoteOut:
     return service.get(db, auth, quote_id)
+
+
+@router.get(
+    "/quotes/{quote_id}/pdf",
+    summary="Exporter le devis au format PDF",
+    description="Même visibilité que le détail du devis (404 sinon). Le document est généré à partir "
+    "des montants enregistrés.",
+    response_class=Response,
+    responses={200: {"content": {"application/pdf": {}}, "description": "Document PDF"}},
+)
+def quote_pdf(quote_id: uuid.UUID, auth: Auth, db: DbSession) -> Response:
+    quote = service.get(db, auth, quote_id)
+    return Response(
+        content=render_quote_pdf(quote),
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'attachment; filename="{quote.reference}.pdf"',
+            "Cache-Control": "no-store",
+        },
+    )
 
 
 @router.put("/quotes/{quote_id}", response_model=QuoteOut, summary="Modifier un brouillon de devis")

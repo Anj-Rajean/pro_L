@@ -79,6 +79,7 @@ def _item(user: User, mfa_ids: set[uuid.UUID]) -> UserListItem:
         mfa_enabled=user.id in mfa_ids,
         created_at=user.created_at,
         last_login_at=user.last_login_at,
+        anonymized_at=user.anonymized_at,
     )
 
 
@@ -169,6 +170,13 @@ def _not_self(actor: User, target: User) -> None:
         )
 
 
+def _not_anonymized(target: User) -> None:
+    if target.anonymized_at is not None:
+        raise conflict(
+            "account_anonymized", "Ce compte a été supprimé : ses données ont été effacées."
+        )
+
+
 def _active_admin_count(db: Session, *, excluding: uuid.UUID | None = None) -> int:
     stmt = (
         select(func.count())
@@ -207,6 +215,7 @@ def _can_grant(actor: User, codes: set[str]) -> None:
 def update_user(
     db: Session, actor: User, target: User, data: dict[str, Any], client: ClientInfo
 ) -> User:
+    _not_anonymized(target)
     for field in ("first_name", "last_name"):
         if field in data and data[field] is None:
             raise validation_failed(field, "Ce champ est obligatoire.")
@@ -255,6 +264,7 @@ def activate(
     db: Session, actor: User, target: User, client: ClientInfo, notifier: Notifier
 ) -> User:
     _not_self(actor, target)
+    _not_anonymized(target)
     if target.status == "active":
         return target
     was = target.status
@@ -298,6 +308,21 @@ def deactivate(db: Session, actor: User, target: User, reason: str, client: Clie
     return target
 
 
+def anonymize(db: Session, actor: User, target: User, password: str, client: ClientInfo) -> User:
+    """Effacement définitif des données personnelles d'un compte déjà désactivé."""
+    from app.users import privacy
+
+    _not_self(actor, target)
+    if target.status != "deactivated":
+        raise conflict(
+            "not_deactivated", "Désactivez d'abord le compte avant d'effacer ses données."
+        )
+    reauthenticate(db, actor, password)
+    privacy.anonymize(db, target, actor_id=actor.id, client=client)
+    db.commit()
+    return target
+
+
 def change_role(
     db: Session,
     actor: User,
@@ -308,6 +333,7 @@ def change_role(
     notifier: Notifier,
 ) -> User:
     _not_self(actor, target)
+    _not_anonymized(target)
     reauthenticate(db, actor, password)
     role = db.get(Role, role_id)
     if role is None:

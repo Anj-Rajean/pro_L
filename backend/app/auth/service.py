@@ -11,11 +11,14 @@ from sqlalchemy.orm import Session
 
 from app.audit import service as audit
 from app.auth import rate_limit, sessions
+from app.auth.google import GoogleIdentity
 from app.auth.models import (
     EmailVerificationToken,
     KnownDevice,
     LoginAttempt,
+    OAuthLoginTicket,
     PasswordResetToken,
+    UserIdentity,
     UserSession,
 )
 from app.core import clock
@@ -27,6 +30,7 @@ from app.core.security import (
     hash_password,
     hash_token,
     password_needs_rehash,
+    unusable_password,
     verify_password,
 )
 from app.core.validation import normalize_email, password_problems
@@ -272,11 +276,18 @@ def login(
     if password_needs_rehash(user.password_hash):
         user.password_hash = hash_password(password)
 
+    return after_first_factor(db, user, client, notifier, method="password")
+
+
+def after_first_factor(
+    db: Session, user: User, client: ClientInfo, notifier: Notifier, *, method: str
+) -> LoginResult:
+    """Premier facteur validé (mot de passe ou Google) : MFA si active ou exigée par le rôle."""
     if mfa.is_enabled(db, user):
         return _challenge(db, user, "login", client)
     if user.role.mfa_required:
         return _challenge(db, user, "enroll", client)
-    return complete_login(db, user, client, notifier, method="password")
+    return complete_login(db, user, client, notifier, method=method)
 
 
 def _challenge(db: Session, user: User, purpose: str, client: ClientInfo) -> ChallengeIssued:
@@ -568,3 +579,166 @@ def reauthenticate(db: Session, user: User, password: str) -> None:
     rate_limit.hit(db, f"reauth:user:{user.id}", limit=5, window=timedelta(minutes=15))
     if not verify_password(user.password_hash, password):
         raise validation_failed("password", "Mot de passe incorrect.")
+
+
+# --- Connexion Google ------------------------------------------------------------------------
+
+GOOGLE_TICKET_TTL = timedelta(minutes=2)
+NAME_MAX = 80
+
+
+class GoogleSignInError(Exception):
+    """Refus métier, traduit en message sur la page de connexion (code stable)."""
+
+    def __init__(self, code: str) -> None:
+        super().__init__(code)
+        self.code = code
+
+
+def _google_name(value: str | None, fallback: str) -> str:
+    cleaned = " ".join((value or "").split())[:NAME_MAX]
+    return cleaned or fallback
+
+
+def _create_google_client(
+    db: Session, email: str, identity: GoogleIdentity, client: ClientInfo
+) -> User:
+    user = users.create_user(
+        db,
+        email=email,
+        password_hash=unusable_password(),
+        first_name=_google_name(identity.given_name, "Client"),
+        last_name=_google_name(identity.family_name, "IOLTY"),
+        role=users.role_by_code(db, "CLIENT"),
+        status="active",
+    )
+    user.email_verified_at = user.terms_accepted_at = clock.utcnow()
+    audit.record(
+        db,
+        "user.registered",
+        actor_id=user.id,
+        target_type="user",
+        target_id=user.id,
+        client=client,
+        details={"method": "google"},
+    )
+    return user
+
+
+def _google_account(
+    db: Session, identity: GoogleIdentity, email: str, accept_terms: bool, client: ClientInfo
+) -> tuple[User, UserIdentity, bool]:
+    """Compte IOLTY correspondant : (utilisateur, lien Google, lien créé à l'instant)."""
+    link = db.scalar(
+        select(UserIdentity)
+        .where(UserIdentity.provider == "google", UserIdentity.subject == identity.subject)
+        .with_for_update()
+    )
+    if link is not None:
+        user = users.by_id(db, link.user_id, lock=True)
+        if user is None:  # pragma: no cover - supprimé en cascade avec l'utilisateur
+            raise GoogleSignInError("failed")
+        return user, link, False
+
+    user = users.by_email(db, email, lock=True)
+    linked_now = user is not None
+    if user is None:
+        if not accept_terms:
+            raise GoogleSignInError("terms_required")
+        user = _create_google_client(db, email, identity, client)
+    elif user.status == "deactivated":
+        raise GoogleSignInError("unavailable")
+    elif user.status == "suspended":
+        # Aucune association n'est créée pour un compte suspendu.
+        raise GoogleSignInError("suspended")
+    elif db.scalar(
+        select(UserIdentity.id).where(
+            UserIdentity.user_id == user.id, UserIdentity.provider == "google"
+        )
+    ):
+        # Le compte IOLTY est déjà associé à un autre compte Google.
+        raise GoogleSignInError("other_account")
+    link = UserIdentity(user_id=user.id, provider="google", subject=identity.subject)
+    db.add(link)
+    if linked_now:
+        audit.record(
+            db,
+            "auth.google_linked",
+            actor_id=user.id,
+            target_type="user",
+            target_id=user.id,
+            client=client,
+        )
+    return user, link, linked_now
+
+
+def google_sign_in(
+    db: Session,
+    identity: GoogleIdentity,
+    accept_terms: bool,
+    client: ClientInfo,
+    notifier: Notifier,
+) -> str:
+    """Retrouve, associe ou crée le compte, puis remet un ticket à usage unique au frontend.
+
+    - Un compte Google déjà associé est retrouvé par son identifiant stable (`sub`).
+    - Sinon, une adresse confirmée par Google retrouve le compte IOLTY de même adresse et l'y
+      associe (l'utilisateur est prévenu par email).
+    - Sinon, un compte CLIENT est créé, à condition que les conditions aient été acceptées.
+    La MFA n'est jamais contournée : le ticket mène au même défi qu'un mot de passe.
+    """
+    if not identity.email_verified:
+        raise GoogleSignInError("email_not_verified")
+    try:
+        email = normalize_email(identity.email)
+    except ValueError:
+        raise GoogleSignInError("failed") from None
+    user, link, linked_now = _google_account(db, identity, email, accept_terms, client)
+
+    if user.status == "deactivated":
+        raise GoogleSignInError("unavailable")
+    if user.status == "suspended":
+        _record_attempt(db, user.email, user, client, False, "suspended")
+        db.commit()
+        raise GoogleSignInError("suspended")
+    if user.status == "pending_verification":
+        # Google certifie l'adresse : elle est confirmée.
+        user.status = "active"
+        user.email_verified_at = user.email_verified_at or clock.utcnow()
+
+    now = clock.utcnow()
+    link.last_used_at = now
+    raw = generate_token()
+    db.add(
+        OAuthLoginTicket(
+            user_id=user.id, token_hash=hash_token(raw), expires_at=now + GOOGLE_TICKET_TTL
+        )
+    )
+    try:
+        db.commit()
+    except IntegrityError:
+        # Deux retours simultanés pour le même compte Google : on recommence proprement.
+        db.rollback()
+        raise GoogleSignInError("failed") from None
+    if linked_now:
+        notifier.google_linked(user.email, user.first_name)
+    return raw
+
+
+def complete_google(
+    db: Session, raw_ticket: str, client: ClientInfo, notifier: Notifier
+) -> LoginResult:
+    rate_limit.hit(db, f"google:ip:{client.ip}", limit=30, window=timedelta(minutes=15))
+    ticket = db.scalar(
+        select(OAuthLoginTicket)
+        .where(OAuthLoginTicket.token_hash == hash_token(raw_ticket))
+        .with_for_update()
+    )
+    if ticket is None or ticket.used_at is not None or ticket.expires_at <= clock.utcnow():
+        raise bad_request("invalid_token", "Connexion Google expirée. Recommencez.")
+    ticket.used_at = clock.utcnow()
+    user = users.by_id(db, ticket.user_id, lock=True)
+    if user is None or user.status != "active":
+        db.commit()
+        raise forbidden("account_unavailable", "Ce compte ne peut pas se connecter.")
+    return after_first_factor(db, user, client, notifier, method="google")

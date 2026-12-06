@@ -10,11 +10,12 @@ from sqlalchemy.orm import Session
 
 from app.audit import service as audit
 from app.auth import rate_limit, sessions
-from app.auth.models import LoginAttempt, UserSession
+from app.auth.models import LoginAttempt, UserIdentity, UserSession
 from app.auth.service import _consume_email_token, _issue_email_token, reauthenticate
 from app.core import clock
 from app.core.errors import conflict, forbidden, not_found, validation_failed
 from app.core.request_meta import ClientInfo
+from app.core.security import has_usable_password
 from app.mfa import service as mfa
 from app.notifications.service import Notifier
 from app.users import avatars
@@ -44,6 +45,13 @@ def profile(db: Session, user: User) -> ProfileOut:
         created_at=user.created_at,
         last_login_at=user.last_login_at,
         mfa_enabled=mfa.is_enabled(db, user),
+        has_password=has_usable_password(user.password_hash),
+        google_linked=db.scalar(
+            select(UserIdentity.id).where(
+                UserIdentity.user_id == user.id, UserIdentity.provider == "google"
+            )
+        )
+        is not None,
         client_profile=user.client_profile if user.role.kind == "CLIENT" else None,
         engineer_profile=user.engineer_profile if user.role.kind == "ENGINEER" else None,
     )
@@ -250,3 +258,31 @@ def login_history(db: Session, user: User, limit: int = 50) -> list[LoginAttempt
             .limit(limit)
         )
     )
+
+
+def unlink_google(db: Session, user: User, client: ClientInfo) -> ProfileOut:
+    """Dissocie Google. Refusé sans mot de passe : le compte deviendrait inaccessible."""
+    if not has_usable_password(user.password_hash):
+        raise conflict(
+            "password_required",
+            "Définissez d'abord un mot de passe (« Mot de passe oublié » sur la page de "
+            "connexion) : sans lui, vous ne pourriez plus vous connecter.",
+        )
+    link = db.scalar(
+        select(UserIdentity).where(
+            UserIdentity.user_id == user.id, UserIdentity.provider == "google"
+        )
+    )
+    if link is None:
+        raise not_found("Aucun compte Google n'est associé.")
+    db.delete(link)
+    audit.record(
+        db,
+        "auth.google_unlinked",
+        actor_id=user.id,
+        target_type="user",
+        target_id=user.id,
+        client=client,
+    )
+    db.commit()
+    return profile(db, user)

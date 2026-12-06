@@ -107,3 +107,37 @@ class KnownDevice(UUIDPrimaryKey, CreatedAt, Base):
     fingerprint: Mapped[str] = mapped_column(String(64), nullable=False)
     last_seen_at: Mapped[datetime] = mapped_column(nullable=False)
     trusted: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
+
+
+class UserIdentity(UUIDPrimaryKey, CreatedAt, Base):
+    """Compte externe lié (connexion Google). Aucun jeton du fournisseur n'est conservé."""
+
+    __tablename__ = "user_identities"
+    __table_args__ = (
+        CheckConstraint("provider IN ('google')", name="provider_valid"),
+        Index("uq_user_identities_provider_subject", "provider", "subject", unique=True),
+        Index("uq_user_identities_user_provider", "user_id", "provider", unique=True),
+    )
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    provider: Mapped[str] = mapped_column(String(20), nullable=False)
+    subject: Mapped[str] = mapped_column(String(255), nullable=False)
+    last_used_at: Mapped[datetime | None]
+
+
+class OAuthLoginTicket(UUIDPrimaryKey, CreatedAt, Base):
+    """Ticket à usage unique (quelques minutes) remis au frontend après le retour de Google.
+
+    Le frontend l'échange contre une session ou un défi MFA, comme après un mot de passe.
+    """
+
+    __tablename__ = "oauth_login_tickets"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(nullable=False)
+    used_at: Mapped[datetime | None]

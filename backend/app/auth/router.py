@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import logging
+from datetime import timedelta
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Request, Response, status
+from fastapi import APIRouter, Depends, Query, Request, Response, status
+from fastapi.responses import RedirectResponse
 
 from app.audit import service as audit
-from app.auth import cookies, service, sessions
+from app.auth import cookies, google, rate_limit, service, sessions
 from app.auth.deps import Auth, Client, DbSession, NotifierDep
 from app.auth.schemas import (
     AcceptInvitationIn,
@@ -28,19 +31,29 @@ from app.auth.schemas import (
     MfaStatusOut,
     PasswordAndCodeIn,
     PasswordIn,
+    ProvidersOut,
     RecoveryChallengeIn,
     RecoveryCodesOut,
     RegisterIn,
     ResetPasswordIn,
     TokenIn,
 )
-from app.core.errors import AppError, bad_request, error_body, forbidden, unauthorized
+from app.core.config import get_settings
+from app.core.errors import (
+    AppError,
+    bad_request,
+    error_body,
+    forbidden,
+    not_found,
+    unauthorized,
+)
 from app.core.schemas import Message
 from app.invitations import service as invitations
 from app.mfa import service as mfa
 from app.users.presenters import session_user
 
 router = APIRouter(prefix="/auth", tags=["Authentification"])
+logger = logging.getLogger(__name__)
 
 E400 = {
     "description": "Requête invalide",
@@ -139,12 +152,130 @@ def resend_verification(
 def login(
     body: LoginIn, response: Response, db: DbSession, client: Client, notifier: NotifierDep
 ) -> LoginOut:
-    result = service.login(db, body.email, body.password, client, notifier)
+    return _login_out(db, response, service.login(db, body.email, body.password, client, notifier))
+
+
+def _login_out(db: DbSession, response: Response, result: service.LoginResult) -> LoginOut:
     if isinstance(result, service.ChallengeIssued):
         if result.purpose == "login":
             return MfaRequiredOut(challenge_token=result.token, expires_at=result.expires_at)
         return MfaEnrollmentRequiredOut(challenge_token=result.token, expires_at=result.expires_at)
     return _authenticated(db, response, result)
+
+
+# --- Connexion Google ------------------------------------------------------------------------
+
+GOOGLE_COOKIE = "iolty_google"
+
+
+def _google_cookie_path() -> str:
+    return f"{get_settings().api_prefix}/auth/google"
+
+
+def _require_google() -> None:
+    if not get_settings().google_enabled:
+        raise not_found("Connexion Google non configurée.")
+
+
+def _front_redirect(path: str) -> RedirectResponse:
+    target = f"{get_settings().frontend_url.rstrip('/')}{path}"
+    redirect = RedirectResponse(target, status_code=status.HTTP_302_FOUND)
+    redirect.delete_cookie(GOOGLE_COOKIE, path=_google_cookie_path())
+    redirect.headers["Cache-Control"] = "no-store"
+    redirect.headers["Referrer-Policy"] = "no-referrer"
+    return redirect
+
+
+@router.get(
+    "/providers",
+    response_model=ProvidersOut,
+    summary="Fournisseurs de connexion disponibles",
+)
+def providers() -> ProvidersOut:
+    return ProvidersOut(google=get_settings().google_enabled)
+
+
+@router.get(
+    "/google/start",
+    status_code=status.HTTP_302_FOUND,
+    response_class=RedirectResponse,
+    summary="Démarrer la connexion Google",
+    description="Redirige vers Google (OpenID Connect, PKCE). `accept_terms=true` est requis pour "
+    "créer un compte client s'il n'en existe pas encore.",
+    responses={404: {"description": "Connexion Google non configurée"}, 429: E429},
+)
+def google_start(db: DbSession, client: Client, accept_terms: bool = False) -> RedirectResponse:
+    _require_google()
+    rate_limit.hit(db, f"google_start:ip:{client.ip}", limit=20, window=timedelta(minutes=15))
+    flow = google.new_flow(accept_terms)
+    redirect = RedirectResponse(google.authorization_url(flow), status_code=status.HTTP_302_FOUND)
+    settings = get_settings()
+    redirect.set_cookie(
+        GOOGLE_COOKIE,
+        google.seal(flow),
+        max_age=int(google.STATE_TTL.total_seconds()),
+        path=_google_cookie_path(),
+        domain=settings.cookie_domain,
+        secure=settings.cookie_secure,
+        httponly=True,
+        # Lax : le cookie doit accompagner le retour de Google (navigation venant d'un autre site).
+        samesite="lax",
+    )
+    redirect.headers["Cache-Control"] = "no-store"
+    return redirect
+
+
+@router.get(
+    "/google/callback",
+    status_code=status.HTTP_302_FOUND,
+    response_class=RedirectResponse,
+    summary="Retour de Google",
+    description="Vérifie l'état et le jeton d'identité, puis redirige vers l'interface avec un "
+    "ticket à usage unique (dans le fragment d'URL, jamais envoyé aux serveurs).",
+    responses={404: {"description": "Connexion Google non configurée"}},
+)
+def google_callback(
+    request: Request,
+    db: DbSession,
+    client: Client,
+    notifier: NotifierDep,
+    code: Annotated[str | None, Query(max_length=2048)] = None,
+    state: Annotated[str | None, Query(max_length=256)] = None,
+    error: Annotated[str | None, Query(max_length=256)] = None,
+) -> RedirectResponse:
+    _require_google()
+    if error:
+        return _front_redirect("/connexion?google=cancelled")
+    rate_limit.hit(db, f"google_callback:ip:{client.ip}", limit=30, window=timedelta(minutes=15))
+    try:
+        flow = google.unseal(request.cookies.get(GOOGLE_COOKIE), state)
+        if not code:
+            raise google.GoogleError("code absent")
+        identity = google.exchange_code(code, flow)
+    except google.GoogleError as exc:
+        logger.warning("Connexion Google refusée : %s", exc)
+        return _front_redirect("/connexion?google=failed")
+    try:
+        ticket = service.google_sign_in(db, identity, flow.accept_terms, client, notifier)
+    except service.GoogleSignInError as exc:
+        if exc.code == "terms_required":
+            return _front_redirect("/inscription?google=cgu")
+        return _front_redirect(f"/connexion?google={exc.code}")
+    return _front_redirect(f"/connexion/google#token={ticket}")
+
+
+@router.post(
+    "/google/complete",
+    response_model=LoginOut,
+    summary="Terminer la connexion Google",
+    description="Échange le ticket à usage unique (2 minutes) contre une session ou un défi MFA, "
+    "exactement comme après un mot de passe.",
+    responses={400: E400, 403: E403, 429: E429},
+)
+def google_complete(
+    body: TokenIn, response: Response, db: DbSession, client: Client, notifier: NotifierDep
+) -> LoginOut:
+    return _login_out(db, response, service.complete_google(db, body.token, client, notifier))
 
 
 @router.post(
