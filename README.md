@@ -100,6 +100,7 @@ docs/             documentation technique (ci-dessous)
 | [Déploiement](docs/deploiement.md) | Images, variables d'environnement, mise en production, sauvegardes |
 | [Design system](docs/design-system.md) | Jetons, composants, accessibilité, écrans |
 | [Rapport final](docs/rapport-final.md) | Bilan du module, chiffres vérifiés, limites |
+| [Données ML](ml/README.md) | Données d'entraînement ML01–ML06 : sources, corrections motivées, un dossier par modèle |
 
 La conception d'origine (cahier des charges) se trouve dans `docs/superpowers/specs/`.
 

@@ -10,7 +10,7 @@ NPM    := npm --prefix frontend
 
 .PHONY: help install up down migrate seed api web dev \
         create-admin demo lint format typecheck test test-back test-front coverage e2e e2e-all \
-        audit security build stack stack-down purge ci clean
+        audit security build stack stack-down purge ci clean ml-install ml-test ml-data
 
 help: ## Afficher cette aide
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  \033[1m%-12s\033[0m %s\n",$$1,$$2}'
@@ -81,6 +81,23 @@ e2e: ## Parcours Playwright (Chromium) contre l'API et Mailpit locaux
 
 e2e-all: ## Parcours Playwright sur Chromium, Firefox et WebKit
 	cd frontend && E2E_BROWSERS=chromium,firefox,webkit npx playwright test
+
+# --- Données d'entraînement ML (ml/) -----------------------------------------------------------
+
+# Taux INR→MGA du 04/12/2026 : BFM (USD 4 607,06 Ar, 02/12/2026) ÷ RBI/FBIL (93,0431 INR/USD, 04/12/2026).
+INR_MGA     ?= 49.5153
+RATE_SOURCE ?= BFM (USD, 02/12/2026) ÷ RBI/FBIL (USD, 04/12/2026)
+RATE_DATE   ?= 2026-12-04
+
+ml-install: ## Créer l'environnement Python de ml/
+	python3 -m venv ml/.venv && ml/.venv/bin/pip install -q -r ml/requirements.txt
+
+ml-test: ## Tests de la préparation des données ML
+	cd ml && .venv/bin/python -m pytest -q
+
+ml-data: ## Générer le classeur, les CSV et un dossier par modèle (lit MLdata/)
+	cd ml && .venv/bin/python src/build_datasets.py --mldata ../MLdata --out data/processed \
+		--inr-mga $(INR_MGA) --rate-source "$(RATE_SOURCE)" --rate-date $(RATE_DATE)
 
 audit: ## Vulnérabilités connues des dépendances
 	cd backend && .venv/bin/pip-audit -r requirements.prod.lock
