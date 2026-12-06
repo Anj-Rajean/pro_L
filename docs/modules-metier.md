@@ -116,6 +116,7 @@ Préfixe `/api/v1`. *Connecté* : jeton valide ; le résultat est ensuite filtr�
 | `GET` | `/quotes` | Devis visibles | Connecté |
 | `POST` | `/demands/{id}/quotes` | Nouvelle version de devis | `quotes.manage_assigned` |
 | `GET` | `/quotes/{id}` | Détail | Connecté |
+| `GET` | `/quotes/{id}/pdf` | Export PDF généré par le serveur (même visibilité que le détail) | Connecté |
 | `PUT` `DELETE` | `/quotes/{id}` | Modifier ou supprimer un brouillon | `quotes.manage_assigned` |
 | `POST` | `/quotes/{id}/send` | Transmettre au client | `quotes.manage_assigned` |
 | `POST` | `/quotes/{id}/respond` | Accepter, refuser, réviser | `quotes.respond` |
@@ -150,7 +151,7 @@ Préfixe `/api/v1`. *Connecté* : jeton valide ; le résultat est ensuite filtr�
 | `POST` | `/admin/estimation/models/{id}/activate` | Activer une version | `catalog.manage` |
 | `POST` | `/admin/estimation/models/deactivate` | Revenir aux règles | `catalog.manage` |
 
-Ces lignes couvrent 59 opérations. L'API compte 120 opérations au total : celles de la gestion des utilisateurs sont dans [api.md](api.md).
+Ces lignes couvrent 60 opérations. L'API compte 129 opérations au total : celles de la gestion des utilisateurs sont dans [api.md](api.md).
 
 ## Écrans
 
@@ -159,7 +160,7 @@ Ces lignes couvrent 59 opérations. L'API compte 120 opérations au total : cell
 | `/simulation` | Simulation publique ; enregistrement pour le client | Public |
 | `/simulations` | Mes simulations → « Demander une étude » | `simulations.run` |
 | `/demandes`, `/demandes/nouvelle`, `/demandes/:id`, `/demandes/:id/modifier` | Liste, formulaire (pré-rempli depuis une simulation), détail : affectation, étude, devis, historique | Client, ingénieur ou supervision |
-| `/devis`, `/devis/:id` | Liste ; éditeur de lignes avec catalogue et total en direct ; réponse du client ; impression | Client ou ingénieur |
+| `/devis`, `/devis/:id` | Liste ; éditeur de lignes avec catalogue et total en direct ; réponse du client ; téléchargement du PDF ; impression | Client ou ingénieur |
 | `/projets`, `/projets/:id` | Liste ; détail : réglages, transitions, planning arborescent, dépendances, avancement, matériaux, photos, propositions de planning, réception, clôture | Client, ingénieur ou supervision |
 | `/admin/estimation` | Référentiel, chantiers de référence (CSV), entraînement et activation des modèles | `catalog.manage` |
 | `/admin/prestations` | Catalogue des prestations | `catalog.manage` |

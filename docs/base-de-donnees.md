@@ -199,11 +199,18 @@ Les 18 tables des modules métier (demandes, études, devis, projets, tâches, p
 - RG16 : `CHECK` avancement entre 0 et 100 ;
 - RG17 : `CHECK` pas de clôture sans réception.
 
+## Connexion Google et données personnelles
+
+- `user_identities` : compte externe associé (`provider = 'google'`, `subject` = identifiant Google stable). Unicité `(provider, subject)` et `(user_id, provider)`.
+- `oauth_login_tickets` : ticket à usage unique (empreinte SHA-256, 2 minutes) remis au frontend au retour de Google.
+- `users.anonymized_at` : date d'effacement des données personnelles. `CHECK` : un compte anonymisé est forcément désactivé, et il ne peut plus être réactivé ni modifié.
+
 ## Règles d'intégrité
 
 - **Contraintes en base**, en plus de la validation applicative : statuts et familles de rôle (`CHECK`), bornes de la politique, unicité de l'email, unicité d'une invitation **ouverte** par adresse (index unique partiel), unicité d'un appareil par utilisateur.
 - **Aucun secret en clair** : les mots de passe sont hachés avec Argon2id. Les jetons (renouvellement, vérification, réinitialisation, invitation, défi MFA) et les codes de récupération sont stockés sous forme d'empreinte SHA-256. Le secret TOTP est chiffré.
 - **Suppression logique** des comptes (`status = deactivated`, `deleted_at`), pour conserver les données métier qui leur sont liées. Les suppressions physiques en cascade concernent uniquement les données techniques propres à un utilisateur : sessions, jetons, codes.
+- **Suppression du compte (anonymisation)** : à la demande de l'utilisateur (*Mon compte › Mes données*) ou par un administrateur sur un compte déjà désactivé. Sont effacés : nom, email (remplacé par `anonyme-<id>@anonyme.invalid`), téléphone, photo, adresses, profil professionnel, sessions, appareils, tentatives de connexion, MFA, jetons, liens Google et simulations ; l'adresse IP et le navigateur sont retirés des entrées d'audit de la personne. Les demandes, devis et projets restent, rattachés au compte anonyme. Refusée tant qu'une demande ou un projet de la personne est en cours, ou s'il s'agit du dernier administrateur actif.
 - **Concurrence** : les opérations sensibles (consommation d'un jeton, acceptation d'invitation, rotation du jeton de renouvellement) verrouillent la ligne (`SELECT … FOR UPDATE`). Dans `tests/test_database.py`, deux tests le vérifient avec de vraies transactions concurrentes. Quand deux renouvellements utilisent le même jeton, un seul réussit. Quand deux inscriptions visent la même adresse, un seul compte est créé.
 
 ## Seed et comptes

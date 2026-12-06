@@ -33,6 +33,14 @@ E2E_BASE_URL=http://localhost:8080 make e2e
 
 > WebKit nécessite des bibliothèques système. Sur Ubuntu : `sudo npx playwright install-deps webkit` (dont `libavif16`).
 > Ne lancez jamais ces tests contre un environnement de production : ils créent des comptes et désactivent la limitation de débit.
+>
+> Playwright **réutilise** une API déjà lancée sur le port 8000 (par exemple par `make dev`) : sa limitation de débit est alors active, et les inscriptions échouent au-delà de 5 par heure. Arrêtez-la, ou lancez une instance de test à part :
+>
+> ```bash
+> (cd backend && RATE_LIMIT_ENABLED=false FRONTEND_URL=http://localhost:5174 .venv/bin/uvicorn app.main:app --port 8001) &
+> (cd frontend && VITE_API_PROXY=http://127.0.0.1:8001 npx vite --port 5174 --bypass-lock) &
+> cd frontend && E2E_BASE_URL=http://localhost:5174 E2E_BROWSERS=chromium,firefox npx playwright test
+> ```
 
 ## Résultats mesurés
 
@@ -60,13 +68,27 @@ Résultats relevés le 6 décembre 2026 sur le poste de développement (PostgreS
 | E2E sur la pile Docker | **Non relancé** après les modules métier | — |
 | `make ci` | Lint, types, Bandit, pip-audit, npm audit, tests et build : **réussi** | — |
 
+### Mise à jour après PDF, Google et données personnelles (6 décembre 2026)
+
+| Suite | Résultat | Couverture |
+|---|---|---|
+| Backend (pytest) | **249 tests réussis** (dont `test_quote_pdf.py`, `test_google.py`, `test_privacy.py`) | **95,2 %** au total (seuil 90 %) ; auth + MFA + RBAC au-dessus du seuil de 95 % |
+| Frontend (Vitest) | **206 tests réussis** (21 fichiers) | **89,5 %** des instructions, **91,3 %** des lignes |
+| E2E Playwright, serveurs de développement | **28 exécutions réussies** : les 14 parcours sur Chromium et sur Firefox | — |
+| E2E WebKit | **Non exécuté localement** | — |
+| E2E sur la pile Docker | **Non relancé** | — |
+| `make ci` | **Réussi** | — |
+
+La connexion Google est testée avec un échange de code simulé et des jetons d'identité signés par une clé RSA générée pendant le test : le code de vérification (signature, émetteur, audience, nonce, expiration) est exécuté, mais **aucun échange avec les vrais serveurs de Google** n'a eu lieu.
+
 ## Parcours E2E
 
 | Fichier | Parcours |
 |---|---|
 | `auth.spec.ts` | Inscription, email de vérification (Mailpit), connexion, profil, téléphone malgache, photo de profil (image réelle puis faux PNG refusé), déconnexion ; validation des saisies avant envoi ; identifiants invalides (message générique) ; mot de passe oublié et réinitialisation par email ; un client ne peut pas ouvrir l'administration |
 | `mfa-admin.spec.ts` | Activation de la MFA par un client puis connexion avec code TOTP, code faux refusé, code de récupération ; enrôlement MFA obligatoire d'un administrateur ; invitation d'un ingénieur, acceptation, enrôlement MFA, profil professionnel ; suspension par l'administrateur ; journal d'audit et matrice des permissions verrouillée |
-| `business.spec.ts` | Simulation publique (bornes validées) ; parcours complet : un client s'inscrit, simule et enregistre, puis dépose une demande pré-remplie. Un administrateur invite un ingénieur et le lui affecte. L'ingénieur réalise et valide l'étude, établit le devis (total calculé) et le transmet. Le client l'accepte, ce qui crée le projet. L'ingénieur rejette une proposition de planning, crée une étape et une tâche, démarre les travaux, saisit 100 % et déclare les travaux achevés. La clôture reste impossible avant la réception par le client, puis l'ingénieur clôture le projet |
+| `business.spec.ts` | Simulation publique (bornes validées) ; parcours complet : un client s'inscrit, simule et enregistre, puis dépose une demande pré-remplie. Un administrateur invite un ingénieur et le lui affecte. L'ingénieur réalise et valide l'étude, établit le devis (total calculé) et le transmet. Le client l'accepte, ce qui crée le projet. L'ingénieur rejette une proposition de planning, crée une étape et une tâche, démarre les travaux, saisit 100 % et déclare les travaux achevés. La clôture reste impossible avant la réception par le client, puis l'ingénieur clôture le projet. Le client télécharge aussi le PDF du devis (fichier `DEV-…-V1.pdf` commençant par `%PDF-`) |
+| `privacy.spec.ts` | Un client exporte ses données (fichier JSON, aucun secret), puis supprime son compte (mot de passe et « SUPPRIMER ») ; page « Compte supprimé », email de confirmation, session fermée et connexion refusée avec l'ancienne adresse |
 | `responsive.spec.ts` | Écrans client et administration à 390, 768, 1440 et 1920 px : aucun défilement horizontal ; captures facultatives (`E2E_SCREENSHOTS=1`) |
 
 Les codes TOTP sont calculés par le test à partir du secret affiché (`e2e/support/totp.ts`). Le test respecte l'anti-rejeu du serveur et attend le pas suivant quand un code vient d'être utilisé.

@@ -4,7 +4,7 @@
 - **Documentation interactive** : en développement, `http://127.0.0.1:8000/docs` (Swagger) et `/redoc`. Elle est désactivée en production (`/openapi.json` répond 404).
 - **Authentification** : en-tête `Authorization: Bearer <jeton d'accès>`. Seules `/auth/refresh` et `/auth/logout` utilisent le cookie HttpOnly, avec l'en-tête `X-CSRF-Token`. Voir [authentification.md](authentification.md).
 - **Entrées** : JSON strict, où tout champ inconnu est refusé (422). La photo de profil est envoyée en `multipart/form-data` (champ `file`).
-- **Modules métier** (simulation, demandes, devis, projets, prédiction) : leurs 59 opérations sont décrites dans [modules-metier.md](modules-metier.md#routes). Les montants sont des nombres JSON en ariary.
+- **Modules métier** (simulation, demandes, devis, projets, prédiction) : leurs 60 opérations sont décrites dans [modules-metier.md](modules-metier.md#routes). Les montants sont des nombres JSON en ariary.
 - **Pagination** des listes : `?page=1&page_size=20` (100 au maximum). Les réponses ont la forme `{items, total, page, page_size}`.
 
 ## Format des erreurs
@@ -64,6 +64,10 @@ La colonne *Accès* indique la permission exigée. *Connecté* signifie un jeton
 | `POST` | `/auth/mfa/recovery/regenerate` | Régénérer les codes de récupération | Connecté | 200 |
 | `GET` | `/auth/invitations/{token}` | Consulter une invitation | Public | 200 |
 | `POST` | `/auth/invitations/accept` | Accepter une invitation | Public | 201 |
+| `GET` | `/auth/providers` | Fournisseurs de connexion disponibles (`{"google": bool}`) | Public | 200 |
+| `GET` | `/auth/google/start` | Démarrer la connexion Google (`?accept_terms=true` pour créer un compte) | Public, si Google est configuré | 302 |
+| `GET` | `/auth/google/callback` | Retour de Google ; redirige vers l’interface avec un ticket | Public, si Google est configuré | 302 |
+| `POST` | `/auth/google/complete` | Échanger le ticket contre une session ou un défi MFA | Public | 200 |
 
 ### Mon compte
 
@@ -73,6 +77,9 @@ La colonne *Accès* indique la permission exigée. *Connecté* signifie un jeton
 | `PATCH` | `/users/me` | Modifier mon profil | `profile.update` | 200 |
 | `POST` | `/users/me/avatar` | Téléverser ma photo | `profile.update` | 200 |
 | `DELETE` | `/users/me/avatar` | Supprimer ma photo | `profile.update` | 200 |
+| `GET` | `/users/me/export` | Exporter mes données personnelles (fichier JSON, 5 par heure) | `profile.read` | 200 |
+| `POST` | `/users/me/delete` | Supprimer mon compte (anonymisation) : `{password, confirmation: "SUPPRIMER"}` | `profile.read` | 204 |
+| `DELETE` | `/users/me/google` | Dissocier mon compte Google (refusé sans mot de passe) | `security.manage` | 200 |
 | `POST` | `/users/me/email-change` | Demander un changement d'adresse email | `security.manage` | 202 |
 | `POST` | `/users/me/email-change/confirm` | Confirmer la nouvelle adresse email | Public | 200 |
 | `GET` | `/users/me/permissions` | Mes permissions | `profile.read` | 200 |
@@ -101,6 +108,7 @@ La colonne *Accès* indique la permission exigée. *Connecté* signifie un jeton
 | `POST` | `/admin/users/{user_id}/activate` | Activer un compte | `users.activate` | 200 |
 | `POST` | `/admin/users/{user_id}/suspend` | Suspendre un compte | `users.suspend` | 200 |
 | `POST` | `/admin/users/{user_id}/deactivate` | Désactiver un compte (suppression logique) | `users.suspend` | 200 |
+| `POST` | `/admin/users/{user_id}/anonymize` | Effacer les données personnelles d’un compte désactivé (mot de passe de l’administrateur) | `users.suspend` | 200 |
 | `PUT` | `/admin/users/{user_id}/role` | Changer le rôle | `users.change_role` | 200 |
 | `POST` | `/admin/users/{user_id}/revoke-sessions` | Révoquer toutes les sessions | `sessions.revoke` | 204 |
 | `DELETE` | `/admin/users/{user_id}/sessions/{session_id}` | Révoquer une session | `sessions.revoke` | 204 |

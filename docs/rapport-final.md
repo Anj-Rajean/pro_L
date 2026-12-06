@@ -73,7 +73,7 @@ Aucune assertion n'a été affaiblie : chaque test qui a échoué a conduit à c
 - **OWASP ZAP** : non disponible, donc pas d'analyse dynamique. Les attaques courantes sont couvertes par `tests/test_security.py`.
 - **Skill « Apple Design »** : absent de l'environnement ; les principes publics des HIG ont été appliqués directement.
 - **Accessibilité** : vérifiée par l'analyse statique, les tests par rôles et les contrastes calculés. Aucun audit avec un lecteur d'écran réel (NVDA, VoiceOver) n'a été fait ; c'est recommandé avant la soutenance.
-- **Hors périmètre**, conformément à la conception : connexion Google, modules métier (demandes, devis, projets, planification, prédiction ; seules leurs permissions sont déclarées), anonymisation et export des données personnelles (prévus après la soutenance, le schéma le permet).
+- **Ajouts ultérieurs** : les modules métier, la connexion Google, l'export et l'anonymisation des données personnelles ont été réalisés ensuite (voir les sections suivantes).
 
 ## 5. Avant la soutenance
 
@@ -127,4 +127,20 @@ Date : 6 décembre 2026. Branche : `feature/modules-metier` (au-dessus de `featu
 - **Valeurs de démonstration** : le référentiel de coûts, les prix des prestations et les ratios de matériaux sont des ordres de grandeur. Ils n'ont pas été validés auprès de professionnels malgaches et doivent être ajustés avant tout usage réel.
 - **Modèle de prédiction** : sa qualité dépend des chantiers de référence fournis. Aucun jeu de données réel n'a été vérifié dans le cadre de ce travail. Le système n'active un modèle que s'il bat le calcul par règles en validation croisée.
 - **Non relancés après les modules métier** : les autres fichiers E2E sur Firefox, les E2E sur la pile Docker (Caddy et CSP stricte) et WebKit (dépendances système absentes sur le poste).
-- Pas d'export PDF serveur des devis : le navigateur imprime la page.
+- **Connexion Google** : testée avec des réponses de Google simulées, pas avec de vrais identifiants. À essayer après avoir créé les identifiants OAuth (voir [deploiement.md](deploiement.md)).
+
+## Export PDF, connexion Google et données personnelles
+
+- **PDF des devis** (`GET /quotes/{id}/pdf`) : généré par le serveur avec ReportLab (licence BSD, polices standard Helvetica), mêmes droits d'accès que le détail du devis.
+- **Connexion Google** (facultative) : OpenID Connect avec PKCE et nonce, jeton d'identité vérifié avec les clés publiques de Google, ticket à usage unique ; la MFA n'est jamais contournée.
+- **Données personnelles** : export JSON sans aucun secret ; suppression du compte par anonymisation, refusée tant qu'un dossier est en cours ; effacement par un administrateur sur un compte désactivé.
+
+| Vérification | Résultat |
+|---|---|
+| Backend | 249 tests réussis, couverture 95,2 % |
+| Frontend | 206 tests réussis, 89,5 % des instructions et 91,3 % des lignes |
+| E2E | 14 parcours réussis sur Chromium et sur Firefox, dont le téléchargement du PDF et la suppression de compte |
+| `make ci` | Réussi |
+| Migration | Additive (2 tables, 1 colonne, 1 contrainte), appliquée à la base de développement |
+
+Défaut trouvé par les tests E2E : après la suppression du compte, la garde des pages protégées redirigeait vers la connexion avant l'affichage de la confirmation. La page publique « Compte supprimé » est maintenant ouverte par un chargement complet, qui vide aussi la mémoire du navigateur.

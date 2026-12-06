@@ -130,6 +130,34 @@ Ces règles sont partagées par le backend (`core/validation.py`) et le frontend
 
 L'administrateur invite un **ingénieur** ou un **administrateur**. Le rôle Client est exclu : les clients s'inscrivent eux-mêmes. L'invité reçoit un lien `/invitation#token=…` valable 72 h. Il complète son nom, son téléphone et son mot de passe ; son adresse est considérée comme vérifiée. Renvoyer une invitation révoque la précédente et émet un nouveau lien. Une invitation acceptée ne peut plus être renvoyée ni révoquée.
 
+## Connexion avec Google
+
+Facultative : elle n'apparaît que si `GOOGLE_CLIENT_ID` et `GOOGLE_CLIENT_SECRET` sont définis (identifiants OAuth « Application Web » créés dans Google Cloud, avec l'URI de redirection `<FRONTEND_URL>/api/v1/auth/google/callback`). Sans eux, `/auth/providers` renvoie `{"google": false}` et les routes Google répondent 404.
+
+```mermaid
+sequenceDiagram
+    participant N as Navigateur
+    participant A as API IOLTY
+    participant G as Google
+    N->>A: GET /auth/google/start
+    A-->>N: 302 vers Google (state, nonce, PKCE S256) + cookie signé iolty_google (HttpOnly, Lax, 10 min)
+    N->>G: Choix du compte, consentement
+    G-->>N: 302 /auth/google/callback?code&state
+    N->>A: GET /auth/google/callback (cookie iolty_google)
+    A->>G: Échange du code (client_secret + code_verifier)
+    G-->>A: id_token
+    A->>A: Vérifie signature (clés Google), iss, aud, exp, nonce, email_verified
+    A-->>N: 302 /connexion/google#token=<ticket 2 min, usage unique>
+    N->>A: POST /auth/google/complete {token}
+    A-->>N: authenticated | mfa_required | mfa_enrollment_required
+```
+
+- **Correspondance des comptes** : un compte Google déjà associé est retrouvé par son identifiant stable (`sub`). Sinon, une adresse **confirmée par Google** retrouve le compte IOLTY de même adresse et l'y associe ; l'utilisateur en est prévenu par email. Sinon, un compte **Client** est créé, seulement si les conditions d'utilisation ont été acceptées sur la page d'inscription (`accept_terms=true`).
+- **Le second facteur n'est jamais contourné** : le ticket mène au même défi MFA (ou à l'enrôlement obligatoire) qu'un mot de passe.
+- **Refus** (renvoyés à la page de connexion par `?google=<code>`) : `cancelled`, `failed` (état falsifié, jeton invalide, Google injoignable), `suspended`, `unavailable` (compte désactivé), `email_not_verified`, `other_account` (compte IOLTY déjà associé à un autre compte Google). Aucune association n'est créée pour un compte suspendu ou désactivé.
+- **Rien de Google n'est conservé** à part `sub` (table `user_identities`) : ni jeton d'accès, ni jeton d'identité.
+- Un compte créé avec Google n'a pas de mot de passe. Pour en définir un (nécessaire pour activer la MFA facultative, dissocier Google ou supprimer le compte), l'utilisateur reçoit un lien de réinitialisation depuis *Mon compte › Sécurité*. Dissocier Google est refusé tant qu'aucun mot de passe n'existe.
+
 ## Changement d'adresse email
 
 L'utilisateur demande le changement et le confirme avec son mot de passe. Un lien est envoyé à la **nouvelle** adresse (`/confirmer-email#token=…`), et l'ancienne adresse reçoit une notification. Le changement ne s'applique qu'au clic sur ce lien.

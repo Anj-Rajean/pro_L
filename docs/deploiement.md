@@ -56,6 +56,7 @@ Le profil `full` de `docker-compose.yml` lance l'API en mode `production` : cook
 | `UPLOAD_DIR` | non | `/data/uploads` dans le conteneur |
 | `ACCESS_TOKEN_MINUTES`, `REFRESH_TOKEN_DAYS`, `SESSION_IDLE_HOURS`… | non | Durées (valeurs par défaut sûres, bornées) |
 | `RATE_LIMIT_ENABLED` | non | `true`. Ne le désactiver que pour les tests E2E locaux |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | non | Active « Continuer avec Google ». URI de redirection à déclarer chez Google : `<FRONTEND_URL>/api/v1/auth/google/callback`. Voir [authentification.md](authentification.md#connexion-avec-google) |
 
 Les secrets ne doivent jamais être committés : `.env` est ignoré par git, et gitleaks le vérifie en CI.
 

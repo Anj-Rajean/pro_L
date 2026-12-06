@@ -6,7 +6,7 @@ IOLTY est une plateforme web de simulation, de gestion et de suivi de projets de
 
 - simulation de construction, ouverte aux visiteurs ;
 - demandes de construction, affectation à un ingénieur, études techniques ;
-- devis versionnés, accepter, refuser ou réviser ;
+- devis versionnés, accepter, refuser ou réviser, export PDF ;
 - projets : étapes, tâches, dépendances, avancement, photos, matériaux, réception, clôture ;
 - prédiction : planning proposé et validé par l'ingénieur, modèle de régression entraînable.
 
@@ -14,7 +14,9 @@ IOLTY est une plateforme web de simulation, de gestion et de suivi de projets de
 
 - inscription, vérification de l'adresse email, connexion ;
 - double authentification TOTP et codes de récupération ;
+- connexion avec Google (facultative, MFA conservée) ;
 - sessions révocables ;
+- export des données personnelles et suppression du compte (anonymisation) ;
 - rôles et permissions modifiables ;
 - invitations des ingénieurs et des administrateurs ;
 - administration des comptes, journal d'audit et politique de sécurité.
@@ -105,8 +107,10 @@ La conception d'origine (cahier des charges) se trouve dans `docs/superpowers/sp
 
 Les résultats mesurés figurent dans [docs/tests.md](docs/tests.md#résultats-mesurés) :
 
-- backend : 211 tests, 95 % de couverture ;
-- frontend : 183 tests, 89 % des instructions et 91 % des lignes couvertes ;
-- E2E : 13 parcours sur Chromium, dont le parcours métier complet ; parcours métier également réussi sur Firefox.
+- backend : 249 tests, 95 % de couverture ;
+- frontend : 206 tests, 89 % des instructions et 91 % des lignes couvertes ;
+- E2E : 14 parcours réussis sur Chromium et sur Firefox (28 exécutions), dont le parcours métier complet et la suppression de compte ; WebKit non exécuté localement.
+
+La connexion Google est testée avec des réponses de Google simulées ; elle n'a pas été essayée avec de vrais identifiants Google.
 
 Les valeurs du référentiel d'estimation et du catalogue des prestations sont des **valeurs de démonstration**, à ajuster avant tout usage réel (voir [modules-metier.md](docs/modules-metier.md#estimation-et-prédiction)).

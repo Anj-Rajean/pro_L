@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises'
+
 import { type Browser, expect, type Page, test } from '@playwright/test'
 
 import {
@@ -142,6 +144,12 @@ test('parcours complet : simulation, demande, étude, devis, projet, réception,
   // 6. Le client accepte (RG09) : le projet est créé (RG10).
   await client.goto('/devis')
   await client.getByRole('link', { name: /DEV-/ }).first().click()
+  // Export PDF généré par le serveur (boky.docx).
+  const downloading = client.waitForEvent('download')
+  await client.getByRole('button', { name: 'Télécharger le PDF' }).click()
+  const pdf = await downloading
+  expect(pdf.suggestedFilename()).toMatch(/^DEV-\d{5}-V1\.pdf$/)
+  expect((await readFile(await pdf.path())).subarray(0, 5).toString()).toBe('%PDF-')
   await client.getByRole('button', { name: 'Accepter le devis' }).click()
   await confirmDialog(client, 'Accepter le devis')
   await expect(client).toHaveURL(/\/projets\//)

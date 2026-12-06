@@ -59,6 +59,12 @@ Les adresses email sont normalisées (minuscules, espaces retirés) avant compta
 - L'image est **ré-encodée** en WebP 512×512, ce qui supprime les métadonnées EXIF et tout contenu caché. Le fichier est stocké sous un nom aléatoire, hors de la racine web, et servi avec `nosniff` et la CSP `sandbox`.
 - Les tests vérifient qu'un script PHP, une page HTML, un exécutable, un GIF ou un SVG renommé en `.png` est refusé, de même qu'une tentative de traversée de répertoire sur la route de lecture.
 
+## Données personnelles
+
+- **Export** (`GET /users/me/export`) : fichier JSON de toutes les données du compte (profil, sessions, historique de connexion, simulations, demandes, devis transmis, projets, activité). Les colonnes `password_hash`, `token_hash`, `secret_encrypted` et `code_hash` sont exclues quelle que soit la table ; un test vérifie qu'aucune n'apparaît. Limité à 5 exports par heure, journalisé.
+- **Suppression** : mot de passe et saisie de « SUPPRIMER » exigés ; anonymisation irréversible décrite dans [base-de-donnees.md](base-de-donnees.md#règles-dintégrité). Un email de confirmation est envoyé à l'ancienne adresse.
+- Un administrateur n'efface les données qu'après avoir désactivé le compte, avec son propre mot de passe ; l'action est journalisée sans donnée personnelle.
+
 ## Journalisation
 
 - Un filtre (`core/logging.py`) masque les valeurs associées à `password`, `token`, `secret`, `code`, `authorization` et `cookie`.
