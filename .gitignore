@@ -32,3 +32,4 @@ data/
 # Construction Python
 build/
 *.egg-info/
+.superpowers/
