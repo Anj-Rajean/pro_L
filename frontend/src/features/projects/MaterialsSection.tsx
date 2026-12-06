@@ -1,0 +1,269 @@
+import { zodResolver } from '@hookform/resolvers/zod'
+import { Pencil, Plus, Trash2 } from 'lucide-react'
+import { useState } from 'react'
+import { useForm } from 'react-hook-form'
+import { z } from 'zod'
+
+import { Button } from '@/components/ui/Button'
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
+import { Dialog } from '@/components/ui/Dialog'
+import { Input } from '@/components/ui/Input'
+import { Select } from '@/components/ui/Select'
+import { SettingsSection } from '@/components/ui/Settings'
+import { Alert } from '@/components/ui/States'
+import { useToast } from '@/components/ui/Toast'
+import { applyApiErrors, errorMessage } from '@/lib/forms'
+
+import { formatAr, formatNumber } from '../business/labels'
+import type { Material, ProjectDetail } from '../business/types'
+import { useProjectAction } from './useProjectAction'
+
+const qty = z.number({ error: 'Nombre attendu.' }).min(0, 'Valeur positive.').max(1e10, 'Trop grand.')
+const materialSchema = z.object({
+  name: z.string().trim().min(1, 'Ce champ est obligatoire.').max(120, '120 caractères au maximum.'),
+  unit: z.string().trim().min(1, 'Ce champ est obligatoire.').max(20, '20 caractères au maximum.'),
+  planned_quantity: qty,
+  used_quantity: qty,
+  unit_price: z.number({ error: 'Nombre attendu.' }).min(0, 'Valeur positive.').max(1e12, 'Trop grand.'),
+  task_id: z.string(),
+})
+type MaterialForm = z.infer<typeof materialSchema>
+const FIELDS = ['name', 'unit', 'planned_quantity', 'used_quantity', 'unit_price', 'task_id'] as const
+
+function MaterialDialog({
+  project,
+  material,
+  onClose,
+}: {
+  project: ProjectDetail
+  material: Material | null
+  onClose: () => void
+}) {
+  const { notify } = useToast()
+  const [general, setGeneral] = useState<string | null>(null)
+  const { register, handleSubmit, setError, formState } = useForm<MaterialForm>({
+    resolver: zodResolver(materialSchema),
+    defaultValues: {
+      name: material?.name ?? '',
+      unit: material?.unit ?? '',
+      planned_quantity: material?.planned_quantity ?? 0,
+      used_quantity: material?.used_quantity ?? 0,
+      unit_price: material?.unit_price ?? 0,
+      task_id: material?.task_id ?? '',
+    },
+  })
+  const action = useProjectAction<Record<string, unknown>>(project.id, (body) =>
+    material
+      ? { path: `/projects/${project.id}/materials/${material.id}`, method: 'PUT', body }
+      : { path: `/projects/${project.id}/materials`, method: 'POST', body },
+  )
+  const e = formState.errors
+  const submit = handleSubmit(async (v) => {
+    setGeneral(null)
+    try {
+      await action.mutateAsync({ ...v, task_id: v.task_id || null, note: material?.note ?? null })
+      notify(material ? 'Matériau modifié.' : 'Matériau ajouté.')
+      onClose()
+    } catch (error) {
+      setGeneral(applyApiErrors(error, setError, FIELDS))
+    }
+  })
+  return (
+    <Dialog
+      open
+      onClose={onClose}
+      title={material ? `Modifier « ${material.name} »` : 'Nouveau matériau'}
+      size="lg"
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            Annuler
+          </Button>
+          <Button type="submit" form="material-form" loading={formState.isSubmitting}>
+            Enregistrer
+          </Button>
+        </>
+      }
+    >
+      <form id="material-form" onSubmit={(ev) => void submit(ev)} noValidate className="flex flex-col gap-4">
+        {general ? <Alert>{general}</Alert> : null}
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Input label="Matériau" required error={e.name?.message} {...register('name')} />
+          <Input
+            label="Unité"
+            required
+            placeholder="sac, m³, kg…"
+            error={e.unit?.message}
+            {...register('unit')}
+          />
+          <Input
+            label="Quantité prévue"
+            type="number"
+            step="0.001"
+            error={e.planned_quantity?.message}
+            {...register('planned_quantity', { valueAsNumber: true })}
+          />
+          <Input
+            label="Quantité utilisée"
+            type="number"
+            step="0.001"
+            error={e.used_quantity?.message}
+            {...register('used_quantity', { valueAsNumber: true })}
+          />
+          <Input
+            label="Prix unitaire (Ar)"
+            type="number"
+            step="0.01"
+            error={e.unit_price?.message}
+            {...register('unit_price', { valueAsNumber: true })}
+          />
+          <Select
+            label="Tâche concernée"
+            options={project.tasks.map((t) => ({ value: t.id, label: t.name }))}
+            placeholder="Tout le projet"
+            error={e.task_id?.message}
+            {...register('task_id')}
+          />
+        </div>
+      </form>
+    </Dialog>
+  )
+}
+
+/** RG14 : matériaux du projet ou d'une tâche, quantités prévue et utilisée, prix. */
+export function MaterialsSection({ project }: { project: ProjectDetail }) {
+  const { notify } = useToast()
+  const [editing, setEditing] = useState<Material | null | 'new'>(null)
+  const [toDelete, setToDelete] = useState<Material | null>(null)
+  const del = useProjectAction<string>(project.id, (id) => ({
+    path: `/projects/${project.id}/materials/${id}`,
+    method: 'DELETE',
+  }))
+  const taskNames = new Map(project.tasks.map((t) => [t.id, t.name]))
+  const manage = project.can_manage
+  return (
+    <SettingsSection padded title="Matériaux" description={`Budget du projet : ${formatAr(project.budget)}.`}>
+      <div className="flex flex-col gap-4">
+        {project.materials.length ? (
+          <div className="overflow-x-auto">
+            <table className="text-body w-full min-w-[40rem]">
+              <caption className="sr-only">Matériaux du projet</caption>
+              <thead>
+                <tr className="text-footnote text-label-2 text-left">
+                  <th scope="col" className="py-2 font-medium">
+                    Matériau
+                  </th>
+                  <th scope="col" className="py-2 text-right font-medium">
+                    Prévu
+                  </th>
+                  <th scope="col" className="py-2 text-right font-medium">
+                    Utilisé
+                  </th>
+                  <th scope="col" className="py-2 text-right font-medium">
+                    Coût prévu
+                  </th>
+                  <th scope="col" className="py-2 text-right font-medium">
+                    Coût réel
+                  </th>
+                  {manage ? (
+                    <th scope="col" className="py-2">
+                      <span className="sr-only">Actions</span>
+                    </th>
+                  ) : null}
+                </tr>
+              </thead>
+              <tbody>
+                {project.materials.map((m) => (
+                  <tr key={m.id} className="border-separator border-t">
+                    <td className="py-2">
+                      {m.name}
+                      {m.task_id ? (
+                        <span className="text-footnote text-label-2 block">{taskNames.get(m.task_id)}</span>
+                      ) : null}
+                    </td>
+                    <td className="py-2 text-right tabular-nums">
+                      {formatNumber(m.planned_quantity)} {m.unit}
+                    </td>
+                    <td
+                      className={`py-2 text-right tabular-nums ${m.used_quantity > m.planned_quantity ? 'text-danger font-semibold' : ''}`}
+                    >
+                      {formatNumber(m.used_quantity)} {m.unit}
+                    </td>
+                    <td className="py-2 text-right tabular-nums">{formatAr(m.planned_cost)}</td>
+                    <td className="py-2 text-right tabular-nums">{formatAr(m.used_cost)}</td>
+                    {manage ? (
+                      <td className="py-2 text-right whitespace-nowrap">
+                        <Button
+                          size="sm"
+                          variant="plain"
+                          icon={<Pencil className="size-4" aria-hidden="true" />}
+                          aria-label={`Modifier ${m.name}`}
+                          onClick={() => setEditing(m)}
+                        />
+                        <Button
+                          size="sm"
+                          variant="destructive-plain"
+                          icon={<Trash2 className="size-4" aria-hidden="true" />}
+                          aria-label={`Supprimer ${m.name}`}
+                          onClick={() => setToDelete(m)}
+                        />
+                      </td>
+                    ) : null}
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot>
+                <tr className="border-separator border-t-2 font-semibold">
+                  <th scope="row" colSpan={3} className="py-2 text-right">
+                    Total
+                  </th>
+                  <td className="py-2 text-right tabular-nums">{formatAr(project.materials_planned_cost)}</td>
+                  <td className="py-2 text-right tabular-nums">{formatAr(project.materials_used_cost)}</td>
+                  {manage ? <td /> : null}
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        ) : (
+          <p className="text-body text-label-2">Aucun matériau enregistré.</p>
+        )}
+        {manage ? (
+          <div>
+            <Button
+              variant="secondary"
+              icon={<Plus className="size-4" aria-hidden="true" />}
+              onClick={() => setEditing('new')}
+            >
+              Ajouter un matériau
+            </Button>
+          </div>
+        ) : null}
+      </div>
+      {editing ? (
+        <MaterialDialog
+          project={project}
+          material={editing === 'new' ? null : editing}
+          onClose={() => setEditing(null)}
+        />
+      ) : null}
+      <ConfirmDialog
+        open={toDelete !== null}
+        title={`Supprimer « ${toDelete?.name ?? ''} » ?`}
+        description="Un matériau déjà consommé ne peut pas être supprimé."
+        confirmLabel="Supprimer"
+        destructive
+        onClose={() => setToDelete(null)}
+        onConfirm={async () => {
+          if (!toDelete) return
+          try {
+            await del.mutateAsync(toDelete.id)
+            notify('Matériau supprimé.')
+          } catch (e) {
+            notify(errorMessage(e), 'error')
+          }
+          setToDelete(null)
+        }}
+      />
+    </SettingsSection>
+  )
+}

@@ -174,3 +174,21 @@ export async function api<T>(path: string, options: RequestOptions = {}, retried
   if (response.status === 204) return undefined as T
   return (await response.json()) as T
 }
+
+/** Télécharge un fichier protégé (photo de chantier) avec le jeton d'accès, sous forme de Blob. */
+export async function apiBlob(path: string, retried = false): Promise<Blob> {
+  const headers: Record<string, string> = {}
+  if (accessToken) headers.Authorization = `Bearer ${accessToken}`
+  let response: Response
+  try {
+    response = await fetch(buildUrl(path), { headers, credentials: 'same-origin' })
+  } catch {
+    throw NETWORK_ERROR
+  }
+  if (response.status === 401 && !retried && hasSessionCookie()) {
+    const session = await refreshSession()
+    if (session) return apiBlob(path, true)
+  }
+  if (!response.ok) throw await parseError(response)
+  return response.blob()
+}

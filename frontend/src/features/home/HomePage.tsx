@@ -65,11 +65,11 @@ export function HomePage() {
             travaux.
           </p>
           <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-            <Link to={user ? homePathFor(user) : '/inscription'} className={buttonClass('primary', 'lg')}>
-              Commencer
+            <Link to="/simulation" className={buttonClass('primary', 'lg')}>
+              Simuler mon projet
             </Link>
-            <Link to="/connexion" className={buttonClass('secondary', 'lg')}>
-              J’ai déjà un compte
+            <Link to={user ? homePathFor(user) : '/inscription'} className={buttonClass('secondary', 'lg')}>
+              {user ? 'Mon espace' : 'Créer un compte'}
             </Link>
           </div>
         </section>

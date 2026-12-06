@@ -8,6 +8,8 @@ import { OverviewPage } from '@/features/account/OverviewPage'
 import { PersonalInfoPage } from '@/features/account/PersonalInfoPage'
 import { SecurityPage } from '@/features/account/SecurityPage'
 import { AuditPage } from '@/features/admin/AuditPage'
+import { EstimationPage } from '@/features/admin/EstimationPage'
+import { ServicesPage } from '@/features/admin/ServicesPage'
 import { InvitationsPage } from '@/features/admin/InvitationsPage'
 import { PermissionsPage } from '@/features/admin/PermissionsPage'
 import { PolicyPage } from '@/features/admin/PolicyPage'
@@ -30,13 +32,27 @@ import {
   SessionExpiredPage,
 } from '@/features/auth/StatusPages'
 import { VerifyEmailPage } from '@/features/auth/VerifyEmailPage'
+import { DemandDetailPage } from '@/features/demands/DemandDetailPage'
+import { DemandsPage } from '@/features/demands/DemandsPage'
+import { EditDemandPage } from '@/features/demands/EditDemandPage'
+import { NewDemandPage } from '@/features/demands/NewDemandPage'
 import { HomePage } from '@/features/home/HomePage'
 import { SpacePage } from '@/features/home/SpacePage'
 import { TermsPage } from '@/features/home/TermsPage'
+import { ProjectDetailPage } from '@/features/projects/ProjectDetailPage'
+import { ProjectsPage } from '@/features/projects/ProjectsPage'
+import { QuoteDetailPage } from '@/features/quotes/QuoteDetailPage'
+import { QuotesPage } from '@/features/quotes/QuotesPage'
+import { MySimulationsPage } from '@/features/simulation/MySimulationsPage'
+import { SimulationPage } from '@/features/simulation/SimulationPage'
 
 import { AdminIndex } from './AdminIndex'
-import { GuestOnly, RequireAuth, RequireKind, RequirePermission } from './guards'
+import { GuestOnly, RequireAnyPermission, RequireAuth, RequireKind, RequirePermission } from './guards'
 import { RouteErrorPage } from './RouteErrorPage'
+
+const DEMAND_PERMS = ['demands.read_own', 'demands.read_assigned', 'projects.read_all']
+const QUOTE_PERMS = ['quotes.read_own', 'quotes.manage_assigned', 'projects.read_all']
+const PROJECT_PERMS = ['projects.read_own', 'projects.read_assigned', 'projects.read_all']
 
 export const routes = [
   {
@@ -44,6 +60,7 @@ export const routes = [
     errorElement: <RouteErrorPage />,
     children: [
       { path: '/', element: <HomePage /> },
+      { path: '/simulation', element: <SimulationPage /> },
       { path: '/conditions', element: <TermsPage /> },
       {
         element: <GuestOnly />,
@@ -72,6 +89,78 @@ export const routes = [
               {
                 element: <RequireKind kinds={['CLIENT', 'ENGINEER']} />,
                 children: [{ path: '/espace', element: <SpacePage /> }],
+              },
+              {
+                path: '/simulations',
+                element: (
+                  <RequirePermission permission="simulations.run">
+                    <MySimulationsPage />
+                  </RequirePermission>
+                ),
+              },
+              {
+                path: '/demandes',
+                element: (
+                  <RequireAnyPermission permissions={DEMAND_PERMS}>
+                    <DemandsPage />
+                  </RequireAnyPermission>
+                ),
+              },
+              {
+                path: '/demandes/nouvelle',
+                element: (
+                  <RequirePermission permission="demands.create">
+                    <NewDemandPage />
+                  </RequirePermission>
+                ),
+              },
+              {
+                path: '/demandes/:id',
+                element: (
+                  <RequireAnyPermission permissions={DEMAND_PERMS}>
+                    <DemandDetailPage />
+                  </RequireAnyPermission>
+                ),
+              },
+              {
+                path: '/demandes/:id/modifier',
+                element: (
+                  <RequirePermission permission="demands.create">
+                    <EditDemandPage />
+                  </RequirePermission>
+                ),
+              },
+              {
+                path: '/devis',
+                element: (
+                  <RequireAnyPermission permissions={QUOTE_PERMS}>
+                    <QuotesPage />
+                  </RequireAnyPermission>
+                ),
+              },
+              {
+                path: '/devis/:id',
+                element: (
+                  <RequireAnyPermission permissions={QUOTE_PERMS}>
+                    <QuoteDetailPage />
+                  </RequireAnyPermission>
+                ),
+              },
+              {
+                path: '/projets',
+                element: (
+                  <RequireAnyPermission permissions={PROJECT_PERMS}>
+                    <ProjectsPage />
+                  </RequireAnyPermission>
+                ),
+              },
+              {
+                path: '/projets/:id',
+                element: (
+                  <RequireAnyPermission permissions={PROJECT_PERMS}>
+                    <ProjectDetailPage />
+                  </RequireAnyPermission>
+                ),
               },
               { path: '/compte', element: <OverviewPage /> },
               { path: '/compte/informations', element: <PersonalInfoPage /> },
@@ -128,6 +217,22 @@ export const routes = [
                     element: (
                       <RequirePermission permission="audit.read">
                         <AuditPage />
+                      </RequirePermission>
+                    ),
+                  },
+                  {
+                    path: 'estimation',
+                    element: (
+                      <RequirePermission permission="catalog.manage">
+                        <EstimationPage />
+                      </RequirePermission>
+                    ),
+                  },
+                  {
+                    path: 'prestations',
+                    element: (
+                      <RequirePermission permission="catalog.manage">
+                        <ServicesPage />
                       </RequirePermission>
                     ),
                   },

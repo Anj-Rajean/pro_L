@@ -11,12 +11,15 @@ export function SettingsSection({
   footer,
   children,
   className,
+  padded = false,
 }: {
   title?: string
   description?: string
   footer?: ReactNode
   children: ReactNode
   className?: string
+  /** Contenu libre (formulaire, liste) plutôt que des lignes de réglages : ajoute une marge intérieure. */
+  padded?: boolean
 }) {
   return (
     <section className={cn('flex flex-col gap-2', className)}>
@@ -26,7 +29,12 @@ export function SettingsSection({
           {description ? <p className="text-footnote text-label-3">{description}</p> : null}
         </div>
       ) : null}
-      <div className="rounded-card border-separator bg-surface shadow-card overflow-hidden border">
+      <div
+        className={cn(
+          'rounded-card border-separator bg-surface shadow-card overflow-hidden border',
+          padded && 'p-4 sm:p-5',
+        )}
+      >
         {children}
       </div>
       {footer ? <div className="text-footnote text-label-3 px-1">{footer}</div> : null}

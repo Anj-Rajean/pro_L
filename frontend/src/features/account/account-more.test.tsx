@@ -218,7 +218,9 @@ describe('Appareils — fermetures groupées', () => {
     )
     const { user } = renderAuthed('/compte/appareils', <DevicesPage />)
     await user.click(await screen.findByRole('button', { name: 'Fermer les autres sessions' }))
-    expect(screen.getByText('1 session(s) seront fermées. Cet appareil reste connecté.')).toBeInTheDocument()
+    expect(
+      await screen.findByText('1 session(s) seront fermées. Cet appareil reste connecté.'),
+    ).toBeInTheDocument()
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Fermer' }))
     expect(await screen.findByText('Les autres sessions ont été fermées.')).toBeInTheDocument()
     await waitFor(() =>

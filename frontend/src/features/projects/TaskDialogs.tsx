@@ -1,0 +1,365 @@
+import { zodResolver } from '@hookform/resolvers/zod'
+import { useState } from 'react'
+import { useForm } from 'react-hook-form'
+import { z } from 'zod'
+
+import { Button } from '@/components/ui/Button'
+import { Checkbox } from '@/components/ui/Checkbox'
+import { Dialog } from '@/components/ui/Dialog'
+import { Input, Textarea } from '@/components/ui/Input'
+import { Select } from '@/components/ui/Select'
+import { Alert } from '@/components/ui/States'
+import { useToast } from '@/components/ui/Toast'
+import { formatDateTime } from '@/lib/format'
+import { applyApiErrors, errorMessage } from '@/lib/forms'
+
+import { formatPercent } from '../business/labels'
+import { useTaskHistory } from '../business/queries'
+import type { ProjectDetail, Stage, Task } from '../business/types'
+import { useProjectAction } from './useProjectAction'
+
+const taskSchema = z
+  .object({
+    stage_id: z.string().min(1, 'Choisissez une étape.'),
+    parent_id: z.string(),
+    name: z.string().trim().min(1, 'Ce champ est obligatoire.').max(160, '160 caractères au maximum.'),
+    description: z.string().max(4000, '4 000 caractères au maximum.'),
+    start_date: z.string(),
+    end_date: z.string(),
+    planned_workers: z.union([
+      z.nan(),
+      z.number().int('Nombre entier.').min(1, '1 au minimum.').max(500, '500 au maximum.'),
+    ]),
+  })
+  .refine((v) => !v.start_date || !v.end_date || v.end_date >= v.start_date, {
+    path: ['end_date'],
+    error: 'La date de fin précède la date de début.',
+  })
+type TaskForm = z.infer<typeof taskSchema>
+const TASK_FIELDS = [
+  'stage_id',
+  'parent_id',
+  'name',
+  'description',
+  'start_date',
+  'end_date',
+  'planned_workers',
+] as const
+
+export type TaskDialogState =
+  { mode: 'create'; stage: Stage; parent: Task | null } | { mode: 'edit'; task: Task }
+
+export function TaskFormDialog({
+  project,
+  state,
+  onClose,
+}: {
+  project: ProjectDetail
+  state: TaskDialogState
+  onClose: () => void
+}) {
+  const { notify } = useToast()
+  const [general, setGeneral] = useState<string | null>(null)
+  const task = state.mode === 'edit' ? state.task : null
+  const { register, handleSubmit, setError, formState } = useForm<TaskForm>({
+    resolver: zodResolver(taskSchema),
+    defaultValues: {
+      stage_id: task?.stage_id ?? (state.mode === 'create' ? state.stage.id : ''),
+      parent_id: task?.parent_id ?? (state.mode === 'create' ? (state.parent?.id ?? '') : ''),
+      name: task?.name ?? '',
+      description: task?.description ?? '',
+      start_date: task?.start_date ?? '',
+      end_date: task?.end_date ?? '',
+      planned_workers: task?.planned_workers ?? Number.NaN,
+    },
+  })
+  const action = useProjectAction<Record<string, unknown>>(project.id, (body) =>
+    task
+      ? { path: `/tasks/${task.id}`, method: 'PUT', body }
+      : { path: `/projects/${project.id}/tasks`, method: 'POST', body },
+  )
+  const errors = formState.errors
+  const parentOptions = project.tasks
+    .filter((t) => t.id !== task?.id)
+    .map((t) => ({ value: t.id, label: t.name }))
+  const submit = handleSubmit(async (v) => {
+    setGeneral(null)
+    try {
+      await action.mutateAsync({
+        stage_id: v.stage_id,
+        parent_id: v.parent_id || null,
+        name: v.name,
+        description: v.description.trim() || null,
+        start_date: v.start_date || null,
+        end_date: v.end_date || null,
+        planned_workers: Number.isNaN(v.planned_workers) ? null : v.planned_workers,
+      })
+      notify(task ? 'Tâche modifiée.' : 'Tâche ajoutée.')
+      onClose()
+    } catch (error) {
+      setGeneral(applyApiErrors(error, setError, TASK_FIELDS))
+    }
+  })
+  const title = task
+    ? `Modifier « ${task.name} »`
+    : state.mode === 'create' && state.parent
+      ? `Sous-tâche de « ${state.parent.name} »`
+      : 'Nouvelle tâche'
+  return (
+    <Dialog
+      open
+      onClose={onClose}
+      title={title}
+      size="lg"
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            Annuler
+          </Button>
+          <Button type="submit" form="task-form" loading={formState.isSubmitting}>
+            Enregistrer
+          </Button>
+        </>
+      }
+    >
+      <form id="task-form" onSubmit={(e) => void submit(e)} noValidate className="flex flex-col gap-4">
+        {general ? <Alert>{general}</Alert> : null}
+        <Input label="Nom" required error={errors.name?.message} {...register('name')} />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Select
+            label="Étape"
+            options={project.stages.map((s) => ({ value: s.id, label: s.name }))}
+            error={errors.stage_id?.message}
+            {...register('stage_id')}
+          />
+          <Select
+            label="Tâche parente"
+            options={parentOptions}
+            placeholder="Aucune (tâche principale)"
+            error={errors.parent_id?.message}
+            {...register('parent_id')}
+          />
+          <Input label="Début" type="date" error={errors.start_date?.message} {...register('start_date')} />
+          <Input label="Fin" type="date" error={errors.end_date?.message} {...register('end_date')} />
+          <Input
+            label="Effectif prévu"
+            type="number"
+            min={1}
+            max={500}
+            error={errors.planned_workers?.message}
+            {...register('planned_workers', { valueAsNumber: true })}
+          />
+        </div>
+        <Textarea
+          label="Description"
+          rows={3}
+          error={errors.description?.message}
+          {...register('description')}
+        />
+      </form>
+    </Dialog>
+  )
+}
+
+/** RG16 : avancement entre 0 et 100 %, chaque saisie est historisée. */
+export function ProgressDialog({
+  project,
+  task,
+  editable,
+  onClose,
+}: {
+  project: ProjectDetail
+  task: Task
+  editable: boolean
+  onClose: () => void
+}) {
+  const { notify } = useToast()
+  const history = useTaskHistory(task.id)
+  const [value, setValue] = useState(String(task.progress))
+  const [observation, setObservation] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const action = useProjectAction<{ progress: number; observation: string | null }>(project.id, (body) => ({
+    path: `/tasks/${task.id}/progress`,
+    method: 'POST',
+    body,
+  }))
+  const save = async () => {
+    const progress = Number(value)
+    if (value.trim() === '' || !Number.isFinite(progress) || progress < 0 || progress > 100) {
+      setError('L’avancement doit être compris entre 0 et 100 %.')
+      return
+    }
+    try {
+      await action.mutateAsync({ progress, observation: observation.trim() || null })
+      notify('Avancement enregistré.')
+      onClose()
+    } catch (e) {
+      setError(errorMessage(e))
+    }
+  }
+  return (
+    <Dialog
+      open
+      onClose={onClose}
+      title={`Avancement — ${task.name}`}
+      size="lg"
+      footer={
+        editable ? (
+          <>
+            <Button variant="secondary" onClick={onClose}>
+              Fermer
+            </Button>
+            <Button loading={action.isPending} onClick={() => void save()}>
+              Enregistrer
+            </Button>
+          </>
+        ) : (
+          <Button variant="secondary" onClick={onClose}>
+            Fermer
+          </Button>
+        )
+      }
+    >
+      <div className="flex flex-col gap-5">
+        {editable ? (
+          <>
+            <div className="grid gap-4 sm:grid-cols-[1fr_8rem] sm:items-end">
+              <div className="flex flex-col gap-2">
+                <label htmlFor="progress-range" className="text-footnote font-semibold">
+                  Avancement
+                </label>
+                <input
+                  id="progress-range"
+                  type="range"
+                  min={0}
+                  max={100}
+                  step={5}
+                  value={Number(value) || 0}
+                  onChange={(e) => setValue(e.target.value)}
+                  className="accent-accent w-full"
+                />
+              </div>
+              <Input
+                label="En %"
+                type="number"
+                min={0}
+                max={100}
+                step="0.01"
+                value={value}
+                error={error ?? undefined}
+                onChange={(e) => setValue(e.target.value)}
+              />
+            </div>
+            <Textarea
+              label="Observation"
+              rows={2}
+              maxLength={1000}
+              value={observation}
+              onChange={(e) => setObservation(e.target.value)}
+            />
+          </>
+        ) : null}
+        <section aria-labelledby="historique-titre">
+          <h3 id="historique-titre" className="text-headline mb-2 font-semibold">
+            Historique
+          </h3>
+          {history.isPending ? (
+            <p className="text-body text-label-2">Chargement…</p>
+          ) : !history.data?.length ? (
+            <p className="text-body text-label-2">Aucune saisie pour le moment.</p>
+          ) : (
+            <ol className="flex flex-col gap-3">
+              {history.data.map((h) => (
+                <li key={h.id} className="border-accent/40 border-l-2 pl-3">
+                  <p className="text-body font-semibold">
+                    {formatPercent(h.previous_progress)} → {formatPercent(h.progress)}
+                  </p>
+                  {h.observation ? <p className="text-body text-label-2">{h.observation}</p> : null}
+                  <p className="text-footnote text-label-3">
+                    {formatDateTime(h.created_at)}
+                    {h.author_name ? ` · ${h.author_name}` : ''}
+                  </p>
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
+      </div>
+    </Dialog>
+  )
+}
+
+/** RG13 : le serveur refuse toute dépendance circulaire ; l'erreur est affichée telle quelle. */
+export function DependenciesDialog({
+  project,
+  task,
+  onClose,
+}: {
+  project: ProjectDetail
+  task: Task
+  onClose: () => void
+}) {
+  const { notify } = useToast()
+  const [selected, setSelected] = useState<Set<string>>(new Set(task.depends_on))
+  const [error, setError] = useState<string | null>(null)
+  const action = useProjectAction<string[]>(project.id, (ids) => ({
+    path: `/tasks/${task.id}/dependencies`,
+    method: 'PUT',
+    body: { depends_on: ids },
+  }))
+  const candidates = project.tasks.filter((t) => t.id !== task.id)
+  return (
+    <Dialog
+      open
+      onClose={onClose}
+      title={`Tâches préalables à « ${task.name} »`}
+      description="La tâche ne pourra avancer qu’une fois ces tâches terminées."
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            Annuler
+          </Button>
+          <Button
+            loading={action.isPending}
+            onClick={() => {
+              setError(null)
+              action.mutate([...selected], {
+                onSuccess: () => {
+                  notify('Dépendances enregistrées.')
+                  onClose()
+                },
+                onError: (e) => setError(errorMessage(e)),
+              })
+            }}
+          >
+            Enregistrer
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-3">
+        {error ? <Alert>{error}</Alert> : null}
+        {candidates.length === 0 ? (
+          <p className="text-body text-label-2">Aucune autre tâche dans ce projet.</p>
+        ) : (
+          <fieldset className="flex max-h-80 flex-col gap-2 overflow-y-auto">
+            <legend className="sr-only">Tâches préalables</legend>
+            {candidates.map((t) => (
+              <Checkbox
+                key={t.id}
+                label={t.name}
+                checked={selected.has(t.id)}
+                onChange={(e) => {
+                  const next = new Set(selected)
+                  if (e.target.checked) next.add(t.id)
+                  else next.delete(t.id)
+                  setSelected(next)
+                }}
+              />
+            ))}
+          </fieldset>
+        )}
+      </div>
+    </Dialog>
+  )
+}

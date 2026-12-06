@@ -44,6 +44,19 @@ export function RequirePermission({
   return children ? <>{children}</> : <Outlet />
 }
 
+/** Exige au moins une des permissions (ex. client, ingénieur ou supervision). */
+export function RequireAnyPermission({
+  permissions,
+  children,
+}: {
+  permissions: string[]
+  children: ReactNode
+}) {
+  const { can } = useAuth()
+  if (!permissions.some(can)) return <Navigate to="/acces-refuse" replace />
+  return <>{children}</>
+}
+
 export function RequireKind({ kinds }: { kinds: string[] }) {
   const { user } = useAuth()
   if (!user || !kinds.includes(user.role_kind)) return <Navigate to="/acces-refuse" replace />

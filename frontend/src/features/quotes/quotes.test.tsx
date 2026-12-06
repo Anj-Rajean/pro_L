@@ -1,0 +1,166 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import { http, HttpResponse } from 'msw'
+import { describe, expect, it } from 'vitest'
+
+import { clientUser, engineerUser, quote, renderAs } from '@/test/business'
+
+import { lineAmount } from './amounts'
+import { QuoteDetailPage } from './QuoteDetailPage'
+import { QuotesPage } from './QuotesPage'
+
+const SERVICES = [
+  {
+    id: 'svc-1',
+    designation: 'Couverture en tôle',
+    category: 'Toiture',
+    unit: 'm²',
+    unit_price: 48000.55,
+    active: true,
+  },
+]
+
+describe('Montant des lignes (RG08)', () => {
+  it('arrondit au centime comme le serveur', () => {
+    expect(lineAmount(250.5, 65000)).toBe(16_282_500)
+    expect(lineAmount(130, 48000.55)).toBe(6_240_071.5)
+    expect(lineAmount(Number.NaN, 10)).toBe(0)
+  })
+})
+
+describe('Éditeur de devis (ingénieur)', () => {
+  it('calcule le total en direct, enregistre puis transmet', async () => {
+    let current = quote({ can_edit: true })
+    let saved: Record<string, unknown> = {}
+    let sent = false
+    const { user } = renderAs(engineerUser(), '/devis/q-1', '/devis/:id', <QuoteDetailPage />, [
+      http.get('/api/v1/quotes/q-1', () => HttpResponse.json(current)),
+      http.get('/api/v1/services', () => HttpResponse.json(SERVICES)),
+      http.put('/api/v1/quotes/q-1', async ({ request }) => {
+        saved = (await request.json()) as Record<string, unknown>
+        current = { ...current, total: 22_522_571.5 }
+        return HttpResponse.json(current)
+      }),
+      http.post('/api/v1/quotes/q-1/send', () => {
+        sent = true
+        current = { ...current, status: 'envoye', can_edit: false, sent_at: '2026-12-04T08:00:00Z' }
+        return HttpResponse.json(current)
+      }),
+    ])
+    expect(await screen.findByText('Total : 16 282 500 Ar', { exact: false })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Enregistrer le brouillon' })).toBeDisabled()
+    await user.click(screen.getByRole('button', { name: 'Ajouter une ligne' }))
+    const line2 = screen.getAllByRole('listitem').find((li) => within(li).queryByText('Ligne 2'))
+    if (!line2) throw new Error('ligne 2 absente')
+    await waitFor(() => expect(within(line2).getAllByRole('option').length).toBeGreaterThan(1))
+    await user.selectOptions(within(line2).getByLabelText('Prestation du catalogue'), 'svc-1')
+    expect(within(line2).getByLabelText('Désignation')).toHaveValue('Couverture en tôle')
+    await user.clear(within(line2).getByLabelText('Quantité'))
+    await user.type(within(line2).getByLabelText('Quantité'), '130')
+    // Affichage arrondi à l’ariary ; le montant exact (au centime) est calculé et envoyé.
+    expect(screen.getByText('Total : 22 522 572 Ar', { exact: false })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Transmettre au client' })).toBeDisabled()
+    await user.click(screen.getByRole('button', { name: 'Enregistrer le brouillon' }))
+    expect(await screen.findByText('Devis enregistré.')).toBeInTheDocument()
+    expect(saved).toMatchObject({
+      valid_until: '2099-01-01',
+      notes: null,
+      lines: [
+        { designation: 'Maçonnerie de briques', quantity: 250.5, unit_price: 65000, service_id: null },
+        {
+          designation: 'Couverture en tôle',
+          unit: 'm²',
+          quantity: 130,
+          unit_price: 48000.55,
+          service_id: 'svc-1',
+        },
+      ],
+    })
+    await user.click(screen.getByRole('button', { name: 'Transmettre au client' }))
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Transmettre' }))
+    expect(await screen.findByText('En attente de réponse')).toBeInTheDocument()
+    expect(sent).toBe(true)
+  })
+
+  it('refuse une quantité nulle et retire une ligne', async () => {
+    const { user } = renderAs(engineerUser(), '/devis/q-1', '/devis/:id', <QuoteDetailPage />, [
+      http.get('/api/v1/quotes/q-1', () => HttpResponse.json(quote({ can_edit: true }))),
+      http.get('/api/v1/services', () => HttpResponse.json([])),
+    ])
+    const qty = await screen.findByLabelText('Quantité')
+    await user.clear(qty)
+    await user.type(qty, '0')
+    await user.click(screen.getByRole('button', { name: 'Enregistrer le brouillon' }))
+    expect(await screen.findByText('Quantité positive.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Retirer la ligne 1' }))
+    expect(screen.getByText('Total : 0 Ar', { exact: false })).toBeInTheDocument()
+  })
+})
+
+describe('Réponse du client (RG09, RG10)', () => {
+  const sentQuote = quote({ status: 'envoye', can_respond: true, sent_at: '2026-12-04T08:00:00Z' })
+
+  it('accepte et rejoint le projet créé', async () => {
+    let decision = ''
+    const { user, router } = renderAs(
+      clientUser(),
+      '/devis/q-1',
+      '/devis/:id',
+      <QuoteDetailPage />,
+      [
+        http.get('/api/v1/quotes/q-1', () => HttpResponse.json(sentQuote)),
+        http.post('/api/v1/quotes/q-1/respond', async ({ request }) => {
+          decision = ((await request.json()) as { decision: string }).decision
+          return HttpResponse.json({ ...sentQuote, status: 'accepte', can_respond: false, project_id: 'p-1' })
+        }),
+      ],
+      [{ path: '/projets/:id', element: <h1>Projet</h1> }],
+    )
+    expect(await screen.findAllByText('16 282 500 Ar')).toHaveLength(2) // ligne et total
+    await user.click(screen.getByRole('button', { name: 'Accepter le devis' }))
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Accepter le devis' }),
+    )
+    await waitFor(() => expect(router.state.location.pathname).toBe('/projets/p-1'))
+    expect(decision).toBe('accepter')
+  })
+
+  it('exige un commentaire pour une révision', async () => {
+    let body: Record<string, unknown> = {}
+    const { user } = renderAs(clientUser(), '/devis/q-1', '/devis/:id', <QuoteDetailPage />, [
+      http.get('/api/v1/quotes/q-1', () => HttpResponse.json(sentQuote)),
+      http.post('/api/v1/quotes/q-1/respond', async ({ request }) => {
+        body = (await request.json()) as Record<string, unknown>
+        return HttpResponse.json({ ...sentQuote, status: 'revision_demandee', can_respond: false })
+      }),
+    ])
+    await user.click(await screen.findByRole('button', { name: 'Demander une révision' }))
+    const dialog = await screen.findByRole('dialog')
+    await user.click(within(dialog).getByRole('button', { name: 'Envoyer la demande' }))
+    expect(await within(dialog).findByText('Précisez les modifications souhaitées.')).toBeInTheDocument()
+    await user.type(within(dialog).getByLabelText('Modifications souhaitées'), 'Moins cher')
+    await user.click(within(dialog).getByRole('button', { name: 'Envoyer la demande' }))
+    expect(await screen.findByText('Révision demandée')).toBeInTheDocument()
+    expect(body).toEqual({ decision: 'reviser', comment: 'Moins cher' })
+  })
+
+  it('signale un devis expiré', async () => {
+    renderAs(clientUser(), '/devis/q-1', '/devis/:id', <QuoteDetailPage />, [
+      http.get('/api/v1/quotes/q-1', () =>
+        HttpResponse.json({ ...sentQuote, is_expired: true, can_respond: false }),
+      ),
+    ])
+    expect(await screen.findByText(/Ce devis a expiré/)).toBeInTheDocument()
+    expect(screen.getByText('Expiré')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Accepter le devis' })).not.toBeInTheDocument()
+  })
+})
+
+describe('Liste des devis', () => {
+  it('liste les devis visibles', async () => {
+    renderAs(clientUser(), '/devis', '/devis', <QuotesPage />, [
+      http.get('/api/v1/quotes', () => HttpResponse.json([quote({ status: 'envoye' })])),
+    ])
+    expect(await screen.findByRole('link', { name: 'DEV-00001-V1' })).toHaveAttribute('href', '/devis/q-1')
+    expect(screen.getByRole('heading', { name: 'Mes devis' })).toBeInTheDocument()
+  })
+})

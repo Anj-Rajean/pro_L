@@ -135,7 +135,10 @@ describe('Routeur de l’application', () => {
   it('accueil public', async () => {
     renderRoutes(routes, '/')
     expect(await screen.findByRole('heading', { name: /Construisez votre maison/ })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Créer un compte' })).toHaveAttribute('href', '/inscription')
+    expect(screen.getByRole('link', { name: /Simuler mon projet/ })).toHaveAttribute('href', '/simulation')
+    const signups = screen.getAllByRole('link', { name: 'Créer un compte' })
+    expect(signups).toHaveLength(2) // en-tête et appel à l’action secondaire
+    for (const link of signups) expect(link).toHaveAttribute('href', '/inscription')
   })
 
   it('pages d’état et 404', async () => {
@@ -296,5 +299,35 @@ describe('Routeur de l’application', () => {
       }),
     )
     expect(screen.queryByRole('button', { name: 'Supprimer' })).not.toBeInTheDocument()
+  })
+})
+
+describe('Modules métier : accès et navigation', () => {
+  it('un client sans droit sur les projets est redirigé', async () => {
+    mockApi(sessionUser({ permissions: ['profile.read', 'demands.read_own'] }))
+    const { router } = renderRoutes(routes, '/projets')
+    await waitFor(() => expect(router.state.location.pathname).toBe('/acces-refuse'))
+  })
+
+  it('une seule des permissions suffit et le menu ne duplique pas les liens', async () => {
+    mockApi(
+      sessionUser({ permissions: ['profile.read', 'demands.read_own', 'demands.create', 'simulations.run'] }),
+    )
+    server.use(http.get('/api/v1/demands', () => HttpResponse.json([])))
+    renderRoutes(routes, '/demandes')
+    expect(await screen.findByRole('heading', { name: 'Mes demandes' })).toBeInTheDocument()
+    const [nav] = screen.getAllByRole('navigation')
+    if (!nav) throw new Error('navigation absente')
+    expect(within(nav).getAllByRole('link', { name: 'Demandes' })).toHaveLength(1)
+    expect(within(nav).getByRole('link', { name: 'Mes simulations' })).toHaveAttribute('href', '/simulations')
+    expect(within(nav).queryByRole('link', { name: 'Projets' })).not.toBeInTheDocument()
+  })
+
+  it('l’espace client propose les tuiles autorisées', async () => {
+    mockApi(sessionUser({ permissions: ['profile.read', 'simulations.run', 'projects.read_own'] }))
+    renderRoutes(routes, '/espace')
+    expect(await screen.findByRole('link', { name: /Mon chantier/ })).toHaveAttribute('href', '/projets')
+    expect(screen.getByRole('link', { name: /Simulation/ })).toHaveAttribute('href', '/simulation')
+    expect(screen.queryByRole('link', { name: /Mes devis/ })).not.toBeInTheDocument()
   })
 })

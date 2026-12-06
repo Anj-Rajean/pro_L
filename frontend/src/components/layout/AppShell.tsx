@@ -2,11 +2,17 @@ import {
   Activity,
   BarChart3,
   Bell,
+  Brain,
+  Calculator,
+  ClipboardList,
+  FileText,
+  HardHat,
   Home,
   LayoutGrid,
   LogOut,
   Mail,
   Menu,
+  Package,
   ScrollText,
   Shield,
   ShieldCheck,
@@ -43,8 +49,25 @@ const accountNav: NavItem[] = [
   { to: '/compte/notifications', label: 'Notifications', icon: icon(Bell) },
 ]
 
+const workNav: NavItem[] = [
+  { to: '/simulations', label: 'Mes simulations', icon: icon(Calculator), permission: 'demands.create' },
+  { to: '/demandes', label: 'Demandes', icon: icon(ClipboardList), permission: 'demands.read_own' },
+  {
+    to: '/demandes',
+    label: 'Demandes attribuées',
+    icon: icon(ClipboardList),
+    permission: 'demands.read_assigned',
+  },
+  { to: '/devis', label: 'Devis', icon: icon(FileText), permission: 'quotes.read_own' },
+  { to: '/devis', label: 'Devis', icon: icon(FileText), permission: 'quotes.manage_assigned' },
+  { to: '/projets', label: 'Projets', icon: icon(HardHat), permission: 'projects.read_own' },
+  { to: '/projets', label: 'Projets', icon: icon(HardHat), permission: 'projects.read_assigned' },
+]
+
 const adminNav: NavItem[] = [
   { to: '/admin', label: 'Tableau de bord', icon: icon(BarChart3), permission: 'stats.read', end: true },
+  { to: '/demandes', label: 'Demandes', icon: icon(ClipboardList), permission: 'projects.read_all' },
+  { to: '/projets', label: 'Projets', icon: icon(HardHat), permission: 'projects.read_all' },
   { to: '/admin/utilisateurs', label: 'Utilisateurs', icon: icon(Users), permission: 'users.read' },
   { to: '/admin/invitations', label: 'Invitations', icon: icon(Mail), permission: 'users.create' },
   { to: '/admin/roles', label: 'Rôles', icon: icon(Shield), permission: 'roles.read' },
@@ -55,6 +78,13 @@ const adminNav: NavItem[] = [
     permission: 'roles.read',
   },
   { to: '/admin/audit', label: 'Journal d’audit', icon: icon(ScrollText), permission: 'audit.read' },
+  {
+    to: '/admin/estimation',
+    label: 'Estimation et prédiction',
+    icon: icon(Brain),
+    permission: 'catalog.manage',
+  },
+  { to: '/admin/prestations', label: 'Prestations', icon: icon(Package), permission: 'catalog.manage' },
   {
     to: '/admin/politique',
     label: 'Politique de sécurité',
@@ -73,7 +103,9 @@ function NavGroup({
   onNavigate?: () => void
 }) {
   const { can } = useAuth()
-  const visible = items.filter((item) => !item.permission || can(item.permission))
+  const visible = items
+    .filter((item) => !item.permission || can(item.permission))
+    .filter((item, index, all) => all.findIndex((other) => other.to === item.to) === index)
   if (visible.length === 0) return null
   return (
     <div className="flex flex-col gap-0.5">
@@ -118,7 +150,9 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
     <div className="flex h-full flex-col gap-6 p-4">
       <Brand to={user.role_kind === 'ADMIN' ? '/admin' : '/espace'} className="px-2" />
       <nav aria-label="Navigation principale" className="flex flex-1 flex-col gap-6 overflow-y-auto">
-        {space.length ? <NavGroup title="Espace" items={space} onNavigate={onNavigate} /> : null}
+        {space.length ? (
+          <NavGroup title="Espace" items={[...space, ...workNav]} onNavigate={onNavigate} />
+        ) : null}
         <NavGroup title="Administration" items={adminNav} onNavigate={onNavigate} />
         <NavGroup title="Mon compte" items={accountNav} onNavigate={onNavigate} />
       </nav>
