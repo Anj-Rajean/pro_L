@@ -1,0 +1,9 @@
+[project]
+name = "iolty-ml"
+version = "0.1.0"
+description = "Préparation des jeux de données d'entraînement des modèles ML01–ML06 d'IOLTY"
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

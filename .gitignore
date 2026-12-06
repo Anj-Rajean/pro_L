@@ -33,3 +33,6 @@ data/
 build/
 *.egg-info/
 .superpowers/
+MLdata/
+ml/data/raw/
+ml/.venv/
