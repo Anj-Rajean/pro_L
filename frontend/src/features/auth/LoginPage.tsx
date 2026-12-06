@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { Link, useLocation, useNavigate } from 'react-router'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 
 import { AuthLayout } from '@/components/layout/AuthLayout'
 import { Button } from '@/components/ui/Button'
@@ -12,6 +12,9 @@ import { api, ApiError } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
 import { loginSchema, type LoginInput } from '@/lib/validation'
 
+import { googleMessage } from './google'
+import { GoogleButton } from './GoogleSignIn'
+
 export function LoginPage() {
   const { login } = useAuth()
   const navigate = useNavigate()
@@ -20,6 +23,8 @@ export function LoginPage() {
   const notice = (location.state as { notice?: string } | null)?.notice
   const [error, setError] = useState<ApiError | null>(null)
   const [resent, setResent] = useState(false)
+  const [params] = useSearchParams()
+  const googleError = googleMessage(params.get('google'))
   const {
     register,
     handleSubmit,
@@ -69,6 +74,7 @@ export function LoginPage() {
     >
       <form onSubmit={(e) => void onSubmit(e)} noValidate className="flex flex-col gap-5">
         {notice ? <Alert tone="success">{notice}</Alert> : null}
+        {googleError && !error ? <Alert>{googleError}</Alert> : null}
         {error ? (
           <Alert tone={error.code === 'email_not_verified' ? 'warning' : 'danger'}>
             {error.message}
@@ -109,6 +115,7 @@ export function LoginPage() {
         <Button type="submit" size="lg" fullWidth loading={isSubmitting}>
           Se connecter
         </Button>
+        <GoogleButton />
       </form>
     </AuthLayout>
   )

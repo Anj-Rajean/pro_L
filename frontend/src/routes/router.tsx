@@ -1,6 +1,7 @@
 import { createBrowserRouter, Outlet } from 'react-router'
 
 import { AppShell } from '@/components/layout/AppShell'
+import { DataPage } from '@/features/account/DataPage'
 import { DevicesPage } from '@/features/account/DevicesPage'
 import { EngineerProfilePage } from '@/features/account/EngineerProfilePage'
 import { NotificationsPage } from '@/features/account/NotificationsPage'
@@ -19,6 +20,7 @@ import { UsersPage } from '@/features/admin/UsersPage'
 import { AcceptInvitationPage } from '@/features/auth/AcceptInvitationPage'
 import { ConfirmEmailChangePage } from '@/features/auth/ConfirmEmailChangePage'
 import { ForgotPasswordPage } from '@/features/auth/ForgotPasswordPage'
+import { GoogleCallbackPage } from '@/features/auth/GoogleSignIn'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { MfaEnrollmentPage } from '@/features/auth/MfaEnrollmentPage'
 import { MfaVerifyPage } from '@/features/auth/MfaVerifyPage'
@@ -27,6 +29,7 @@ import { RegisterPage } from '@/features/auth/RegisterPage'
 import { ResetPasswordPage } from '@/features/auth/ResetPasswordPage'
 import {
   AccessDeniedPage,
+  AccountDeletedPage,
   AccountSuspendedPage,
   NotFoundPage,
   SessionExpiredPage,
@@ -69,6 +72,7 @@ export const routes = [
           { path: '/connexion/verification', element: <MfaVerifyPage /> },
           { path: '/connexion/recuperation', element: <RecoveryLoginPage /> },
           { path: '/connexion/configurer-mfa', element: <MfaEnrollmentPage /> },
+          { path: '/connexion/google', element: <GoogleCallbackPage /> },
           { path: '/inscription', element: <RegisterPage /> },
           { path: '/mot-de-passe-oublie', element: <ForgotPasswordPage /> },
           { path: '/invitation', element: <AcceptInvitationPage /> },
@@ -79,6 +83,7 @@ export const routes = [
       { path: '/confirmer-email', element: <ConfirmEmailChangePage /> },
       { path: '/session-expiree', element: <SessionExpiredPage /> },
       { path: '/compte-suspendu', element: <AccountSuspendedPage /> },
+      { path: '/compte-supprime', element: <AccountDeletedPage /> },
       { path: '/acces-refuse', element: <AccessDeniedPage /> },
       {
         element: <RequireAuth />,
@@ -168,6 +173,7 @@ export const routes = [
               { path: '/compte/securite', element: <SecurityPage /> },
               { path: '/compte/appareils', element: <DevicesPage /> },
               { path: '/compte/notifications', element: <NotificationsPage /> },
+              { path: '/compte/donnees', element: <DataPage /> },
               {
                 path: '/admin',
                 children: [

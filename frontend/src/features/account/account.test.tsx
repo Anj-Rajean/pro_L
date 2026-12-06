@@ -83,6 +83,7 @@ describe('Sécurité', () => {
     server.use(
       http.get('/api/v1/auth/mfa/status', () => HttpResponse.json(status)),
       http.get('/api/v1/users/me/login-history', () => HttpResponse.json([])),
+      http.get('/api/v1/users/me', () => HttpResponse.json(profile())),
       http.post('/api/v1/auth/mfa/setup', () =>
         HttpResponse.json({
           secret: 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP',
@@ -130,6 +131,7 @@ describe('Sécurité', () => {
         }),
       ),
       http.get('/api/v1/users/me/login-history', () => HttpResponse.json([])),
+      http.get('/api/v1/users/me', () => HttpResponse.json(profile())),
     )
     renderAuthed('/compte/securite', <SecurityPage />)
     expect(
@@ -150,6 +152,7 @@ describe('Sécurité', () => {
         }),
       ),
       http.get('/api/v1/users/me/login-history', () => HttpResponse.json([])),
+      http.get('/api/v1/users/me', () => HttpResponse.json(profile())),
     )
     const { user } = renderAuthed('/compte/securite', <SecurityPage />)
     await user.type(await screen.findByLabelText('Mot de passe actuel'), 'Construire-2026')

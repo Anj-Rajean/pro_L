@@ -40,6 +40,8 @@ interface AuthContextValue {
   /** Destination après une connexion réussie ; utilisée par la garde des pages visiteurs. */
   landing: string | null
   login: (email: string, password: string, from?: string | null) => Promise<LoginResponse>
+  /** Termine une connexion Google avec le ticket à usage unique reçu au retour. */
+  loginWithGoogle: (ticket: string) => Promise<LoginResponse>
   verifyTotp: (code: string) => Promise<AuthenticatedResponse>
   verifyRecovery: (code: string) => Promise<AuthenticatedResponse>
   startEnrollment: () => Promise<MfaSetup>
@@ -130,13 +132,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [clearSession],
   )
 
-  const login = useCallback(
-    async (email: string, password: string, from: string | null = null) => {
-      const result = await api<LoginResponse>('/auth/login', {
-        method: 'POST',
-        body: { email, password },
-        auth: false,
-      })
+  const startSession = useCallback(
+    (result: LoginResponse, email: string, from: string | null) => {
       const destination = safeInternalPath(from)
       if (result.status === 'authenticated') applySession(result, destination)
       else
@@ -150,6 +147,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return result
     },
     [applySession],
+  )
+
+  const login = useCallback(
+    async (email: string, password: string, from: string | null = null) => {
+      const result = await api<LoginResponse>('/auth/login', {
+        method: 'POST',
+        body: { email, password },
+        auth: false,
+      })
+      return startSession(result, email, from)
+    },
+    [startSession],
+  )
+
+  const loginWithGoogle = useCallback(
+    async (ticket: string) => {
+      const result = await api<LoginResponse>('/auth/google/complete', {
+        method: 'POST',
+        body: { token: ticket },
+        auth: false,
+      })
+      return startSession(result, '', null)
+    },
+    [startSession],
   )
 
   const requireChallenge = useCallback(
@@ -251,6 +272,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       challenge,
       landing,
       login,
+      loginWithGoogle,
       verifyTotp,
       verifyRecovery,
       startEnrollment,
@@ -268,6 +290,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       challenge,
       landing,
       login,
+      loginWithGoogle,
       verifyTotp,
       verifyRecovery,
       startEnrollment,

@@ -1,15 +1,17 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQueryClient } from '@tanstack/react-query'
-import { CheckCircle2, KeyRound, ShieldCheck, ShieldOff, XCircle } from 'lucide-react'
+import { CheckCircle2, KeyRound, Link2, ShieldCheck, ShieldOff, XCircle } from 'lucide-react'
 import { useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { useNavigate } from 'react-router'
 import { z } from 'zod'
 
+import { useProviders } from '@/features/auth/google'
 import { MfaSetupSteps } from '@/features/auth/MfaSetupSteps'
 import { RecoveryCodesPanel } from '@/features/auth/RecoveryCodes'
 import { Button } from '@/components/ui/Button'
 import { Checkbox } from '@/components/ui/Checkbox'
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { Dialog } from '@/components/ui/Dialog'
 import { PasswordInput } from '@/components/ui/PasswordInput'
 import { Card, PageHeader, SecurityCard } from '@/components/ui/Settings'
@@ -20,10 +22,11 @@ import { api } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
 import { applyApiErrors, errorMessage } from '@/lib/forms'
 import { formatDate, formatDateTime, LOGIN_REASONS } from '@/lib/format'
-import type { MfaSetup, MfaStatus } from '@/lib/types'
+import type { MfaSetup, MfaStatus, Profile } from '@/lib/types'
 import { PASSWORD_MAX, passwordProblems } from '@/lib/validation'
 
-import { accountKeys, useLoginHistory, useMfaStatus } from './queries'
+import { accountKeys, useApplyProfile, useLoginHistory, useMfaStatus, useProfile } from './queries'
+import { SetPasswordLink } from './SetPasswordLink'
 
 const changeSchema = z
   .object({
@@ -49,7 +52,26 @@ const changeSchema = z
   })
 type ChangeValues = z.infer<typeof changeSchema>
 
-function ChangePassword() {
+function ChangePassword({ hasPassword, email }: { hasPassword: boolean; email: string }) {
+  if (!hasPassword)
+    return (
+      <Card>
+        <h2 id="mot-de-passe" className="text-headline mb-1 font-semibold">
+          Mot de passe
+        </h2>
+        <p className="text-body text-label-2 mb-4">
+          Vous vous connectez avec Google : votre compte n’a pas encore de mot de passe. Un mot de passe est
+          nécessaire pour activer la double authentification ou dissocier Google.
+        </p>
+        <p className="text-body text-accent">
+          <SetPasswordLink email={email} />
+        </p>
+      </Card>
+    )
+  return <ChangePasswordForm />
+}
+
+function ChangePasswordForm() {
   const { notify } = useToast()
   const navigate = useNavigate()
   const { user } = useAuth()
@@ -411,8 +433,56 @@ function LoginHistory() {
   )
 }
 
+function GoogleCard({ profile }: { profile: Profile }) {
+  const providers = useProviders()
+  const applyProfile = useApplyProfile()
+  const { notify } = useToast()
+  const [confirming, setConfirming] = useState(false)
+  if (!profile.google_linked && !providers.data?.google) return null
+  const unlink = async () => {
+    try {
+      applyProfile(await api<Profile>('/users/me/google', { method: 'DELETE' }))
+      notify('Compte Google dissocié.')
+      setConfirming(false)
+    } catch (error) {
+      notify(errorMessage(error), 'error')
+    }
+  }
+  return (
+    <>
+      <SecurityCard
+        icon={<Link2 className="size-5" aria-hidden="true" />}
+        title="Connexion avec Google"
+        status={profile.google_linked ? 'Associée' : 'Non associée'}
+        tone={profile.google_linked ? 'success' : 'neutral'}
+        description={
+          profile.google_linked
+            ? 'Vous pouvez vous connecter avec votre compte Google. La double authentification reste demandée si elle est active.'
+            : 'Choisissez « Continuer avec Google » sur la page de connexion, avec la même adresse email, pour l’associer.'
+        }
+        action={
+          profile.google_linked ? (
+            <Button variant="secondary" onClick={() => setConfirming(true)} disabled={!profile.has_password}>
+              Dissocier
+            </Button>
+          ) : null
+        }
+      />
+      <ConfirmDialog
+        open={confirming}
+        title="Dissocier votre compte Google ?"
+        description="Vous vous connecterez ensuite avec votre adresse email et votre mot de passe."
+        confirmLabel="Dissocier"
+        onConfirm={unlink}
+        onClose={() => setConfirming(false)}
+      />
+    </>
+  )
+}
+
 export function SecurityPage() {
   const mfa = useMfaStatus()
+  const profile = useProfile()
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-6">
       <PageHeader
@@ -426,7 +496,12 @@ export function SecurityPage() {
       ) : (
         <MfaSection status={mfa.data} />
       )}
-      <ChangePassword />
+      {profile.data ? (
+        <>
+          <GoogleCard profile={profile.data} />
+          <ChangePassword hasPassword={profile.data.has_password} email={profile.data.email} />
+        </>
+      ) : null}
       <LoginHistory />
       <p className="text-footnote text-label-3 flex items-center gap-2 px-1">
         <KeyRound className="size-4" aria-hidden="true" />

@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   ArrowLeft,
+  Eraser,
   Ban,
   KeyRound,
   LogOut,
@@ -38,7 +39,7 @@ import { nameSchema, normalizePhone, PASSWORD_MAX, phoneSchema } from '@/lib/val
 
 import { adminKeys, useRoles } from './queries'
 
-type Action = null | 'edit' | 'suspend' | 'deactivate' | 'activate' | 'role' | 'revoke' | 'mfa'
+type Action = null | 'edit' | 'suspend' | 'deactivate' | 'activate' | 'role' | 'revoke' | 'mfa' | 'anonymize'
 
 const reason = z
   .string()
@@ -124,53 +125,64 @@ export function UserDetailPage() {
   const self = me?.id === u.id
   const close = () => setAction(null)
 
-  const items: DropdownItem[] = [
-    can('users.update') && {
-      label: 'Modifier',
-      icon: <Pencil className="size-4" aria-hidden="true" />,
-      onSelect: () => setAction('edit'),
-    },
-    can('users.change_role') &&
-      !self && {
-        label: 'Changer le rôle',
-        icon: <UserCog className="size-4" aria-hidden="true" />,
-        onSelect: () => setAction('role'),
-      },
-    can('sessions.revoke') && {
-      label: 'Révoquer toutes les sessions',
-      icon: <LogOut className="size-4" aria-hidden="true" />,
-      onSelect: () => setAction('revoke'),
-    },
-    can('mfa.reset') &&
-      u.mfa_enabled &&
-      !self && {
-        label: 'Réinitialiser la MFA',
-        icon: <ShieldOff className="size-4" aria-hidden="true" />,
-        onSelect: () => setAction('mfa'),
-      },
-    can('users.activate') &&
-      u.status !== 'active' && {
-        label: 'Activer le compte',
-        icon: <PlayCircle className="size-4" aria-hidden="true" />,
-        onSelect: () => setAction('activate'),
-      },
-    can('users.suspend') &&
-      u.status === 'active' &&
-      !self && {
-        label: 'Suspendre',
-        icon: <Ban className="size-4" aria-hidden="true" />,
-        destructive: true,
-        onSelect: () => setAction('suspend'),
-      },
-    can('users.suspend') &&
-      u.status !== 'deactivated' &&
-      !self && {
-        label: 'Désactiver définitivement',
-        icon: <UserX className="size-4" aria-hidden="true" />,
-        destructive: true,
-        onSelect: () => setAction('deactivate'),
-      },
-  ].filter(Boolean) as DropdownItem[]
+  const anonymized = u.anonymized_at !== null
+  const items: DropdownItem[] = anonymized
+    ? []
+    : ([
+        can('users.update') && {
+          label: 'Modifier',
+          icon: <Pencil className="size-4" aria-hidden="true" />,
+          onSelect: () => setAction('edit'),
+        },
+        can('users.change_role') &&
+          !self && {
+            label: 'Changer le rôle',
+            icon: <UserCog className="size-4" aria-hidden="true" />,
+            onSelect: () => setAction('role'),
+          },
+        can('sessions.revoke') && {
+          label: 'Révoquer toutes les sessions',
+          icon: <LogOut className="size-4" aria-hidden="true" />,
+          onSelect: () => setAction('revoke'),
+        },
+        can('mfa.reset') &&
+          u.mfa_enabled &&
+          !self && {
+            label: 'Réinitialiser la MFA',
+            icon: <ShieldOff className="size-4" aria-hidden="true" />,
+            onSelect: () => setAction('mfa'),
+          },
+        can('users.activate') &&
+          u.status !== 'active' && {
+            label: 'Activer le compte',
+            icon: <PlayCircle className="size-4" aria-hidden="true" />,
+            onSelect: () => setAction('activate'),
+          },
+        can('users.suspend') &&
+          u.status === 'active' &&
+          !self && {
+            label: 'Suspendre',
+            icon: <Ban className="size-4" aria-hidden="true" />,
+            destructive: true,
+            onSelect: () => setAction('suspend'),
+          },
+        can('users.suspend') &&
+          u.status !== 'deactivated' &&
+          !self && {
+            label: 'Désactiver définitivement',
+            icon: <UserX className="size-4" aria-hidden="true" />,
+            destructive: true,
+            onSelect: () => setAction('deactivate'),
+          },
+        can('users.suspend') &&
+          u.status === 'deactivated' &&
+          !self && {
+            label: 'Effacer les données personnelles',
+            icon: <Eraser className="size-4" aria-hidden="true" />,
+            destructive: true,
+            onSelect: () => setAction('anonymize'),
+          },
+      ].filter(Boolean) as DropdownItem[])
 
   const footer = (form: string, label: string, destructive = false) => (
     <>
@@ -201,7 +213,13 @@ export function UserDetailPage() {
           <div className="mt-2 flex flex-wrap gap-2">
             <Badge tone={statusTone(u.status)}>{STATUS_LABELS[u.status]}</Badge>
             <Badge tone="accent">{u.role.name}</Badge>
-            {u.mfa_enabled ? <Badge tone="success">MFA activée</Badge> : <Badge>MFA désactivée</Badge>}
+            {anonymized ? (
+              <Badge tone="danger">Données effacées le {formatDate(u.anonymized_at)}</Badge>
+            ) : u.mfa_enabled ? (
+              <Badge tone="success">MFA activée</Badge>
+            ) : (
+              <Badge>MFA désactivée</Badge>
+            )}
           </div>
         </div>
         {items.length ? (
@@ -497,6 +515,47 @@ export function UserDetailPage() {
                 {...register('password')}
               />
             </>
+          )}
+        </ActionForm>
+      </Dialog>
+
+      <Dialog
+        open={action === 'anonymize'}
+        onClose={close}
+        title="Effacer les données personnelles"
+        description={
+          <span className="flex flex-col gap-2">
+            <span>
+              Irréversible : nom, adresse email, téléphone, photo, adresses, sessions, historique de connexion
+              et simulations sont effacés. Le compte ne pourra plus jamais être réactivé.
+            </span>
+            <span>
+              Les demandes, devis et projets restent, rattachés à un compte anonyme. Refusé tant qu’un dossier
+              de cette personne est en cours.
+            </span>
+          </span>
+        }
+        footer={footer('a-anonymize', 'Effacer définitivement', true)}
+      >
+        <ActionForm
+          id="a-anonymize"
+          schema={z.object({ password })}
+          defaults={{ password: '' }}
+          onSubmit={async (v) =>
+            apply(
+              await api<UserDetail>(`/admin/users/${id}/anonymize`, { method: 'POST', body: v }),
+              'Données personnelles effacées.',
+            )
+          }
+        >
+          {({ register, formState: { errors } }) => (
+            <PasswordInput
+              label="Votre mot de passe"
+              autoComplete="current-password"
+              required
+              error={errors.password?.message}
+              {...register('password')}
+            />
           )}
         </ActionForm>
       </Dialog>

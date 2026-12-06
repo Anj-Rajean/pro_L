@@ -1,4 +1,4 @@
-import { ArrowLeft, HardHat, Printer } from 'lucide-react'
+import { ArrowLeft, FileDown, HardHat, Printer } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 
@@ -10,6 +10,7 @@ import { Card, PageHeader, SettingsSection } from '@/components/ui/Settings'
 import { PageSkeleton } from '@/components/ui/Skeleton'
 import { Alert, ErrorState } from '@/components/ui/States'
 import { useToast } from '@/components/ui/Toast'
+import { apiBlob } from '@/lib/api'
 import { formatDate, formatDateTime } from '@/lib/format'
 import { errorMessage } from '@/lib/forms'
 
@@ -18,6 +19,40 @@ import { keys, useApiMutation, useQuote } from '../business/queries'
 import { StatusBadge } from '../business/StatusBadge'
 import type { Quote } from '../business/types'
 import { QuoteEditor } from './QuoteEditor'
+
+/** Télécharge le PDF généré par le serveur (jeton en en-tête, jamais dans l'URL). */
+function PdfButton({ quote }: { quote: Quote }) {
+  const { notify } = useToast()
+  const [busy, setBusy] = useState(false)
+  const download = async () => {
+    setBusy(true)
+    try {
+      const blob = await apiBlob(`/quotes/${quote.id}/pdf`)
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `${quote.reference}.pdf`
+      document.body.append(link)
+      link.click()
+      link.remove()
+      URL.revokeObjectURL(url)
+    } catch (error) {
+      notify(errorMessage(error), 'error')
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <Button
+      variant="secondary"
+      loading={busy}
+      icon={<FileDown className="size-4" aria-hidden="true" />}
+      onClick={() => void download()}
+    >
+      Télécharger le PDF
+    </Button>
+  )
+}
 
 function QuoteTable({ quote }: { quote: Quote }) {
   return (
@@ -193,15 +228,18 @@ export function QuoteDetailPage() {
           </span>
         }
         actions={
-          quote.status !== 'brouillon' ? (
-            <Button
-              variant="secondary"
-              icon={<Printer className="size-4" aria-hidden="true" />}
-              onClick={() => window.print()}
-            >
-              Imprimer
-            </Button>
-          ) : null
+          <div className="flex flex-wrap gap-2 print:hidden">
+            <PdfButton quote={quote} />
+            {quote.status !== 'brouillon' ? (
+              <Button
+                variant="secondary"
+                icon={<Printer className="size-4" aria-hidden="true" />}
+                onClick={() => window.print()}
+              >
+                Imprimer
+              </Button>
+            ) : null}
+          </div>
         }
       />
       {quote.project_id ? (

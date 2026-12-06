@@ -37,6 +37,7 @@ describe('Sécurité — MFA activée', () => {
     server.use(
       http.get('/api/v1/auth/mfa/status', () => HttpResponse.json(status)),
       http.get('/api/v1/users/me/login-history', () => HttpResponse.json([])),
+      http.get('/api/v1/users/me', () => HttpResponse.json(profile())),
       http.post('/api/v1/auth/mfa/disable', () => {
         attempts++
         if (attempts === 1)
@@ -70,6 +71,7 @@ describe('Sécurité — MFA activée', () => {
     server.use(
       http.get('/api/v1/auth/mfa/status', () => HttpResponse.json(enabled)),
       http.get('/api/v1/users/me/login-history', () => HttpResponse.json([])),
+      http.get('/api/v1/users/me', () => HttpResponse.json(profile())),
       http.post('/api/v1/auth/mfa/recovery/regenerate', () =>
         HttpResponse.json({ recovery_codes: Array.from({ length: 10 }, (_, i) => `CCCCC-2222${i}`) }),
       ),
@@ -93,6 +95,7 @@ describe('Sécurité — MFA activée', () => {
     server.use(
       http.get('/api/v1/auth/mfa/status', () => HttpResponse.json(enabled)),
       http.get('/api/v1/users/me/login-history', () => HttpResponse.json([])),
+      http.get('/api/v1/users/me', () => HttpResponse.json(profile())),
       http.post('/api/v1/auth/change-password', async ({ request }) => {
         body = await request.json()
         return HttpResponse.json({ message: 'ok' })

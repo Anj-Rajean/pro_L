@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { MailCheck } from 'lucide-react'
 import { useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 
 import { AuthLayout, StatusIcon } from '@/components/layout/AuthLayout'
 import { Button } from '@/components/ui/Button'
@@ -13,6 +13,9 @@ import { Alert } from '@/components/ui/States'
 import { api } from '@/lib/api'
 import { applyApiErrors } from '@/lib/forms'
 import { normalizePhone, registerSchema, type RegisterInput } from '@/lib/validation'
+
+import { googleMessage } from './google'
+import { GoogleButton } from './GoogleSignIn'
 
 const FIELDS = [
   'email',
@@ -40,6 +43,10 @@ export function RegisterPage() {
   })
 
   const strength = useWatch({ control, name: 'password' })
+  const termsAccepted = useWatch({ control, name: 'accept_terms' })
+  const [params] = useSearchParams()
+  const [termsMissing, setTermsMissing] = useState(false)
+  const googleNotice = googleMessage(params.get('google'))
 
   const onSubmit = handleSubmit(async (values) => {
     setGeneral(null)
@@ -99,6 +106,7 @@ export function RegisterPage() {
     >
       <form onSubmit={(e) => void onSubmit(e)} noValidate className="flex flex-col gap-5">
         {general ? <Alert>{general}</Alert> : null}
+        {googleNotice ? <Alert tone="warning">{googleNotice}</Alert> : null}
         <div className="grid gap-5 sm:grid-cols-2">
           <Input
             label="Prénom"
@@ -166,6 +174,12 @@ export function RegisterPage() {
         <Button type="submit" size="lg" fullWidth loading={isSubmitting}>
           Créer mon compte
         </Button>
+        <GoogleButton requireTerms acceptTerms={termsAccepted} onTermsMissing={() => setTermsMissing(true)} />
+        {termsMissing && !termsAccepted ? (
+          <Alert tone="warning">
+            Acceptez d’abord les conditions d’utilisation pour créer votre compte avec Google.
+          </Alert>
+        ) : null}
       </form>
     </AuthLayout>
   )

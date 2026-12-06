@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { clientUser, engineerUser, quote, renderAs } from '@/test/business'
 
@@ -152,6 +152,48 @@ describe('Réponse du client (RG09, RG10)', () => {
     expect(await screen.findByText(/Ce devis a expiré/)).toBeInTheDocument()
     expect(screen.getByText('Expiré')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Accepter le devis' })).not.toBeInTheDocument()
+  })
+})
+
+describe('Export PDF', () => {
+  it('télécharge le PDF généré par le serveur', async () => {
+    const created = vi.fn<(blob: Blob) => string>(() => 'blob:devis')
+    const revoked = vi.fn()
+    Object.assign(URL, { createObjectURL: created, revokeObjectURL: revoked })
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
+    let auth = ''
+    const { user } = renderAs(clientUser(), '/devis/q-1', '/devis/:id', <QuoteDetailPage />, [
+      http.get('/api/v1/quotes/q-1', () =>
+        HttpResponse.json(quote({ status: 'envoye', sent_at: '2026-12-04T08:00:00Z' })),
+      ),
+      http.get('/api/v1/quotes/q-1/pdf', ({ request }) => {
+        auth = request.headers.get('Authorization') ?? ''
+        return new HttpResponse('%PDF-1.4', { headers: { 'Content-Type': 'application/pdf' } })
+      }),
+    ])
+    await user.click(await screen.findByRole('button', { name: 'Télécharger le PDF' }))
+    await waitFor(() => expect(click).toHaveBeenCalled())
+    const anchor = click.mock.contexts[0] as HTMLAnchorElement
+    expect(anchor.download).toMatch(/^DEV-.*\.pdf$/)
+    expect(created.mock.calls[0]?.[0].type).toBe('application/pdf')
+    expect(revoked).toHaveBeenCalledWith('blob:devis')
+    expect(auth).toMatch(/^Bearer /)
+    click.mockRestore()
+  })
+
+  it('signale une erreur de téléchargement', async () => {
+    const { user } = renderAs(engineerUser(), '/devis/q-1', '/devis/:id', <QuoteDetailPage />, [
+      http.get('/api/v1/quotes/q-1', () => HttpResponse.json(quote({ can_edit: true }))),
+      http.get('/api/v1/services', () => HttpResponse.json(SERVICES)),
+      http.get('/api/v1/quotes/q-1/pdf', () =>
+        HttpResponse.json({ error: { code: 'not_found', message: 'Devis introuvable.' } }, { status: 404 }),
+      ),
+    ])
+    const pdf = await screen.findByRole('button', { name: 'Télécharger le PDF' })
+    // Un brouillon s'exporte (pour relecture) mais ne s'imprime pas depuis la page.
+    expect(screen.queryByRole('button', { name: 'Imprimer' })).not.toBeInTheDocument()
+    await user.click(pdf)
+    expect(await screen.findByText('Devis introuvable.')).toBeInTheDocument()
   })
 })
 

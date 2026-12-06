@@ -1,4 +1,4 @@
-import { Ban, Clock, Compass, Lock } from 'lucide-react'
+import { Ban, CheckCircle2, Clock, Compass, Lock } from 'lucide-react'
 import { Link } from 'react-router'
 
 import { AuthLayout, StatusIcon } from '@/components/layout/AuthLayout'
@@ -31,6 +31,24 @@ export function AccountSuspendedPage() {
       icon={
         <StatusIcon tone="danger">
           <Ban className="size-7" aria-hidden="true" />
+        </StatusIcon>
+      }
+    >
+      <Link to="/" className={buttonClass('secondary', 'lg', 'w-full')}>
+        Retour à l’accueil
+      </Link>
+    </AuthLayout>
+  )
+}
+
+export function AccountDeletedPage() {
+  return (
+    <AuthLayout
+      title="Compte supprimé"
+      subtitle="Vos données personnelles ont été effacées et vous avez été déconnecté. Un email de confirmation vous a été envoyé."
+      icon={
+        <StatusIcon tone="success">
+          <CheckCircle2 className="size-7" aria-hidden="true" />
         </StatusIcon>
       }
     >

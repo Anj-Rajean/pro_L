@@ -5,6 +5,7 @@ import {
   Brain,
   Calculator,
   ClipboardList,
+  Database,
   FileText,
   HardHat,
   Home,
@@ -47,6 +48,7 @@ const accountNav: NavItem[] = [
   { to: '/compte/securite', label: 'Sécurité', icon: icon(ShieldCheck) },
   { to: '/compte/appareils', label: 'Appareils et sessions', icon: icon(Smartphone) },
   { to: '/compte/notifications', label: 'Notifications', icon: icon(Bell) },
+  { to: '/compte/donnees', label: 'Mes données', icon: icon(Database) },
 ]
 
 const workNav: NavItem[] = [

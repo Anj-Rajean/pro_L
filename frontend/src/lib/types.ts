@@ -87,6 +87,9 @@ export interface Profile {
   created_at: string
   last_login_at: string | null
   mfa_enabled: boolean
+  /** Faux pour un compte créé avec Google qui n'a pas encore défini de mot de passe. */
+  has_password: boolean
+  google_linked: boolean
   client_profile: ClientProfile | null
   engineer_profile: EngineerProfile | null
 }
@@ -149,6 +152,8 @@ export interface UserListItem {
   mfa_enabled: boolean
   created_at: string
   last_login_at: string | null
+  /** Données personnelles effacées (compte supprimé) : plus aucune action possible. */
+  anonymized_at: string | null
 }
 
 export interface AdminSession {
