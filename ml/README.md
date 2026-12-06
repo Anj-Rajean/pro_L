@@ -2,7 +2,7 @@
 
 Ce dossier prépare les données d'entraînement des six modèles du cahier des charges (Partie II, §18–§27). Il couvre les phases IA01 à IA05 : recherche, compatibilité, constitution, analyse et prétraitement. **Aucun modèle n'est entraîné ici.**
 
-> Les données ne sont **ni malgaches ni réelles**. Ce sont des métrés indiens, vraisemblablement synthétiques, corrigés puis complétés par des coefficients publics. Un modèle entraîné sur ces données ne doit pas être déployé comme opérationnel (§35).
+> Chaque modèle a **5 000 lignes**. Toutes les lignes réelles sont gardées : métrés indiens corrigés (vraisemblablement synthétiques à la source) et 5 projets lus dans des mémoires malgaches. Le reste est **synthétique**, marqué `donnee_synthetique = vrai` et `provenance = synthetique`. Un modèle entraîné sur ces données ne doit pas être déployé comme opérationnel (§35), et il doit être évalué sur les lignes réelles.
 
 ## Régénérer
 
@@ -33,6 +33,28 @@ Feuilles du classeur :
 
 Le découpage 70 / 15 / 15 est fait **par projet** (graine 2026) : un projet est dans le même ensemble pour tous les modèles.
 
+## Données malgaches réelles
+
+| Projet | Mémoire | Données reprises |
+|---|---|---|
+| MG-AMB | R+1 avec sous-sol, Ambositra, 2010 ([PDF](https://www.mcours.net/fra8/fra8hamrp2525.pdf)) | Coût TTC, surface, 11 lignes de DQE |
+| MG-ANK | Maison R+2, Ankadikely Ilafy ([PDF](https://www.mcours.net/fra8/fra8hamrp1718.pdf)) | Coût TTC, surface habitable, 20 lignes de DQE |
+| MG-ANR | Villa R+2 avec sous-sol, Ankerana, ESPA 2016 ([PDF](https://www.mcours.net/fra19/fra19rapham997.pdf)) | Coût TTC, surface, 19 lignes de DQE, planning de 27 semaines |
+| MG-IVA | Immeuble R+3, Ivandry, ESPA 2015 ([PDF](https://www.mcours.net/fra19/fra19rapham1002.pdf)) | Coût TTC, surface |
+| MG-AMT | Immeuble R+4, Ambatomena, 2011 ([PDF](https://www.mcours.net/fra18/fra18meeyrp250.pdf)) | Coût TTC, surface |
+
+Chaque ligne de DQE garde son code et sa désignation d'origine (feuille DQE malgaches). Les lignes écartées sont listées avec leur motif (feuille Lignes écartées). Les mémoires sont dans `MLdata/memoires_mada/` (non versionné).
+
+## Données synthétiques
+
+`features/synthetic.py` crée des projets malgaches fictifs. Chaque paramètre est dans la feuille **Hypothèses synthétiques** :
+- **Quantités** : chaque projet copie les ratios par m² d'un projet réel donneur (mémoire malgache dans 50 % des cas, métré indien sinon), avec un bruit de 15 %.
+- **Coût** : quantités × prix unitaires des DQE malgaches, indexés par l'inflation ([Banque mondiale](https://data.worldbank.org/indicator/FP.CPI.TOTL.ZG?locations=MG)). Le niveau est calé sur le coût au m² médian des mémoires datés.
+- **Durée** : chemin critique, équipes calibrées pour retrouver les 27 semaines du planning d'Ankerana et proportionnelles à la racine de la surface.
+- **Vraisemblance** : le coût au m² médian en 2025 (environ 1,7 M Ar) se situe entre 0,8 M Ar pour une maison économique et 1,5 M Ar et plus pour du moyen standing, selon la [presse malgache](https://newsmada.com/?p=54545).
+
+`make ml-data ROWS=…` change le nombre de lignes par modèle.
+
 ## Provenance de chaque ligne
 
 | Valeur | Sens |
@@ -40,7 +62,8 @@ Le découpage 70 / 15 / 15 est fait **par projet** (graine 2026) : un projet est
 | `public` | Repris tel quel de la source |
 | `corrige` | Modifié par une correction du journal (C01–C07, chacune motivée) |
 | `derive` | Calculé par une règle technique à partir de coefficients sourcés |
-| `synthetique` | Dépend d'une hypothèse (taille d'équipe, débord de toiture) |
+| `mada_these` | Lu dans un mémoire malgache (référence et URL dans la feuille Mémoires malgaches) |
+| `synthetique` | Généré (projets SY-) ou dépendant d'une hypothèse (durées d'étape) |
 | `source_publique` | Coefficient lu dans un document public (référence et URL dans la feuille) |
 | `source_publique_secondaire` | Coefficient lu dans une source secondaire : à confirmer |
 

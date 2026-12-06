@@ -2,7 +2,9 @@ import pandas as pd
 import pytest
 
 from features.catalog import map_items
-from features.datasets import MATERIAL_TARGETS, MODEL_FOLDERS, VARIABLES, assign_split, build_model_tables
+from features.datasets import MATERIAL_TARGETS, MODEL_FOLDERS, VARIABLES, assign_split, build_model_tables, cap_rows
+from features.mada import mada_items, mada_projects
+from features.synthetic import attach_durations, donor_pool, generate
 from features.derive import derive_stages, derive_tasks, task_materials
 from preprocessing.corrections import correct
 
@@ -85,3 +87,44 @@ def test_variables_list_each_model_explicitly():
     v = VARIABLES.set_index("name")
     assert "ML02" in v.loc["surface_m2"].models.split(", ")
     assert "ML03" in v.loc["region"].models.split(", ")
+
+
+
+@pytest.fixture
+def mixed(boq):
+    """Sources indiennes de la fixture + mémoires malgaches + 30 projets synthétiques."""
+    projects, items = correct(*boq)[:2]
+    syn_p, syn_i = generate(30, donor_pool(projects, items), seed=5)
+    all_p = pd.concat([projects.assign(donnee_synthetique=False, country="Inde"), mada_projects(), syn_p], ignore_index=True)
+    all_i = pd.concat([items[items.residential], mada_items(), syn_i], ignore_index=True)
+    tasks = derive_tasks(map_items(all_i), all_p)
+    all_p = attach_durations(all_p, tasks)
+    return build_model_tables(all_p, tasks, derive_stages(tasks), task_materials(tasks), inr_mga=50.0)
+
+
+def test_every_table_flags_synthetic_rows(mixed):
+    for name, t in mixed.items():
+        syn = t.project_id.str.startswith("SY-")
+        assert (t.donnee_synthetique == syn).all(), name
+        assert (t.loc[syn, "provenance"] == "synthetique").all(), name
+        assert not (t.loc[~syn, "provenance"] == "synthetique").any() or name == "ML04", name
+
+
+def test_mada_cost_taken_in_ariary(mixed):
+    ml01 = mixed["ML01"].set_index("id")
+    assert ml01.loc["MG-ANR", "cost_mga"] == pytest.approx(763_630_817, abs=1)
+    assert ml01.loc["MG-ANR", "provenance"] == "mada_these"
+
+
+def test_real_and_synthetic_split_separately(mixed):
+    ml01 = mixed["ML01"]
+    real = ml01[~ml01.donnee_synthetique]
+    assert set(real.split) == {"train", "validation", "test"}
+
+
+def test_cap_rows_keeps_all_real_rows(mixed):
+    capped = cap_rows(mixed, 40)
+    for name, t in capped.items():
+        real = (~mixed[name].donnee_synthetique).sum()
+        assert len(t) == max(real, min(40, len(mixed[name]))), name  # le plafond n'invente pas de lignes
+        assert (~t.donnee_synthetique).sum() == real, name

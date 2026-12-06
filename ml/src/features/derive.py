@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Mapping
 
 import pandas as pd
 
@@ -48,7 +49,9 @@ def _effective_predecessors(aid: str, present: set[str]) -> list[tuple[str, int]
 
 def _lines(mapped_items: pd.DataFrame) -> pd.DataFrame:
     lines = mapped_items[mapped_items.task_code.notna()].copy()
-    slabs = lines[lines.rate_id == _SLAB_RATE].groupby("project_id", as_index=False).quantity.sum()
+    # Coffrage déduit des dalles seulement si le métré n'en donne pas (les DQE malgaches le chiffrent).
+    has_formwork = set(lines.loc[lines.task_code == "T06", "project_id"])
+    slabs = lines[(lines.rate_id == _SLAB_RATE) & ~lines.project_id.isin(has_formwork)].groupby("project_id", as_index=False).quantity.sum()
     if len(slabs):
         formwork = slabs.assign(
             task_code="T06", stage_code="E03", rate_id=_FORMWORK_RATE, material_type="coffrage bois",
@@ -64,14 +67,20 @@ def _lines(mapped_items: pd.DataFrame) -> pd.DataFrame:
     return lines
 
 
-def derive_tasks(mapped_items: pd.DataFrame, projects: pd.DataFrame) -> pd.DataFrame:
-    """Une ligne par (projet, activité), avec dates CPM. `projects` sert à garder l'ordre et les projets sans tâche."""
+def derive_tasks(mapped_items: pd.DataFrame, projects: pd.DataFrame, crew_scale: float | Mapping[str, float] = 1.0) -> pd.DataFrame:
+    """Une ligne par (projet, activité), avec dates CPM. `projects` sert à garder l'ordre et les projets sans tâche.
+
+    `crew_scale` multiplie les équipes hypothétiques (calibrage sur un planning réel), pour tous les projets ou par projet ;
+    il ne change pas labour_hours.
+    """
     lines = _lines(mapped_items)
+    by_project = dict(tuple(lines.groupby("project_id", sort=False)))
     rows = []
     for pid in projects.project_id:
-        mine = lines[lines.project_id == pid]
-        if mine.empty:
+        mine = by_project.get(pid)
+        if mine is None:
             continue
+        scale = crew_scale.get(pid, 1.0) if isinstance(crew_scale, Mapping) else crew_scale
         grouped = mine.groupby("activity_id")
         acts = []
         present = set(grouped.groups)
@@ -79,7 +88,7 @@ def derive_tasks(mapped_items: pd.DataFrame, projects: pd.DataFrame) -> pd.DataF
         for aid in [a for a, _ in SEQUENCE if a in present]:
             g = grouped.get_group(aid)
             labour_hours = float(g.labour_days.sum()) * HOURS_PER_DAY
-            crew = int(g.crew.max())
+            crew = max(1, round(int(g.crew.max()) * scale))
             duration_hours = labour_hours / crew
             days = max(1, math.ceil(duration_hours / HOURS_PER_DAY - 1e-9))
             preds = _effective_predecessors(aid, present)
@@ -121,11 +130,14 @@ def derive_stages(tasks: pd.DataFrame) -> pd.DataFrame:
 
 def task_materials(tasks: pd.DataFrame) -> pd.DataFrame:
     """Quantités de matériaux par activité : quantité de chaque coefficient × sa consommation unitaire."""
+    per_rate: dict[str, list[tuple[str, float]]] = {}
+    for c in CONSUMPTION.itertuples():
+        per_rate.setdefault(c.rate_id, []).append((c.material, c.per_unit))
     rows = []
-    for _, t in tasks.iterrows():
-        for rate_id, qty in t["_rate_quantities"].items():
-            for c in CONSUMPTION[CONSUMPTION.rate_id == rate_id].itertuples():
-                rows.append({"project_id": t.project_id, "activity_id": t.activity_id, "material": c.material, "quantity": qty * c.per_unit})
+    for pid, aid, rq in zip(tasks.project_id, tasks.activity_id, tasks["_rate_quantities"], strict=True):
+        for rate_id, qty in rq.items():
+            for material, per_unit in per_rate.get(rate_id, []):
+                rows.append({"project_id": pid, "activity_id": aid, "material": material, "quantity": qty * per_unit})
     cols = ["project_id", "activity_id", "material", "quantity"]
     if not rows:
         return pd.DataFrame(columns=[*cols, "provenance"])

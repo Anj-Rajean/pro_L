@@ -88,6 +88,7 @@ e2e-all: ## Parcours Playwright sur Chromium, Firefox et WebKit
 INR_MGA     ?= 49.5153
 RATE_SOURCE ?= BFM (USD, 02/12/2026) ÷ RBI/FBIL (USD, 04/12/2026)
 RATE_DATE   ?= 2026-12-04
+ROWS        ?= 5000
 
 ml-install: ## Créer l'environnement Python de ml/
 	python3 -m venv ml/.venv && ml/.venv/bin/pip install -q -r ml/requirements.txt
@@ -97,7 +98,7 @@ ml-test: ## Tests de la préparation des données ML
 
 ml-data: ## Générer le classeur, les CSV et un dossier par modèle (lit MLdata/)
 	cd ml && .venv/bin/python src/build_datasets.py --mldata ../MLdata --out data/processed \
-		--inr-mga $(INR_MGA) --rate-source "$(RATE_SOURCE)" --rate-date $(RATE_DATE)
+		--inr-mga $(INR_MGA) --rate-source "$(RATE_SOURCE)" --rate-date $(RATE_DATE) --rows $(ROWS)
 
 audit: ## Vulnérabilités connues des dépendances
 	cd backend && .venv/bin/pip-audit -r requirements.prod.lock

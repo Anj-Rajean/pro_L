@@ -72,3 +72,26 @@ def test_drying_lag_not_inherited_without_plaster():
     ).set_index("activity_id")
     assert t.loc["E05-T07"].predecessor == "E03-T04"
     assert t.loc["E05-T07"].relation == "FS"
+
+
+def test_formwork_from_dqe_not_derived_again():
+    t = derive_tasks(
+        mapped([("Concrete", "RCC M25 for slabs/beams", "cum", 10.0), ("Formwork", "Coffrage bois", "sqm", 50.0)]), PROJECTS
+    ).set_index("activity_id")
+    assert t.loc["E03-T06"].work_quantity == pytest.approx(50.0)
+    assert t.loc["E03-T06"].source_provenance != "derive"
+
+
+def test_crew_scale_shortens_durations_not_labour():
+    rows = [("Plastering", "Internal cement plaster 12mm", "sqm", 100.0)]
+    base = derive_tasks(mapped(rows), PROJECTS).set_index("activity_id").loc["E04-T09"]
+    scaled = derive_tasks(mapped(rows), PROJECTS, crew_scale=2.0).set_index("activity_id").loc["E04-T09"]
+    assert scaled.labour_hours == base.labour_hours
+    assert scaled.workers == 2 * base.workers
+    assert scaled.duration_hours == pytest.approx(base.duration_hours / 2)
+
+
+def test_crew_scale_per_project():
+    rows = [("Plastering", "Internal cement plaster 12mm", "sqm", 100.0)]
+    t = derive_tasks(mapped(rows), PROJECTS, crew_scale={"P1": 3.0}).set_index("activity_id").loc["E04-T09"]
+    assert t.workers == 6

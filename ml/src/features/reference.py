@@ -63,6 +63,7 @@ RATES = pd.DataFrame(
         ("APSR-E1464-SWR", "T11", "m", 1.65 / 10, 2, _D, "APSR 2021 E1464 (tube CPVC) appliqué à l'évacuation PVC SWR 110 mm (approximation)"),
         ("DAR-EM-POINT", "T10", "point", 0.20 + 0.10 + 0.005 + 0.30, 2, _S, "CPWD DAR (E&M) 2016, câblage d'un point : 0,20 électricien + 0,10 maçon + 0,005 peintre + 0,30 aide (lu via l'index de recherche, à confirmer)"),
         ("APSR-E0872", "T12", "m²", 5.58 / 30, 3, _R, "APSR 2021 E0872 — étanchéité de toiture : 2,16 peintre + 3,24 belder + 0,18 chef pour 30 m²"),
+        ("APSR-E0872-TOLE", "T12", "m²", 5.58 / 30, 3, _D, "APSR 2021 E0872 (étanchéité de toiture) appliqué à une couverture en tôle des mémoires malgaches (approximation : aucun article tôle lu)"),
     ],
     columns=["rate_id", "task_code", "unit", "labour_days_per_unit", "crew", "provenance", "reference"],
 )
@@ -99,6 +100,7 @@ _rows.append(("APSR-E0792", "Ciment", 0.024 * _MORTAR_1_4["Ciment"] + 3.3, _R, "
 _rows.append(("APSR-E0792", "Sable", 0.024 * _MORTAR_1_4["Sable"], _R, "APSR 2021 E0792 — 0,024 m³ de mortier 1:4 (E0005 : 1,07 m³ de sable/m³)", APSR))
 _rows.append(("APSR-E1004", "Peinture", 1.21 / 10, _R, "APSR 2021 E1004 — 1,21 L de peinture émulsion pour 10 m²", APSR))
 _rows.append(("APSR-E0872", "Couverture", 33.0 / 30, _R, "APSR 2021 E0872 — 33 m² de feutre bitumé pour 30 m² de toiture", APSR))
+_rows.append(("APSR-E0872-TOLE", "Couverture", 33.0 / 30, _D, "Recouvrement repris d'APSR 2021 E0872 (33 m² pour 30 m²) pour la tôle (approximation)", APSR))
 
 CONSUMPTION = pd.DataFrame(_rows, columns=["rate_id", "material", "per_unit", "provenance", "reference", "source"])
 CONSUMPTION["task_code"] = CONSUMPTION.rate_id.map(RATES.set_index("rate_id").task_code)

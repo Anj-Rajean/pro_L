@@ -92,3 +92,10 @@ def test_approximations_labelled_derived():
     assert rates.loc[drainage].provenance == "derive"
     m25 = CONSUMPTION[(CONSUMPTION.rate_id == "APSR-E0207") & (CONSUMPTION.material == "Ciment")]
     assert m25.provenance.item() == "derive"
+
+
+def test_sheet_roofing_and_dqe_formwork_rules():
+    m = map_items(items(("Roofing", "Tôle", "sqm"), ("Formwork", "Coffrage bois", "sqm"))).set_index("sub_category")
+    assert m.loc["Roofing"].task_code == "T12"
+    assert m.loc["Formwork"].task_code == "T06"
+    assert RATES.set_index("rate_id").loc[m.loc["Roofing"].rate_id].provenance == "derive"

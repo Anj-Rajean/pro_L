@@ -47,6 +47,8 @@ ITEM_RULES: dict[tuple[str, str], tuple[str, str, str, str, float | None]] = {
     ("Masonry", "Brickwork"): ("T04", "E03", "APSR-E0289-230", "brique", 0.23),
     ("Masonry", "AAC block"): ("T04", "E03", "APSR-E0289-200", "bloc AAC", 0.20),
     ("Roofing", "RCC roof slab"): ("T12", "E03", "APSR-E0872", "dalle étanchée", None),
+    ("Roofing", "Tôle"): ("T12", "E03", "APSR-E0872-TOLE", "tôle", None),
+    ("Formwork", "Coffrage"): ("T06", "E03", "APSR-E0226", "coffrage bois", None),
     ("Plastering", "Internal cement plaster"): ("T09", "E04", "APSR-E0904", "mortier 1:6", 0.012),
     ("Plastering", "External cement plaster"): ("T09", "E04", "APSR-E0904-20", "mortier 1:6", 0.020),
     ("Sockets and Switches", "Modular switch"): ("T10", "E04", "DAR-EM-POINT", "point électrique", None),

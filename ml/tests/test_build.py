@@ -28,7 +28,7 @@ def mldata(tmp_path, boq):
 
 
 def run(mldata: Path, out: Path) -> int:
-    return main(["--mldata", str(mldata), "--out", str(out), "--inr-mga", "49.5", "--rate-source", "test", "--rate-date", "2026-12-04"])
+    return main(["--mldata", str(mldata), "--out", str(out), "--inr-mga", "49.5", "--rate-source", "test", "--rate-date", "2026-12-04", "--rows", "300"])
 
 
 def test_model_folders_created(mldata, tmp_path):
@@ -78,3 +78,15 @@ def test_readme_lists_all_inputs_of_model(mldata, tmp_path):
     text = (out / "ml02_project_duration" / "README.md").read_text(encoding="utf-8")
     assert "`surface_m2`" in text
     assert "`num_floors`" in text
+
+
+def test_each_model_has_requested_rows_with_synthetic_flag(mldata, tmp_path):
+    import pandas as pd
+
+    out = tmp_path / "out"
+    run(mldata, out)
+    for name in MODEL_FOLDERS.values():
+        t = pd.concat(pd.read_csv(out / name / f"{p}.csv") for p in ("train", "validation", "test"))
+        assert len(t) == 300, name
+        assert t.donnee_synthetique.any() and (~t.donnee_synthetique).any(), name
+        assert (t.loc[t.donnee_synthetique, "provenance"] == "synthetique").all(), name

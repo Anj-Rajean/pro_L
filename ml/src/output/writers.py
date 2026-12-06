@@ -23,7 +23,8 @@ FILLS = {
     "source_publique_secondaire": "EDEDED",
 }
 WARNING = (
-    "Données non malgaches, en partie corrigées, dérivées ou fondées sur des hypothèses. "
+    "Données réelles en petit nombre (métrés indiens corrigés, 5 mémoires malgaches) complétées par des données synthétiques "
+    "marquées comme telles ; quantités dérivées et durées fondées sur des hypothèses. "
     "Un modèle entraîné sur ces données ne doit pas être déployé comme opérationnel (cahier des charges, §35)."
 )
 
@@ -98,7 +99,12 @@ def _readme(name: str, model: str, table: pd.DataFrame, variables: pd.DataFrame,
     lines += [
         f"| `{name}.xlsx` | les trois ensembles, les variables et les limites |",
         "",
-        "Le découpage est fait **par projet** (graine 2026, 70 / 15 / 15) : un projet est dans le même ensemble pour tous les modèles.",
+        f"Lignes réelles : {int((~table.donnee_synthetique).sum())} ; lignes synthétiques : {int(table.donnee_synthetique.sum())} "
+        "(colonne `donnee_synthetique` = vrai, provenance `synthetique`). **Les lignes synthétiques sont générées, pas observées** : "
+        "évaluer un modèle sur les lignes réelles.",
+        "",
+        "Le découpage est fait **par projet** (graine 2026, 70 / 15 / 15), séparément pour les projets réels et synthétiques : "
+        "un projet est dans le même ensemble pour tous les modèles.",
         "",
         "## Variables",
         "",

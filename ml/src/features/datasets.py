@@ -36,15 +36,22 @@ def assign_split(project_ids: Iterable[str], seed: int = SEED) -> dict[str, str]
     return split
 
 
+def _column(projects: pd.DataFrame, name: str, default: object) -> pd.Series:
+    if name in projects:
+        return projects[name].where(projects[name].notna(), default)
+    return pd.Series(default, index=projects.index)
+
+
 def _project_inputs(projects: pd.DataFrame) -> pd.DataFrame:
     start = pd.to_datetime(projects.project_start_date)
     return pd.DataFrame(
         {
             "id": projects.project_id,
             "project_id": projects.project_id,
+            "country": _column(projects, "country", "Inde"),
             "surface_m2": projects.surface_m2.round(2),
             "num_floors": projects.num_floors,
-            "building_type": "maison individuelle",
+            "building_type": _column(projects, "building_type", "maison individuelle"),
             "city": projects.city,
             "region": projects.state,
             "start_year": start.dt.year,
@@ -63,19 +70,24 @@ def _materials_wide(task_mats: pd.DataFrame, keys: list[str], missing: float) ->
 def build_model_tables(
     projects: pd.DataFrame, tasks: pd.DataFrame, stages: pd.DataFrame, task_mats: pd.DataFrame, inr_mga: float
 ) -> dict[str, pd.DataFrame]:
-    split = assign_split(projects.project_id)
+    synthetic = _column(projects, "donnee_synthetique", False).astype(bool)
+    # Réel et synthétique découpés séparément : chaque ensemble garde ses 70 / 15 / 15 de projets réels.
+    split = {**assign_split(projects.project_id[~synthetic]), **assign_split(projects.project_id[synthetic])}
+    is_synthetic = dict(zip(projects.project_id, synthetic, strict=True))
+    project_provenance = dict(zip(projects.project_id, projects.provenance, strict=True))
     base = _project_inputs(projects)
     out: dict[str, pd.DataFrame] = {}
 
     # Coût en roupies et coût d'origine : feuille Projets seulement (cost_mga en découle exactement).
-    ml01 = base.assign(cost_mga=(projects.cost_inr * inr_mga).round(0).values, provenance=projects.provenance.values)
+    cost = _column(projects, "cost_mga_direct", float("nan")).astype(float).fillna(projects.cost_inr * inr_mga)
+    ml01 = base.assign(cost_mga=cost.round(0).values, provenance=projects.provenance.values)
     out["ML01"] = ml01[ml01.cost_mga.notna()]
 
     has_duration = projects.estimated_duration_months.notna().values
     out["ML02"] = base[has_duration].assign(
         duration_months=projects.estimated_duration_months[has_duration].values,
-        cible_apprenable=False,
-        provenance="public",
+        cible_apprenable=_column(projects, "duration_learnable", False).astype(bool)[has_duration].values,
+        provenance=projects.provenance.replace({"corrige": "public"})[has_duration].values,
     )
 
     # Pas de surface de toiture en entrée : couverture_m2 en est le produit exact par 1,1 (fuite de cible).
@@ -120,8 +132,23 @@ def build_model_tables(
 
     for name, table in out.items():
         table = table.copy()
+        syn = table.project_id.map(is_synthetic).astype(bool)
+        if name in ("ML03", "ML05", "ML06"):
+            table["provenance"] = table.project_id.map(project_provenance).map(lambda p: p if p in ("synthetique", "mada_these") else "derive")
+        table.loc[syn, "provenance"] = "synthetique"
+        table["donnee_synthetique"] = syn
         table["split"] = table.project_id.map(split)
         out[name] = table.sort_values("id").reset_index(drop=True)
+    return out
+
+
+def cap_rows(tables: dict[str, pd.DataFrame], n: int) -> dict[str, pd.DataFrame]:
+    """Toutes les lignes réelles, complétées par des lignes synthétiques (dans l'ordre des projets) jusqu'à `n` lignes."""
+    out = {}
+    for name, t in tables.items():
+        real = t[~t.donnee_synthetique]
+        syn = t[t.donnee_synthetique].sort_values(["project_id", "id"]).head(max(0, n - len(real)))
+        out[name] = pd.concat([real, syn]).sort_values("id").reset_index(drop=True)
     return out
 
 
@@ -130,12 +157,16 @@ _OK = "disponible"
 VARIABLES = pd.DataFrame(
     [
         ("identifiant", "id", "", "Identifiant de la ligne (projet, projet-étape ou projet-activité)", "ML01–ML06", _OK),
-        ("identifiant", "project_id", "", "Projet d'origine ; sert au découpage sans fuite", "ML01–ML06", _OK),
+        ("identifiant", "project_id", "", "Projet d'origine (MG- : mémoire malgache, SY- : synthétique) ; sert au découpage sans fuite", "ML01–ML06", _OK),
+        ("information", "donnee_synthetique", "", "Vrai si la ligne est synthétique (générée, pas observée) ; ne pas utiliser en entrée", "ML01–ML06", _OK),
+        ("information", "provenance", "", "public, corrige, derive, mada_these ou synthetique", "ML01–ML06", _OK),
+        ("information", "cible_apprenable", "", "Vrai si la durée est liée au projet (mémoire ou chemin critique) ; faux pour les durées indiennes", "ML02", _OK),
         ("entrée", "surface_m2", "m²", "Surface bâtie (C02)", "ML01–ML04", _OK),
         ("entrée", "num_floors", "niveaux", "Nombre de niveaux (1 à 5, C03)", "ML01–ML04", _OK),
         ("entrée", "building_type", "", "Type de bâtiment", "ML01–ML04", _OK),
-        ("entrée", "city", "", "Ville (Inde)", "ML01–ML04", _OK),
-        ("entrée", "region", "", "État (Inde)", "ML01–ML04", _OK),
+        ("entrée", "country", "", "Pays du projet (Inde ou Madagascar)", "ML01–ML04", _OK),
+        ("entrée", "city", "", "Ville", "ML01–ML04", _OK),
+        ("entrée", "region", "", "État (Inde) ou région (Madagascar)", "ML01–ML04", _OK),
         ("entrée", "start_year", "année", "Année de démarrage", "ML01–ML04", _OK),
         ("entrée", "start_month", "mois", "Mois de démarrage", "ML02, ML04", _OK),
         ("entrée", "footprint_m2", "m²", "Emprise = surface ÷ niveaux (dérivée)", "ML03", _OK),
@@ -150,7 +181,7 @@ VARIABLES = pd.DataFrame(
         ("entrée", "material_type", "", "Type de matériau ou d'ouvrage", "ML05, ML06", _OK),
         ("information", "workers", "personnes", "Taille d'équipe : hypothèse, aucune source publique", "Tâches", "hypothèse"),
         ("information", "cost_inr", "INR", "Coût résidentiel recalculé (C01, C04, C05)", "Projets", _OK),
-        ("cible", "cost_mga", "Ar", "cost_inr × taux INR→MGA (feuille Paramètres)", "ML01", _OK),
+        ("cible", "cost_mga", "Ar", "Coût TTC du mémoire (Madagascar), cost_inr × taux INR→MGA (Inde) ou coût synthétique", "ML01", _OK),
         ("information", "cost_inr_original", "INR", "Coût de la source avant corrections", "Projets", _OK),
         ("cible", "duration_months", "mois", "Durée de la source ; non apprenable (aucun lien avec les entrées)", "ML02", _OK),
         ("cible", "duration_days", "jours", "Durée d'étape = enveloppe CPM de ses tâches", "ML04", _OK),
