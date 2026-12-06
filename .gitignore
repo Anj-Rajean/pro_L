@@ -36,3 +36,6 @@ build/
 MLdata/
 ml/data/raw/
 ml/.venv/
+
+# Identifiants de test locaux (mots de passe en clair : ne jamais versionner)
+test.md
