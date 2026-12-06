@@ -173,7 +173,8 @@ def correct(projects: pd.DataFrame, items: pd.DataFrame) -> tuple[pd.DataFrame, 
 
     p["cost_inr_original"] = p.total_project_cost_inr
     counted = it[it.residential & it.priced]
-    p["cost_inr"] = p.project_id.map(counted.groupby("project_id").amount_inr.sum()).fillna(0.0).round(2)
+    # Aucune ligne chiffrée : coût inconnu (vide), jamais 0.
+    p["cost_inr"] = p.project_id.map(counted.groupby("project_id").amount_inr.sum()).round(2)
     p.loc[p.cost_inr != p.cost_inr_original, "provenance"] = "corrige"
     order = {code: i for i, code in enumerate(CODES)}
     return p.reset_index(drop=True), it.reset_index(drop=True), sorted(log, key=lambda c: order[c.code])

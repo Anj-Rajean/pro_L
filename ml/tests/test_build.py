@@ -62,11 +62,19 @@ def test_build_is_deterministic(mldata, tmp_path):
     a, b = tmp_path / "a", tmp_path / "b"
     run(mldata, a)
     run(mldata, b)
-    for csv in sorted(a.rglob("*.csv")):
-        assert csv.read_bytes() == (b / csv.relative_to(a)).read_bytes(), csv.name
+    for f in sorted([*a.rglob("*.csv"), *a.rglob("*.xlsx"), *a.rglob("*.md")]):
+        assert f.read_bytes() == (b / f.relative_to(a)).read_bytes(), f.name
 
 
 def test_missing_rate_argument_fails(mldata, tmp_path):
     with pytest.raises(SystemExit) as exc:
         main(["--mldata", str(mldata), "--out", str(tmp_path / "x")])
     assert exc.value.code != 0
+
+
+def test_readme_lists_all_inputs_of_model(mldata, tmp_path):
+    out = tmp_path / "out"
+    run(mldata, out)
+    text = (out / "ml02_project_duration" / "README.md").read_text(encoding="utf-8")
+    assert "`surface_m2`" in text
+    assert "`num_floors`" in text

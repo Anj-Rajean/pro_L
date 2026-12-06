@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+import zipfile
 from pathlib import Path
 
 import pandas as pd
@@ -9,7 +11,10 @@ from openpyxl import load_workbook
 from openpyxl.styles import Font, PatternFill
 from openpyxl.utils import get_column_letter
 
+from features.datasets import variables_of
 from preprocessing.corrections import Correction
+
+_FIXED_TIME = "2026-12-04T00:00:00Z"
 
 FILLS = {
     "corrige": "FFF2CC",
@@ -54,6 +59,18 @@ def _style(path: Path) -> None:
                 if fill:
                     row[0].fill = PatternFill("solid", fgColor=fill)
     wb.save(path)
+    _freeze_timestamps(path)
+
+
+def _freeze_timestamps(path: Path) -> None:
+    """Dates de création et d'archive fixes : deux générations identiques donnent des fichiers identiques."""
+    with zipfile.ZipFile(path) as z:
+        entries = [(info.filename, z.read(info.filename)) for info in z.infolist()]
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
+        for name, data in entries:
+            if name == "docProps/core.xml":
+                data = re.sub(rb"(<dcterms:(created|modified)[^>]*>)[^<]*", rb"\g<1>" + _FIXED_TIME.encode(), data)
+            z.writestr(zipfile.ZipInfo(name, date_time=(2026, 12, 4, 0, 0, 0)), data, zipfile.ZIP_DEFLATED)
 
 
 def write_workbook(path: Path, sheets: dict[str, pd.DataFrame]) -> None:
@@ -65,7 +82,7 @@ def write_workbook(path: Path, sheets: dict[str, pd.DataFrame]) -> None:
 
 
 def _readme(name: str, model: str, table: pd.DataFrame, variables: pd.DataFrame, corrections: list[Correction], notes: list[str]) -> str:
-    own = variables[variables.models.str.contains(model) | variables.models.str.contains("ML01–ML06")]
+    own = variables_of(model)
     lines = [
         f"# {model} — `{name}`",
         "",
@@ -106,6 +123,6 @@ def write_model_folder(
     for part, df in parts.items():
         write_csv(df, folder / f"{part}.csv")
     limits = pd.DataFrame({"limite": notes})
-    own = variables[variables.models.str.contains(model) | variables.models.str.contains("ML01–ML06")]
+    own = variables_of(model)
     write_workbook(folder / f"{name}.xlsx", {**parts, "variables": own, "limites": limits})
     (folder / "README.md").write_text(_readme(name, model, table, variables, corrections, notes), encoding="utf-8")

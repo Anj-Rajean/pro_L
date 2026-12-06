@@ -52,7 +52,7 @@ ITEM_RULES: dict[tuple[str, str], tuple[str, str, str, str, float | None]] = {
     ("Sockets and Switches", "Modular switch"): ("T10", "E04", "DAR-EM-POINT", "point électrique", None),
     ("Lighting", "LED panel light"): ("T10", "E04", "DAR-EM-POINT", "point lumineux", None),
     ("Water Supply", "CPVC pipe"): ("T11", "E04", "APSR-E1464", "CPVC", None),
-    ("Drainage", "PVC SWR pipe"): ("T11", "E04", "APSR-E1464", "PVC", None),
+    ("Drainage", "PVC SWR pipe"): ("T11", "E04", "APSR-E1464-SWR", "PVC", None),
     ("Flooring", "Vitrified tile"): ("T07", "E05", "APSR-E0792", "grès cérame", None),
     ("Flooring", "Granite flooring"): ("T07", "E05", "APSR-E0792", "granit", None),
     ("Painting", "Interior emulsion"): ("T08", "E05", "APSR-E1004", "émulsion intérieure", None),

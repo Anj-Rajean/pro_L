@@ -18,6 +18,8 @@ Le taux INR→MGA est un paramètre de `make ml-data`. Valeurs par défaut :
 
 ## Résultats (`data/processed/`)
 
+Ces fichiers ne sont pas versionnés : la règle `data/` du `.gitignore` les exclut, et les licences des sources n'ont pas été vérifiées. `make ml-data` les régénère à l'identique, à l'octet près.
+
 | Fichier ou dossier | Contenu |
 |---|---|
 | `IOLTY_ML_datasets.xlsx` | Classeur complet, sur le modèle de *Fully integrated construction planning* (voir les feuilles ci-dessous) |

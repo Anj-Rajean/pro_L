@@ -41,7 +41,8 @@ def _effective_predecessors(aid: str, present: set[str]) -> list[tuple[str, int]
         if pred in present:
             found[pred] = max(found.get(pred, lag), lag)
         else:
-            stack.extend((p, max(lag, lg)) for p, lg in _PREDS[pred])
+            # Le décalage appartient à l'activité absente (ex. séchage d'un enduit inexistant) : il ne se transmet pas.
+            stack.extend(_PREDS[pred])
     return sorted(found.items())
 
 

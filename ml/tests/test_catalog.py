@@ -84,3 +84,11 @@ def test_constants_from_sources():
     assert INR_TO_MGA == pytest.approx(4607.06 / 93.0431)
     concrete = CONSUMPTION[(CONSUMPTION.rate_id == "APSR-E0207") & (CONSUMPTION.material == "Ciment")]
     assert concrete.per_unit.item() == pytest.approx(400.0)
+
+
+def test_approximations_labelled_derived():
+    rates = RATES.set_index("rate_id")
+    drainage = map_items(items(("Drainage", "PVC SWR pipe 110mm with fittings", "meter"))).rate_id.item()
+    assert rates.loc[drainage].provenance == "derive"
+    m25 = CONSUMPTION[(CONSUMPTION.rate_id == "APSR-E0207") & (CONSUMPTION.material == "Ciment")]
+    assert m25.provenance.item() == "derive"

@@ -53,9 +53,10 @@ def _project_inputs(projects: pd.DataFrame) -> pd.DataFrame:
     )
 
 
-def _materials_wide(task_mats: pd.DataFrame, keys: list[str]) -> pd.DataFrame:
-    wide = task_mats.pivot_table(index=keys, columns="material", values="quantity", aggfunc="sum", fill_value=0.0)
-    wide = wide.reindex(columns=list(MATERIALS.material), fill_value=0.0).rename(columns=_MATERIAL_COLUMN)
+def _materials_wide(task_mats: pd.DataFrame, keys: list[str], missing: float) -> pd.DataFrame:
+    """`missing` : 0 pour une tâche (elle ne consomme pas ce matériau), NaN pour un projet (aucune ligne du métré ne le produit)."""
+    wide = task_mats.pivot_table(index=keys, columns="material", values="quantity", aggfunc="sum")
+    wide = wide.reindex(columns=list(MATERIALS.material)).fillna(missing).rename(columns=_MATERIAL_COLUMN)
     return wide.round(3).reset_index()
 
 
@@ -66,13 +67,9 @@ def build_model_tables(
     base = _project_inputs(projects)
     out: dict[str, pd.DataFrame] = {}
 
-    ml01 = base.assign(
-        cost_inr=projects.cost_inr.values,
-        cost_mga=(projects.cost_inr * inr_mga).round(0).values,
-        cost_inr_original=projects.cost_inr_original.values,
-        provenance=projects.provenance.values,
-    )
-    out["ML01"] = ml01
+    # Coût en roupies et coût d'origine : feuille Projets seulement (cost_mga en découle exactement).
+    ml01 = base.assign(cost_mga=(projects.cost_inr * inr_mga).round(0).values, provenance=projects.provenance.values)
+    out["ML01"] = ml01[ml01.cost_mga.notna()]
 
     has_duration = projects.estimated_duration_months.notna().values
     out["ML02"] = base[has_duration].assign(
@@ -81,13 +78,12 @@ def build_model_tables(
         provenance="public",
     )
 
-    roof = tasks[tasks.task_code == "T12"].groupby("project_id").work_quantity.sum()
+    # Pas de surface de toiture en entrée : couverture_m2 en est le produit exact par 1,1 (fuite de cible).
     ml03 = base.assign(
         footprint_m2=(projects.surface_m2 / projects.num_floors).round(2).values,
         side_m_estimated=(projects.surface_m2 / projects.num_floors).pow(0.5).round(2).values,
-        roof_area_m2=base.project_id.map(roof).fillna(0.0).round(2).values,
     )
-    ml03 = ml03.merge(_materials_wide(task_mats, ["project_id"]), on="project_id", how="left").fillna({c: 0.0 for c in MATERIAL_TARGETS})
+    ml03 = ml03.merge(_materials_wide(task_mats, ["project_id"], missing=float("nan")), on="project_id", how="inner")
     out["ML03"] = ml03.assign(provenance="derive")
 
     t = tasks.copy()
@@ -109,16 +105,15 @@ def build_model_tables(
             "work_area": tasks.work_quantity.where(tasks.work_unit == "sqm").round(3),
             "work_volume": tasks.work_quantity.where(tasks.work_unit == "cum").round(3),
             "material_type": tasks.material_type,
-            "team_size_hypothese": tasks.workers,
+            # duration_hours = labour_hours ÷ équipe (hypothèse) : feuille Tâches seulement, pas dans les fichiers d'entraînement.
             "labour_hours": tasks.labour_hours,
-            "duration_hours": tasks.duration_hours,
             "provenance": "derive",
         }
     )
     out["ML05"] = ml05
 
-    mats = _materials_wide(task_mats, ["project_id", "activity_id"])
-    ml06 = ml05.drop(columns=["team_size_hypothese", "labour_hours", "duration_hours"]).merge(
+    mats = _materials_wide(task_mats, ["project_id", "activity_id"], missing=0.0)
+    ml06 = ml05.drop(columns=["labour_hours"]).merge(
         mats.assign(id=mats.project_id + "-" + mats.activity_id).drop(columns=["project_id", "activity_id"]), on="id", how="inner"
     )
     out["ML06"] = ml06
@@ -145,7 +140,6 @@ VARIABLES = pd.DataFrame(
         ("entrée", "start_month", "mois", "Mois de démarrage", "ML02, ML04", _OK),
         ("entrée", "footprint_m2", "m²", "Emprise = surface ÷ niveaux (dérivée)", "ML03", _OK),
         ("entrée", "side_m_estimated", "m", "Côté d'une emprise carrée équivalente (dérivé ; longueur et largeur réelles absentes)", "ML03", _OK),
-        ("entrée", "roof_area_m2", "m²", "Surface de toiture après C07", "ML03", _OK),
         ("entrée", "stage_code", "", "Étape standard E02–E05", "ML04, ML05", _OK),
         ("entrée", "quantity_m3 / m2 / kg / m / point", "", "Quantités de travaux de l'étape par unité", "ML04", _OK),
         ("entrée", "task_type", "", "Catégorie technique T01–T12", "ML05, ML06", _OK),
@@ -154,14 +148,14 @@ VARIABLES = pd.DataFrame(
         ("entrée", "work_area", "m²", "Surface de travaux si l'unité est le m²", "ML05, ML06", _OK),
         ("entrée", "work_volume", "m³", "Volume de travaux si l'unité est le m³", "ML05, ML06", _OK),
         ("entrée", "material_type", "", "Type de matériau ou d'ouvrage", "ML05, ML06", _OK),
-        ("entrée", "team_size_hypothese", "personnes", "Taille d'équipe : hypothèse, aucune source publique", "ML05", "hypothèse"),
-        ("cible", "cost_inr", "INR", "Coût résidentiel recalculé (C01, C04, C05)", "ML01", _OK),
+        ("information", "workers", "personnes", "Taille d'équipe : hypothèse, aucune source publique", "Tâches", "hypothèse"),
+        ("information", "cost_inr", "INR", "Coût résidentiel recalculé (C01, C04, C05)", "Projets", _OK),
         ("cible", "cost_mga", "Ar", "cost_inr × taux INR→MGA (feuille Paramètres)", "ML01", _OK),
-        ("information", "cost_inr_original", "INR", "Coût de la source avant corrections (ne pas utiliser en entrée)", "ML01", _OK),
+        ("information", "cost_inr_original", "INR", "Coût de la source avant corrections", "Projets", _OK),
         ("cible", "duration_months", "mois", "Durée de la source ; non apprenable (aucun lien avec les entrées)", "ML02", _OK),
         ("cible", "duration_days", "jours", "Durée d'étape = enveloppe CPM de ses tâches", "ML04", _OK),
         ("cible", "labour_hours", "h", "Heures de main-d'œuvre (APSR 2021 / DAR E&M)", "ML05", _OK),
-        ("cible", "duration_hours", "h", "labour_hours ÷ taille d'équipe (hypothèse)", "ML05", _OK),
+        ("information", "duration_hours", "h", "labour_hours ÷ taille d'équipe (hypothèse) ; hors fichiers d'entraînement", "Tâches", "hypothèse"),
         *[("cible", c, "", f"Quantité de {m.lower()}", "ML03, ML06", _OK) for m, c in _MATERIAL_COLUMN.items()],
         *[
             ("entrée", name, "", desc, models, _ABSENT)
@@ -186,3 +180,22 @@ VARIABLES = pd.DataFrame(
     ],
     columns=["type", "name", "unit", "description", "models", "available"],
 )
+
+
+def _expand(models: str) -> str:
+    """« ML01–ML04, ML06 » → « ML01, ML02, ML03, ML04, ML06 » : une recherche exacte par modèle."""
+    out: list[str] = []
+    for part in models.split(", "):
+        if "–" in part:
+            a, b = (int(x[2:]) for x in part.split("–"))
+            out += [f"ML0{n}" for n in range(a, b + 1)]
+        else:
+            out.append(part)
+    return ", ".join(out)
+
+
+VARIABLES["models"] = VARIABLES.models.map(_expand)
+
+
+def variables_of(model: str) -> pd.DataFrame:
+    return VARIABLES[VARIABLES.models.str.split(", ").map(lambda ms: model in ms)]

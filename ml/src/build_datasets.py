@@ -60,11 +60,11 @@ SOURCES = pd.DataFrame(
 )
 
 NOTES = {
-    "ML01": ["Coûts indiens convertis au taux du jour : la conversion ne corrige pas les écarts de prix entre l'Inde et Madagascar.", "Indice des prix et caractéristiques du terrain absents des sources."],
+    "ML01": ["Projets sans ligne chiffrée exclus (coût inconnu, jamais 0).", "Coûts indiens convertis au taux du jour : la conversion ne corrige pas les écarts de prix entre l'Inde et Madagascar.", "Indice des prix et caractéristiques du terrain absents des sources."],
     "ML02": ["Cible non apprenable : dans la source, la durée n'a aucun lien avec la surface (corrélation 0,04) ni les niveaux (0,12).", "Un projet sans durée est exclu (C06)."],
-    "ML03": ["Quantités dérivées : métrés × consommations APSR 2021.", "Volumes de béton de la source élevés (~0,75 m³/m², usuel 0,25–0,40) : ciment et gravier gonflés, non corrigés faute de norme sourcée.", "Eau des mortiers non comptée (APSR ne la donne pas) ; seule l'eau du béton l'est."],
-    "ML04": ["Durée d'étape = enveloppe CPM des tâches : dépend de l'hypothèse de taille d'équipe.", "E01 (étude) et E06 (réception) n'ont aucune tâche dans les sources : absentes."],
-    "ML05": ["labour_hours : sourcée (APSR 2021, DAR E&M 2016) ; duration_hours dépend de la taille d'équipe, qui est une hypothèse.", "Productivités indiennes en main-d'œuvre manuelle.", "Coffrage (T06) dérivé du volume de dalles : gonflé comme ce volume."],
+    "ML03": ["Quantités dérivées : métrés × consommations APSR 2021.", "Cible vide (et non 0) quand aucune ligne du métré ne produit ce matériau : par exemple une maison sans poste de toiture. Exclure ces lignes pour cette cible.", "Pas de surface de toiture en entrée : la couverture en est le produit exact (fuite de cible).", "Volumes de béton de la source élevés (~0,75 m³/m², usuel 0,25–0,40) : ciment et gravier gonflés, non corrigés faute de norme sourcée.", "Eau des mortiers non comptée (APSR ne la donne pas) ; seule l'eau du béton l'est."],
+    "ML04": ["Durée d'étape = enveloppe CPM des tâches : dépend de l'hypothèse de taille d'équipe (provenance synthetique).", "Gros œuvre (E03) très long : coffrage dérivé des volumes de dalles de la source, eux-mêmes élevés.", "E01 (étude) et E06 (réception) n'ont aucune tâche dans les sources : absentes."],
+    "ML05": ["Cible : labour_hours, sourcée (APSR 2021, DAR E&M 2016). duration_hours et la taille d'équipe (hypothèse) sont dans la feuille Tâches, hors des fichiers d'entraînement : duration_hours = labour_hours ÷ équipe.", "La cible est une consultation du barème APSR par type de tâche : un modèle peut l'apprendre exactement, ses métriques ne mesurent rien de réel.", "Productivités indiennes en main-d'œuvre manuelle.", "Coffrage (T06) dérivé du volume de dalles : gonflé comme ce volume."],
     "ML06": ["Quantités dérivées : quantité de travaux × consommation APSR 2021, pertes incluses dans les coefficients.", "Seules les tâches ayant au moins un matériau du §21 figurent."],
 }
 

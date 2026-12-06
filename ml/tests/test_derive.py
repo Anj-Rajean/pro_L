@@ -62,4 +62,13 @@ def test_task_materials_from_consumption():
     m = task_materials(t).set_index(["activity_id", "material"])
     assert m.loc[("E03-T03", "Ciment")].quantity == pytest.approx(4000.0)
     assert m.loc[("E03-T03", "Eau")].quantity == pytest.approx(1860.0)
-    assert m.loc[("E03-T06", "Bois")].quantity == pytest.approx(86.7 * 0.568 / 9)
+    assert m.loc[("E03-T06", "Bois")].quantity == pytest.approx(86.7 * 0.0568 / 9)
+
+
+def test_drying_lag_not_inherited_without_plaster():
+    t = derive_tasks(
+        mapped([("Masonry", "Brickwork in CM 1:6 (230mm)", "sqm", 50.0), ("Flooring", "Vitrified tile flooring", "sqm", 80.0)]),
+        PROJECTS,
+    ).set_index("activity_id")
+    assert t.loc["E05-T07"].predecessor == "E03-T04"
+    assert t.loc["E05-T07"].relation == "FS"

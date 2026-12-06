@@ -31,8 +31,8 @@ def test_split_consistent_across_models(tables):
 
 def test_ml01_cost_conversion(tables):
     t = tables["ML01"]
-    assert (t.cost_mga == (t.cost_inr * 50.0).round(0)).all()
-    assert {"surface_m2", "num_floors", "provenance", "split"} <= set(t.columns)
+    assert {"surface_m2", "num_floors", "cost_mga", "provenance", "split"} <= set(t.columns)
+    assert not {"cost_inr", "cost_inr_original"} & set(t.columns)
 
 
 def test_ml02_marked_not_learnable_and_without_missing_target(tables):
@@ -45,12 +45,14 @@ def test_ml02_marked_not_learnable_and_without_missing_target(tables):
 def test_ml03_has_ten_material_targets_nonnegative(tables):
     t = tables["ML03"]
     assert len(MATERIAL_TARGETS) == 10
-    assert (t[MATERIAL_TARGETS] >= 0).all().all()
+    values = t[MATERIAL_TARGETS].stack().dropna()  # les cibles absentes du métré sont vides, jamais 0
+    assert (values >= 0).all()
 
 
 def test_ml05_targets_and_inputs(tables):
     t = tables["ML05"]
-    assert {"task_type", "work_quantity", "work_unit", "material_type", "labour_hours", "duration_hours"} <= set(t.columns)
+    assert {"task_type", "work_quantity", "work_unit", "material_type", "labour_hours"} <= set(t.columns)
+    assert not {"duration_hours", "team_size_hypothese"} & set(t.columns)
     assert (t.labour_hours > 0).all()
 
 
@@ -59,3 +61,27 @@ def test_variables_cover_spec_inputs():
     assert v.loc["nature_sol"].available == "absente des sources"
     assert v.loc["pente"].available == "absente des sources"
     assert set(MODEL_FOLDERS) == {f"ML0{n}" for n in range(1, 7)}
+
+
+def test_ml03_no_input_derived_from_target(tables):
+    assert "roof_area_m2" not in tables["ML03"].columns
+
+
+def test_missing_lines_give_missing_targets_not_zero(boq):
+    projects, items = boq
+    projects = pd.concat([projects, projects[projects.project_id == "P2"].assign(project_id="P9")], ignore_index=True)
+    projects, items = correct(projects, items)[:2]
+    mapped = map_items(items[items.residential])
+    tasks = derive_tasks(mapped, projects)
+    out = build_model_tables(projects, tasks, derive_stages(tasks), task_materials(tasks), inr_mga=50.0)
+    assert "P9" not in set(out["ML01"].id)
+    ml03 = out["ML03"].set_index("id")
+    assert "P9" not in ml03.index
+    assert pd.isna(ml03.loc["P2", "couverture_m2"])
+    assert ml03.loc["P2", "ciment_kg"] > 0
+
+
+def test_variables_list_each_model_explicitly():
+    v = VARIABLES.set_index("name")
+    assert "ML02" in v.loc["surface_m2"].models.split(", ")
+    assert "ML03" in v.loc["region"].models.split(", ")

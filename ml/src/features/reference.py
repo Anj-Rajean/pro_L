@@ -60,6 +60,7 @@ RATES = pd.DataFrame(
         ("APSR-E0792", "T07", "m²", 0.40, 2, _R, "APSR 2021 E0792 — carrelage grès cérame : 0,2 maçon + 0,2 belder qualifié par m²"),
         ("APSR-E1004", "T08", "m²", 1.08 / 10, 2, _R, "APSR 2021 E1004 — peinture émulsion 2 couches : 0,54 peintre + 0,54 coolie pour 10 m²"),
         ("APSR-E1464", "T11", "m", 1.65 / 10, 2, _R, "APSR 2021 E1464 — tube CPVC : 0,33 plombier + 0,66 aide + 0,66 belder pour 10 m"),
+        ("APSR-E1464-SWR", "T11", "m", 1.65 / 10, 2, _D, "APSR 2021 E1464 (tube CPVC) appliqué à l'évacuation PVC SWR 110 mm (approximation)"),
         ("DAR-EM-POINT", "T10", "point", 0.20 + 0.10 + 0.005 + 0.30, 2, _S, "CPWD DAR (E&M) 2016, câblage d'un point : 0,20 électricien + 0,10 maçon + 0,005 peintre + 0,30 aide (lu via l'index de recherche, à confirmer)"),
         ("APSR-E0872", "T12", "m²", 5.58 / 30, 3, _R, "APSR 2021 E0872 — étanchéité de toiture : 2,16 peintre + 3,24 belder + 0,18 chef pour 30 m²"),
     ],
@@ -76,13 +77,13 @@ _MORTAR_1_4 = {"Ciment": 380.0, "Sable": 1.07}  # APSR E0005, par m³ de mortier
 
 _rows: list[tuple[str, str, float, str, str, str]] = []
 for rid in ("APSR-E0136", "APSR-E0207"):
-    ref = "APSR 2021 E0136/E0137 — béton M20 1:1,5:3 : 0,40 t ciment, 0,43 m³ sable, 0,57+0,28 m³ gravier par m³"
-    _rows += [(rid, m, q, _R, ref, APSR) for m, q in _CONCRETE_M20]
+    ref = "APSR 2021 E0136/E0137 — béton M20 1:1,5:3 : 0,40 t ciment, 0,43 m³ sable, 0,57+0,28 m³ gravier par m³ ; appliqué au M25 du métré (approximation)"
+    _rows += [(rid, m, q, _D, ref, APSR) for m, q in _CONCRETE_M20]
     _rows.append((rid, "Eau", 186.0, _S, "IS 10262:2019 tableau 4 — 186 L/m³ pour granulat 20 mm (à confirmer dans la norme)", IS_10262))
 _rows += [("APSR-E0117", m, q, _R, "APSR 2021 E0117 — béton 1:4:8 : 0,17 t ciment, 0,47 m³ sable, 0,65+0,24 m³ gravier par m³", APSR) for m, q in _PCC]
 _rows.append(("APSR-E0117", "Eau", 165.0, _S, "IS 10262:2019 tableau 4 — 165 L/m³ pour granulat 40 mm (à confirmer dans la norme)", IS_10262))
 _rows.append(("APSR-E0241", "Acier", 1.05, _R, "APSR 2021 E0241 — 1,05 q d'acier pour 1 q posé (chutes incluses)", APSR))
-_rows.append(("APSR-E0226", "Bois", 0.568 / 9, _R, "APSR 2021 E0226 — planches 1,40 + 4,28 × 10 dm³ pour 9 m² de coffrage", APSR))
+_rows.append(("APSR-E0226", "Bois", 0.0568 / 9, _R, "APSR 2021 E0226 — planches 1,40 + 4,28 × 10 dm³ pour 9 m² de coffrage", APSR))
 for rid, t in (("APSR-E0289-230", 0.23), ("APSR-E0289-200", 0.20)):
     ref = f"APSR 2021 E0289 — par m³ : 487 briques, 0,22 m³ de mortier 1:6 (E0007) ; × {t} m d'épaisseur"
     if rid.endswith("230"):
