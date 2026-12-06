@@ -1,0 +1,165 @@
+# Modules métier
+
+Simulation, demandes et études techniques, devis, projets (planification, suivi, réception, clôture) et module de prédiction. Ce document décrit ce qui est implémenté et comment chaque règle de gestion du cahier des charges (`boky.docx`) est garantie.
+
+## Parcours
+
+```mermaid
+sequenceDiagram
+    actor V as Visiteur / Client
+    actor A as Administrateur
+    actor I as Ingénieur
+    V->>V: Simulation (RG02), enregistrée si client
+    V->>A: Demande de construction (RG03, RG04)
+    A->>I: Affectation (RG05)
+    I->>I: Étude technique, validation « faisable » (RG06)
+    I->>V: Devis v1, v2… (RG07, RG08)
+    V->>I: Accepter / refuser / réviser (RG09)
+    Note over V,I: Acceptation → projet créé (RG10, RG11)
+    I->>I: Étapes, tâches, sous-tâches, dépendances (RG12, RG13), matériaux (RG14)
+    I->>I: Proposition de planning validée ou rejetée (RG15)
+    I->>V: Avancement historisé, photos (RG16)
+    V->>I: Réception des travaux
+    I->>I: Clôture (RG17)
+```
+
+États d'une demande : `soumise → affectee → etude → faisable | non_faisable → devis → acceptee`, ou `annulee` (par le client, avec motif, tant qu'aucun devis n'est accepté).
+
+États d'un projet : `planifie → en_cours ⇄ suspendu → termine → receptionne → cloture`.
+
+## Règles de gestion
+
+| Règle | Garantie |
+|---|---|
+| RG02 Simulation pour tout visiteur ou client | `POST /simulations/estimate` public, limité à 60 appels par heure et par adresse IP ; aucun enregistrement. L'enregistrement exige `simulations.run`. |
+| RG03 Seul un client authentifié soumet une demande | Permission `demands.create` (rôle Client uniquement). |
+| RG04 Plusieurs demandes, avec ou sans simulation | `simulation_id` facultatif, contrôlé (la simulation doit appartenir au client). Garde-fou : 10 demandes ouvertes au maximum par client. |
+| RG05 Ingénieur responsable | Contraintes `CHECK` : une demande au-delà de `soumise` a forcément un ingénieur, et une demande `soumise` n'en a pas. Seuls les comptes actifs de type Ingénieur sont affectables. |
+| RG06 Étude validée et faisable avant devis | Validation refusée sans date de visite, type de sol et observations. Création de devis refusée si la demande n'est pas `faisable` ou `devis`. |
+| RG07 Plusieurs versions, une seule acceptée | Unicité `(demande, version)` ; index unique partiel `uq_quotes_one_accepted` (un seul devis `accepte` par demande, garanti par la base même en cas de requêtes concurrentes). Un seul brouillon ou devis envoyé à la fois. |
+| RG08 Montant = quantité × prix unitaire | Calculé par le serveur (arrondi au centime, `ROUND_HALF_UP`) ; `CHECK amount = round(quantity * unit_price, 2)` sur chaque ligne. L'interface affiche le même calcul en direct. |
+| RG09 Accepter, refuser, réviser | `POST /quotes/{id}/respond` ; commentaire obligatoire pour une révision ; devis expiré non acceptable. |
+| RG10 Travaux après acceptation | Le projet n'est créé que par l'acceptation (`create_from_quote`, dans la même transaction). |
+| RG11 Un client, un ingénieur | Colonnes obligatoires `client_id` et `engineer_id` sur le projet, reprises de la demande. |
+| RG12 Étapes et tâches | Tables `stages` et `tasks`. |
+| RG13 Sous-tâches et dépendances sans cycle | `parent_id` (3 niveaux au plus) ; dépendances limitées au même projet ; parcours en profondeur avant enregistrement : un cycle est refusé (409 `circular_dependency`). Une tâche ne progresse pas tant que ses préalables, ni ceux de ses parents, ne sont pas achevés. |
+| RG14 Matériaux au projet ou aux tâches | Table `materials` (`task_id` facultatif), quantités prévue et utilisée, prix ; alerte si le coût utilisé dépasse le budget. |
+| RG15 Prédictions de planning validées par l'ingénieur | La proposition est enregistrée `proposee` ; rien n'est appliqué tant que l'ingénieur ne la valide pas (`predictions.validate`). Il peut la valider sans l'appliquer, ou la rejeter avec une note. |
+| RG16 Avancement 0–100 % historisé | `CHECK progress BETWEEN 0 AND 100` ; chaque saisie crée une ligne `progress_updates` (ancienne valeur, nouvelle valeur, auteur, observation). Le parent vaut la moyenne de ses sous-tâches ; l'étape et le projet, la moyenne de leurs tâches racines. |
+| RG17 Clôture après achèvement et réception | « Terminer » exige 100 % ; la réception est validée par le client (`projects.receive`) ; `CHECK` : `closed_at` impossible sans `reception_validated_at`. |
+
+Contrôle d'accès : une ressource invisible pour l'utilisateur renvoie **404** (pas de fuite d'existence). Le client ne voit que ses demandes, devis et projets ; l'ingénieur ceux qui lui sont affectés ; l'administrateur peut tout superviser avec `projects.read_all`. Les indicateurs `can_edit`, `can_manage`, `can_receive`, `can_close`… sont calculés par le serveur ; l'interface s'en sert pour afficher les actions, mais le serveur revérifie chaque appel.
+
+## Estimation et prédiction
+
+**Calcul par règles** (par défaut) : coût = surface × coût au m² de base × coefficients (type de construction, toiture, finition, région), avec une majoration par niveau supplémentaire. Ce calcul donne aussi la durée, la main-d'œuvre et les quantités de matériaux (ciment, briques, sable, gravier, fer, tôle…). Toutes les valeurs viennent du **référentiel** (`cost_references`), modifiable par l'administrateur (`/admin/estimation`).
+
+> Les valeurs initiales sont des **ordres de grandeur de démonstration**, pas des prix du marché vérifiés. Elles doivent être ajustées avant toute utilisation réelle. Le seed ne les crée que si elles manquent et ne réécrit jamais une valeur modifiée.
+
+**Modèle appris** (facultatif) : régression ridge écrite en Python pur (aucune dépendance numérique), entraînée sur les chantiers de référence. Ces chantiers sont saisis, importés par CSV (import tout ou rien, erreurs listées par ligne) ou ajoutés automatiquement à la clôture d'un projet. L'entraînement exige au moins 15 chantiers. Le modèle est évalué par validation croisée (5 blocs, ou 3 en dessous de 25 chantiers) **contre le calcul par règles** (MAE, MAPE, R²). Il n'est activé automatiquement que s'il fait mieux. À l'usage, si le coût au m² prédit sort de l'intervalle 0,3 à 3 fois celui du calcul par règles, ou si la durée sort de 0,5 à 60 mois, le calcul par règles est utilisé à la place. L'administrateur peut activer une autre version ou revenir aux règles.
+
+**Planning proposé** : à partir des caractéristiques et de la durée estimée, un gabarit d'étapes (installation, fondations, élévation, toiture, second œuvre, finitions…) répartit les jours ouvrés, les effectifs et les matériaux par tâche, avec leurs dépendances. Il n'est appliqué au projet (étapes, tâches datées, dépendances, matériaux) qu'après validation par l'ingénieur (RG15).
+
+Chaque estimation indique sa méthode (`regles` ou `modele` avec sa version), d'éventuels avertissements de cohérence et la mention « estimation indicative, non contractuelle ».
+
+## Données
+
+| Table | Contenu |
+|---|---|
+| `cost_references` | Référentiel d'estimation (clé = code) |
+| `simulations` | Simulations enregistrées par un client |
+| `reference_projects` | Chantiers de référence (`saisie`, `import`, `projet`) |
+| `prediction_models` | Modèles entraînés : paramètres et métriques (JSONB), un seul actif |
+| `predictions` | Estimations de simulation et propositions de planning, avec leur statut de revue |
+| `construction_requests`, `request_events`, `technical_studies` | Demandes (référence `DEM-00001`), historique, étude (une par demande) |
+| `services` | Catalogue des prestations (prix indicatifs) |
+| `quotes`, `quote_lines` | Devis versionnés (`DEV-00001-V2`) et lignes |
+| `projects`, `stages`, `tasks`, `task_dependencies` | Projet (`PRJ-00001`), étapes, tâches et sous-tâches, dépendances |
+| `progress_updates`, `task_photos`, `materials` | Historique d'avancement, photos, matériaux |
+
+Migration : `backend/alembic/versions/20261206_c7fe9407ce72_modules_metier.py` (création de tables et d'index uniquement).
+
+Photos de chantier : JPEG, PNG ou WebP de 8 Mo au plus. Le contenu est vérifié, l'image est ré-encodée en WebP (1 600 px au plus, métadonnées EXIF retirées) puis servie uniquement par une route authentifiée qui contrôle l'accès au projet. L'interface la télécharge avec le jeton et l'affiche via une URL `blob:`.
+
+## Notifications
+
+Les événements métier envoient un email au destinataire concerné, selon ses préférences (`/compte/notifications`) :
+
+- affectation d'une demande ;
+- étude validée ;
+- devis transmis ou réponse du client ;
+- projet créé ;
+- changement d'état du chantier ;
+- réception et clôture.
+
+## Routes
+
+Préfixe `/api/v1`. *Connecté* : jeton valide ; le résultat est ensuite filtré selon ce que l'utilisateur a le droit de voir.
+
+| Méthode | Chemin | Rôle | Accès |
+|---|---|---|---|
+| `POST` | `/simulations/estimate` | Simuler sans enregistrer | Public (60/h par IP) |
+| `GET` `POST` | `/simulations` | Mes simulations, enregistrer | `simulations.run` |
+| `GET` `DELETE` | `/simulations/{id}` | Une simulation | `simulations.run` |
+| `GET` | `/demands` | Demandes visibles (filtre `status`) | Connecté |
+| `POST` | `/demands` | Soumettre une demande | `demands.create` |
+| `GET` | `/demands/engineers` | Ingénieurs affectables, charge et disponibilité | `demands.assign` |
+| `GET` | `/demands/{id}` | Détail, historique, étude, devis | Connecté |
+| `PUT` | `/demands/{id}` | Modifier avant prise en charge | `demands.create` |
+| `POST` | `/demands/{id}/cancel` | Annuler (motif obligatoire) | Connecté (client propriétaire) |
+| `POST` | `/demands/{id}/assign` | Affecter ou réaffecter un ingénieur | `demands.assign` |
+| `PUT` | `/demands/{id}/study` | Enregistrer l'étude | `studies.manage` |
+| `POST` | `/demands/{id}/study/validate` | Déclarer faisable ou non | `studies.manage` |
+| `GET` | `/services` | Prestations actives | Connecté |
+| `GET` `POST` | `/admin/services` | Catalogue complet, créer | `catalog.manage` |
+| `PUT` | `/admin/services/{id}` | Modifier, archiver | `catalog.manage` |
+| `GET` | `/quotes` | Devis visibles | Connecté |
+| `POST` | `/demands/{id}/quotes` | Nouvelle version de devis | `quotes.manage_assigned` |
+| `GET` | `/quotes/{id}` | Détail | Connecté |
+| `PUT` `DELETE` | `/quotes/{id}` | Modifier ou supprimer un brouillon | `quotes.manage_assigned` |
+| `POST` | `/quotes/{id}/send` | Transmettre au client | `quotes.manage_assigned` |
+| `POST` | `/quotes/{id}/respond` | Accepter, refuser, réviser | `quotes.respond` |
+| `GET` | `/projects` | Projets visibles | Connecté |
+| `GET` | `/projects/{id}` | Détail complet | Connecté |
+| `PUT` | `/projects/{id}` | Nom, dates | `projects.manage_assigned` |
+| `POST` | `/projects/{id}/transition` | Démarrer, suspendre, reprendre, terminer | `projects.manage_assigned` |
+| `POST` | `/projects/{id}/reception` | Valider la réception | `projects.receive` |
+| `POST` | `/projects/{id}/close` | Clôturer | `projects.manage_assigned` |
+| `POST` | `/projects/{id}/stages` | Ajouter une étape | `tasks.create` |
+| `PUT` `DELETE` | `/projects/{id}/stages/{stage_id}` | Modifier, supprimer une étape | `tasks.create` |
+| `POST` | `/projects/{id}/tasks` | Ajouter une tâche ou sous-tâche | `tasks.create` |
+| `PUT` | `/tasks/{id}` | Modifier une tâche | `tasks.update` |
+| `DELETE` | `/tasks/{id}` | Supprimer une tâche | `tasks.create` |
+| `PUT` | `/tasks/{id}/dependencies` | Définir les préalables | `tasks.update` |
+| `POST` | `/tasks/{id}/progress` | Saisir l'avancement | `tasks.update` |
+| `GET` | `/tasks/{id}/history` | Historique d'avancement | Connecté |
+| `POST` | `/tasks/{id}/photos` | Ajouter une photo (60/h par utilisateur) | `tasks.update` |
+| `GET` | `/projects/{id}/photos` | Liste des photos | Connecté |
+| `GET` | `/projects/{id}/photos/{photo_id}/file` | Fichier d'une photo | Connecté |
+| `DELETE` | `/projects/{id}/photos/{photo_id}` | Supprimer une photo | `tasks.update` |
+| `POST` | `/projects/{id}/materials` | Ajouter un matériau | `projects.manage_assigned` |
+| `PUT` `DELETE` | `/projects/{id}/materials/{material_id}` | Modifier, supprimer | `projects.manage_assigned` |
+| `POST` | `/projects/{id}/planning/propose` | Proposer un planning | `tasks.create` |
+| `POST` | `/projects/{id}/predictions/{prediction_id}/review` | Valider (et appliquer) ou rejeter | `predictions.validate` |
+| `GET` `PUT` | `/admin/estimation/references` | Référentiel | `catalog.manage` |
+| `GET` `POST` | `/admin/estimation/reference-projects` | Chantiers de référence | `catalog.manage` |
+| `POST` | `/admin/estimation/reference-projects/import` | Import CSV | `catalog.manage` |
+| `DELETE` | `/admin/estimation/reference-projects/{id}` | Supprimer | `catalog.manage` |
+| `GET` | `/admin/estimation/models` | Modèles et métriques | `catalog.manage` |
+| `POST` | `/admin/estimation/models/train` | Entraîner | `catalog.manage` |
+| `POST` | `/admin/estimation/models/{id}/activate` | Activer une version | `catalog.manage` |
+| `POST` | `/admin/estimation/models/deactivate` | Revenir aux règles | `catalog.manage` |
+
+Ces lignes couvrent 59 opérations. L'API compte 120 opérations au total : celles de la gestion des utilisateurs sont dans [api.md](api.md).
+
+## Écrans
+
+| Chemin | Écran | Accès |
+|---|---|---|
+| `/simulation` | Simulation publique ; enregistrement pour le client | Public |
+| `/simulations` | Mes simulations → « Demander une étude » | `simulations.run` |
+| `/demandes`, `/demandes/nouvelle`, `/demandes/:id`, `/demandes/:id/modifier` | Liste, formulaire (pré-rempli depuis une simulation), détail : affectation, étude, devis, historique | Client, ingénieur ou supervision |
+| `/devis`, `/devis/:id` | Liste ; éditeur de lignes avec catalogue et total en direct ; réponse du client ; impression | Client ou ingénieur |
+| `/projets`, `/projets/:id` | Liste ; détail : réglages, transitions, planning arborescent, dépendances, avancement, matériaux, photos, propositions de planning, réception, clôture | Client, ingénieur ou supervision |
+| `/admin/estimation` | Référentiel, chantiers de référence (CSV), entraînement et activation des modèles | `catalog.manage` |
+| `/admin/prestations` | Catalogue des prestations | `catalog.manage` |

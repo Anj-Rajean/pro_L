@@ -61,6 +61,8 @@ Créée par le seed lors de la première installation. Le seed ne réécrit **ja
 | Administration | `audit.read` | Consulter le journal d'audit |  |  | ✔ |
 | Administration | `stats.read` | Consulter les statistiques utilisateurs |  |  | ✔ |
 | Administration | `policy.manage` | Gérer la politique de sécurité |  |  | ✔ |
+| Administration | `catalog.manage` | Gérer le référentiel d'estimation, les prestations et le modèle de prédiction |  |  | ✔ |
+| Administration | `projects.read_all` | Superviser toutes les demandes et projets |  |  | ✔ |
 | Simulation | `simulations.run` | Effectuer une simulation de construction | ✔ | ✔ |  |
 | Demandes | `demands.create` | Soumettre une demande de construction | ✔ |  |  |
 | Demandes | `demands.read_own` | Consulter ses propres demandes | ✔ |  |  |
@@ -73,11 +75,12 @@ Créée par le seed lors de la première installation. Le seed ne réécrit **ja
 | Projets | `projects.read_own` | Consulter ses propres projets | ✔ |  |  |
 | Projets | `projects.read_assigned` | Consulter les projets attribués |  | ✔ |  |
 | Projets | `projects.manage_assigned` | Gérer les projets attribués |  | ✔ |  |
+| Projets | `projects.receive` | Valider la réception des travaux de son projet | ✔ |  |  |
 | Planification | `tasks.create` | Créer étapes, tâches et sous-tâches |  | ✔ |  |
 | Planification | `tasks.update` | Mettre à jour les tâches |  | ✔ |  |
 | Planification | `predictions.validate` | Valider les estimations de l'IA |  | ✔ |  |
 
-Les permissions des catégories *Simulation*, *Demandes*, *Devis*, *Projets* et *Planification* sont déclarées dès maintenant pour les modules métier suivants : la matrice est donc complète et modifiable sans migration.
+Les permissions des catégories *Simulation*, *Demandes*, *Devis*, *Projets* et *Planification* sont utilisées par les modules métier ([modules-metier.md](modules-metier.md)). Lors d'une mise à jour, le seed ajoute aux rôles système les permissions **nouvellement créées** (par exemple `catalog.manage`). Il ne retire jamais une permission et ne modifie pas une matrice déjà personnalisée.
 
 ## Garde-fous (contre l'élévation de privilèges)
 

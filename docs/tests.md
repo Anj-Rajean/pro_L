@@ -4,8 +4,8 @@
 
 | Niveau | Outils | Où | Base de données |
 |---|---|---|---|
-| Unitaires (backend) | Pytest | `backend/tests/test_units.py`, `test_infrastructure.py` | Aucune ou PostgreSQL |
-| Intégration (API) | Pytest + client HTTPX de FastAPI | `test_auth_flow.py`, `test_mfa.py`, `test_profile.py`, `test_admin*.py`, `test_cli.py` | **PostgreSQL réel** (`iolty_test`), jamais SQLite |
+| Unitaires (backend) | Pytest | `backend/tests/test_units.py`, `test_infrastructure.py`, `test_estimation_engine.py` (règles, ridge, validation croisée) | Aucune ou PostgreSQL |
+| Intégration (API) | Pytest + client HTTPX de FastAPI | `test_auth_flow.py`, `test_mfa.py`, `test_profile.py`, `test_admin*.py`, `test_cli.py`, `test_simulation.py`, `test_workflow.py` (parcours métier complet et contrôle d'accès) | **PostgreSQL réel** (`iolty_test`), jamais SQLite |
 | Base de données | Pytest + SQLAlchemy | `test_database.py` (contraintes, migrations aller-retour, concurrence) | PostgreSQL réel |
 | Sécurité | Pytest | `test_security.py` (voir [securite.md](securite.md#tests-de-sécurité)) | PostgreSQL réel |
 | Composants et pages (frontend) | Vitest, React Testing Library, MSW | `frontend/src/**/*.test.ts(x)` | API simulée par MSW (toute requête non prévue fait échouer le test) |
@@ -48,12 +48,25 @@ Résultats relevés le 6 décembre 2026 sur le poste de développement (PostgreS
 | Lint et types | Ruff, mypy strict, ESLint (dont jsx-a11y), Prettier, `tsc` strict : 0 erreur | — |
 | Audits | Bandit : 0 problème ; pip-audit : aucune vulnérabilité connue ; npm audit : 0 vulnérabilité | — |
 
+### Mise à jour après les modules métier (6 décembre 2026)
+
+| Suite | Résultat | Couverture |
+|---|---|---|
+| Backend (pytest) | **211 tests réussis** (dont 51 pour les modules métier) | **95,0 %** au total (seuil 90 %) |
+| Frontend (Vitest) | **183 tests réussis** (19 fichiers) | **89,3 %** des instructions, **91,2 %** des lignes ; `components/ui` 97,7 %, `lib` 94,3 %, `routes` 91,9 % |
+| E2E Playwright, serveurs de développement, Chromium | **13 parcours réussis** (dont les 2 de `business.spec.ts`) | — |
+| E2E Firefox | `business.spec.ts` : **2 réussis** ; les autres fichiers n'ont pas été relancés sur Firefox après les modules métier | — |
+| E2E WebKit | **Non exécuté localement** (dépendances système absentes) | — |
+| E2E sur la pile Docker | **Non relancé** après les modules métier | — |
+| `make ci` | Lint, types, Bandit, pip-audit, npm audit, tests et build : **réussi** | — |
+
 ## Parcours E2E
 
 | Fichier | Parcours |
 |---|---|
 | `auth.spec.ts` | Inscription, email de vérification (Mailpit), connexion, profil, téléphone malgache, photo de profil (image réelle puis faux PNG refusé), déconnexion ; validation des saisies avant envoi ; identifiants invalides (message générique) ; mot de passe oublié et réinitialisation par email ; un client ne peut pas ouvrir l'administration |
 | `mfa-admin.spec.ts` | Activation de la MFA par un client puis connexion avec code TOTP, code faux refusé, code de récupération ; enrôlement MFA obligatoire d'un administrateur ; invitation d'un ingénieur, acceptation, enrôlement MFA, profil professionnel ; suspension par l'administrateur ; journal d'audit et matrice des permissions verrouillée |
+| `business.spec.ts` | Simulation publique (bornes validées) ; parcours complet : un client s'inscrit, simule et enregistre, puis dépose une demande pré-remplie. Un administrateur invite un ingénieur et le lui affecte. L'ingénieur réalise et valide l'étude, établit le devis (total calculé) et le transmet. Le client l'accepte, ce qui crée le projet. L'ingénieur rejette une proposition de planning, crée une étape et une tâche, démarre les travaux, saisit 100 % et déclare les travaux achevés. La clôture reste impossible avant la réception par le client, puis l'ingénieur clôture le projet |
 | `responsive.spec.ts` | Écrans client et administration à 390, 768, 1440 et 1920 px : aucun défilement horizontal ; captures facultatives (`E2E_SCREENSHOTS=1`) |
 
 Les codes TOTP sont calculés par le test à partir du secret affiché (`e2e/support/totp.ts`). Le test respecte l'anti-rejeu du serveur et attend le pas suivant quand un code vient d'être utilisé.

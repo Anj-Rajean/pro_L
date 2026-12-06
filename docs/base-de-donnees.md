@@ -189,6 +189,16 @@ erDiagram
     }
 ```
 
+## Tables des modules métier
+
+Les 18 tables des modules métier (demandes, études, devis, projets, tâches, prédictions…) et leurs contraintes sont décrites dans [modules-metier.md](modules-metier.md#données). Les règles de gestion y sont garanties par la base autant que possible :
+
+- RG05 : `CHECK` ingénieur obligatoire hors `soumise` ;
+- RG07 : index unique partiel, un seul devis accepté par demande ;
+- RG08 : `CHECK` montant = quantité × prix ;
+- RG16 : `CHECK` avancement entre 0 et 100 ;
+- RG17 : `CHECK` pas de clôture sans réception.
+
 ## Règles d'intégrité
 
 - **Contraintes en base**, en plus de la validation applicative : statuts et familles de rôle (`CHECK`), bornes de la politique, unicité de l'email, unicité d'une invitation **ouverte** par adresse (index unique partiel), unicité d'un appareil par utilisateur.

@@ -1,6 +1,16 @@
-# IOLTY — gestion des utilisateurs
+# IOLTY
 
-IOLTY est une plateforme web de simulation, de gestion et de suivi de projets de construction de maisons individuelles à Madagascar. Ce dépôt contient son **module de gestion des utilisateurs** :
+IOLTY est une plateforme web de simulation, de gestion et de suivi de projets de construction de maisons individuelles à Madagascar. Ce dépôt contient :
+
+**Les modules métier** ([détail](docs/modules-metier.md)) :
+
+- simulation de construction, ouverte aux visiteurs ;
+- demandes de construction, affectation à un ingénieur, études techniques ;
+- devis versionnés, accepter, refuser ou réviser ;
+- projets : étapes, tâches, dépendances, avancement, photos, matériaux, réception, clôture ;
+- prédiction : planning proposé et validé par l'ingénieur, modèle de régression entraînable.
+
+**Le module de gestion des utilisateurs** :
 
 - inscription, vérification de l'adresse email, connexion ;
 - double authentification TOTP et codes de récupération ;
@@ -12,9 +22,9 @@ IOLTY est une plateforme web de simulation, de gestion et de suivi de projets de
 | Acteur | Accès |
 |---|---|
 | Visiteur | Pages publiques, inscription (compte client), connexion, mot de passe oublié |
-| Client | Son profil, sa sécurité (mot de passe, MFA facultative, appareils), ses notifications |
-| Ingénieur | Idem, plus son profil professionnel et sa disponibilité. MFA obligatoire, arrivée sur invitation |
-| Administrateur | Comptes, invitations, rôles, matrice des permissions, audit, statistiques, politique. MFA obligatoire |
+| Client | Simulations, demandes, réponse aux devis, suivi et réception de son chantier ; son profil et sa sécurité (MFA facultative) |
+| Ingénieur | Études, devis, planification et suivi des projets qui lui sont affectés, validation des prédictions ; profil professionnel. MFA obligatoire, arrivée sur invitation |
+| Administrateur | Affectation des demandes, supervision des projets, référentiel d'estimation, modèles, prestations ; comptes, invitations, rôles, permissions, audit, politique. MFA obligatoire |
 
 ## Pile technique
 
@@ -61,11 +71,11 @@ Pile complète conteneurisée (Caddy, CSP stricte, mode production) : `make stac
 
 ```
 backend/
-  app/            API FastAPI : core, auth, mfa, users, rbac, admin, invitations, audit, notifications, policy
+  app/            API FastAPI : core, auth, mfa, users, rbac, admin, invitations, audit, notifications, policy, estimation, construction, quotes, projects
   alembic/        migrations
-  tests/          160 tests (unitaires, intégration, sécurité, concurrence) sur PostgreSQL
+  tests/          211 tests (unitaires, intégration, sécurité, concurrence, parcours métier) sur PostgreSQL
 frontend/
-  src/            interface React (components/ui, features/{auth,account,admin,home}, lib, routes)
+  src/            interface React (components/ui, features/{auth,account,admin,home,business,simulation,demands,quotes,projects}, lib, routes)
   e2e/            parcours Playwright contre l'API réelle et Mailpit
   deploy/         configuration Caddy (CSP, en-têtes, proxy /api)
 docs/             documentation technique (ci-dessous)
@@ -82,7 +92,8 @@ docs/             documentation technique (ci-dessous)
 | [Base de données](docs/base-de-donnees.md) | Modèle relationnel, contraintes, seed, conservation |
 | [Permissions](docs/permissions.md) | RBAC, matrice rôles × permissions, garde-fous contre l'élévation de privilèges |
 | [Sécurité](docs/securite.md) | OWASP Top 10, limitation de débit, en-têtes, fichiers, journalisation |
-| [API](docs/api.md) | Format des erreurs, liste des 61 routes et des accès requis |
+| [Modules métier](docs/modules-metier.md) | Règles de gestion RG02–RG17, estimation et prédiction, routes et écrans métier |
+| [API](docs/api.md) | Format des erreurs, routes de la gestion des utilisateurs et accès requis |
 | [Tests](docs/tests.md) | Stratégie, commandes, résultats mesurés |
 | [Déploiement](docs/deploiement.md) | Images, variables d'environnement, mise en production, sauvegardes |
 | [Design system](docs/design-system.md) | Jetons, composants, accessibilité, écrans |
@@ -94,8 +105,8 @@ La conception d'origine (cahier des charges) se trouve dans `docs/superpowers/sp
 
 Les résultats mesurés figurent dans [docs/tests.md](docs/tests.md#résultats-mesurés) :
 
-- backend : 160 tests, 96 % de couverture ;
-- frontend : 140 tests, 92 % de couverture ;
-- E2E : 22 parcours sur Chromium et Firefox.
+- backend : 211 tests, 95 % de couverture ;
+- frontend : 183 tests, 89 % des instructions et 91 % des lignes couvertes ;
+- E2E : 13 parcours sur Chromium, dont le parcours métier complet ; parcours métier également réussi sur Firefox.
 
-Les modules métier (simulations, demandes, devis, projets, planification) ne font pas partie de ce module. Leurs permissions sont toutefois déjà déclarées dans la matrice.
+Les valeurs du référentiel d'estimation et du catalogue des prestations sont des **valeurs de démonstration**, à ajuster avant tout usage réel (voir [modules-metier.md](docs/modules-metier.md#estimation-et-prédiction)).

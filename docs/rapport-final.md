@@ -81,3 +81,50 @@ Aucune assertion n'a été affaiblie : chaque test qui a échoué a conduit à c
 2. Sur la machine de démonstration : `make stack`, puis `make create-admin` et `make demo` (noter les mots de passe affichés).
 3. Préparer une application TOTP (Google Authenticator, Aegis…) pour les comptes ingénieur et administrateur, et conserver leurs codes de récupération.
 4. Faire un passage avec un lecteur d'écran sur les écrans de connexion et d'administration.
+
+---
+
+# Addendum — modules métier
+
+Date : 6 décembre 2026. Branche : `feature/modules-metier` (au-dessus de `feature/gestion-utilisateurs`). Détail fonctionnel et règles de gestion : [modules-metier.md](modules-metier.md).
+
+## Livré
+
+- **Simulation** (RG02) : publique et enregistrable par le client. Estimation par règles à partir d'un référentiel modifiable, ou par un modèle de régression entraîné. Le résultat donne le coût, la durée, la main-d'œuvre et les matériaux, avec des avertissements de cohérence.
+- **Demandes et études** (RG03–RG06) : dépôt depuis une simulation ou non, modification puis annulation motivée. Affectation d'un ingénieur, selon sa charge et sa disponibilité. Étude technique, validée faisable ou non faisable.
+- **Devis** (RG07–RG10) : versions successives et catalogue de prestations. Montants calculés par le serveur. Transmission au client, qui accepte, refuse ou demande une révision. Gestion de l'expiration et impression. L'acceptation crée le projet.
+- **Projets** (RG11–RG17) :
+  - étapes, tâches et sous-tâches ;
+  - dépendances sans cycle ;
+  - avancement historisé et calculé en cascade ;
+  - photos protégées et matériaux, avec une alerte de dépassement du budget ;
+  - transitions d'état, réception par le client, clôture.
+- **Prédiction** (RG15) : proposition de planning, validée ou rejetée par l'ingénieur avant toute application. L'administrateur peut entraîner, comparer et activer des modèles.
+- **Interface** : 13 nouvelles routes (simulation, demandes, devis, projets, administration de l'estimation et des prestations), avec des menus et un espace d'accueil qui s'adaptent aux permissions.
+- **API** : 59 nouvelles opérations (120 au total). Une migration additive : 18 tables, 21 index.
+
+## Résultats vérifiés
+
+| Vérification | Résultat |
+|---|---|
+| Backend | 211 tests réussis, couverture 95,0 % |
+| Frontend | 183 tests réussis, couverture 89,3 % des instructions et 91,2 % des lignes, seuils respectés |
+| E2E Chromium | 13 parcours réussis, dont le parcours métier complet du client à la clôture |
+| E2E Firefox | Les 2 parcours métier réussis |
+| `make ci` | Réussi : Ruff, mypy, ESLint, Prettier, `tsc`, Bandit, pip-audit, npm audit, tests, build |
+| Migration | Montée, descente, remontée et `alembic check` sans écart (base jetable), puis appliquée à la base de développement |
+
+## Défauts trouvés et corrigés pendant les tests
+
+- Une sous-tâche pouvait progresser alors qu'une dépendance de sa tâche parente n'était pas achevée. Les dépendances sont désormais vérifiées sur toute l'ascendance.
+- Le bouton « Clôturer » pouvait s'afficher pour le client. Un indicateur `can_close` est maintenant calculé par le serveur, et des tests le vérifient.
+- Les sections des pages métier n'avaient pas de marge intérieure : le contenu touchait le bord des cartes, ce que la capture E2E du devis a révélé. Une option `padded` a été ajoutée au composant de section.
+- Bandit signalait des `assert` dans le code applicatif. Ils ont été remplacés par des vérifications explicites, qui restent actives avec `python -O`.
+- Le test frontend existant des sessions comportait une condition de course, visible seulement sous charge. Il attend désormais le dialogue au lieu de le lire immédiatement.
+
+## Limites
+
+- **Valeurs de démonstration** : le référentiel de coûts, les prix des prestations et les ratios de matériaux sont des ordres de grandeur. Ils n'ont pas été validés auprès de professionnels malgaches et doivent être ajustés avant tout usage réel.
+- **Modèle de prédiction** : sa qualité dépend des chantiers de référence fournis. Aucun jeu de données réel n'a été vérifié dans le cadre de ce travail. Le système n'active un modèle que s'il bat le calcul par règles en validation croisée.
+- **Non relancés après les modules métier** : les autres fichiers E2E sur Firefox, les E2E sur la pile Docker (Caddy et CSP stricte) et WebKit (dépendances système absentes sur le poste).
+- Pas d'export PDF serveur des devis : le navigateur imprime la page.
