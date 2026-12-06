@@ -1,0 +1,1119 @@
+"""Projets (RG10, RG11), planification (RG12–RG15), suivi (RG16) et clôture (RG17)."""
+
+from __future__ import annotations
+
+import uuid
+from collections import defaultdict
+from datetime import timedelta
+from decimal import ROUND_HALF_UP, Decimal
+from pathlib import Path
+
+from sqlalchemy import delete, func, or_, select, update
+from sqlalchemy.orm import Session
+
+from app.audit import service as audit
+from app.auth.deps import AuthContext
+from app.construction.models import ConstructionRequest
+from app.construction.schemas import PersonOut
+from app.core import clock
+from app.core.errors import bad_request, conflict, forbidden, not_found
+from app.core.request_meta import ClientInfo
+from app.estimation import service as estimation
+from app.estimation.models import Prediction
+from app.notifications import business
+from app.notifications.service import Notifier
+from app.projects import photos, planning
+from app.projects.models import (
+    Material,
+    ProgressUpdate,
+    Project,
+    Stage,
+    Task,
+    TaskDependency,
+    TaskPhoto,
+)
+from app.projects.schemas import (
+    DependenciesIn,
+    MaterialIn,
+    MaterialOut,
+    PhotoOut,
+    PredictionOut,
+    PredictionReviewIn,
+    ProgressIn,
+    ProgressUpdateOut,
+    ProjectDetailOut,
+    ProjectSummaryOut,
+    ProjectUpdateIn,
+    ReceptionIn,
+    StageIn,
+    StageOut,
+    TaskIn,
+    TaskOut,
+    TransitionIn,
+)
+from app.quotes.models import Quote
+from app.users.models import User
+
+LOCKED_STATUSES = ("receptionne", "cloture")
+MAX_DEPTH = 3
+_PATH = "/projets/{id}"
+_HUNDRED = Decimal(100)
+
+
+# --- Création (RG10) --------------------------------------------------------------------
+
+
+def create_from_quote(db: Session, req: ConstructionRequest, quote: Quote) -> Project:
+    if req.engineer_id is None:  # pragma: no cover — invariant : contrainte RG05
+        raise RuntimeError("Demande acceptée sans ingénieur.")
+    project = Project(
+        request_id=req.id,
+        quote_id=quote.id,
+        client_id=req.client_id,
+        engineer_id=req.engineer_id,
+        name=req.title,
+        budget=quote.total,
+        status="planifie",
+        start_date=req.desired_start,
+    )
+    db.add(project)
+    db.flush()
+    db.refresh(project)
+    return project
+
+
+# --- Accès ------------------------------------------------------------------------------
+
+
+def _can_view(auth: AuthContext, project: Project) -> bool:
+    uid = auth.user.id
+    return (
+        auth.can("projects.read_all")
+        or (auth.can("projects.read_own") and project.client_id == uid)
+        or (auth.can("projects.read_assigned") and project.engineer_id == uid)
+    )
+
+
+def get_visible(
+    db: Session, auth: AuthContext, project_id: uuid.UUID, *, lock: bool = False
+) -> Project:
+    stmt = select(Project).where(Project.id == project_id)
+    if lock:
+        stmt = stmt.with_for_update(of=Project)
+    project = db.scalar(stmt)
+    if project is None or not _can_view(auth, project):
+        raise not_found("Projet introuvable.")
+    return project
+
+
+def _require(
+    auth: AuthContext, project: Project, permission: str, *, editable: bool = True
+) -> None:
+    if not auth.can(permission) or project.engineer_id != auth.user.id:
+        raise forbidden("not_assigned", "Seul l'ingénieur responsable peut effectuer cette action.")
+    if editable and project.status in LOCKED_STATUSES:
+        raise conflict("project_locked", "Le projet est réceptionné : il n'est plus modifiable.")
+
+
+def _task(db: Session, auth: AuthContext, task_id: uuid.UUID) -> tuple[Task, Project]:
+    task = db.get(Task, task_id)
+    if task is None:
+        raise not_found("Tâche introuvable.")
+    project = get_visible(db, auth, task.project_id, lock=True)
+    return task, project
+
+
+# --- Calcul de l'avancement (RG16) ------------------------------------------------------
+
+
+def _q(value: Decimal) -> Decimal:
+    return value.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+
+def _status_for(progress: Decimal, current: str) -> str:
+    if progress >= _HUNDRED:
+        return "terminee"
+    if progress > 0:
+        return "en_cours"
+    return "bloquee" if current == "bloquee" else "a_faire"
+
+
+def recompute(db: Session, project: Project) -> None:
+    """Parents = moyenne des sous-tâches ; étape et projet = moyenne des tâches de 1er niveau."""
+    tasks = list(db.scalars(select(Task).where(Task.project_id == project.id)))
+    children: dict[uuid.UUID | None, list[Task]] = defaultdict(list)
+    for t in tasks:
+        children[t.parent_id].append(t)
+
+    def resolve(task: Task) -> Decimal:
+        kids = children.get(task.id, [])
+        if kids:
+            task.progress = _q(sum((resolve(k) for k in kids), Decimal(0)) / len(kids))
+            task.status = _status_for(task.progress, task.status)
+        return task.progress
+
+    roots = children.get(None, [])
+    for root in roots:
+        resolve(root)
+    by_stage: dict[uuid.UUID, list[Decimal]] = defaultdict(list)
+    for root in roots:
+        by_stage[root.stage_id].append(root.progress)
+    for stage in db.scalars(select(Stage).where(Stage.project_id == project.id)):
+        values = by_stage.get(stage.id, [])
+        stage.progress = _q(sum(values, Decimal(0)) / len(values)) if values else Decimal(0)
+    project.progress = (
+        _q(sum((r.progress for r in roots), Decimal(0)) / len(roots)) if roots else Decimal(0)
+    )
+
+
+# --- Lecture ----------------------------------------------------------------------------
+
+
+def _summary(project: Project) -> dict[str, object]:
+    return {
+        "id": project.id,
+        "reference": project.reference,
+        "name": project.name,
+        "status": project.status,
+        "progress": project.progress,
+        "budget": project.budget,
+        "start_date": project.start_date,
+        "planned_end_date": project.planned_end_date,
+        "client": PersonOut.model_validate(project.client),
+        "engineer": PersonOut.model_validate(project.engineer),
+        "created_at": project.created_at,
+    }
+
+
+def list_projects(db: Session, auth: AuthContext) -> list[ProjectSummaryOut]:
+    uid = auth.user.id
+    stmt = select(Project)
+    if not auth.can("projects.read_all"):
+        conditions = []
+        if auth.can("projects.read_own"):
+            conditions.append(Project.client_id == uid)
+        if auth.can("projects.read_assigned"):
+            conditions.append(Project.engineer_id == uid)
+        if not conditions:
+            return []
+        stmt = stmt.where(or_(*conditions))
+    stmt = stmt.order_by(Project.created_at.desc()).limit(500)
+    return [ProjectSummaryOut.model_validate(_summary(p)) for p in db.scalars(stmt)]
+
+
+def _material_out(m: Material) -> MaterialOut:
+    return MaterialOut(
+        id=m.id,
+        task_id=m.task_id,
+        name=m.name,
+        unit=m.unit,
+        planned_quantity=m.planned_quantity,
+        used_quantity=m.used_quantity,
+        unit_price=m.unit_price,
+        planned_cost=_q(m.planned_quantity * m.unit_price),
+        used_cost=_q(m.used_quantity * m.unit_price),
+        note=m.note,
+    )
+
+
+def detail(db: Session, auth: AuthContext, project_id: uuid.UUID) -> ProjectDetailOut:
+    project = get_visible(db, auth, project_id)
+    today = clock.utcnow().date()
+    stages = list(
+        db.scalars(select(Stage).where(Stage.project_id == project.id).order_by(Stage.position))
+    )
+    stage_pos = {s.id: s.position for s in stages}
+    tasks = sorted(
+        db.scalars(select(Task).where(Task.project_id == project.id)),
+        key=lambda t: (stage_pos.get(t.stage_id, 0), t.position),
+    )
+    deps: dict[uuid.UUID, list[uuid.UUID]] = defaultdict(list)
+    for d in db.scalars(
+        select(TaskDependency)
+        .join(Task, Task.id == TaskDependency.task_id)
+        .where(Task.project_id == project.id)
+    ):
+        deps[d.task_id].append(d.depends_on_id)
+    parents = {t.parent_id for t in tasks if t.parent_id}
+    photo_counts = dict(
+        db.execute(
+            select(TaskPhoto.task_id, func.count())
+            .join(Task, Task.id == TaskPhoto.task_id)
+            .where(Task.project_id == project.id)
+            .group_by(TaskPhoto.task_id)
+        ).all()
+    )
+    by_id = {t.id: t for t in tasks}
+    warnings: list[str] = []
+    for t in tasks:
+        for dep_id in deps.get(t.id, []):
+            dep = by_id.get(dep_id)
+            if dep and dep.end_date and t.start_date and t.start_date <= dep.end_date:
+                warnings.append(
+                    f"« {t.name} » commence avant la fin de « {dep.name} », dont elle dépend."
+                )
+    materials = list(
+        db.scalars(
+            select(Material).where(Material.project_id == project.id).order_by(Material.name)
+        )
+    )
+    material_outs = [_material_out(m) for m in materials]
+    planned_cost = sum((m.planned_cost for m in material_outs), Decimal(0))
+    used_cost = sum((m.used_cost for m in material_outs), Decimal(0))
+    if used_cost > project.budget:
+        warnings.append("Le coût des matériaux utilisés dépasse le budget du projet.")
+    if (
+        project.planned_end_date
+        and project.status in ("en_cours", "suspendu")
+        and project.planned_end_date < today
+    ):
+        warnings.append("La date de fin prévue est dépassée.")
+    predictions = db.scalars(
+        select(Prediction)
+        .where(Prediction.project_id == project.id)
+        .order_by(Prediction.created_at.desc())
+    )
+    can_manage = (
+        auth.can("projects.manage_assigned")
+        and project.engineer_id == auth.user.id
+        and project.status not in LOCKED_STATUSES
+    )
+    return ProjectDetailOut.model_validate(
+        {
+            **_summary(project),
+            "request_id": project.request_id,
+            "quote_id": project.quote_id,
+            "actual_end_date": project.actual_end_date,
+            "reception_validated_at": project.reception_validated_at,
+            "reception_note": project.reception_note,
+            "closed_at": project.closed_at,
+            "stages": [StageOut.model_validate(s) for s in stages],
+            "tasks": [
+                TaskOut(
+                    id=t.id,
+                    stage_id=t.stage_id,
+                    parent_id=t.parent_id,
+                    name=t.name,
+                    description=t.description,
+                    position=t.position,
+                    start_date=t.start_date,
+                    end_date=t.end_date,
+                    planned_workers=t.planned_workers,
+                    progress=t.progress,
+                    status=t.status,
+                    depends_on=deps.get(t.id, []),
+                    has_children=t.id in parents,
+                    is_late=bool(t.end_date and t.end_date < today and t.progress < _HUNDRED),
+                    photo_count=photo_counts.get(t.id, 0),
+                )
+                for t in tasks
+            ],
+            "materials": material_outs,
+            "materials_planned_cost": planned_cost,
+            "materials_used_cost": used_cost,
+            "predictions": [PredictionOut.model_validate(p) for p in predictions],
+            "warnings": warnings,
+            "can_manage": can_manage,
+            "can_receive": auth.can("projects.receive")
+            and project.client_id == auth.user.id
+            and project.status == "termine",
+            "can_close": auth.can("projects.manage_assigned")
+            and project.engineer_id == auth.user.id
+            and project.status == "receptionne",
+        }
+    )
+
+
+# --- Projet -----------------------------------------------------------------------------
+
+
+def update_project(
+    db: Session, auth: AuthContext, project_id: uuid.UUID, body: ProjectUpdateIn
+) -> ProjectDetailOut:
+    project = get_visible(db, auth, project_id, lock=True)
+    _require(auth, project, "projects.manage_assigned")
+    if project.status != "planifie" and body.start_date != project.start_date:
+        raise conflict(
+            "already_started", "La date de début ne change plus une fois les travaux démarrés."
+        )
+    project.name = body.name
+    project.start_date = body.start_date
+    project.planned_end_date = body.planned_end_date
+    db.commit()
+    return detail(db, auth, project.id)
+
+
+_TRANSITIONS = {
+    "demarrer": ("planifie", "en_cours"),
+    "suspendre": ("en_cours", "suspendu"),
+    "reprendre": ("suspendu", "en_cours"),
+    "terminer": ("en_cours", "termine"),
+}
+
+
+def transition(
+    db: Session,
+    auth: AuthContext,
+    project_id: uuid.UUID,
+    body: TransitionIn,
+    client: ClientInfo,
+    notifier: Notifier,
+) -> ProjectDetailOut:
+    project = get_visible(db, auth, project_id, lock=True)
+    _require(auth, project, "projects.manage_assigned")
+    source, target = _TRANSITIONS[body.action]
+    if project.status != source:
+        raise conflict(
+            "invalid_transition", "Cette action n'est pas possible dans l'état actuel du projet."
+        )
+    if body.action == "demarrer":
+        # RG10 : un projet n'existe qu'après acceptation du devis ; il faut ici un planning.
+        if project.start_date is None:
+            raise bad_request(
+                "start_date_required", "Indiquez la date de début des travaux.", "start_date"
+            )
+        if not db.scalar(
+            select(func.count()).select_from(Task).where(Task.project_id == project.id)
+        ):
+            raise conflict(
+                "no_tasks", "Planifiez au moins une tâche avant de démarrer les travaux."
+            )
+    if body.action == "terminer":
+        # Une moyenne de valeurs ≤ 100 vaut 100 si et seulement si toutes valent 100.
+        recompute(db, project)
+        if project.progress < _HUNDRED:
+            raise conflict("tasks_unfinished", "Toutes les tâches doivent être achevées à 100 %.")
+        project.actual_end_date = clock.utcnow().date()
+    project.status = target
+    audit.record(
+        db,
+        f"project.{body.action}",
+        actor_id=auth.user.id,
+        client=client,
+        target_type="project",
+        target_id=project.id,
+        details={"note": body.note} if body.note else None,
+    )
+    db.commit()
+    messages = {
+        "demarrer": (
+            "Travaux démarrés",
+            f"Les travaux du projet {project.reference} ont commencé.",
+        ),
+        "suspendre": (
+            "Travaux suspendus",
+            f"Les travaux du projet {project.reference} sont suspendus.",
+        ),
+        "reprendre": ("Travaux repris", f"Les travaux du projet {project.reference} ont repris."),
+        "terminer": (
+            "Travaux achevés : réception à valider",
+            f"Les travaux du projet {project.reference} sont achevés. "
+            "Après visite, validez la réception des travaux dans IOLTY.",
+        ),
+    }
+    subject, sentence = messages[body.action]
+    if body.note:
+        sentence = f"{sentence} Note : {body.note}"
+    business.notify(
+        db,
+        notifier,
+        project.client,
+        "project_updates",
+        subject,
+        sentence,
+        _PATH.format(id=project.id),
+    )
+    return detail(db, auth, project.id)
+
+
+def receive(
+    db: Session,
+    auth: AuthContext,
+    project_id: uuid.UUID,
+    body: ReceptionIn,
+    client: ClientInfo,
+    notifier: Notifier,
+) -> ProjectDetailOut:
+    project = get_visible(db, auth, project_id, lock=True)
+    if not auth.can("projects.receive") or project.client_id != auth.user.id:
+        raise forbidden("not_owner", "Seul le client du projet peut valider la réception.")
+    if project.status != "termine":
+        raise conflict(
+            "not_finished", "La réception n'est possible qu'après l'achèvement des travaux."
+        )
+    project.status = "receptionne"
+    project.reception_validated_at = clock.utcnow()
+    project.reception_note = body.note
+    audit.record(
+        db,
+        "project.received",
+        actor_id=auth.user.id,
+        client=client,
+        target_type="project",
+        target_id=project.id,
+    )
+    db.commit()
+    business.notify(
+        db,
+        notifier,
+        project.engineer,
+        "project_updates",
+        "Réception des travaux validée",
+        f"Le client a validé la réception du projet {project.reference}. Vous pouvez le clôturer.",
+        _PATH.format(id=project.id),
+    )
+    return detail(db, auth, project.id)
+
+
+def close(
+    db: Session, auth: AuthContext, project_id: uuid.UUID, client: ClientInfo, notifier: Notifier
+) -> ProjectDetailOut:
+    project = get_visible(db, auth, project_id, lock=True)
+    _require(auth, project, "projects.manage_assigned", editable=False)
+    # RG17 : clôture seulement après achèvement et réception validée.
+    if project.status != "receptionne" or project.reception_validated_at is None:
+        raise conflict(
+            "reception_required",
+            "La réception des travaux doit d'abord être validée par le client.",
+        )
+    project.status = "cloture"
+    project.closed_at = clock.utcnow()
+    req = db.get(ConstructionRequest, project.request_id)
+    if req is not None and project.start_date and project.actual_end_date:
+        days = (project.actual_end_date - project.start_date).days + 1
+        estimation.record_finished_project(
+            db, project.id, req, project.budget, Decimal(days) / 30, project.actual_end_date.year
+        )
+    audit.record(
+        db,
+        "project.closed",
+        actor_id=auth.user.id,
+        client=client,
+        target_type="project",
+        target_id=project.id,
+    )
+    db.commit()
+    business.notify(
+        db,
+        notifier,
+        project.client,
+        "project_updates",
+        "Projet clôturé",
+        f"Le projet {project.reference} est clôturé. Merci de votre confiance.",
+        _PATH.format(id=project.id),
+    )
+    return detail(db, auth, project.id)
+
+
+# --- Étapes et tâches (RG12, RG13) ------------------------------------------------------
+
+
+def add_stage(
+    db: Session, auth: AuthContext, project_id: uuid.UUID, body: StageIn
+) -> ProjectDetailOut:
+    project = get_visible(db, auth, project_id, lock=True)
+    _require(auth, project, "tasks.create")
+    count = (
+        db.scalar(select(func.count()).select_from(Stage).where(Stage.project_id == project.id))
+        or 0
+    )
+    if count >= 50:
+        raise conflict("too_many_stages", "50 étapes au maximum.")
+    _insert_stage(db, project, body.name, body.position or count + 1)
+    db.commit()
+    return detail(db, auth, project.id)
+
+
+def _insert_stage(db: Session, project: Project, name: str, position: int) -> Stage:
+    count = (
+        db.scalar(select(func.count()).select_from(Stage).where(Stage.project_id == project.id))
+        or 0
+    )
+    position = min(position, count + 1)
+    db.execute(
+        update(Stage)
+        .where(Stage.project_id == project.id, Stage.position >= position)
+        .values(position=Stage.position + 1)
+    )
+    stage = Stage(project_id=project.id, name=name, position=position)
+    db.add(stage)
+    db.flush()
+    return stage
+
+
+def _stage(db: Session, project: Project, stage_id: uuid.UUID) -> Stage:
+    stage = db.get(Stage, stage_id)
+    if stage is None or stage.project_id != project.id:
+        raise bad_request("invalid_stage", "Étape introuvable dans ce projet.", "stage_id")
+    return stage
+
+
+def update_stage(
+    db: Session, auth: AuthContext, project_id: uuid.UUID, stage_id: uuid.UUID, body: StageIn
+) -> ProjectDetailOut:
+    project = get_visible(db, auth, project_id, lock=True)
+    _require(auth, project, "tasks.create")
+    stage = _stage(db, project, stage_id)
+    stage.name = body.name
+    if body.position and body.position != stage.position:
+        stages = list(
+            db.scalars(select(Stage).where(Stage.project_id == project.id).order_by(Stage.position))
+        )
+        stages.remove(stage)
+        stages.insert(min(body.position, len(stages) + 1) - 1, stage)
+        for index, s in enumerate(stages, start=1):
+            s.position = -index  # positions temporaires négatives : évite tout conflit transitoire
+        db.flush()
+        for s in stages:
+            s.position = -s.position
+    db.commit()
+    return detail(db, auth, project.id)
+
+
+def delete_stage(
+    db: Session, auth: AuthContext, project_id: uuid.UUID, stage_id: uuid.UUID
+) -> ProjectDetailOut:
+    project = get_visible(db, auth, project_id, lock=True)
+    _require(auth, project, "tasks.create")
+    stage = _stage(db, project, stage_id)
+    started = db.scalar(
+        select(func.count()).select_from(Task).where(Task.stage_id == stage.id, Task.progress > 0)
+    )
+    if started:
+        raise conflict("stage_started", "Cette étape contient des tâches commencées.")
+    position = stage.position
+    db.delete(stage)
+    db.flush()
+    db.execute(
+        update(Stage)
+        .where(Stage.project_id == project.id, Stage.position > position)
+        .values(position=Stage.position - 1)
+    )
+    recompute(db, project)
+    db.commit()
+    return detail(db, auth, project.id)
+
+
+def _depth(db: Session, task: Task) -> int:
+    depth = 1
+    current = task
+    while current.parent_id is not None:
+        parent = db.get(Task, current.parent_id)
+        if parent is None:
+            break
+        current = parent
+        depth += 1
+    return depth
+
+
+def _validate_parent(
+    db: Session, project: Project, stage: Stage, parent_id: uuid.UUID | None, task: Task | None
+) -> Task | None:
+    if parent_id is None:
+        return None
+    parent = db.get(Task, parent_id)
+    if parent is None or parent.project_id != project.id:
+        raise bad_request(
+            "invalid_parent", "Tâche parente introuvable dans ce projet.", "parent_id"
+        )
+    if parent.stage_id != stage.id:
+        raise bad_request(
+            "invalid_parent",
+            "Une sous-tâche appartient à l'étape de sa tâche parente.",
+            "parent_id",
+        )
+    if task is not None:
+        cursor: Task | None = parent
+        while cursor is not None:
+            if cursor.id == task.id:
+                raise bad_request(
+                    "invalid_parent",
+                    "Une tâche ne peut pas être sa propre sous-tâche.",
+                    "parent_id",
+                )
+            cursor = db.get(Task, cursor.parent_id) if cursor.parent_id else None
+    if _depth(db, parent) >= MAX_DEPTH:
+        raise bad_request(
+            "too_deep", f"{MAX_DEPTH} niveaux de sous-tâches au maximum.", "parent_id"
+        )
+    return parent
+
+
+def add_task(
+    db: Session, auth: AuthContext, project_id: uuid.UUID, body: TaskIn
+) -> ProjectDetailOut:
+    project = get_visible(db, auth, project_id, lock=True)
+    _require(auth, project, "tasks.create")
+    stage = _stage(db, project, body.stage_id)
+    _validate_parent(db, project, stage, body.parent_id, None)
+    count = (
+        db.scalar(select(func.count()).select_from(Task).where(Task.project_id == project.id)) or 0
+    )
+    if count >= 500:
+        raise conflict("too_many_tasks", "500 tâches au maximum par projet.")
+    position = (
+        db.scalar(
+            select(func.max(Task.position)).where(
+                Task.stage_id == stage.id, Task.parent_id == body.parent_id
+            )
+        )
+        or 0
+    ) + 1
+    db.add(Task(project_id=project.id, position=position, **body.model_dump()))
+    db.flush()
+    recompute(db, project)
+    db.commit()
+    return detail(db, auth, project.id)
+
+
+def update_task(
+    db: Session, auth: AuthContext, task_id: uuid.UUID, body: TaskIn
+) -> ProjectDetailOut:
+    task, project = _task(db, auth, task_id)
+    _require(auth, project, "tasks.update")
+    stage = _stage(db, project, body.stage_id)
+    _validate_parent(db, project, stage, body.parent_id, task)
+    if stage.id != task.stage_id:
+        has_children = db.scalar(
+            select(func.count()).select_from(Task).where(Task.parent_id == task.id)
+        )
+        if has_children:
+            raise conflict("has_subtasks", "Déplacez d'abord les sous-tâches, ou supprimez-les.")
+    for key, value in body.model_dump().items():
+        setattr(task, key, value)
+    db.flush()
+    recompute(db, project)
+    db.commit()
+    return detail(db, auth, project.id)
+
+
+def delete_task(db: Session, auth: AuthContext, task_id: uuid.UUID) -> ProjectDetailOut:
+    task, project = _task(db, auth, task_id)
+    _require(auth, project, "tasks.create")
+    if task.progress > 0:
+        raise conflict("task_started", "Une tâche commencée ne peut pas être supprimée.")
+    for photo in db.scalars(select(TaskPhoto).where(TaskPhoto.task_id == task.id)):
+        photos.delete(photo.file_key)
+    db.delete(task)
+    db.flush()
+    recompute(db, project)
+    db.commit()
+    return detail(db, auth, project.id)
+
+
+def _reachable(edges: dict[uuid.UUID, set[uuid.UUID]], start: uuid.UUID, target: uuid.UUID) -> bool:
+    stack, seen = [start], set()
+    while stack:
+        node = stack.pop()
+        if node == target:
+            return True
+        if node in seen:
+            continue
+        seen.add(node)
+        stack.extend(edges.get(node, ()))
+    return False
+
+
+def set_dependencies(
+    db: Session, auth: AuthContext, task_id: uuid.UUID, body: DependenciesIn
+) -> ProjectDetailOut:
+    task, project = _task(db, auth, task_id)
+    _require(auth, project, "tasks.update")
+    wanted = set(body.depends_on)
+    if task.id in wanted:
+        raise bad_request(
+            "self_dependency", "Une tâche ne peut pas dépendre d'elle-même.", "depends_on"
+        )
+    tasks = {t.id: t for t in db.scalars(select(Task).where(Task.project_id == project.id))}
+    if wanted - tasks.keys():
+        raise bad_request(
+            "invalid_dependency", "Les dépendances doivent appartenir au même projet.", "depends_on"
+        )
+    # Pas de dépendance entre une tâche et ses ancêtres ou descendants.
+    for dep_id in wanted:
+        cursor = tasks[dep_id]
+        while cursor.parent_id is not None:
+            if cursor.parent_id == task.id:
+                raise bad_request(
+                    "invalid_dependency",
+                    "Une tâche ne peut pas dépendre de ses sous-tâches.",
+                    "depends_on",
+                )
+            cursor = tasks[cursor.parent_id]
+        cursor = task
+        while cursor.parent_id is not None:
+            if cursor.parent_id == dep_id:
+                raise bad_request(
+                    "invalid_dependency",
+                    "Une sous-tâche ne peut pas dépendre de sa tâche parente.",
+                    "depends_on",
+                )
+            cursor = tasks[cursor.parent_id]
+    edges: dict[uuid.UUID, set[uuid.UUID]] = defaultdict(set)
+    for d in db.scalars(select(TaskDependency).where(TaskDependency.task_id.in_(tasks.keys()))):
+        if d.task_id != task.id:
+            edges[d.task_id].add(d.depends_on_id)
+    # RG13 : refuser toute dépendance circulaire (task → dep → … → task).
+    for dep_id in wanted:
+        if _reachable(edges, dep_id, task.id):
+            raise conflict(
+                "circular_dependency",
+                f"Dépendance circulaire : « {tasks[dep_id].name} » dépend déjà de « {task.name} ».",
+                "depends_on",
+            )
+    db.execute(delete(TaskDependency).where(TaskDependency.task_id == task.id))
+    for dep_id in sorted(wanted):
+        db.add(TaskDependency(task_id=task.id, depends_on_id=dep_id))
+    db.commit()
+    return detail(db, auth, project.id)
+
+
+# --- Suivi d'avancement (RG16) ----------------------------------------------------------
+
+
+def record_progress(
+    db: Session, auth: AuthContext, task_id: uuid.UUID, body: ProgressIn, notifier: Notifier
+) -> ProjectDetailOut:
+    task, project = _task(db, auth, task_id)
+    _require(auth, project, "tasks.update")
+    if project.status != "en_cours":
+        raise conflict(
+            "project_not_running", "L'avancement se saisit pendant les travaux (projet en cours)."
+        )
+    if db.scalar(select(func.count()).select_from(Task).where(Task.parent_id == task.id)):
+        raise conflict(
+            "has_subtasks",
+            "L'avancement d'une tâche découpée se calcule à partir de ses sous-tâches.",
+        )
+    if body.progress > 0:
+        # Les dépendances d'une tâche parente s'imposent aussi à ses sous-tâches.
+        lineage = [task.id]
+        cursor = task
+        while cursor.parent_id is not None:
+            parent = db.get(Task, cursor.parent_id)
+            if parent is None:
+                break
+            lineage.append(parent.id)
+            cursor = parent
+        pending = db.scalars(
+            select(Task.name)
+            .join(TaskDependency, TaskDependency.depends_on_id == Task.id)
+            .where(TaskDependency.task_id.in_(lineage), Task.status != "terminee")
+            .distinct()
+        ).all()
+        if pending:
+            raise conflict(
+                "dependencies_pending", f"Tâches préalables non terminées : {', '.join(pending)}."
+            )
+    if body.progress == task.progress and not body.observation:
+        raise bad_request("no_change", "L'avancement est inchangé.", "progress")
+    db.add(
+        ProgressUpdate(
+            task_id=task.id,
+            author_id=auth.user.id,
+            previous_progress=task.progress,
+            progress=body.progress,
+            observation=body.observation,
+            created_at=clock.utcnow(),
+        )
+    )
+    previous_project = project.progress
+    task.progress = body.progress
+    task.status = _status_for(body.progress, "a_faire")
+    db.flush()
+    recompute(db, project)
+    db.commit()
+    # Notification aux paliers de 25 % de l'avancement global.
+    if int(previous_project // 25) != int(project.progress // 25):
+        business.notify(
+            db,
+            notifier,
+            project.client,
+            "project_updates",
+            "Avancement de votre projet",
+            f"Le projet {project.reference} est avancé à {project.progress:.0f} %.",
+            _PATH.format(id=project.id),
+        )
+    return detail(db, auth, project.id)
+
+
+def history(db: Session, auth: AuthContext, task_id: uuid.UUID) -> list[ProgressUpdateOut]:
+    task = db.get(Task, task_id)
+    if task is None:
+        raise not_found("Tâche introuvable.")
+    get_visible(db, auth, task.project_id)
+    rows = db.execute(
+        select(ProgressUpdate, User)
+        .outerjoin(User, User.id == ProgressUpdate.author_id)
+        .where(ProgressUpdate.task_id == task.id)
+        .order_by(ProgressUpdate.created_at.desc(), ProgressUpdate.id)
+    ).all()
+    return [
+        ProgressUpdateOut(
+            id=u.id,
+            previous_progress=u.previous_progress,
+            progress=u.progress,
+            observation=u.observation,
+            author_name=a.full_name if a else None,
+            created_at=u.created_at,
+        )
+        for u, a in rows
+    ]
+
+
+# --- Photos -----------------------------------------------------------------------------
+
+
+def add_photo(
+    db: Session, auth: AuthContext, task_id: uuid.UUID, data: bytes, caption: str | None
+) -> PhotoOut:
+    task, project = _task(db, auth, task_id)
+    _require(auth, project, "tasks.update")
+    if (
+        db.scalar(select(func.count()).select_from(TaskPhoto).where(TaskPhoto.task_id == task.id))
+        or 0
+    ) >= 30:
+        raise conflict("too_many_photos", "30 photos au maximum par tâche.")
+    key = photos.store(data)
+    photo = TaskPhoto(task_id=task.id, file_key=key, caption=caption, uploaded_by_id=auth.user.id)
+    db.add(photo)
+    db.commit()
+    return PhotoOut.model_validate(photo)
+
+
+def list_photos(db: Session, auth: AuthContext, project_id: uuid.UUID) -> list[PhotoOut]:
+    project = get_visible(db, auth, project_id)
+    rows = db.scalars(
+        select(TaskPhoto)
+        .join(Task, Task.id == TaskPhoto.task_id)
+        .where(Task.project_id == project.id)
+        .order_by(TaskPhoto.created_at.desc())
+    )
+    return [PhotoOut.model_validate(p) for p in rows]
+
+
+def photo_file(db: Session, auth: AuthContext, project_id: uuid.UUID, photo_id: uuid.UUID) -> Path:
+    project = get_visible(db, auth, project_id)
+    photo = db.get(TaskPhoto, photo_id)
+    task = db.get(Task, photo.task_id) if photo else None
+    if photo is None or task is None or task.project_id != project.id:
+        raise not_found("Photo introuvable.")
+    path = photos.path_for(photo.file_key)
+    if path is None:
+        raise not_found("Photo introuvable.")
+    return path
+
+
+def delete_photo(
+    db: Session, auth: AuthContext, project_id: uuid.UUID, photo_id: uuid.UUID
+) -> None:
+    project = get_visible(db, auth, project_id, lock=True)
+    _require(auth, project, "tasks.update")
+    photo = db.get(TaskPhoto, photo_id)
+    task = db.get(Task, photo.task_id) if photo else None
+    if photo is None or task is None or task.project_id != project.id:
+        raise not_found("Photo introuvable.")
+    key = photo.file_key
+    db.delete(photo)
+    db.commit()
+    photos.delete(key)
+
+
+# --- Matériaux (RG14) -------------------------------------------------------------------
+
+
+def _check_material_task(db: Session, project: Project, task_id: uuid.UUID | None) -> None:
+    if task_id is not None:
+        task = db.get(Task, task_id)
+        if task is None or task.project_id != project.id:
+            raise bad_request("invalid_task", "Tâche introuvable dans ce projet.", "task_id")
+
+
+def add_material(
+    db: Session, auth: AuthContext, project_id: uuid.UUID, body: MaterialIn
+) -> ProjectDetailOut:
+    project = get_visible(db, auth, project_id, lock=True)
+    _require(auth, project, "projects.manage_assigned")
+    _check_material_task(db, project, body.task_id)
+    db.add(Material(project_id=project.id, **body.model_dump()))
+    db.commit()
+    return detail(db, auth, project.id)
+
+
+def _material(db: Session, project: Project, material_id: uuid.UUID) -> Material:
+    material = db.get(Material, material_id)
+    if material is None or material.project_id != project.id:
+        raise not_found("Matériau introuvable.")
+    return material
+
+
+def update_material(
+    db: Session, auth: AuthContext, project_id: uuid.UUID, material_id: uuid.UUID, body: MaterialIn
+) -> ProjectDetailOut:
+    project = get_visible(db, auth, project_id, lock=True)
+    _require(auth, project, "projects.manage_assigned")
+    material = _material(db, project, material_id)
+    _check_material_task(db, project, body.task_id)
+    for key, value in body.model_dump().items():
+        setattr(material, key, value)
+    db.commit()
+    return detail(db, auth, project.id)
+
+
+def delete_material(
+    db: Session, auth: AuthContext, project_id: uuid.UUID, material_id: uuid.UUID
+) -> ProjectDetailOut:
+    project = get_visible(db, auth, project_id, lock=True)
+    _require(auth, project, "projects.manage_assigned")
+    material = _material(db, project, material_id)
+    if material.used_quantity > 0:
+        raise conflict("material_used", "Un matériau déjà consommé ne peut pas être supprimé.")
+    db.delete(material)
+    db.commit()
+    return detail(db, auth, project.id)
+
+
+# --- Prédiction de planning (RG15) ------------------------------------------------------
+
+
+def propose_planning(
+    db: Session, auth: AuthContext, project_id: uuid.UUID, client: ClientInfo
+) -> ProjectDetailOut:
+    project = get_visible(db, auth, project_id, lock=True)
+    _require(auth, project, "tasks.create")
+    req = db.get(ConstructionRequest, project.request_id)
+    if req is None:  # pragma: no cover — invariant : clé étrangère obligatoire
+        raise RuntimeError("Projet sans demande d'origine.")
+    c = estimation.to_characteristics(req)
+    method, version, est = estimation.compute(db, c)
+    proposal = planning.propose(
+        c, est.duration_months, est.resources, estimation.reference_values(db)
+    )
+    db.execute(
+        update(Prediction)
+        .where(Prediction.project_id == project.id, Prediction.status == "proposee")
+        .values(status="rejetee", review_note="Remplacée par une nouvelle proposition.")
+    )
+    db.add(
+        Prediction(
+            kind="planning",
+            project_id=project.id,
+            method=method,
+            model_version=version,
+            cost=est.cost,
+            duration_months=est.duration_months,
+            resources=proposal,
+            status="proposee",
+        )
+    )
+    audit.record(
+        db,
+        "prediction.proposed",
+        actor_id=auth.user.id,
+        client=client,
+        target_type="project",
+        target_id=project.id,
+    )
+    db.commit()
+    return detail(db, auth, project.id)
+
+
+def review_prediction(
+    db: Session,
+    auth: AuthContext,
+    project_id: uuid.UUID,
+    prediction_id: uuid.UUID,
+    body: PredictionReviewIn,
+    client: ClientInfo,
+) -> ProjectDetailOut:
+    project = get_visible(db, auth, project_id, lock=True)
+    _require(auth, project, "predictions.validate")
+    prediction = db.get(Prediction, prediction_id)
+    if prediction is None or prediction.project_id != project.id:
+        raise not_found("Prédiction introuvable.")
+    if prediction.status != "proposee":
+        raise conflict("already_reviewed", "Cette prédiction a déjà été examinée.")
+    prediction.reviewed_by_id = auth.user.id
+    prediction.reviewed_at = clock.utcnow()
+    prediction.review_note = body.note
+    if body.decision == "rejeter":
+        prediction.status = "rejetee"
+    else:
+        if body.apply:
+            if project.start_date is None:
+                raise bad_request(
+                    "start_date_required",
+                    "Indiquez d'abord la date de début du projet.",
+                    "start_date",
+                )
+            if db.scalar(
+                select(func.count()).select_from(Task).where(Task.project_id == project.id)
+            ):
+                raise conflict(
+                    "planning_exists",
+                    "Le projet a déjà des tâches : validez sans appliquer, ou supprimez-les.",
+                )
+            _apply(db, project, prediction)
+        prediction.status = "validee"
+    audit.record(
+        db,
+        f"prediction.{body.decision}",
+        actor_id=auth.user.id,
+        client=client,
+        target_type="project",
+        target_id=project.id,
+        details={"applied": body.decision == "valider" and body.apply},
+    )
+    db.commit()
+    return detail(db, auth, project.id)
+
+
+def _apply(db: Session, project: Project, prediction: Prediction) -> None:
+    if project.start_date is None:  # pragma: no cover — vérifié par l'appelant
+        raise RuntimeError("Projet sans date de démarrage.")
+    scheduled = planning.schedule(prediction.resources, project.start_date)
+    created: dict[int, Task] = {}
+    pending_deps: list[tuple[Task, list[int]]] = []
+    base = (
+        db.scalar(select(func.count()).select_from(Stage).where(Stage.project_id == project.id))
+        or 0
+    )
+    for offset, stage_data in enumerate(scheduled, start=1):
+        stage = Stage(project_id=project.id, name=stage_data["name"], position=base + offset)
+        db.add(stage)
+        db.flush()
+        for position, t in enumerate(stage_data["tasks"], start=1):
+            task = Task(
+                project_id=project.id,
+                stage_id=stage.id,
+                name=t["name"],
+                position=position,
+                start_date=t["start_date"],
+                end_date=t["end_date"],
+                planned_workers=t["workers"],
+            )
+            db.add(task)
+            created[t["index"]] = task
+            pending_deps.append((task, t["depends_on"]))
+    db.flush()
+    for task, deps in pending_deps:
+        for index in deps:
+            db.add(TaskDependency(task_id=task.id, depends_on_id=created[index].id))
+    for m in prediction.resources.get("materials", []):
+        db.add(
+            Material(
+                project_id=project.id,
+                name=m["name"],
+                unit=m["unit"],
+                planned_quantity=Decimal(m["quantity"]),
+                unit_price=Decimal(m["unit_price"]),
+                note="Quantité estimée par le module de prédiction, validée par l'ingénieur.",
+            )
+        )
+    ends = [t.end_date for t in created.values() if t.end_date]
+    if ends:
+        project.planned_end_date = max(ends)
+    if project.planned_end_date is None:
+        project.planned_end_date = project.start_date + timedelta(
+            days=int(prediction.resources["total_days"])
+        )

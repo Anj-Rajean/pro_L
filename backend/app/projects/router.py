@@ -1,0 +1,313 @@
+"""Routes des projets, de la planification et du suivi des travaux."""
+
+from __future__ import annotations
+
+import uuid
+from datetime import timedelta
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, File, Form, Response, UploadFile, status
+from fastapi.responses import FileResponse
+
+from app.auth import rate_limit
+from app.auth.deps import Auth, AuthContext, Client, DbSession, NotifierDep, require_permission
+from app.core.validation import clean_text
+from app.projects import service
+from app.projects.schemas import (
+    DependenciesIn,
+    MaterialIn,
+    PhotoOut,
+    PredictionReviewIn,
+    ProgressIn,
+    ProgressUpdateOut,
+    ProjectDetailOut,
+    ProjectSummaryOut,
+    ProjectUpdateIn,
+    ReceptionIn,
+    StageIn,
+    TaskIn,
+    TransitionIn,
+)
+
+router = APIRouter(tags=["Projets et suivi des travaux"])
+
+ManageAuth = Annotated[AuthContext, Depends(require_permission("projects.manage_assigned"))]
+TaskCreateAuth = Annotated[AuthContext, Depends(require_permission("tasks.create"))]
+TaskUpdateAuth = Annotated[AuthContext, Depends(require_permission("tasks.update"))]
+PredictAuth = Annotated[AuthContext, Depends(require_permission("predictions.validate"))]
+ReceiveAuth = Annotated[AuthContext, Depends(require_permission("projects.receive"))]
+
+
+@router.get("/projects", response_model=list[ProjectSummaryOut], summary="Projets visibles")
+def list_projects(auth: Auth, db: DbSession) -> list[ProjectSummaryOut]:
+    return service.list_projects(db, auth)
+
+
+@router.get("/projects/{project_id}", response_model=ProjectDetailOut, summary="Détail d'un projet")
+def detail(project_id: uuid.UUID, auth: Auth, db: DbSession) -> ProjectDetailOut:
+    return service.detail(db, auth, project_id)
+
+
+@router.put("/projects/{project_id}", response_model=ProjectDetailOut, summary="Modifier le projet")
+def update_project(
+    project_id: uuid.UUID, body: ProjectUpdateIn, auth: ManageAuth, db: DbSession
+) -> ProjectDetailOut:
+    return service.update_project(db, auth, project_id, body)
+
+
+@router.post(
+    "/projects/{project_id}/transition",
+    response_model=ProjectDetailOut,
+    summary="Démarrer, suspendre, reprendre ou terminer les travaux",
+)
+def transition(
+    project_id: uuid.UUID,
+    body: TransitionIn,
+    auth: ManageAuth,
+    db: DbSession,
+    client: Client,
+    notifier: NotifierDep,
+) -> ProjectDetailOut:
+    return service.transition(db, auth, project_id, body, client, notifier)
+
+
+@router.post(
+    "/projects/{project_id}/reception",
+    response_model=ProjectDetailOut,
+    summary="Valider la réception (client)",
+)
+def receive(
+    project_id: uuid.UUID,
+    body: ReceptionIn,
+    auth: ReceiveAuth,
+    db: DbSession,
+    client: Client,
+    notifier: NotifierDep,
+) -> ProjectDetailOut:
+    return service.receive(db, auth, project_id, body, client, notifier)
+
+
+@router.post(
+    "/projects/{project_id}/close",
+    response_model=ProjectDetailOut,
+    summary="Clôturer le projet (RG17)",
+)
+def close(
+    project_id: uuid.UUID, auth: ManageAuth, db: DbSession, client: Client, notifier: NotifierDep
+) -> ProjectDetailOut:
+    return service.close(db, auth, project_id, client, notifier)
+
+
+# --- Étapes et tâches -------------------------------------------------------------------
+
+
+@router.post(
+    "/projects/{project_id}/stages",
+    response_model=ProjectDetailOut,
+    status_code=status.HTTP_201_CREATED,
+    summary="Ajouter une étape",
+)
+def add_stage(
+    project_id: uuid.UUID, body: StageIn, auth: TaskCreateAuth, db: DbSession
+) -> ProjectDetailOut:
+    return service.add_stage(db, auth, project_id, body)
+
+
+@router.put(
+    "/projects/{project_id}/stages/{stage_id}",
+    response_model=ProjectDetailOut,
+    summary="Modifier une étape",
+)
+def update_stage(
+    project_id: uuid.UUID, stage_id: uuid.UUID, body: StageIn, auth: TaskCreateAuth, db: DbSession
+) -> ProjectDetailOut:
+    return service.update_stage(db, auth, project_id, stage_id, body)
+
+
+@router.delete(
+    "/projects/{project_id}/stages/{stage_id}",
+    response_model=ProjectDetailOut,
+    summary="Supprimer une étape",
+)
+def delete_stage(
+    project_id: uuid.UUID, stage_id: uuid.UUID, auth: TaskCreateAuth, db: DbSession
+) -> ProjectDetailOut:
+    return service.delete_stage(db, auth, project_id, stage_id)
+
+
+@router.post(
+    "/projects/{project_id}/tasks",
+    response_model=ProjectDetailOut,
+    status_code=status.HTTP_201_CREATED,
+    summary="Ajouter une tâche ou une sous-tâche",
+)
+def add_task(
+    project_id: uuid.UUID, body: TaskIn, auth: TaskCreateAuth, db: DbSession
+) -> ProjectDetailOut:
+    return service.add_task(db, auth, project_id, body)
+
+
+@router.put("/tasks/{task_id}", response_model=ProjectDetailOut, summary="Modifier une tâche")
+def update_task(
+    task_id: uuid.UUID, body: TaskIn, auth: TaskUpdateAuth, db: DbSession
+) -> ProjectDetailOut:
+    return service.update_task(db, auth, task_id, body)
+
+
+@router.delete("/tasks/{task_id}", response_model=ProjectDetailOut, summary="Supprimer une tâche")
+def delete_task(task_id: uuid.UUID, auth: TaskCreateAuth, db: DbSession) -> ProjectDetailOut:
+    return service.delete_task(db, auth, task_id)
+
+
+@router.put(
+    "/tasks/{task_id}/dependencies",
+    response_model=ProjectDetailOut,
+    summary="Définir les tâches préalables",
+    description="Refuse toute dépendance circulaire (RG13).",
+)
+def set_dependencies(
+    task_id: uuid.UUID, body: DependenciesIn, auth: TaskUpdateAuth, db: DbSession
+) -> ProjectDetailOut:
+    return service.set_dependencies(db, auth, task_id, body)
+
+
+@router.post(
+    "/tasks/{task_id}/progress",
+    response_model=ProjectDetailOut,
+    summary="Saisir l'avancement (0 à 100 %, historisé)",
+)
+def record_progress(
+    task_id: uuid.UUID, body: ProgressIn, auth: TaskUpdateAuth, db: DbSession, notifier: NotifierDep
+) -> ProjectDetailOut:
+    return service.record_progress(db, auth, task_id, body, notifier)
+
+
+@router.get(
+    "/tasks/{task_id}/history",
+    response_model=list[ProgressUpdateOut],
+    summary="Historique d'avancement",
+)
+def history(task_id: uuid.UUID, auth: Auth, db: DbSession) -> list[ProgressUpdateOut]:
+    return service.history(db, auth, task_id)
+
+
+# --- Photos -----------------------------------------------------------------------------
+
+
+@router.post(
+    "/tasks/{task_id}/photos",
+    response_model=PhotoOut,
+    status_code=status.HTTP_201_CREATED,
+    summary="Ajouter une photo de chantier",
+)
+async def add_photo(
+    task_id: uuid.UUID,
+    auth: TaskUpdateAuth,
+    db: DbSession,
+    file: Annotated[UploadFile, File()],
+    caption: Annotated[str | None, Form(max_length=400)] = None,
+) -> PhotoOut:
+    rate_limit.hit(db, f"photo:user:{auth.user.id}", limit=60, window=timedelta(hours=1))
+    data = await file.read(9 * 1024 * 1024)
+    text = (clean_text(caption, max_length=255) or None) if caption else None
+    return service.add_photo(db, auth, task_id, data, text)
+
+
+@router.get(
+    "/projects/{project_id}/photos", response_model=list[PhotoOut], summary="Photos du chantier"
+)
+def list_photos(project_id: uuid.UUID, auth: Auth, db: DbSession) -> list[PhotoOut]:
+    return service.list_photos(db, auth, project_id)
+
+
+@router.get(
+    "/projects/{project_id}/photos/{photo_id}/file",
+    response_class=FileResponse,
+    summary="Fichier d'une photo (accès contrôlé)",
+)
+def photo_file(
+    project_id: uuid.UUID, photo_id: uuid.UUID, auth: Auth, db: DbSession
+) -> FileResponse:
+    path = service.photo_file(db, auth, project_id, photo_id)
+    return FileResponse(
+        path, media_type="image/webp", headers={"Cache-Control": "private, max-age=3600"}
+    )
+
+
+@router.delete(
+    "/projects/{project_id}/photos/{photo_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Supprimer une photo",
+)
+def delete_photo(
+    project_id: uuid.UUID, photo_id: uuid.UUID, auth: TaskUpdateAuth, db: DbSession
+) -> Response:
+    service.delete_photo(db, auth, project_id, photo_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+# --- Matériaux --------------------------------------------------------------------------
+
+
+@router.post(
+    "/projects/{project_id}/materials",
+    response_model=ProjectDetailOut,
+    status_code=status.HTTP_201_CREATED,
+    summary="Ajouter un matériau",
+)
+def add_material(
+    project_id: uuid.UUID, body: MaterialIn, auth: ManageAuth, db: DbSession
+) -> ProjectDetailOut:
+    return service.add_material(db, auth, project_id, body)
+
+
+@router.put(
+    "/projects/{project_id}/materials/{material_id}",
+    response_model=ProjectDetailOut,
+    summary="Modifier un matériau",
+)
+def update_material(
+    project_id: uuid.UUID, material_id: uuid.UUID, body: MaterialIn, auth: ManageAuth, db: DbSession
+) -> ProjectDetailOut:
+    return service.update_material(db, auth, project_id, material_id, body)
+
+
+@router.delete(
+    "/projects/{project_id}/materials/{material_id}",
+    response_model=ProjectDetailOut,
+    summary="Supprimer un matériau",
+)
+def delete_material(
+    project_id: uuid.UUID, material_id: uuid.UUID, auth: ManageAuth, db: DbSession
+) -> ProjectDetailOut:
+    return service.delete_material(db, auth, project_id, material_id)
+
+
+# --- Prédiction de planning -------------------------------------------------------------
+
+
+@router.post(
+    "/projects/{project_id}/planning/propose",
+    response_model=ProjectDetailOut,
+    summary="Proposer un planning (module de prédiction)",
+)
+def propose(
+    project_id: uuid.UUID, auth: TaskCreateAuth, db: DbSession, client: Client
+) -> ProjectDetailOut:
+    return service.propose_planning(db, auth, project_id, client)
+
+
+@router.post(
+    "/projects/{project_id}/predictions/{prediction_id}/review",
+    response_model=ProjectDetailOut,
+    summary="Valider ou rejeter une prédiction (RG15)",
+)
+def review(
+    project_id: uuid.UUID,
+    prediction_id: uuid.UUID,
+    body: PredictionReviewIn,
+    auth: PredictAuth,
+    db: DbSession,
+    client: Client,
+) -> ProjectDetailOut:
+    return service.review_prediction(db, auth, project_id, prediction_id, body, client)

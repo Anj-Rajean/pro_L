@@ -15,12 +15,14 @@ from app.rbac.models import Permission, Role
 
 def seed(db: Session) -> None:
     existing = {p.code: p for p in db.scalars(select(Permission))}
+    created: set[str] = set()
     for definition in PERMISSIONS:
         permission = existing.get(definition.code)
         if permission is None:
             permission = Permission(code=definition.code)
             db.add(permission)
             existing[definition.code] = permission
+            created.add(definition.code)
         permission.category = definition.category
         permission.description = definition.description
     db.flush()
@@ -43,9 +45,22 @@ def seed(db: Session) -> None:
             # Rôle existant : on ne réécrit pas les choix de l'administrateur (matrice, MFA).
             role.is_system = True
             role.kind = role_def.kind
+            # Seules les permissions apparues avec une nouvelle version sont ajoutées par défaut.
+            for code in sorted(created & set(role_def.permissions)):
+                if existing[code] not in role.permissions:
+                    role.permissions.append(existing[code])
 
     if db.get(SecurityPolicy, 1) is None:
         db.add(SecurityPolicy(id=1))
+
+    # Référentiels métier : complétés, jamais réécrits.
+    from app.estimation.service import seed_references
+    from app.quotes.defaults import as_rows
+    from app.quotes.models import Service
+
+    seed_references(db)
+    if db.scalar(select(Service.id).limit(1)) is None:
+        db.add_all(Service(**row) for row in as_rows())
     db.commit()
 
 
@@ -54,7 +69,10 @@ def main() -> None:
 
     with get_sessionmaker()() as db:
         seed(db)
-    print("Seed terminé : permissions, rôles système et politique de sécurité à jour.")
+    print(
+        "Seed terminé : permissions, rôles système, politique de sécurité, "
+        "référentiel d'estimation et catalogue des prestations à jour."
+    )
 
 
 if __name__ == "__main__":

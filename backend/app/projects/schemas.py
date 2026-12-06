@@ -1,0 +1,256 @@
+"""Schémas des projets, de la planification et du suivi."""
+
+from __future__ import annotations
+
+import uuid
+from datetime import date, datetime
+from decimal import Decimal
+from typing import Any, Literal
+
+from pydantic import Field, field_validator, model_validator
+
+from app.construction.schemas import PersonOut
+from app.core.schemas import InputModel, OutputModel
+from app.core.types import Num
+from app.core.validation import clean_text
+
+
+def _req(v: str, max_length: int) -> str:
+    v = clean_text(v, max_length=max_length)
+    if not v:
+        raise ValueError("Ce champ est obligatoire.")
+    return v
+
+
+def _opt(v: str | None, max_length: int, *, multiline: bool = True) -> str | None:
+    if v is None:
+        return None
+    return clean_text(v, max_length=max_length, multiline=multiline) or None
+
+
+class ProjectUpdateIn(InputModel):
+    name: str = Field(max_length=200)
+    start_date: date | None = None
+    planned_end_date: date | None = None
+
+    @field_validator("name")
+    @classmethod
+    def _name(cls, v: str) -> str:
+        return _req(v, 120)
+
+    @model_validator(mode="after")
+    def _dates(self) -> ProjectUpdateIn:
+        if self.start_date and self.planned_end_date and self.planned_end_date < self.start_date:
+            raise ValueError("La fin prévue précède le début.")
+        return self
+
+
+ProjectTransition = Literal["demarrer", "suspendre", "reprendre", "terminer"]
+
+
+class TransitionIn(InputModel):
+    action: ProjectTransition
+    note: str | None = Field(default=None, max_length=800)
+
+    @field_validator("note")
+    @classmethod
+    def _note(cls, v: str | None) -> str | None:
+        return _opt(v, 500)
+
+
+class ReceptionIn(InputModel):
+    accepted: Literal[True]
+    note: str | None = Field(default=None, max_length=1500)
+
+    @field_validator("note")
+    @classmethod
+    def _note(cls, v: str | None) -> str | None:
+        return _opt(v, 1000)
+
+
+class StageIn(InputModel):
+    name: str = Field(max_length=200)
+    position: int | None = Field(default=None, ge=1, le=100)
+
+    @field_validator("name")
+    @classmethod
+    def _name(cls, v: str) -> str:
+        return _req(v, 120)
+
+
+class TaskIn(InputModel):
+    stage_id: uuid.UUID
+    parent_id: uuid.UUID | None = None
+    name: str = Field(max_length=300)
+    description: str | None = Field(default=None, max_length=6000)
+    start_date: date | None = None
+    end_date: date | None = None
+    planned_workers: int | None = Field(default=None, ge=1, le=500)
+
+    @field_validator("name")
+    @classmethod
+    def _name(cls, v: str) -> str:
+        return _req(v, 160)
+
+    @field_validator("description")
+    @classmethod
+    def _description(cls, v: str | None) -> str | None:
+        return _opt(v, 4000)
+
+    @model_validator(mode="after")
+    def _dates(self) -> TaskIn:
+        if self.start_date and self.end_date and self.end_date < self.start_date:
+            raise ValueError("La date de fin précède la date de début.")
+        return self
+
+
+class DependenciesIn(InputModel):
+    depends_on: list[uuid.UUID] = Field(max_length=50)
+
+
+class ProgressIn(InputModel):
+    progress: Decimal = Field(ge=0, le=100, max_digits=5, decimal_places=2)
+    observation: str | None = Field(default=None, max_length=1500)
+
+    @field_validator("observation")
+    @classmethod
+    def _obs(cls, v: str | None) -> str | None:
+        return _opt(v, 1000)
+
+
+class MaterialIn(InputModel):
+    task_id: uuid.UUID | None = None
+    name: str = Field(max_length=200)
+    unit: str = Field(max_length=40)
+    planned_quantity: Decimal = Field(ge=0, le=Decimal("1e10"), max_digits=14, decimal_places=3)
+    used_quantity: Decimal = Field(
+        default=Decimal(0), ge=0, le=Decimal("1e10"), max_digits=14, decimal_places=3
+    )
+    unit_price: Decimal = Field(ge=0, le=Decimal("1e12"), max_digits=14, decimal_places=2)
+    note: str | None = Field(default=None, max_length=2000)
+
+    @field_validator("name")
+    @classmethod
+    def _name(cls, v: str) -> str:
+        return _req(v, 120)
+
+    @field_validator("unit")
+    @classmethod
+    def _unit(cls, v: str) -> str:
+        return _req(v, 20)
+
+    @field_validator("note")
+    @classmethod
+    def _note(cls, v: str | None) -> str | None:
+        return _opt(v, 1000)
+
+
+class PredictionReviewIn(InputModel):
+    decision: Literal["valider", "rejeter"]
+    apply: bool = True
+    note: str | None = Field(default=None, max_length=1500)
+
+    @field_validator("note")
+    @classmethod
+    def _note(cls, v: str | None) -> str | None:
+        return _opt(v, 1000)
+
+
+class ProgressUpdateOut(OutputModel):
+    id: uuid.UUID
+    previous_progress: Num
+    progress: Num
+    observation: str | None
+    author_name: str | None
+    created_at: datetime
+
+
+class PhotoOut(OutputModel):
+    id: uuid.UUID
+    task_id: uuid.UUID
+    caption: str | None
+    created_at: datetime
+
+
+class TaskOut(OutputModel):
+    id: uuid.UUID
+    stage_id: uuid.UUID
+    parent_id: uuid.UUID | None
+    name: str
+    description: str | None
+    position: int
+    start_date: date | None
+    end_date: date | None
+    planned_workers: int | None
+    progress: Num
+    status: str
+    depends_on: list[uuid.UUID]
+    has_children: bool
+    is_late: bool
+    photo_count: int
+
+
+class StageOut(OutputModel):
+    id: uuid.UUID
+    name: str
+    position: int
+    progress: Num
+
+
+class MaterialOut(OutputModel):
+    id: uuid.UUID
+    task_id: uuid.UUID | None
+    name: str
+    unit: str
+    planned_quantity: Num
+    used_quantity: Num
+    unit_price: Num
+    planned_cost: Num
+    used_cost: Num
+    note: str | None
+
+
+class PredictionOut(OutputModel):
+    id: uuid.UUID
+    method: str
+    model_version: int | None
+    cost: Num
+    duration_months: Num
+    resources: dict[str, Any]
+    status: str
+    review_note: str | None
+    reviewed_at: datetime | None
+    created_at: datetime
+
+
+class ProjectSummaryOut(OutputModel):
+    id: uuid.UUID
+    reference: str
+    name: str
+    status: str
+    progress: Num
+    budget: Num
+    start_date: date | None
+    planned_end_date: date | None
+    client: PersonOut
+    engineer: PersonOut
+    created_at: datetime
+
+
+class ProjectDetailOut(ProjectSummaryOut):
+    request_id: uuid.UUID
+    quote_id: uuid.UUID
+    actual_end_date: date | None
+    reception_validated_at: datetime | None
+    reception_note: str | None
+    closed_at: datetime | None
+    stages: list[StageOut]
+    tasks: list[TaskOut]
+    materials: list[MaterialOut]
+    materials_planned_cost: Num
+    materials_used_cost: Num
+    predictions: list[PredictionOut]
+    warnings: list[str]
+    can_manage: bool
+    can_receive: bool
+    can_close: bool

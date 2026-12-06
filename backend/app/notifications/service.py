@@ -96,6 +96,20 @@ class Notifier:
             )
         )
 
+    # --- Suivi métier (soumis aux préférences, vérifiées par l'appelant) ----------------------
+    def business_update(self, to: str, name: str, subject: str, sentence: str, path: str) -> None:
+        url = f"{get_settings().frontend_url.rstrip('/')}{path}"
+        self._send(
+            render(
+                to,
+                subject,
+                name,
+                [sentence],
+                Action("Ouvrir dans IOLTY", url),
+                footer="Vous pouvez désactiver ces emails dans Mon compte › Notifications.",
+            )
+        )
+
     # --- Sécurité (toujours envoyées) ------------------------------------------------------
     def security_event(self, to: str, name: str, subject: str, sentence: str) -> None:
         self._send(render(to, subject, name, [sentence]))

@@ -1,0 +1,198 @@
+"""Projets, étapes, tâches, dépendances, suivi d'avancement, photos et matériaux."""
+
+from __future__ import annotations
+
+import uuid
+from datetime import date, datetime
+from decimal import Decimal
+
+from sqlalchemy import (
+    CheckConstraint,
+    ForeignKey,
+    Identity,
+    Index,
+    Integer,
+    Numeric,
+    String,
+    Text,
+)
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.db.base import Base, CreatedAt, Timestamps, UUIDPrimaryKey
+from app.users.models import User
+
+PROJECT_STATUSES = ("planifie", "en_cours", "suspendu", "termine", "receptionne", "cloture")
+TASK_STATUSES = ("a_faire", "en_cours", "terminee", "bloquee")
+
+
+class Project(UUIDPrimaryKey, Timestamps, Base):
+    """Projet créé à l'acceptation d'un devis (RG10), un client et un ingénieur (RG11)."""
+
+    __tablename__ = "projects"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('planifie', 'en_cours', 'suspendu', 'termine', 'receptionne', 'cloture')",
+            name="status_valid",
+        ),
+        CheckConstraint("progress BETWEEN 0 AND 100", name="progress_range"),
+        CheckConstraint(
+            "status <> 'cloture' OR reception_validated_at IS NOT NULL",
+            name="closure_after_reception",
+        ),
+        Index("ix_projects_client", "client_id"),
+        Index("ix_projects_engineer", "engineer_id", "status"),
+    )
+
+    number: Mapped[int] = mapped_column(Integer, Identity(start=1), unique=True, nullable=False)
+    request_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("construction_requests.id", ondelete="RESTRICT"), unique=True, nullable=False
+    )
+    quote_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("quotes.id", ondelete="RESTRICT"), unique=True, nullable=False
+    )
+    client_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="RESTRICT"), nullable=False
+    )
+    engineer_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="RESTRICT"), nullable=False
+    )
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    budget: Mapped[Decimal] = mapped_column(Numeric(15, 2), nullable=False)
+    status: Mapped[str] = mapped_column(String(12), nullable=False, server_default="planifie")
+    progress: Mapped[Decimal] = mapped_column(Numeric(5, 2), nullable=False, server_default="0")
+    start_date: Mapped[date | None]
+    planned_end_date: Mapped[date | None]
+    actual_end_date: Mapped[date | None]
+    reception_validated_at: Mapped[datetime | None]
+    reception_note: Mapped[str | None] = mapped_column(String(1000))
+    closed_at: Mapped[datetime | None]
+
+    client: Mapped[User] = relationship(foreign_keys=[client_id], lazy="joined")
+    engineer: Mapped[User] = relationship(foreign_keys=[engineer_id], lazy="joined")
+
+    @property
+    def reference(self) -> str:
+        return f"PRJ-{self.number:05d}"
+
+
+class Stage(UUIDPrimaryKey, Timestamps, Base):
+    """Étape d'un projet (RG12)."""
+
+    __tablename__ = "project_stages"
+    __table_args__ = (CheckConstraint("progress BETWEEN 0 AND 100", name="progress_range"),)
+
+    project_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    position: Mapped[int] = mapped_column(Integer, nullable=False)
+    progress: Mapped[Decimal] = mapped_column(Numeric(5, 2), nullable=False, server_default="0")
+
+
+class Task(UUIDPrimaryKey, Timestamps, Base):
+    """Tâche d'une étape ; une sous-tâche a un parent dans la même étape (RG12, RG13)."""
+
+    __tablename__ = "tasks"
+    __table_args__ = (
+        CheckConstraint("progress BETWEEN 0 AND 100", name="progress_range"),
+        CheckConstraint(
+            "status IN ('a_faire', 'en_cours', 'terminee', 'bloquee')", name="status_valid"
+        ),
+        CheckConstraint(
+            "start_date IS NULL OR end_date IS NULL OR end_date >= start_date", name="dates_order"
+        ),
+        CheckConstraint("parent_id IS NULL OR parent_id <> id", name="not_own_parent"),
+        CheckConstraint(
+            "planned_workers IS NULL OR planned_workers BETWEEN 1 AND 500", name="workers_range"
+        ),
+        Index("ix_tasks_stage", "stage_id", "position"),
+    )
+
+    project_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    stage_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("project_stages.id", ondelete="CASCADE"), nullable=False
+    )
+    parent_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("tasks.id", ondelete="CASCADE"), index=True
+    )
+    name: Mapped[str] = mapped_column(String(160), nullable=False)
+    description: Mapped[str | None] = mapped_column(Text)
+    position: Mapped[int] = mapped_column(Integer, nullable=False)
+    start_date: Mapped[date | None]
+    end_date: Mapped[date | None]
+    planned_workers: Mapped[int | None] = mapped_column(Integer)
+    progress: Mapped[Decimal] = mapped_column(Numeric(5, 2), nullable=False, server_default="0")
+    status: Mapped[str] = mapped_column(String(10), nullable=False, server_default="a_faire")
+
+
+class TaskDependency(Base):
+    """« La tâche task_id dépend de depends_on_id » — sans dépendance circulaire (RG13)."""
+
+    __tablename__ = "task_dependencies"
+    __table_args__ = (CheckConstraint("task_id <> depends_on_id", name="not_self"),)
+
+    task_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("tasks.id", ondelete="CASCADE"), primary_key=True
+    )
+    depends_on_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("tasks.id", ondelete="CASCADE"), primary_key=True, index=True
+    )
+
+
+class ProgressUpdate(UUIDPrimaryKey, CreatedAt, Base):
+    """Suivi : chaque modification d'avancement est conservée (RG16)."""
+
+    __tablename__ = "progress_updates"
+    __table_args__ = (
+        CheckConstraint("progress BETWEEN 0 AND 100", name="progress_range"),
+        Index("ix_progress_updates_task", "task_id", "created_at"),
+    )
+
+    task_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("tasks.id", ondelete="CASCADE"), nullable=False
+    )
+    author_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    previous_progress: Mapped[Decimal] = mapped_column(Numeric(5, 2), nullable=False)
+    progress: Mapped[Decimal] = mapped_column(Numeric(5, 2), nullable=False)
+    observation: Mapped[str | None] = mapped_column(String(1000))
+
+
+class TaskPhoto(UUIDPrimaryKey, CreatedAt, Base):
+    __tablename__ = "task_photos"
+
+    task_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("tasks.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    file_key: Mapped[str] = mapped_column(String(80), unique=True, nullable=False)
+    caption: Mapped[str | None] = mapped_column(String(255))
+    uploaded_by_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
+
+
+class Material(UUIDPrimaryKey, Timestamps, Base):
+    """Matériau associé au projet ou à une tâche, quantités prévue et utilisée (RG14)."""
+
+    __tablename__ = "materials"
+    __table_args__ = (
+        CheckConstraint("planned_quantity >= 0", name="planned_positive"),
+        CheckConstraint("used_quantity >= 0", name="used_positive"),
+        CheckConstraint("unit_price >= 0", name="price_positive"),
+    )
+
+    project_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    task_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("tasks.id", ondelete="SET NULL"), index=True
+    )
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    unit: Mapped[str] = mapped_column(String(20), nullable=False)
+    planned_quantity: Mapped[Decimal] = mapped_column(Numeric(14, 3), nullable=False)
+    used_quantity: Mapped[Decimal] = mapped_column(
+        Numeric(14, 3), nullable=False, server_default="0"
+    )
+    unit_price: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
+    note: Mapped[str | None] = mapped_column(Text)

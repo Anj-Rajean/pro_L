@@ -1,0 +1,190 @@
+"""Schémas des demandes de construction et des études techniques."""
+
+from __future__ import annotations
+
+import uuid
+from datetime import date, datetime
+from decimal import Decimal
+
+from pydantic import Field, field_validator
+
+from app.core.schemas import InputModel, OutputModel
+from app.core.types import Num
+from app.core.validation import clean_text
+from app.estimation.schemas import CharacteristicsIn, CharacteristicsOut
+
+
+def _required(v: str, max_length: int, *, multiline: bool = False) -> str:
+    v = clean_text(v, max_length=max_length, multiline=multiline)
+    if not v:
+        raise ValueError("Ce champ est obligatoire.")
+    return v
+
+
+def _optional(v: str | None, max_length: int, *, multiline: bool = False) -> str | None:
+    if v is None:
+        return None
+    return clean_text(v, max_length=max_length, multiline=multiline) or None
+
+
+class RequestFields(InputModel):
+    title: str = Field(max_length=200)
+    description: str = Field(max_length=6000)
+    address: str = Field(max_length=400)
+    city: str = Field(max_length=200)
+    land_area: Decimal | None = Field(
+        default=None, ge=20, le=1_000_000, max_digits=12, decimal_places=2
+    )
+    budget: Decimal | None = Field(
+        default=None, gt=0, le=Decimal("1e13"), max_digits=15, decimal_places=2
+    )
+    desired_start: date | None = None
+
+    @field_validator("title")
+    @classmethod
+    def _title(cls, v: str) -> str:
+        v = _required(v, 120)
+        if len(v) < 3:
+            raise ValueError("3 caractères au minimum.")
+        return v
+
+    @field_validator("description")
+    @classmethod
+    def _description(cls, v: str) -> str:
+        v = _required(v, 4000, multiline=True)
+        if len(v) < 20:
+            raise ValueError("Décrivez votre projet en 20 caractères au minimum.")
+        return v
+
+    @field_validator("address")
+    @classmethod
+    def _address(cls, v: str) -> str:
+        return _required(v, 255)
+
+    @field_validator("city")
+    @classmethod
+    def _city(cls, v: str) -> str:
+        return _required(v, 100)
+
+
+class RequestCreateIn(CharacteristicsIn, RequestFields):
+    simulation_id: uuid.UUID | None = None
+
+
+class RequestUpdateIn(CharacteristicsIn, RequestFields):
+    pass
+
+
+class CancelIn(InputModel):
+    reason: str = Field(max_length=800)
+
+    @field_validator("reason")
+    @classmethod
+    def _reason(cls, v: str) -> str:
+        return _required(v, 500, multiline=True)
+
+
+class AssignIn(InputModel):
+    engineer_id: uuid.UUID
+
+
+class PersonOut(OutputModel):
+    id: uuid.UUID
+    first_name: str
+    last_name: str
+    email: str
+    phone: str | None
+
+
+class EngineerChoiceOut(PersonOut):
+    specialization: str | None
+    availability: str | None
+    open_requests: int
+
+
+class RequestEventOut(OutputModel):
+    id: uuid.UUID
+    from_status: str | None
+    to_status: str
+    note: str | None
+    created_at: datetime
+    actor_name: str | None
+
+
+class StudyIn(InputModel):
+    visit_date: date | None = None
+    soil_type: str | None = Field(default=None, max_length=200)
+    site_access: str | None = Field(default=None, max_length=400)
+    observations: str | None = Field(default=None, max_length=10000)
+    constraints: str | None = Field(default=None, max_length=10000)
+    recommendations: str | None = Field(default=None, max_length=10000)
+
+    @field_validator("soil_type")
+    @classmethod
+    def _soil(cls, v: str | None) -> str | None:
+        return _optional(v, 120)
+
+    @field_validator("site_access")
+    @classmethod
+    def _access(cls, v: str | None) -> str | None:
+        return _optional(v, 255)
+
+    @field_validator("observations", "constraints", "recommendations")
+    @classmethod
+    def _long(cls, v: str | None) -> str | None:
+        return _optional(v, 8000, multiline=True)
+
+
+class StudyValidateIn(InputModel):
+    feasible: bool
+
+
+class StudyOut(OutputModel):
+    id: uuid.UUID
+    visit_date: date | None
+    soil_type: str | None
+    site_access: str | None
+    observations: str | None
+    constraints: str | None
+    recommendations: str | None
+    feasible: bool | None
+    status: str
+    validated_at: datetime | None
+    updated_at: datetime
+
+
+class RequestSummaryOut(CharacteristicsOut):
+    id: uuid.UUID
+    reference: str
+    title: str
+    city: str
+    status: str
+    budget: Num | None
+    created_at: datetime
+    updated_at: datetime
+    client: PersonOut
+    engineer: PersonOut | None
+
+
+class QuoteBriefOut(OutputModel):
+    id: uuid.UUID
+    version: int
+    status: str
+    total: Num
+    sent_at: datetime | None
+
+
+class RequestDetailOut(RequestSummaryOut):
+    description: str
+    address: str
+    land_area: Num | None
+    desired_start: date | None
+    simulation_id: uuid.UUID | None
+    assigned_at: datetime | None
+    cancel_reason: str | None
+    events: list[RequestEventOut]
+    study: StudyOut | None
+    quotes: list[QuoteBriefOut]
+    project_id: uuid.UUID | None
+    can_edit: bool
+    can_cancel: bool

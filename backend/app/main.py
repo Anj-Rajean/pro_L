@@ -7,10 +7,16 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.admin.router import router as admin_router
 from app.auth.router import router as auth_router
+from app.construction.router import router as demands_router
 from app.core.config import get_settings
 from app.core.errors import install_error_handlers
 from app.core.logging import configure_logging
 from app.core.middleware import SecurityHeadersMiddleware
+from app.estimation.router import admin_router as estimation_admin_router
+from app.estimation.router import router as simulation_router
+from app.projects.router import router as projects_router
+from app.quotes.router import admin_router as services_admin_router
+from app.quotes.router import router as quotes_router
 from app.users.router import media_router
 from app.users.router import router as users_router
 
@@ -44,6 +50,12 @@ def create_app() -> FastAPI:
     app.include_router(users_router, prefix=prefix)
     app.include_router(media_router, prefix=prefix)
     app.include_router(admin_router, prefix=prefix)
+    app.include_router(simulation_router, prefix=prefix)
+    app.include_router(demands_router, prefix=prefix)
+    app.include_router(quotes_router, prefix=prefix)
+    app.include_router(projects_router, prefix=prefix)
+    app.include_router(estimation_admin_router, prefix=prefix)
+    app.include_router(services_admin_router, prefix=prefix)
 
     @app.get(f"{prefix}/health", tags=["Système"], summary="État du service")
     def health() -> dict[str, str]:

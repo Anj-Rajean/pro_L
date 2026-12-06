@@ -10,10 +10,28 @@ from app.auth.models import (
     RefreshToken,
     UserSession,
 )
+from app.construction.models import ConstructionRequest, RequestEvent, TechnicalStudy
 from app.db.base import Base
+from app.estimation.models import (
+    CostReference,
+    Prediction,
+    PredictionModel,
+    ReferenceProject,
+    Simulation,
+)
 from app.invitations.models import UserInvitation
 from app.mfa.models import MfaChallenge, MfaRecoveryCode, UserMfa
 from app.policy.models import SecurityPolicy
+from app.projects.models import (
+    Material,
+    ProgressUpdate,
+    Project,
+    Stage,
+    Task,
+    TaskDependency,
+    TaskPhoto,
+)
+from app.quotes.models import Quote, QuoteLine, Service
 from app.rbac.models import Permission, Role, role_permissions
 from app.users.models import ClientProfile, EngineerProfile, NotificationPreference, User
 
@@ -21,19 +39,37 @@ __all__ = [
     "AuditLog",
     "Base",
     "ClientProfile",
+    "ConstructionRequest",
+    "CostReference",
     "EmailVerificationToken",
     "EngineerProfile",
     "KnownDevice",
     "LoginAttempt",
+    "Material",
     "MfaChallenge",
     "MfaRecoveryCode",
     "NotificationPreference",
     "PasswordResetToken",
     "Permission",
+    "Prediction",
+    "PredictionModel",
+    "ProgressUpdate",
+    "Project",
+    "Quote",
+    "QuoteLine",
     "RateLimitEvent",
+    "ReferenceProject",
     "RefreshToken",
+    "RequestEvent",
     "Role",
     "SecurityPolicy",
+    "Service",
+    "Simulation",
+    "Stage",
+    "Task",
+    "TaskDependency",
+    "TaskPhoto",
+    "TechnicalStudy",
     "User",
     "UserInvitation",
     "UserMfa",

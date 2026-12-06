@@ -32,6 +32,14 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     PermissionDef("audit.read", "Administration", "Consulter le journal d'audit"),
     PermissionDef("stats.read", "Administration", "Consulter les statistiques utilisateurs"),
     PermissionDef("policy.manage", "Administration", "Gérer la politique de sécurité"),
+    PermissionDef(
+        "catalog.manage",
+        "Administration",
+        "Gérer le référentiel d'estimation, les prestations et le modèle de prédiction",
+    ),
+    PermissionDef(
+        "projects.read_all", "Administration", "Superviser toutes les demandes et projets"
+    ),
     # Modules métier (utilisées par les modules suivants)
     PermissionDef("simulations.run", "Simulation", "Effectuer une simulation de construction"),
     PermissionDef("demands.create", "Demandes", "Soumettre une demande de construction"),
@@ -45,6 +53,7 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     PermissionDef("projects.read_own", "Projets", "Consulter ses propres projets"),
     PermissionDef("projects.read_assigned", "Projets", "Consulter les projets attribués"),
     PermissionDef("projects.manage_assigned", "Projets", "Gérer les projets attribués"),
+    PermissionDef("projects.receive", "Projets", "Valider la réception des travaux de son projet"),
     PermissionDef("tasks.create", "Planification", "Créer étapes, tâches et sous-tâches"),
     PermissionDef("tasks.update", "Planification", "Mettre à jour les tâches"),
     PermissionDef("predictions.validate", "Planification", "Valider les estimations de l'IA"),
@@ -82,6 +91,7 @@ SYSTEM_ROLES: tuple[RoleDef, ...] = (
             "quotes.read_own",
             "quotes.respond",
             "projects.read_own",
+            "projects.receive",
         ),
     ),
     RoleDef(
@@ -125,6 +135,8 @@ SYSTEM_ROLES: tuple[RoleDef, ...] = (
             "audit.read",
             "stats.read",
             "policy.manage",
+            "catalog.manage",
+            "projects.read_all",
             "demands.assign",
         ),
     ),
