@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { MailPlus, MoreHorizontal, RotateCw, XCircle } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useSearchParams } from 'react-router'
 import { z } from 'zod'
@@ -42,7 +42,16 @@ const schema = z.object({
 })
 type Values = z.input<typeof schema>
 
-function InviteDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+function InviteDialog({
+  open,
+  onClose,
+  roleCode,
+}: {
+  open: boolean
+  onClose: () => void
+  /** Rôle présélectionné (code), par exemple ENGINEER depuis « Inviter un ingénieur ». */
+  roleCode?: string
+}) {
   const roles = useRoles()
   const queryClient = useQueryClient()
   const { notify } = useToast()
@@ -51,10 +60,14 @@ function InviteDialog({ open, onClose }: { open: boolean; onClose: () => void })
   const options = (roles.data ?? [])
     .filter((r) => r.kind !== 'CLIENT')
     .map((r) => ({ value: r.id, label: r.name }))
-  const { register, handleSubmit, reset, setError, formState } = useForm<Values>({
+  const { register, handleSubmit, reset, setError, formState, setValue, getValues } = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: { role_id: '' },
   })
+  const preselected = roles.data?.find((r) => r.code === roleCode && r.kind !== 'CLIENT')?.id
+  useEffect(() => {
+    if (open && preselected && !getValues('role_id')) setValue('role_id', preselected)
+  }, [open, preselected, getValues, setValue])
   const close = () => {
     reset()
     setGeneral(null)
@@ -261,7 +274,16 @@ export function InvitationsPage() {
           ) : null}
         </>
       )}
-      <InviteDialog open={params.get('nouvelle') === '1'} onClose={() => setParam('nouvelle', '')} />
+      <InviteDialog
+        open={params.get('nouvelle') === '1'}
+        roleCode={params.get('role') ?? undefined}
+        onClose={() => {
+          const next = new URLSearchParams(params)
+          next.delete('nouvelle')
+          next.delete('role')
+          setParams(next, { replace: true })
+        }}
+      />
       <ConfirmDialog
         open={revoking !== null}
         onClose={() => setRevoking(null)}

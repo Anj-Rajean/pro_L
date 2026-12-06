@@ -134,11 +134,16 @@ const admin = sessionUser({
 describe('Routeur de l’application', () => {
   it('accueil public', async () => {
     renderRoutes(routes, '/')
-    expect(await screen.findByRole('heading', { name: /Construisez votre maison/ })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Simuler mon projet/ })).toHaveAttribute('href', '/simulation')
-    const signups = screen.getAllByRole('link', { name: 'Créer un compte' })
-    expect(signups).toHaveLength(2) // en-tête et appel à l’action secondaire
-    for (const link of signups) expect(link).toHaveAttribute('href', '/inscription')
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Votre maison, étape par étape.' }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Estimer mon projet' })).toHaveAttribute('href', '/simulation')
+    expect(screen.getByRole('link', { name: 'Connexion' })).toHaveAttribute('href', '/connexion')
+    expect(screen.getByRole('link', { name: 'Créer un compte' })).toHaveAttribute('href', '/inscription')
+    expect(screen.getByRole('link', { name: 'Fonctionnalités' })).toHaveAttribute('href', '#fonctionnalites')
+    expect(screen.getByRole('progressbar', { name: /gros œuvre/ })).toHaveAttribute('aria-valuenow', '65')
+    for (const title of ['Estimation', 'Planning', 'Suivi du chantier'])
+      expect(screen.getByRole('heading', { level: 3, name: title })).toBeInTheDocument()
   })
 
   it('pages d’état et 404', async () => {
@@ -163,7 +168,8 @@ describe('Routeur de l’application', () => {
     ['/admin/permissions', 'Matrice des permissions'],
     ['/admin/audit', 'Journal d’audit'],
     ['/admin/politique', 'Politique de sécurité'],
-    ['/compte', 'Mon compte'],
+    ['/compte', 'Paramètres'],
+    ['/compte/apparence', 'Apparence'],
     ['/compte/informations', 'Informations personnelles'],
     ['/compte/securite', 'Sécurité'],
     ['/compte/appareils', 'Appareils et sessions'],
@@ -197,16 +203,58 @@ describe('Routeur de l’application', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Utilisateurs' })).toBeInTheDocument()
   })
 
-  it('menu mobile et déconnexion', async () => {
+  it('menu mobile : navigation de travail', async () => {
     mockApi(admin)
     const { user } = renderRoutes(routes, '/compte')
     await user.click(await screen.findByRole('button', { name: 'Ouvrir le menu' }))
     const menu = screen.getByRole('dialog', { name: 'Menu' })
-    await user.click(within(menu).getByRole('link', { name: 'Sécurité' }))
-    expect(await screen.findByRole('heading', { level: 1, name: 'Sécurité' })).toBeInTheDocument()
+    await user.click(within(menu).getByRole('link', { name: 'Utilisateurs' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Utilisateurs' })).toBeInTheDocument()
     expect(screen.queryByRole('dialog', { name: 'Menu' })).not.toBeInTheDocument()
-    await user.click(screen.getAllByRole('button', { name: 'Se déconnecter' })[0]!)
+  })
+
+  it('menu du profil : identité, actions d’administration et déconnexion', async () => {
+    mockApi(admin)
+    const { user } = renderRoutes(routes, '/admin')
+    await user.click(await screen.findByRole('button', { name: 'Menu du profil' }))
+    const menu = screen.getByRole('menu', { name: 'Menu du profil' })
+    expect(within(menu).getByText('client@iolty.mg')).toBeInTheDocument()
+    expect(within(menu).getByText('Administrateur')).toBeInTheDocument()
+    expect(
+      within(menu)
+        .getAllByRole('menuitem')
+        .map((item) => item.textContent),
+    ).toEqual(['Mon profil', 'Paramètres', 'Gestion des utilisateurs', 'Se déconnecter'])
+    await user.click(within(menu).getByRole('menuitem', { name: 'Paramètres' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Paramètres' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Menu du profil' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Se déconnecter' }))
     expect(await screen.findByRole('heading', { name: 'Connexion' })).toBeInTheDocument()
+  })
+
+  it('menu du profil : pas de gestion des utilisateurs pour un client', async () => {
+    mockApi()
+    const { user } = renderRoutes(routes, '/espace')
+    await user.click(await screen.findByRole('button', { name: 'Menu du profil' }))
+    expect(screen.queryByRole('menuitem', { name: 'Gestion des utilisateurs' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('menuitem', { name: 'Mon profil' }))
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Informations personnelles' }),
+    ).toBeInTheDocument()
+  })
+
+  it('paramètres : navigation des sections et apparence', async () => {
+    mockApi()
+    const { user } = renderRoutes(routes, '/compte/securite')
+    const nav = await screen.findByRole('navigation', { name: 'Paramètres' })
+    expect(within(nav).getByRole('link', { name: 'Sécurité' })).toHaveAttribute('aria-current', 'page')
+    await user.click(within(nav).getByRole('link', { name: 'Apparence' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Apparence' })).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: 'Système' })).toBeChecked()
+    await user.click(screen.getByRole('radio', { name: 'Sombre' }))
+    expect(document.documentElement.dataset.theme).toBe('dark')
+    await user.click(screen.getByRole('radio', { name: 'Système' }))
+    expect(document.documentElement.hasAttribute('data-theme')).toBe(false)
   })
 
   it('tableau de bord : indicateurs et graphiques avec tableau accessible', async () => {

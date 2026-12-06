@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test'
 import {
   fillLogin,
   loginAdmin,
+  logout,
   PASSWORD,
   readSecret,
   registerClient,
@@ -33,7 +34,7 @@ test.describe.serial('Administration et MFA', () => {
     await page.getByRole('button', { name: 'Terminé' }).click()
     await expect(page.getByText('Activée', { exact: true })).toBeVisible()
 
-    await page.getByRole('button', { name: 'Se déconnecter' }).click()
+    await logout(page)
     await fillLogin(page, email, PASSWORD)
     await expect(page.getByRole('heading', { name: 'Vérification en deux étapes' })).toBeVisible()
     await page.getByLabel('Code à 6 chiffres').fill('000000')
@@ -42,7 +43,7 @@ test.describe.serial('Administration et MFA', () => {
     await expect(page).toHaveURL(/\/espace$/)
 
     // Code de récupération (usage unique)
-    await page.getByRole('button', { name: 'Se déconnecter' }).click()
+    await logout(page)
     await fillLogin(page, email, PASSWORD)
     await page.getByRole('link', { name: 'Utiliser un code de récupération' }).click()
     await page.getByLabel('Code de récupération').fill(codes[0] ?? '')

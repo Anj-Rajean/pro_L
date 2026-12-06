@@ -6,6 +6,7 @@ import { ErrorState } from '@/components/ui/States'
 import { Switch } from '@/components/ui/Switch'
 import { useToast } from '@/components/ui/Toast'
 import { api } from '@/lib/api'
+import { useAuth } from '@/lib/auth'
 import { errorMessage } from '@/lib/forms'
 import type { NotificationPreferences } from '@/lib/types'
 
@@ -13,22 +14,58 @@ import { accountKeys, useNotificationPreferences } from './queries'
 
 type Key = Exclude<keyof NotificationPreferences, 'security_alerts'>
 
-const ITEMS: { key: Key; label: string; description: string; kinds?: string[] }[] = [
-  {
-    key: 'demand_updates',
-    label: 'Demandes de construction',
-    description: 'Nouvelle demande, attribution, changement de statut.',
-  },
-  { key: 'quote_updates', label: 'Devis', description: 'Devis émis, révisé, accepté ou refusé.' },
-  { key: 'project_updates', label: 'Suivi de chantier', description: 'Avancement des étapes et des tâches.' },
-  {
-    key: 'product_news',
-    label: 'Nouveautés IOLTY',
-    description: 'Nouvelles fonctionnalités, au plus une fois par mois.',
-  },
-]
+interface Item {
+  key: Key
+  label: string
+  description: string
+}
+
+const NEWS: Item = {
+  key: 'product_news',
+  label: 'Nouveautés IOLTY',
+  description: 'Nouvelles fonctionnalités, au plus une fois par mois.',
+}
+
+/** E-mails réellement envoyés par le serveur, décrits selon le rôle de la personne qui les reçoit. */
+const ITEMS_BY_KIND: Record<string, Item[]> = {
+  CLIENT: [
+    {
+      key: 'demand_updates',
+      label: 'Suivi de ma demande',
+      description: 'Prise en charge par un ingénieur, résultat de l’étude technique, annulation.',
+    },
+    { key: 'quote_updates', label: 'Devis disponible', description: 'Un nouveau devis vous attend.' },
+    {
+      key: 'project_updates',
+      label: 'Mise à jour du chantier',
+      description: 'Avancement des travaux, fin du chantier et clôture du projet.',
+    },
+    NEWS,
+  ],
+  ENGINEER: [
+    {
+      key: 'demand_updates',
+      label: 'Nouvelle affectation',
+      description: 'Une demande vous est attribuée ou est annulée.',
+    },
+    {
+      key: 'quote_updates',
+      label: 'Décision du client sur un devis',
+      description: 'Devis accepté, refusé ou révision demandée.',
+    },
+    {
+      key: 'project_updates',
+      label: 'Réception des travaux',
+      description: 'Le client a validé la réception d’un projet.',
+    },
+    NEWS,
+  ],
+}
 
 export function NotificationsPage() {
+  const { user } = useAuth()
+  // Les administrateurs ne reçoivent pas d'e-mails métier : seules les nouveautés les concernent.
+  const items = ITEMS_BY_KIND[user?.role_kind ?? ''] ?? [NEWS]
   const prefs = useNotificationPreferences()
   const queryClient = useQueryClient()
   const { notify } = useToast()
@@ -49,7 +86,7 @@ export function NotificationsPage() {
   })
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-6">
+    <div className="flex max-w-3xl flex-col gap-6">
       <PageHeader title="Notifications" description="Choisissez les emails que vous recevez." />
       {prefs.isPending ? (
         <Skeleton className="h-60 w-full" />
@@ -58,7 +95,7 @@ export function NotificationsPage() {
       ) : (
         <>
           <SettingsSection title="Activité">
-            {ITEMS.map((item) => (
+            {items.map((item) => (
               <SettingsRow key={item.key}>
                 <Switch
                   label={item.label}

@@ -154,7 +154,7 @@ function DeleteCard({ hasPassword, email }: { hasPassword: boolean; email: strin
 export function DataPage() {
   const profile = useProfile()
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-6">
+    <div className="flex max-w-3xl flex-col gap-6">
       <PageHeader
         title="Mes données"
         description="Récupérez une copie de vos données ou supprimez votre compte."

@@ -203,7 +203,7 @@ describe('Connexion avec MFA obligatoire', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Sécurité' })).toBeInTheDocument()
     await waitFor(() => expect(screen.getByText(/Il vous reste 2 codes/)).toBeInTheDocument())
     expect(
-      within(screen.getByRole('main')).getByText('Codes de récupération bientôt épuisés'),
+      await within(screen.getByRole('main')).findByText('Codes de récupération bientôt épuisés'),
     ).toBeInTheDocument()
   })
 })

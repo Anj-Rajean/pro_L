@@ -1,6 +1,7 @@
 import { createBrowserRouter, Outlet } from 'react-router'
 
 import { AppShell } from '@/components/layout/AppShell'
+import { AppearancePage } from '@/features/account/AppearancePage'
 import { DataPage } from '@/features/account/DataPage'
 import { DevicesPage } from '@/features/account/DevicesPage'
 import { EngineerProfilePage } from '@/features/account/EngineerProfilePage'
@@ -8,6 +9,7 @@ import { NotificationsPage } from '@/features/account/NotificationsPage'
 import { OverviewPage } from '@/features/account/OverviewPage'
 import { PersonalInfoPage } from '@/features/account/PersonalInfoPage'
 import { SecurityPage } from '@/features/account/SecurityPage'
+import { SettingsLayout } from '@/features/account/SettingsLayout'
 import { AuditPage } from '@/features/admin/AuditPage'
 import { EstimationPage } from '@/features/admin/EstimationPage'
 import { ServicesPage } from '@/features/admin/ServicesPage'
@@ -167,13 +169,19 @@ export const routes = [
                   </RequireAnyPermission>
                 ),
               },
-              { path: '/compte', element: <OverviewPage /> },
-              { path: '/compte/informations', element: <PersonalInfoPage /> },
-              { path: '/compte/profil-professionnel', element: <EngineerProfilePage /> },
-              { path: '/compte/securite', element: <SecurityPage /> },
-              { path: '/compte/appareils', element: <DevicesPage /> },
-              { path: '/compte/notifications', element: <NotificationsPage /> },
-              { path: '/compte/donnees', element: <DataPage /> },
+              {
+                element: <SettingsLayout />,
+                children: [
+                  { path: '/compte', element: <OverviewPage /> },
+                  { path: '/compte/informations', element: <PersonalInfoPage /> },
+                  { path: '/compte/profil-professionnel', element: <EngineerProfilePage /> },
+                  { path: '/compte/apparence', element: <AppearancePage /> },
+                  { path: '/compte/securite', element: <SecurityPage /> },
+                  { path: '/compte/appareils', element: <DevicesPage /> },
+                  { path: '/compte/notifications', element: <NotificationsPage /> },
+                  { path: '/compte/donnees', element: <DataPage /> },
+                ],
+              },
               {
                 path: '/admin',
                 children: [

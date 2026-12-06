@@ -252,7 +252,7 @@ export function PersonalInfoPage() {
   if (profile.isPending) return <PageSkeleton />
   if (profile.isError) return <ErrorState error={profile.error} onRetry={() => void profile.refetch()} />
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-6">
+    <div className="flex max-w-3xl flex-col gap-6">
       <PageHeader title="Informations personnelles" />
       <Card>
         <AvatarEditor profile={profile.data} />

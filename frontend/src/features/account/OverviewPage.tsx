@@ -1,4 +1,4 @@
-import { Bell, KeyRound, Mail, ShieldCheck, Smartphone, UserRound } from 'lucide-react'
+import { KeyRound, ShieldCheck, Smartphone } from 'lucide-react'
 
 import { Avatar } from '@/components/ui/Avatar'
 import { Badge } from '@/components/ui/Badge'
@@ -19,9 +19,9 @@ export function OverviewPage() {
   if (profile.isError) return <ErrorState error={profile.error} onRetry={() => void profile.refetch()} />
   const me = profile.data
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-8">
+    <div className="flex max-w-3xl flex-col gap-8">
       <PageHeader
-        title="Mon compte"
+        title="Paramètres"
         description="Gérez vos informations, votre sécurité et vos préférences."
       />
       <div className="flex flex-col items-center gap-3 text-center">
@@ -37,21 +37,6 @@ export function OverviewPage() {
           <Badge>Membre depuis le {formatDate(me.created_at)}</Badge>
         </div>
       </div>
-      <SettingsSection>
-        <SettingsLink
-          to="/compte/informations"
-          icon={<UserRound className={ic} aria-hidden="true" />}
-          label="Informations personnelles"
-          value={me.phone ?? undefined}
-        />
-        {me.role.kind === 'ENGINEER' ? (
-          <SettingsLink
-            to="/compte/profil-professionnel"
-            icon={<Mail className={ic} aria-hidden="true" />}
-            label="Profil professionnel"
-          />
-        ) : null}
-      </SettingsSection>
       <SettingsSection title="Sécurité">
         <SettingsLink
           to="/compte/securite"
@@ -71,13 +56,9 @@ export function OverviewPage() {
           value={sessions.data ? String(sessions.data.length) : undefined}
         />
       </SettingsSection>
-      <SettingsSection footer={`Dernière connexion : ${formatRelative(me.last_login_at)}.`}>
-        <SettingsLink
-          to="/compte/notifications"
-          icon={<Bell className={ic} aria-hidden="true" />}
-          label="Notifications"
-        />
-      </SettingsSection>
+      <p className="text-footnote text-label-2 px-1">
+        Dernière connexion : {formatRelative(me.last_login_at)}.
+      </p>
     </div>
   )
 }

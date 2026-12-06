@@ -8,6 +8,8 @@ export interface DropdownItem {
   icon?: ReactNode
   destructive?: boolean
   disabled?: boolean
+  /** Trait de séparation au-dessus de l'élément. */
+  separated?: boolean
 }
 
 /** Menu déroulant accessible (bouton + role="menu", navigation au clavier). */
@@ -16,11 +18,16 @@ export function Dropdown({
   label,
   items,
   align = 'end',
+  header,
+  triggerClassName,
 }: {
   trigger: ReactNode
   label: string
   items: DropdownItem[]
   align?: 'start' | 'end'
+  /** Contenu non interactif affiché en tête du menu (identité, contexte). */
+  header?: ReactNode
+  triggerClassName?: string
 }) {
   const [open, setOpen] = useState(false)
   const menuId = useId()
@@ -70,7 +77,7 @@ export function Dropdown({
         aria-controls={open ? menuId : undefined}
         aria-label={label}
         onClick={() => setOpen((v) => !v)}
-        className="text-label-2 hover:bg-fill hover:text-label rounded-full p-2"
+        className={triggerClassName ?? 'text-label-2 hover:bg-fill hover:text-label rounded-full p-2'}
       >
         {trigger}
       </button>
@@ -82,10 +89,11 @@ export function Dropdown({
           aria-label={label}
           onKeyDown={onKeyDown}
           className={cn(
-            'animate-fade-in rounded-card border-separator bg-surface shadow-overlay absolute z-40 mt-1 min-w-52 border p-1.5',
+            'animate-sheet-in glass glass-strong absolute z-40 mt-2 min-w-56 rounded-[1.25rem] p-1.5',
             align === 'end' ? 'right-0' : 'left-0',
           )}
         >
+          {header ? <div className="border-separator mb-1 border-b px-3 pt-2 pb-3">{header}</div> : null}
           {items.map((item, index) => (
             <button
               key={item.label}
@@ -102,6 +110,7 @@ export function Dropdown({
               className={cn(
                 'text-body hover:bg-fill focus:bg-fill flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left focus:outline-none',
                 'disabled:cursor-not-allowed disabled:opacity-40',
+                item.separated && 'border-separator mt-1 rounded-t-none border-t pt-2.5',
                 item.destructive ? 'text-danger' : 'text-label',
               )}
             >

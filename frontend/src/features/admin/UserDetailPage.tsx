@@ -15,7 +15,7 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { Link, useParams } from 'react-router'
+import { Link, useParams, useSearchParams } from 'react-router'
 import { z } from 'zod'
 
 import { Avatar } from '@/components/ui/Avatar'
@@ -98,7 +98,20 @@ export function UserDetailPage() {
   const queryClient = useQueryClient()
   const { notify } = useToast()
   const roles = useRoles()
-  const [action, setAction] = useState<Action>(null)
+  const [params, setParams] = useSearchParams()
+  // Lien direct depuis la liste (?action=role|suspend|activate) : ouvre la fenêtre correspondante.
+  const requested = params.get('action')
+  const [action, setActionState] = useState<Action>(
+    requested === 'role' || requested === 'suspend' || requested === 'activate' ? requested : null,
+  )
+  const setAction = (next: Action) => {
+    setActionState(next)
+    if (next === null && params.has('action')) {
+      const rest = new URLSearchParams(params)
+      rest.delete('action')
+      setParams(rest, { replace: true })
+    }
+  }
   const query = useQuery({
     queryKey: adminKeys.user(id),
     queryFn: () => api<UserDetail>(`/admin/users/${id}`),

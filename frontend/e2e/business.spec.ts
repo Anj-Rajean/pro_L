@@ -55,10 +55,7 @@ async function confirmDialog(page: Page, name: string) {
 
 test('simulation publique sans compte', async ({ page }) => {
   await page.goto('/')
-  await page
-    .getByRole('link', { name: /Simuler mon projet/ })
-    .first()
-    .click()
+  await page.getByRole('link', { name: 'Estimer mon projet' }).click()
   await expect(page).toHaveURL(/\/simulation$/)
   await page.getByLabel(/Surface habitable/).fill('5')
   await page.getByRole('button', { name: 'Estimer' }).click()

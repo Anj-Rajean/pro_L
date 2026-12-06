@@ -62,7 +62,7 @@ export function DevicesPage() {
   const others = sessions.data?.filter((s) => !s.current) ?? []
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-6">
+    <div className="flex max-w-3xl flex-col gap-6">
       <PageHeader
         title="Appareils et sessions"
         description="Fermez toute session que vous ne reconnaissez pas, puis changez votre mot de passe."

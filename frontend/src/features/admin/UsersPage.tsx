@@ -1,11 +1,12 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { Search, ShieldCheck, UserPlus } from 'lucide-react'
+import { Ban, Eye, MoreHorizontal, PlayCircle, ScrollText, Search, UserCog, UserPlus } from 'lucide-react'
 import { useSearchParams, useNavigate, Link } from 'react-router'
 
 import { Avatar } from '@/components/ui/Avatar'
 import { Badge, statusTone } from '@/components/ui/Badge'
 import { buttonClass } from '@/components/ui/Button'
 import { DataTable, type Column, type SortState } from '@/components/ui/DataTable'
+import { Dropdown, type DropdownItem } from '@/components/ui/Dropdown'
 import { Input } from '@/components/ui/Input'
 import { Pagination } from '@/components/ui/Pagination'
 import { Select } from '@/components/ui/Select'
@@ -13,7 +14,7 @@ import { PageHeader } from '@/components/ui/Settings'
 import { EmptyState, ErrorState } from '@/components/ui/States'
 import { api } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
-import { formatDate, formatRelative, STATUS_LABELS } from '@/lib/format'
+import { STATUS_LABELS } from '@/lib/format'
 import type { Page, UserListItem } from '@/lib/types'
 import { useDebounced } from '@/lib/useDebounced'
 
@@ -26,7 +27,7 @@ const SORTS = ['created_at', 'last_login_at', 'email', 'last_name', 'status']
 export function UsersPage() {
   const [params, setParams] = useSearchParams()
   const navigate = useNavigate()
-  const { can } = useAuth()
+  const { can, user: me } = useAuth()
   const roles = useRoles()
   const q = params.get('q') ?? ''
   const debouncedQ = useDebounced(q)
@@ -55,28 +56,69 @@ export function UsersPage() {
     setParams(next, { replace: true })
   }
 
+  const actionsFor = (u: UserListItem): DropdownItem[] => {
+    const detail = `/admin/utilisateurs/${u.id}`
+    const items: (DropdownItem | false)[] = [
+      {
+        label: 'Voir la fiche',
+        icon: <Eye className="size-4" aria-hidden="true" />,
+        onSelect: () => void navigate(detail),
+      },
+      can('users.change_role') &&
+        u.id !== me?.id && {
+          label: 'Changer le rôle',
+          icon: <UserCog className="size-4" aria-hidden="true" />,
+          onSelect: () => void navigate(`${detail}?action=role`),
+        },
+      can('users.suspend') &&
+        u.status === 'active' &&
+        u.id !== me?.id && {
+          label: 'Suspendre',
+          icon: <Ban className="size-4" aria-hidden="true" />,
+          destructive: true,
+          onSelect: () => void navigate(`${detail}?action=suspend`),
+        },
+      can('users.activate') &&
+        u.status === 'suspended' && {
+          label: 'Réactiver',
+          icon: <PlayCircle className="size-4" aria-hidden="true" />,
+          onSelect: () => void navigate(`${detail}?action=activate`),
+        },
+      can('audit.read') && {
+        label: 'Historique d’audit',
+        icon: <ScrollText className="size-4" aria-hidden="true" />,
+        onSelect: () => void navigate(`/admin/audit?cible=${u.id}`),
+      },
+    ]
+    return items.filter((item): item is DropdownItem => item !== false)
+  }
+
   const columns: Column<UserListItem>[] = [
     {
       key: 'last_name',
-      header: 'Utilisateur',
+      header: 'Nom',
       sortable: true,
-      // max-w-0 + w-full : la colonne prend la place restante et tronque au lieu de déborder.
-      className: 'max-w-0 w-full',
       cell: (u) => (
         <div className="flex items-center gap-3">
           <Avatar firstName={u.first_name} lastName={u.last_name} src={u.avatar_url} size="sm" />
-          <div className="min-w-0">
-            <Link
-              to={`/admin/utilisateurs/${u.id}`}
-              className="block truncate font-semibold hover:underline"
-              onClick={(e) => e.stopPropagation()}
-            >
-              {u.first_name} {u.last_name}
-            </Link>
-            <p className="text-footnote text-label-3 truncate">{u.email}</p>
-          </div>
+          <Link
+            to={`/admin/utilisateurs/${u.id}`}
+            className="truncate font-semibold hover:underline"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {u.first_name} {u.last_name}
+          </Link>
         </div>
       ),
+    },
+    {
+      key: 'email',
+      header: 'E-mail',
+      sortable: true,
+      hideBelow: 'md',
+      // max-w-0 + w-full : la colonne prend la place restante et tronque au lieu de déborder.
+      className: 'max-w-0 w-full',
+      cell: (u) => <span className="text-label-2 block truncate">{u.email}</span>,
     },
     { key: 'role', header: 'Rôle', hideBelow: 'md', cell: (u) => u.role.name },
     {
@@ -86,29 +128,23 @@ export function UsersPage() {
       cell: (u) => <Badge tone={statusTone(u.status)}>{STATUS_LABELS[u.status]}</Badge>,
     },
     {
-      key: 'mfa',
-      header: 'MFA',
-      hideBelow: 'lg',
-      cell: (u) =>
-        u.mfa_enabled ? (
-          <ShieldCheck className="text-success size-5" aria-label="Activée" />
-        ) : (
-          <span className="text-label-3">Non</span>
-        ),
-    },
-    {
-      key: 'last_login_at',
-      header: 'Dernière connexion',
-      sortable: true,
-      hideBelow: 'lg',
-      cell: (u) => formatRelative(u.last_login_at),
-    },
-    {
-      key: 'created_at',
-      header: 'Création',
-      sortable: true,
-      hideBelow: 'md',
-      cell: (u) => formatDate(u.created_at),
+      key: 'actions',
+      header: 'Actions',
+      cell: (u) => (
+        // La ligne entière ouvre la fiche : le menu d'actions ne doit pas déclencher ce clic.
+        <div
+          role="presentation"
+          onClick={(e) => e.stopPropagation()}
+          onKeyDown={(e) => e.stopPropagation()}
+          className="flex justify-end"
+        >
+          <Dropdown
+            label={`Actions pour ${u.first_name} ${u.last_name}`}
+            trigger={<MoreHorizontal className="size-5" aria-hidden="true" />}
+            items={actionsFor(u)}
+          />
+        </div>
+      ),
     },
   ]
 
@@ -121,9 +157,9 @@ export function UsersPage() {
         description={users.data ? `${users.data.total} compte(s)` : undefined}
         actions={
           can('users.create') ? (
-            <Link to="/admin/invitations?nouvelle=1" className={buttonClass('primary')}>
+            <Link to="/admin/invitations?nouvelle=1&role=ENGINEER" className={buttonClass('primary')}>
               <UserPlus className="size-4.5" aria-hidden="true" />
-              Inviter
+              Inviter un ingénieur
             </Link>
           ) : null
         }

@@ -143,7 +143,7 @@ export function EngineerProfilePage() {
   if (profile.isError) return <ErrorState error={profile.error} onRetry={() => void profile.refetch()} />
   const engineer = profile.data.engineer_profile
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-6">
+    <div className="flex max-w-3xl flex-col gap-6">
       <PageHeader
         title="Profil professionnel"
         description="Ces informations aident à attribuer les demandes de construction."

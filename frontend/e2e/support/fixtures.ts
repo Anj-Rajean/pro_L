@@ -80,3 +80,9 @@ export async function loginAdmin(page: Page) {
   }
   await expect(page).toHaveURL(/\/admin/)
 }
+
+/** Déconnexion depuis le menu du profil de la barre supérieure. */
+export async function logout(page: Page) {
+  await page.getByRole('button', { name: 'Menu du profil' }).click()
+  await page.getByRole('menuitem', { name: 'Se déconnecter' }).click()
+}

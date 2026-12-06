@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-import { fillLogin, PASSWORD, registerClient, uniqueEmail } from './support/fixtures'
+import { fillLogin, logout, PASSWORD, registerClient, uniqueEmail } from './support/fixtures'
 import { linkFrom, waitForEmail } from './support/mailpit'
 
 test.describe('Parcours client', () => {
@@ -55,7 +55,7 @@ test.describe('Parcours client', () => {
       .setInputFiles({ name: 'faux.png', mimeType: 'image/png', buffer: Buffer.from('<?php echo 1; ?>') })
     await expect(page.getByRole('alert').filter({ hasText: /image/i })).toBeVisible()
 
-    await page.getByRole('button', { name: 'Se déconnecter' }).click()
+    await logout(page)
     await expect(page).toHaveURL(/\/connexion$/)
     await page.goto('/compte')
     await expect(page).toHaveURL(/\/connexion$/)

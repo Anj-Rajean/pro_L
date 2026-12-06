@@ -484,7 +484,7 @@ export function SecurityPage() {
   const mfa = useMfaStatus()
   const profile = useProfile()
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-6">
+    <div className="flex max-w-3xl flex-col gap-6">
       <PageHeader
         title="Sécurité"
         description="Mot de passe, double authentification et activité du compte."
