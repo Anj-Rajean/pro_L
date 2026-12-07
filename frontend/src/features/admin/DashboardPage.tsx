@@ -22,7 +22,7 @@ function Stat({ label, value, detail, to }: { label: string; value: string; deta
   const body = (
     <>
       <p className="text-footnote text-label-2 font-medium">{label}</p>
-      <p className="text-large mt-1 font-bold tracking-tight tabular-nums">{value}</p>
+      <p className="font-tech text-title1 mt-1 font-bold">{value}</p>
       {detail ? <p className="text-footnote text-label-3">{detail}</p> : null}
     </>
   )
@@ -50,7 +50,7 @@ export function DashboardPage() {
     <div className="flex flex-col gap-6">
       <PageHeader title="Tableau de bord" description="Vue d’ensemble des comptes et de la sécurité." />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat label="Utilisateurs" value={String(s.total_users)} to="/admin/utilisateurs" />
+        <Stat label="Utilisateurs" value={s.total_users.toLocaleString('fr-FR')} to="/admin/utilisateurs" />
         <Stat
           label="Double authentification"
           value={`${Math.round(s.mfa_rate * 100)} %`}

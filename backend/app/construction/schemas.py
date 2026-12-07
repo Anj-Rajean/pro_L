@@ -6,7 +6,7 @@ import uuid
 from datetime import date, datetime
 from decimal import Decimal
 
-from pydantic import Field, field_validator
+from pydantic import AwareDatetime, Field, field_validator
 
 from app.core.schemas import InputModel, OutputModel
 from app.core.types import Num
@@ -135,6 +135,12 @@ class StudyIn(InputModel):
         return _optional(v, 8000, multiline=True)
 
 
+class VisitIn(InputModel):
+    """Rendez-vous sur le terrain ; `null` annule la visite prévue."""
+
+    planned_at: AwareDatetime | None
+
+
 class StudyValidateIn(InputModel):
     feasible: bool
 
@@ -172,6 +178,7 @@ class QuoteBriefOut(OutputModel):
     status: str
     total: Num
     sent_at: datetime | None
+    is_expired: bool
 
 
 class RequestDetailOut(RequestSummaryOut):
@@ -184,6 +191,7 @@ class RequestDetailOut(RequestSummaryOut):
     cancel_reason: str | None
     events: list[RequestEventOut]
     study: StudyOut | None
+    visit_planned_at: datetime | None
     quotes: list[QuoteBriefOut]
     project_id: uuid.UUID | None
     can_edit: bool

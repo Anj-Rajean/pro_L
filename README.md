@@ -55,6 +55,8 @@ Les emails (vérification, invitations, réinitialisation) sont visibles dans Ma
 
 Pour une démonstration, `make demo` crée un client et un ingénieur de test. La commande est refusée en production ; les mots de passe sont aléatoires et ne s'affichent qu'une fois.
 
+Pour montrer le parcours des conditions d'utilisation, `make parcours-cgu` lance l'application sur une base séparée où elles sont publiées (voir `docs/legal/IMPLEMENTATION.md`).
+
 Pile complète conteneurisée (Caddy, CSP stricte, mode production) : `make stack`, puis http://localhost:8080. Voir [docs/deploiement.md](docs/deploiement.md).
 
 ## Commandes
@@ -96,6 +98,7 @@ docs/             documentation technique (ci-dessous)
 | [Sécurité](docs/securite.md) | OWASP Top 10, limitation de débit, en-têtes, fichiers, journalisation |
 | [Modules métier](docs/modules-metier.md) | Règles de gestion RG02–RG17, estimation et prédiction, routes et écrans métier |
 | [API](docs/api.md) | Format des erreurs, routes de la gestion des utilisateurs et accès requis |
+| [Documents juridiques](docs/legal/IMPLEMENTATION.md) | Conditions d'utilisation : versions, acceptations, consentements, publication |
 | [Tests](docs/tests.md) | Stratégie, commandes, résultats mesurés |
 | [Déploiement](docs/deploiement.md) | Images, variables d'environnement, mise en production, sauvegardes |
 | [Design system](docs/design-system.md) | Jetons, composants, accessibilité, écrans |

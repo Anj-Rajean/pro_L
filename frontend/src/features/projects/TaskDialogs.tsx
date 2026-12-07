@@ -13,7 +13,7 @@ import { useToast } from '@/components/ui/Toast'
 import { formatDateTime } from '@/lib/format'
 import { applyApiErrors, errorMessage } from '@/lib/forms'
 
-import { formatPercent } from '../business/labels'
+import { formatPercent, statusOf, TASK_STATUS } from '../business/labels'
 import { useTaskHistory } from '../business/queries'
 import type { ProjectDetail, Stage, Task } from '../business/types'
 import { useProjectAction } from './useProjectAction'
@@ -26,6 +26,14 @@ const taskSchema = z
     description: z.string().max(4000, '4 000 caractères au maximum.'),
     start_date: z.string(),
     end_date: z.string(),
+    duration_days: z.union([
+      z.nan(),
+      z
+        .number()
+        .min(0, '0 au minimum (jalon).')
+        .max(1000, '1 000 au maximum.')
+        .multipleOf(0.01, 'Deux décimales au maximum.'),
+    ]),
     planned_workers: z.union([
       z.nan(),
       z.number().int('Nombre entier.').min(1, '1 au minimum.').max(500, '500 au maximum.'),
@@ -43,6 +51,7 @@ const TASK_FIELDS = [
   'description',
   'start_date',
   'end_date',
+  'duration_days',
   'planned_workers',
 ] as const
 
@@ -70,6 +79,7 @@ export function TaskFormDialog({
       description: task?.description ?? '',
       start_date: task?.start_date ?? '',
       end_date: task?.end_date ?? '',
+      duration_days: task?.duration_days ?? Number.NaN,
       planned_workers: task?.planned_workers ?? Number.NaN,
     },
   })
@@ -92,6 +102,7 @@ export function TaskFormDialog({
         description: v.description.trim() || null,
         start_date: v.start_date || null,
         end_date: v.end_date || null,
+        duration_days: Number.isNaN(v.duration_days) ? null : v.duration_days,
         planned_workers: Number.isNaN(v.planned_workers) ? null : v.planned_workers,
       })
       notify(task ? 'Tâche modifiée.' : 'Tâche ajoutée.')
@@ -141,6 +152,18 @@ export function TaskFormDialog({
           />
           <Input label="Début" type="date" error={errors.start_date?.message} {...register('start_date')} />
           <Input label="Fin" type="date" error={errors.end_date?.message} {...register('end_date')} />
+          <Input
+            label="Durée (jours ouvrés)"
+            type="number"
+            min={0}
+            max={1000}
+            step="0.01"
+            hint={
+              task?.has_children ? 'Ignorée : la durée vient des sous-tâches.' : 'Sert au chemin critique.'
+            }
+            error={errors.duration_days?.message}
+            {...register('duration_days', { valueAsNumber: true })}
+          />
           <Input
             label="Effectif prévu"
             type="number"
@@ -273,6 +296,9 @@ export function ProgressDialog({
                 <li key={h.id} className="border-accent/40 border-l-2 pl-3">
                   <p className="text-body font-semibold">
                     {formatPercent(h.previous_progress)} → {formatPercent(h.progress)}
+                    {h.status && h.status !== h.previous_status
+                      ? ` · ${statusOf(TASK_STATUS, h.status).label}`
+                      : ''}
                   </p>
                   {h.observation ? <p className="text-body text-label-2">{h.observation}</p> : null}
                   <p className="text-footnote text-label-3">

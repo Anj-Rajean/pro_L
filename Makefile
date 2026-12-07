@@ -9,7 +9,7 @@ VENV   := backend/.venv/bin
 NPM    := npm --prefix frontend
 
 .PHONY: help install up down migrate seed api web dev \
-        create-admin demo lint format typecheck test test-back test-front coverage e2e e2e-all \
+        create-admin demo parcours-cgu lint format typecheck test test-back test-front coverage e2e e2e-all \
         audit security build stack stack-down purge ci clean ml-install ml-test ml-data
 
 help: ## Afficher cette aide
@@ -42,6 +42,9 @@ create-admin: ## Créer un administrateur (mot de passe saisi au clavier) : make
 
 demo: ## Comptes de démonstration client et ingénieur (hors production, mots de passe aléatoires affichés une fois)
 	cd backend && .venv/bin/python -m app.cli demo
+
+parcours-cgu: ## Parcours complet des CGU sur une base séparée (http://127.0.0.1:5190) ; ARGS=--reset pour repartir de zéro
+	scripts/parcours-cgu.sh $(ARGS)
 
 api: ## Lancer l'API en développement (http://127.0.0.1:8000/docs)
 	cd backend && .venv/bin/uvicorn app.main:app --reload --host 127.0.0.1 --port 8000

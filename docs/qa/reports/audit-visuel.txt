@@ -1,0 +1,54 @@
+Audit visuel du 2026-12-07 : 35 pages, 8 combinaisons (320, 390 clair et sombre, 768, 1280, 1440 clair et sombre, 1920), données d'API simulées.
+Rendus : 280
+--- sortie (cibles de moins de 44 px sur mobile, débordements, violations axe)
+✓ built in 504ms
+
+== AXE
+
+== <44px
+A:Créer un compte 122x19 => login
+INPUT:checkbox 20x20 => register
+A:conditions d’utilisation 161x19 => register
+A:Se connecter 97x19 => register
+A:Retour à la connexion 158x19 => forgot
+
+== AXE
+
+== <44px
+A:DEM-00001 · Maison à Ivato 166x41 => demands
+A:DEM-00003 · Maison à Ivato 170x41 => demands
+A:DEM-00004 · Maison à Ivato 170x41 => demands
+A:DEM-00005 · Maison à Ivato 169x41 => demands
+A:DEM-00006 · Maison à Ivato 170x41 => demands
+A:DEV-00001-V1 106x19 => quotes
+
+== AXE
+
+== <44px
+A:108 282 500 Ar 115x19 => project project-e
+SUMMARY:1 étapes, 1 tâches, 1 matéri 290x22 => project project-e
+
+== AXE
+
+== <44px
+BUTTON:button 50x30 => notif
+
+== AXE
+
+== <44px
+BUTTON:Nom 48x40 => users
+BUTTON:Statut 68x40 => users
+A:Hery Rabe 76x22 => users
+A:Lova Rakoto 90x22 => users
+A:Faly Andry 79x22 => users
+A:Tiana Solo 77x22 => users
+A:Miora Rasoa 91x22 => users
+BUTTON:Connexion 77x22 => audit
+BUTTON:user.suspended 115x22 => audit
+BUTTON:role.updated 92x22 => audit
+
+== AXE
+
+== <44px
+A:Modèle de fichier 147x22 => estim
+BUTTON:button 50x30 => policy

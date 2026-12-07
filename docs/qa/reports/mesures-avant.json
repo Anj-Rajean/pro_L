@@ -1,0 +1,123 @@
+{
+  "sql": {
+    "/projects": {
+      "code": 200,
+      "requetes_sql": 15,
+      "ms": 128.3,
+      "ko": 10.4
+    },
+    "/projects/{id}": {
+      "code": 200,
+      "requetes_sql": 21,
+      "ms": 31.3,
+      "ko": 31.4
+    },
+    "/demands": {
+      "code": 200,
+      "requetes_sql": 15,
+      "ms": 28.6,
+      "ko": 37.6
+    },
+    "/demands/{id}": {
+      "code": 200,
+      "requetes_sql": 24,
+      "ms": 32.2,
+      "ko": 3.9
+    },
+    "/quotes": {
+      "code": 200,
+      "requetes_sql": 96,
+      "ms": 66.1,
+      "ko": 187.7
+    },
+    "/admin/users": {
+      "code": 200,
+      "requetes_sql": 13,
+      "ms": 15.2,
+      "ko": 7.6
+    },
+    "/admin/users/statistics": {
+      "code": 200,
+      "requetes_sql": 15,
+      "ms": 16.2,
+      "ko": 1.7
+    },
+    "/admin/audit-logs": {
+      "code": 200,
+      "requetes_sql": 8,
+      "ms": 11.1,
+      "ko": 15.5
+    }
+  },
+  "concurrence": {
+    "deux visites au même moment": [
+      200,
+      409
+    ],
+    "8 créations de devis": {
+      "201": 1,
+      "409": 7
+    },
+    "8 acceptations du même devis": {
+      "409": 7,
+      "200": 1
+    },
+    "projets créés": 1,
+    "A attend B et B attend A": [
+      200,
+      409
+    ],
+    "8 saisies d'avancement": {
+      "200": 8
+    },
+    "saisies périmées dans l'historique": 0
+  },
+  "charge": [
+    {
+      "utilisateurs": 10,
+      "requetes": 277,
+      "par_seconde": 18.5,
+      "p50_ms": 29,
+      "p95_ms": 135,
+      "p99_ms": 184,
+      "codes": {
+        "200": 277
+      }
+    },
+    {
+      "utilisateurs": 25,
+      "requetes": 584,
+      "par_seconde": 38.9,
+      "p50_ms": 106,
+      "p95_ms": 449,
+      "p99_ms": 567,
+      "codes": {
+        "200": 584
+      }
+    },
+    {
+      "utilisateurs": 50,
+      "requetes": 727,
+      "par_seconde": 48.5,
+      "p50_ms": 454,
+      "p95_ms": 1301,
+      "p99_ms": 1507,
+      "codes": {
+        "200": 727
+      }
+    },
+    {
+      "utilisateurs": 100,
+      "requetes": 121,
+      "par_seconde": 8.1,
+      "p50_ms": 59830,
+      "p95_ms": 60070,
+      "p99_ms": 60078,
+      "codes": {
+        "200": 43,
+        "500": 30,
+        "ReadTimeout": 48
+      }
+    }
+  ]
+}

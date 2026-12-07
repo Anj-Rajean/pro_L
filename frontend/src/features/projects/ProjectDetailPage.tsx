@@ -20,6 +20,7 @@ import { formatAr, formatPercent, PROJECT_STATUS } from '../business/labels'
 import { useProject } from '../business/queries'
 import { ProgressBar, StatusBadge } from '../business/StatusBadge'
 import type { ProjectDetail } from '../business/types'
+import { CriticalPathSection } from './CriticalPathSection'
 import { MaterialsSection } from './MaterialsSection'
 import { PhotosSection } from './PhotosSection'
 import { PlanningSection } from './PlanningSection'
@@ -103,7 +104,7 @@ function SettingsCard({ project }: { project: ProjectDetail }) {
   )
 }
 
-type Transition = 'demarrer' | 'suspendre' | 'reprendre' | 'terminer'
+type Transition = 'demarrer' | 'suspendre' | 'reprendre' | 'terminer' | 'rouvrir'
 const TRANSITIONS: Record<string, { action: Transition; label: string; confirm: string }[]> = {
   planifie: [
     {
@@ -126,6 +127,13 @@ const TRANSITIONS: Record<string, { action: Transition; label: string; confirm: 
   ],
   suspendu: [
     { action: 'reprendre', label: 'Reprendre les travaux', confirm: 'Le client est prévenu de la reprise.' },
+  ],
+  termine: [
+    {
+      action: 'rouvrir',
+      label: 'Rouvrir les travaux',
+      confirm: 'Le projet redevient modifiable. Le client est prévenu que des travaux restent à faire.',
+    },
   ],
 }
 
@@ -240,15 +248,19 @@ export function ProjectDetailPage() {
   if (query.isPending) return <PageSkeleton />
   if (query.isError) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />
   const project = query.data
-  const engineerActions = project.can_manage ? (TRANSITIONS[project.status] ?? []) : []
+  const engineerActions = project.can_manage || project.can_reopen ? (TRANSITIONS[project.status] ?? []) : []
   return (
     <div className="flex flex-col gap-6">
-      <Link to="/projets" className="text-accent text-body flex items-center gap-1 hover:underline">
+      <Link
+        to="/projets"
+        className="text-accent text-body flex items-center gap-1 hover:underline max-md:min-h-11"
+      >
         <ArrowLeft className="size-4" aria-hidden="true" />
         Projets
       </Link>
       <PageHeader
-        title={`${project.reference} · ${project.name}`}
+        eyebrow={project.reference}
+        title={project.name}
         description={
           <span className="flex flex-wrap items-center gap-2">
             <StatusBadge map={PROJECT_STATUS} status={project.status} />
@@ -263,7 +275,7 @@ export function ProjectDetailPage() {
             {engineerActions.map((t) => (
               <Button
                 key={t.action}
-                variant={t.action === 'suspendre' ? 'secondary' : 'primary'}
+                variant={t.action === 'suspendre' || t.action === 'rouvrir' ? 'secondary' : 'primary'}
                 onClick={() => setTransition(t)}
               >
                 {t.label}
@@ -293,7 +305,7 @@ export function ProjectDetailPage() {
           </div>
           <div>
             <dt className="text-footnote text-label-2">Début</dt>
-            <dd className="text-body">{formatDate(project.start_date)}</dd>
+            <dd className="text-body">{formatDate(project.actual_start_date ?? project.start_date)}</dd>
           </div>
           <div>
             <dt className="text-footnote text-label-2">Fin prévue</dt>
@@ -327,6 +339,7 @@ export function ProjectDetailPage() {
       {project.can_manage ? <SettingsCard key={project.id} project={project} /> : null}
       <PredictionsSection project={project} />
       <PlanningSection project={project} />
+      <CriticalPathSection project={project} />
       <MaterialsSection project={project} />
       <PhotosSection project={project} />
       {transition ? (
@@ -357,7 +370,7 @@ function CloseBanner({ onClose }: { onClose: () => void }) {
   return (
     <Alert tone="success" title="Réception validée par le client">
       <span className="flex flex-wrap items-center justify-between gap-3">
-        Vous pouvez maintenant clôturer le projet (RG17).
+        Vous pouvez maintenant clôturer le projet.
         <Button size="sm" onClick={onClose}>
           Clôturer le projet
         </Button>

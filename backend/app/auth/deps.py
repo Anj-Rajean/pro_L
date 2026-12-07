@@ -12,10 +12,12 @@ from sqlalchemy.orm import Session
 
 from app.auth import sessions
 from app.auth.models import UserSession
+from app.core.config import get_settings
 from app.core.errors import forbidden, unauthorized
 from app.core.request_meta import ClientInfo, client_info
 from app.core.security import InvalidTokenError, decode_access_token
 from app.db.session import get_db
+from app.legal import service as legal
 from app.notifications.service import Notifier
 from app.users.models import User
 
@@ -49,7 +51,26 @@ class AuthContext:
         return permission in self.permissions
 
 
+# Toujours possibles sans avoir accepté les nouvelles conditions (RG18) : sécurité et session,
+# compte et exercice des droits, gestion des documents juridiques elle-même.
+_WITHOUT_TERMS = ("/auth/", "/users/me", "/admin/legal/")
+_READ_METHODS = ("GET", "HEAD", "OPTIONS")
+
+
+def _require_current_terms(request: Request, db: Session, user: User) -> None:
+    """Sans acceptation, l'application reste consultable mais n'enregistre plus rien."""
+    path = request.url.path.removeprefix(get_settings().api_prefix)
+    if request.method in _READ_METHODS or path.startswith(_WITHOUT_TERMS):
+        return
+    if legal.pending(db, user):
+        raise forbidden(
+            "terms_acceptance_required",
+            "Acceptez les nouvelles conditions d'utilisation pour effectuer cette action.",
+        )
+
+
 def get_auth(
+    request: Request,
     db: DbSession,
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
 ) -> AuthContext:
@@ -70,6 +91,7 @@ def get_auth(
     if user is None or not user.is_active:
         raise unauthorized("session_expired", "Session expirée. Reconnectez-vous.")
     sessions.touch(db, session)
+    _require_current_terms(request, db, user)
     return AuthContext(user=user, session=session)
 
 

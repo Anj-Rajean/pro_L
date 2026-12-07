@@ -78,7 +78,10 @@ async function parseError(response: Response): Promise<ApiError> {
       error?.fields ?? [],
     )
   } catch {
-    return new ApiError(response.status, 'http_error', 'Une erreur est survenue.')
+    const message = [502, 503, 504].includes(response.status)
+      ? 'Le service est momentanément indisponible. Réessayez dans un instant.'
+      : 'Une erreur est survenue.'
+    return new ApiError(response.status, 'http_error', message)
   }
 }
 
@@ -109,6 +112,8 @@ async function doRefresh(): Promise<AuthenticatedResponse | null> {
   } catch {
     throw NETWORK_ERROR
   }
+  // Panne passagère : la session reste valable, seule une réponse 4xx y met fin.
+  if (response.status >= 500) throw await parseError(response)
   if (!response.ok) {
     accessToken = null
     listeners.forEach((l) => l(null))

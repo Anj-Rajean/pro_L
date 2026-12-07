@@ -51,11 +51,18 @@ export function DemandsPage() {
     {
       key: 'engineer',
       header: 'Ingénieur',
+      className: 'xl:whitespace-nowrap',
       cell: (d) => (d.engineer ? `${d.engineer.first_name} ${d.engineer.last_name}` : '—'),
       hideBelow: 'lg',
     },
     { key: 'status', header: 'Statut', cell: (d) => <StatusBadge map={DEMAND_STATUS} status={d.status} /> },
-    { key: 'created_at', header: 'Déposée le', cell: (d) => formatDate(d.created_at), hideBelow: 'md' },
+    {
+      key: 'created_at',
+      header: 'Déposée le',
+      className: 'whitespace-nowrap',
+      cell: (d) => formatDate(d.created_at),
+      hideBelow: 'md',
+    },
   ]
   return (
     <div className="flex flex-col gap-6">

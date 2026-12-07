@@ -17,6 +17,8 @@ export default defineConfig({
     strictPort: true,
     // Même origine en développement : le cookie de renouvellement reste SameSite=Strict.
     proxy: { '/api': { target: apiTarget, changeOrigin: false } },
+    // Les tests lisent les conditions réellement installées par le serveur (texte public).
+    fs: { allow: ['.', '../backend/app/legal/content'] },
   },
   preview: {
     port: 4173,

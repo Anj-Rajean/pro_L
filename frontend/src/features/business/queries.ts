@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient, type QueryKey } from '@tanstack/
 import { api, type RequestOptions } from '@/lib/api'
 
 import type {
+  CriticalPath,
   CostReference,
   DemandDetail,
   DemandSummary,
@@ -34,6 +35,7 @@ export const keys = {
   projects: ['projects', 'list'] as const,
   projectsAll: ['projects'] as const,
   project: (id: string) => ['projects', 'detail', id] as const,
+  criticalPath: (id: string) => ['projects', 'critical-path', id] as const,
   photos: (id: string) => ['projects', 'photos', id] as const,
   history: (taskId: string) => ['tasks', 'history', taskId] as const,
   references: ['admin', 'estimation', 'references'] as const,
@@ -81,6 +83,13 @@ export const useProjects = () =>
 
 export const useProject = (id: string) =>
   useQuery({ queryKey: keys.project(id), queryFn: () => api<ProjectDetail>(`/projects/${id}`) })
+
+export const useCriticalPath = (id: string, enabled: boolean) =>
+  useQuery({
+    queryKey: keys.criticalPath(id),
+    queryFn: () => api<CriticalPath>(`/projects/${id}/critical-path`),
+    enabled,
+  })
 
 export const usePhotos = (id: string) =>
   useQuery({ queryKey: keys.photos(id), queryFn: () => api<Photo[]>(`/projects/${id}/photos`) })

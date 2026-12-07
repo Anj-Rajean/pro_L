@@ -18,6 +18,8 @@ import { useProviders } from './google'
 interface GoogleButtonProps {
   /** Création de compte : les conditions doivent être acceptées avant de partir chez Google. */
   acceptTerms?: boolean
+  /** Version exacte des conditions affichées et acceptées. */
+  termsVersionId?: string | undefined
   requireTerms?: boolean
   onTermsMissing?: () => void
 }
@@ -25,12 +27,13 @@ interface GoogleButtonProps {
 /** Lien de navigation complet vers l'API (et non un appel fetch) : Google redirige ensuite. */
 export function GoogleButton({
   acceptTerms = false,
+  termsVersionId,
   requireTerms = false,
   onTermsMissing,
 }: GoogleButtonProps) {
   const providers = useProviders()
   if (!providers.data?.google) return null
-  const href = `${API_BASE}/auth/google/start${acceptTerms ? '?accept_terms=true' : ''}`
+  const href = `${API_BASE}/auth/google/start${acceptTerms ? `?accept_terms=true${termsVersionId ? `&terms_version_id=${termsVersionId}` : ''}` : ''}`
   const onClick = (event: MouseEvent<HTMLAnchorElement>) => {
     if (requireTerms && !acceptTerms) {
       event.preventDefault()

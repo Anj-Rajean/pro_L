@@ -65,6 +65,10 @@ Les adresses email sont normalisées (minuscules, espaces retirés) avant compta
 - **Suppression** : mot de passe et saisie de « SUPPRIMER » exigés ; anonymisation irréversible décrite dans [base-de-donnees.md](base-de-donnees.md#règles-dintégrité). Un email de confirmation est envoyé à l'ancienne adresse.
 - Un administrateur n'efface les données qu'après avoir désactivé le compte, avec son propre mot de passe ; l'action est journalisée sans donnée personnelle.
 
+### Documents juridiques et consentements
+
+Le texte des documents est un Markdown restreint : le serveur refuse le HTML et les liens autres que `https`, `mailto`, `tel` ou internes, et l'interface construit des éléments React sans jamais insérer de HTML. Les acceptations n'enregistrent ni adresse IP ni appareil ; seul le journal d'audit, purgé après un an, les contient. Voir [legal/IMPLEMENTATION.md](legal/IMPLEMENTATION.md).
+
 ## Journalisation
 
 - Un filtre (`core/logging.py`) masque les valeurs associées à `password`, `token`, `secret`, `code`, `authorization` et `cookie`.

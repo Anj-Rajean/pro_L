@@ -20,6 +20,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from app.core import clock
 from app.db.base import Base, Timestamps, UUIDPrimaryKey
 
 QUOTE_STATUSES = ("brouillon", "envoye", "accepte", "refuse", "revision_demandee", "remplace")
@@ -77,6 +78,15 @@ class Quote(UUIDPrimaryKey, Timestamps, Base):
     lines: Mapped[list[QuoteLine]] = relationship(
         order_by="QuoteLine.position", cascade="all, delete-orphan", lazy="selectin"
     )
+
+    @property
+    def is_expired(self) -> bool:
+        """Transmis, sans réponse, et date de validité dépassée."""
+        return (
+            self.status == "envoye"
+            and self.valid_until is not None
+            and self.valid_until < clock.today()
+        )
 
 
 class QuoteLine(UUIDPrimaryKey, Base):

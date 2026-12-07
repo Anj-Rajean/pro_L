@@ -1,0 +1,31 @@
+{
+  "base": "iolty_qa",
+  "duree_s": 353.0,
+  "jours_simules": 180,
+  "lignes": {
+    "users": 43,
+    "simulations": 150,
+    "construction_requests": 60,
+    "technical_studies": 40,
+    "quotes": 80,
+    "quote_lines": 796,
+    "projects": 20,
+    "project_stages": 120,
+    "tasks": 600,
+    "task_dependencies": 800,
+    "materials": 1500,
+    "progress_updates": 3000,
+    "task_photos": 300,
+    "audit_logs": 2038
+  },
+  "anomalies": {
+    "total de devis ≠ somme des lignes": 0,
+    "budget de projet ≠ devis accepté": 0,
+    "plusieurs devis acceptés par demande": 0,
+    "dernière saisie ≠ avancement de la tâche": 0,
+    "historique discontinu": 0,
+    "avancement du projet ≠ moyenne des tâches": 0,
+    "dépendance entre deux projets": 0,
+    "projet achevé avec une tâche inachevée": 0
+  }
+}

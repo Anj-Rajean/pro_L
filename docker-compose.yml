@@ -41,6 +41,8 @@ services:
       COOKIE_SECURE: "true"
       # Désactivable uniquement pour les tests E2E locaux (inscriptions répétées).
       RATE_LIMIT_ENABLED: ${RATE_LIMIT_ENABLED:-true}
+      # Processus uvicorn ; chacun ouvre au plus 20 connexions (PostgreSQL en accepte 100).
+      WEB_CONCURRENCY: ${WEB_CONCURRENCY:-4}
       # Seul le proxy Caddy du réseau Docker est cru pour X-Forwarded-For.
       TRUSTED_PROXIES: '["172.16.0.0/12"]'
     depends_on:

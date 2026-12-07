@@ -68,7 +68,7 @@ test.describe('Parcours client', () => {
     await page.getByRole('button', { name: 'Créer mon compte' }).click()
     await expect(page.getByText('Adresse email invalide.')).toBeVisible()
     await expect(page.getByText('Au moins 12 caractères.')).toBeVisible()
-    await expect(page.getByText('Vous devez accepter les conditions d’utilisation.')).toBeVisible()
+    // La case des conditions dépend d'une version publiée : voir legal.spec.ts.
     await expect(page).toHaveURL(/\/inscription$/)
   })
 

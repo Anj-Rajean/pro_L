@@ -399,3 +399,18 @@ def test_unexpected_error_is_generic(client, monkeypatch) -> None:
         response = safe.post(f"{API}/auth/login", json={"email": "a@b.mg", "password": "x"})
     assert response.status_code == 500
     assert "secret" not in response.text and response.json()["error"]["code"] == "internal_error"
+
+
+def test_bug13_database_outage_is_a_503(client, monkeypatch) -> None:
+    from sqlalchemy.exc import OperationalError
+
+    from app.auth import service
+
+    def down(*args, **kwargs):  # type: ignore[no-untyped-def]
+        raise OperationalError("SELECT secret", {}, Exception("connection refused"))
+
+    monkeypatch.setattr(service, "login", down)
+    response = client.post(f"{API}/auth/login", json={"email": "a@b.mg", "password": "x"})
+    assert response.status_code == 503 and response.headers["Retry-After"]
+    assert response.json()["error"]["code"] == "service_unavailable"
+    assert "secret" not in response.text

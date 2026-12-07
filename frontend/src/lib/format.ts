@@ -1,6 +1,22 @@
-const dateTime = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeStyle: 'short' })
-const dateOnly = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long' })
+// Les chantiers sont à Madagascar (UTC+3 toute l'année) : même heure affichée sur tous les appareils.
+const timeZone = 'Indian/Antananarivo'
+const dateTime = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeStyle: 'short', timeZone })
+const dateOnly = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeZone })
 const relative = new Intl.RelativeTimeFormat('fr-FR', { numeric: 'auto' })
+
+/** Instant ISO → valeur d'un champ `datetime-local`, à l'heure de Madagascar. */
+export function toLocalInput(iso: string): string {
+  return new Date(new Date(iso).getTime() + 3 * 3_600_000).toISOString().slice(0, 16)
+}
+
+export function fromLocalInput(value: string): string {
+  return `${value}:00+03:00`
+}
+
+/** Date du jour à Madagascar (AAAA-MM-JJ), comme le serveur. */
+export function today(): string {
+  return toLocalInput(new Date().toISOString()).slice(0, 10)
+}
 
 export function formatDateTime(iso: string | null | undefined): string {
   return iso ? dateTime.format(new Date(iso)) : '—'
@@ -91,4 +107,39 @@ export const AUDIT_LABELS: Record<string, string> = {
   'admin.role_permissions_changed': 'Permissions modifiées',
   'admin.policy_updated': 'Politique de sécurité modifiée',
   'admin.created_by_cli': 'Administrateur créé (console)',
+  'demand.created': 'Demande déposée',
+  'demand.assigned': 'Demande affectée',
+  'demand.cancelled': 'Demande annulée',
+  'visit.planned': 'Visite planifiée',
+  'visit.cancelled': 'Visite annulée',
+  'study.validated': 'Étude validée',
+  'quote.created': 'Devis créé',
+  'quote.sent': 'Devis transmis',
+  'quote.accepter': 'Devis accepté',
+  'quote.refuser': 'Devis refusé',
+  'quote.reviser': 'Révision de devis demandée',
+  'project.demarrer': 'Travaux démarrés',
+  'project.suspendre': 'Travaux suspendus',
+  'project.reprendre': 'Travaux repris',
+  'project.terminer': 'Travaux achevés',
+  'project.rouvrir': 'Travaux rouverts',
+  'project.received': 'Réception validée',
+  'project.closed': 'Projet clôturé',
+  'prediction.proposed': 'Planning proposé',
+  'prediction.valider': 'Proposition validée',
+  'prediction.rejeter': 'Proposition rejetée',
+  'legal.accepted': 'Document juridique accepté',
+  'legal.document_created': 'Document juridique créé',
+  'legal.version_created': 'Version juridique créée',
+  'legal.version_updated': 'Brouillon juridique modifié',
+  'legal.version_published': 'Version juridique publiée',
+  'legal.version_archived': 'Version juridique archivée',
+  'privacy.consent_granted': 'Accord facultatif donné',
+  'privacy.consent_withdrawn': 'Accord facultatif retiré',
+  'estimation.model_activated': 'Modèle activé',
+  'estimation.model_trained': 'Modèle entraîné',
+  'estimation.reference_added': 'Chantier de référence ajouté',
+  'estimation.reference_deleted': 'Chantier de référence supprimé',
+  'estimation.references_imported': 'Chantiers de référence importés',
+  'estimation.references_updated': 'Valeurs de référence modifiées',
 }

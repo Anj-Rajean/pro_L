@@ -47,6 +47,7 @@ Chaque domaine fonctionnel occupe un paquet qui suit le même découpage :
 | `audit` | Journal d'audit (détails filtrés : aucun secret) |
 | `notifications` | Gabarits des emails et envoi (SMTP, mémoire pour les tests, console) |
 | `policy` | Politique de sécurité modifiable (longueur minimale, seuil de verrouillage) |
+| `legal` | Documents juridiques versionnés, acceptations, consentements facultatifs, export PDF |
 | `seed.py`, `cli.py` | Seed idempotent ; création d'administrateur et purge en ligne de commande |
 
 ```mermaid
@@ -68,11 +69,12 @@ Les dépendances vont toujours des routes vers les services, puis vers les modè
 | Dossier | Contenu |
 |---|---|
 | `components/ui` | Système de composants accessibles (boutons, champs, OTP, dialogues, menus, tableaux, toasts…) |
-| `components/layout` | Mise en page des écrans d'authentification et coque de l'application (barre latérale filtrée par permissions) |
+| `components/layout` | Mise en page des écrans d'authentification et coque de l'application (menu supérieur filtré par permissions) |
 | `features/auth` | Connexion, inscription, MFA, récupération, réinitialisation, invitations, pages d'état |
 | `features/account` | Profil, photo, sécurité, appareils, notifications, profil professionnel |
 | `features/admin` | Tableau de bord, utilisateurs, invitations, rôles, permissions, audit, politique |
-| `lib` | Client HTTP (`api.ts`), contexte d'authentification (`auth.tsx`), schémas Zod (`validation.ts`), formatage |
+| `features/legal` | Pages juridiques publiques, demande d'acceptation, informations légales du compte, administration des versions |
+| `lib` | Client HTTP (`api.ts`), contexte d'authentification (`auth.tsx`), schémas Zod (`validation.ts`), formatage, animations GSAP (`motion.ts`) |
 | `routes` | Routeur et gardes (`RequireAuth`, `RequirePermission`, `RequireKind`, `GuestOnly`) |
 
 Les données serveur passent par TanStack Query. Les formulaires utilisent React Hook Form et Zod, avec les mêmes règles que le backend. Le backend reste toutefois la seule autorité : ses erreurs de champ (`fields`) sont reportées sur les champs du formulaire.
@@ -82,5 +84,7 @@ Les données serveur passent par TanStack Query. Les formulaires utilisent React
 - **Même origine.** En production comme en développement (proxy Vite), l'API est servie sous `/api` : pas de CORS ouvert, et le cookie de renouvellement peut être `SameSite=Strict`.
 - **Jeton d'accès en mémoire.** Il n'est jamais stocké dans `localStorage` ni dans `sessionStorage`. Une règle ESLint interdit d'ailleurs `localStorage` dans le code. La session survit au rechargement grâce au cookie HttpOnly.
 - **PostgreSQL partout.** Les tests d'intégration s'exécutent sur une vraie base PostgreSQL, jamais sur SQLite. La limitation de débit est elle aussi persistée en base : elle fonctionne avec plusieurs processus et ne demande pas de Redis.
+- **Connexions PostgreSQL bornées.** Chaque processus de l'API traite au plus 20 requêtes en base à la fois ; les suivantes attendent leur tour sans occuper de fil d'exécution. Sans cette limite, l'API se bloquait à 100 utilisateurs. Docker lance 4 processus (`WEB_CONCURRENCY`).
+- **Dates de Madagascar.** Les instants sont stockés en UTC ; la date du jour (échéances, validité, statistiques) est celle de Madagascar (`clock.today()`).
 - **Suppression logique.** Un compte désactivé reste en base (`deleted_at`), parce que les projets et les devis qui lui sont liés doivent être conservés.
 - **Aucun compte par défaut.** Le seed crée les rôles et les permissions ; un administrateur ne peut être créé que par `make create-admin`, avec un mot de passe saisi au clavier.

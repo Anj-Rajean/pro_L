@@ -22,9 +22,12 @@ export function QuotesPage() {
       key: 'reference',
       header: 'Devis',
       cell: (q) => (
-        <Link to={`/devis/${q.id}`} className="text-accent font-semibold hover:underline">
-          {q.reference}
-        </Link>
+        <>
+          <Link to={`/devis/${q.id}`} className="text-accent font-semibold whitespace-nowrap hover:underline">
+            {q.reference}
+          </Link>
+          <span className="block whitespace-nowrap tabular-nums sm:hidden">{formatAr(q.total)}</span>
+        </>
       ),
     },
     { key: 'request', header: 'Demande', cell: (q) => q.request_title, hideBelow: 'md' },
@@ -37,7 +40,8 @@ export function QuotesPage() {
     {
       key: 'total',
       header: 'Montant',
-      cell: (q) => <span className="tabular-nums">{formatAr(q.total)}</span>,
+      cell: (q) => <span className="whitespace-nowrap tabular-nums">{formatAr(q.total)}</span>,
+      hideBelow: 'sm',
     },
     {
       key: 'status',

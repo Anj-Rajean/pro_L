@@ -112,7 +112,7 @@ export function ServicesPage() {
       key: 'price',
       header: 'Prix indicatif',
       cell: (s) => (
-        <span className="tabular-nums">
+        <span className="whitespace-nowrap tabular-nums">
           {formatAr(s.unit_price)} / {s.unit}
         </span>
       ),

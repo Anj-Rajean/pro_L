@@ -1,0 +1,54 @@
+import { screen, within } from '@testing-library/react'
+import { describe, expect, it } from 'vitest'
+
+import { clientUser, renderAs } from '@/test/business'
+import { renderPage } from '@/test/render'
+
+import { AppShell } from './AppShell'
+import { AuthLayout } from './AuthLayout'
+import { Footer } from './Footer'
+
+const footer = () => screen.findByRole('contentinfo')
+
+describe('Pied de page', () => {
+  it('visiteur : estimation, connexion, inscription et conditions', async () => {
+    renderPage(<Footer />)
+    const links = within(await footer())
+    for (const [name, href] of [
+      ['Estimer mon projet', '/simulation'],
+      ['Connexion', '/connexion'],
+      ['Créer un compte', '/inscription'],
+      ['Conditions d’utilisation', '/legal/terms'],
+      ['Confidentialité', '/legal/privacy'],
+      ['Mentions légales', '/legal/notice'],
+      ['Contact', '/contact'],
+    ] as const)
+      expect(links.getByRole('link', { name })).toHaveAttribute('href', href)
+    expect(links.getByText(`© ${new Date().getFullYear()} IOLTY — Tous droits réservés.`)).toBeInTheDocument()
+  })
+
+  it('personne connectée : son espace et ses paramètres, pas de connexion', async () => {
+    renderAs(clientUser(), '/x', '/x', <Footer />)
+    const links = within(await footer())
+    expect(links.getByRole('link', { name: 'Mon espace' })).toHaveAttribute('href', '/espace')
+    expect(links.getByRole('link', { name: 'Paramètres' })).toHaveAttribute('href', '/compte')
+    expect(links.queryByRole('link', { name: 'Connexion' })).not.toBeInTheDocument()
+  })
+
+  it('présent dans l’application et sur les écrans de connexion', async () => {
+    const { unmount } = renderAs(clientUser(), '/espace', '/espace', <AppShell />)
+    expect(within(await footer()).getByRole('link', { name: 'Conditions d’utilisation' })).toBeInTheDocument()
+    unmount()
+    renderPage(<AuthLayout title="Connexion">…</AuthLayout>)
+    expect(within(await footer()).getByRole('link', { name: 'Conditions d’utilisation' })).toBeInTheDocument()
+  })
+})
+
+describe('Logo', () => {
+  it('le menu n’affiche que le casque', async () => {
+    renderAs(clientUser(), '/espace', '/espace', <AppShell />)
+    const banner = await screen.findByRole('banner')
+    const brand = within(banner).getByRole('link', { name: 'IOLTY — accueil' })
+    expect(brand.querySelectorAll('svg')).toHaveLength(1)
+  })
+})

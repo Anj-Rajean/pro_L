@@ -1,9 +1,16 @@
-import { QueryClient } from '@tanstack/react-query'
+import { MutationCache, QueryClient } from '@tanstack/react-query'
 
 import { ApiError } from './api'
 
 export function createQueryClient(): QueryClient {
-  return new QueryClient({
+  const client = new QueryClient({
+    mutationCache: new MutationCache({
+      // Conditions publiées pendant la session : la demande d'acceptation s'affiche aussitôt.
+      onError: (error) => {
+        if (error instanceof ApiError && error.code === 'terms_acceptance_required')
+          void client.invalidateQueries({ queryKey: ['me', 'legal', 'status'] })
+      },
+    }),
     defaultOptions: {
       queries: {
         staleTime: 30_000,
@@ -16,4 +23,5 @@ export function createQueryClient(): QueryClient {
       mutations: { retry: false },
     },
   })
+  return client
 }

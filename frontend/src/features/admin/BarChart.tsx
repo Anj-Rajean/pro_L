@@ -83,23 +83,25 @@ export function BarChart({
           </div>
         </div>
       </div>
-      <table className="sr-only">
-        <caption>{title}</caption>
-        <thead>
-          <tr>
-            <th scope="col">Date</th>
-            <th scope="col">{unit}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {data.map((d, i) => (
-            <tr key={d.label + String(i)}>
-              <th scope="row">{d.fullLabel ?? d.label}</th>
-              <td>{d.value}</td>
+      <div className="sr-only">
+        <table>
+          <caption>{title}</caption>
+          <thead>
+            <tr>
+              <th scope="col">Date</th>
+              <th scope="col">{unit}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {data.map((d, i) => (
+              <tr key={d.label + String(i)}>
+                <th scope="row">{d.fullLabel ?? d.label}</th>
+                <td>{d.value}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </figure>
   )
 }
@@ -115,7 +117,7 @@ export function HBarList({
   const max = Math.max(1, ...data.map((d) => d.count))
   return (
     <div className="flex flex-col gap-3">
-      <h3 className="text-headline font-semibold">{title}</h3>
+      <h2 className="text-headline font-semibold">{title}</h2>
       <dl className="flex flex-col gap-2.5">
         {data.map((d) => (
           <div key={d.key} className="grid grid-cols-[7rem_1fr_2.5rem] items-center gap-3">

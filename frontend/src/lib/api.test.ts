@@ -49,6 +49,24 @@ describe('client API', () => {
     expect(error).toMatchObject({ status: 422, code: 'validation_error', fields: [{ field: 'email' }] })
   })
 
+  it('une panne du serveur pendant le renouvellement ne déconnecte pas', async () => {
+    setCsrfCookie()
+    setAccessToken('expire')
+    const changes: unknown[] = []
+    const off = onSessionChange((session) => changes.push(session))
+    server.use(
+      http.get('/api/v1/users/me', () => new HttpResponse(null, { status: 401 })),
+      http.post('/api/v1/auth/refresh', () => new HttpResponse(null, { status: 502 })),
+    )
+    await expect(api('/users/me')).rejects.toMatchObject({
+      status: 502,
+      message: 'Le service est momentanément indisponible. Réessayez dans un instant.',
+    })
+    off()
+    expect(changes).toEqual([])
+    expect(getAccessToken()).toBe('expire')
+  })
+
   it('signale une erreur réseau lisible', async () => {
     server.use(http.get('/api/v1/users/me', () => HttpResponse.error()))
     await expect(api('/users/me')).rejects.toMatchObject({ code: 'network_error', status: 0 })

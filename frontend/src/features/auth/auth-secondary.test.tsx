@@ -100,7 +100,7 @@ describe('Invitation', () => {
     expect(screen.getByLabelText('Nom')).toHaveValue('Andrianina')
     await user.type(screen.getByLabelText('Choisissez un mot de passe'), 'Construire-2026')
     await user.type(screen.getByLabelText('Confirmation'), 'Construire-2026')
-    await user.click(screen.getByRole('checkbox'))
+    await user.click(await screen.findByRole('checkbox'))
     await user.click(screen.getByRole('button', { name: 'Créer mon compte' }))
     expect(await screen.findByRole('heading', { name: 'Compte créé' })).toBeInTheDocument()
     expect(body).toMatchObject({
@@ -109,6 +109,7 @@ describe('Invitation', () => {
       last_name: 'Andrianina',
       phone: null,
       accept_terms: true,
+      terms_version_id: 'v-terms-1',
     })
   })
 

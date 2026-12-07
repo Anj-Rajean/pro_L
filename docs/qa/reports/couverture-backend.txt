@@ -1,0 +1,36 @@
+TOTAL                            6356    147   1100    119    96%
+312 passed in 175.36s (0:02:55)
+app/admin/router.py               148      3      4      1    97%   131, 395, 513
+app/admin/schemas.py              176      1      4      0    99%   166
+app/admin/service.py              323      3    106      7    98%   189->191, 265->275, 388, 574, 625, 632->631, 661->668
+app/auth/router.py                220      5     28      6    96%   253, 384->386, 444, 456, 554, 586
+app/auth/schemas.py               149      2      8      1    98%   225, 231
+app/auth/service.py               328     12     80      8    95%   155->157, 192, 194->196, 277, 447, 524, 530-531, 694-695, 699, 719-722
+app/auth/sessions.py               84      1     20      3    96%   74, 82->92, 125->exit
+app/cli.py                        101      1     20      2    98%   113->111, 172
+app/construction/schemas.py       145      2      8      1    98%   26, 130
+app/construction/service.py       224      9     82      8    94%   84, 152, 161-162, 270, 276, 370, 379, 532
+app/core/config.py                100      2     10      1    95%   89-90
+app/core/errors.py                 71      0      8      1    99%   123->125
+app/core/middleware.py             28      2      8      2    89%   31, 44
+app/core/request_meta.py           54      2     14      0    97%   47-48
+app/core/schemas.py                19      1      0      0    95%   35
+app/core/security.py               68      1      2      1    97%   118
+app/db/session.py                  26      2      0      0    92%   22, 29
+app/estimation/router.py           70      1      2      1    97%   136
+app/estimation/schemas.py         108      2      4      1    97%   36, 119
+app/estimation/service.py         237      9     54      9    94%   132->122, 137->145, 245, 377-378, 390-391, 414, 419, 443, 524->526, 550
+app/invitations/service.py         82      5     22      2    93%   41, 150, 163-165
+app/mfa/service.py                120      2     24      3    97%   78->81, 132, 146
+app/notifications/business.py      13      1      4      1    88%   25
+app/projects/photos.py             48      4      8      4    86%   34, 39, 47, 57, 63->exit
+app/projects/schemas.py           220      5      8      3    96%   21, 27, 44, 99, 146
+app/projects/service.py           573     36    208     28    92%   117, 127, 132-133, 214, 262, 463, 465, 508->514, 510->514, 548, 585->596, 650, 707, 734->736, 798, 806, 861-862, 919, 933, 970, 1005, 1032, 1044, 1058, 1075, 1083-1089, 1100-1102, 1162, 1169, 1243->1245, 1246
+app/quotes/pdf.py                  69      2     10      2    95%   135, 159
+app/quotes/schemas.py             100      1      4      1    98%   22
+app/quotes/service.py             186      6     60      5    96%   162, 169->171, 255->257, 277, 352, 366-368
+app/seed.py                        46      7     18      2    83%   50-51, 68-72, 79
+app/users/avatars.py               47      2      8      1    95%   39, 48
+app/users/privacy.py              106      4     24      3    95%   190->192, 230->233, 234-237
+app/users/schemas.py              166      4      8      3    96%   26, 60, 84, 90
+app/users/service.py              134      7     42      8    91%   68, 78, 87, 90->100, 144, 167, 169, 198

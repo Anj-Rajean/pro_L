@@ -108,7 +108,7 @@ function ReviewDialog({
       open
       onClose={onClose}
       title="Examiner la proposition"
-      description="Les prédictions ne sont utilisées qu’après votre validation (RG15)."
+      description="Les prédictions ne sont utilisées qu’après votre validation."
       size="lg"
       footer={
         <>

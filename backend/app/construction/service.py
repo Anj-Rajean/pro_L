@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import uuid
+from datetime import timedelta
 
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
@@ -24,6 +25,7 @@ from app.construction.schemas import (
     StudyIn,
     StudyOut,
     StudyValidateIn,
+    VisitIn,
 )
 from app.core import clock
 from app.core.errors import bad_request, conflict, forbidden, not_found
@@ -208,6 +210,7 @@ def detail(db: Session, auth: AuthContext, request_id: uuid.UUID) -> RequestDeta
             "study": StudyOut.model_validate(study)
             if study and (study.status == "validee" or not is_client_only)
             else None,
+            "visit_planned_at": req.visit_planned_at,
             "quotes": [QuoteBriefOut.model_validate(q) for q in quotes],
             "project_id": project_id,
             "can_edit": is_owner and auth.can("demands.create") and req.status == "soumise",
@@ -237,7 +240,7 @@ def create(
         sim = db.get(Simulation, body.simulation_id)
         if sim is None or sim.user_id != user.id:
             raise bad_request("invalid_simulation", "Simulation introuvable.", "simulation_id")
-    if body.desired_start is not None and body.desired_start < clock.utcnow().date():
+    if body.desired_start is not None and body.desired_start < clock.today():
         raise bad_request("invalid_date", "La date souhaitée est déjà passée.", "desired_start")
     req = ConstructionRequest(client_id=user.id, status="soumise", **body.model_dump())
     db.add(req)
@@ -269,7 +272,7 @@ def update(
         raise conflict(
             "not_editable", "La demande est déjà prise en charge : elle n'est plus modifiable."
         )
-    if body.desired_start is not None and body.desired_start < clock.utcnow().date():
+    if body.desired_start is not None and body.desired_start < clock.today():
         raise bad_request("invalid_date", "La date souhaitée est déjà passée.", "desired_start")
     for key, value in body.model_dump().items():
         setattr(req, key, value)
@@ -367,6 +370,7 @@ def assign(
         return detail(db, auth, req.id)
     previous = req.engineer
     req.engineer_id = engineer.id
+    req.visit_planned_at = None  # rendez-vous du précédent ingénieur : à refixer
     req.assigned_at = clock.utcnow()
     new_status = "affectee" if req.status == "soumise" else req.status
     _event(db, req, auth.user, new_status, f"Ingénieur responsable : {engineer.full_name}")
@@ -410,6 +414,83 @@ def assign(
     return detail(db, auth, req.id)
 
 
+# --- Visite technique -------------------------------------------------------------------
+
+VISIT_LENGTH = timedelta(hours=2)
+
+
+def plan_visit(
+    db: Session,
+    auth: AuthContext,
+    request_id: uuid.UUID,
+    body: VisitIn,
+    client: ClientInfo,
+    notifier: Notifier,
+) -> RequestDetailOut:
+    """Fixer, reporter ou annuler le rendez-vous ; le client est prévenu à chaque changement."""
+    req = get_visible(db, auth, request_id, lock=True)
+    require_assigned_engineer(auth, req, "studies.manage")
+    if req.status not in ("affectee", "etude"):
+        raise conflict("study_closed", "L'étude technique n'est plus modifiable.")
+    planned, previous = body.planned_at, req.visit_planned_at
+    if planned == previous:
+        return detail(db, auth, req.id)
+    if planned is not None:
+        now = clock.utcnow()
+        if not now < planned <= now + timedelta(days=365):
+            raise bad_request(
+                "invalid_date", "Choisissez une date à venir, dans l'année.", "planned_at"
+            )
+        # Verrou sur l'ingénieur : deux rendez-vous simultanés ne peuvent pas se chevaucher.
+        db.execute(select(User.id).where(User.id == auth.user.id).with_for_update())
+        clash = db.scalar(
+            select(ConstructionRequest)
+            .where(
+                ConstructionRequest.engineer_id == auth.user.id,
+                ConstructionRequest.id != req.id,
+                ConstructionRequest.status.in_(("affectee", "etude")),
+                ConstructionRequest.visit_planned_at > planned - VISIT_LENGTH,
+                ConstructionRequest.visit_planned_at < planned + VISIT_LENGTH,
+            )
+            .limit(1)
+        )
+        if clash is not None:
+            raise conflict(
+                "visit_conflict",
+                f"Vous avez déjà une visite à moins de deux heures ({clash.reference}).",
+                "planned_at",
+            )
+    req.visit_planned_at = planned
+    if planned is None:
+        subject, note = "Visite technique annulée", "Visite technique annulée"
+    else:
+        when = planned.astimezone(clock.MADAGASCAR).strftime("%d/%m/%Y à %H:%M")
+        subject = "Visite technique reportée" if previous else "Visite technique prévue"
+        note = (
+            f"{subject} le {when}" if previous is None else f"Visite technique reportée au {when}"
+        )
+    _event(db, req, auth.user, req.status, note)
+    audit.record(
+        db,
+        "visit.cancelled" if planned is None else "visit.planned",
+        actor_id=auth.user.id,
+        client=client,
+        target_type="construction_request",
+        target_id=req.id,
+    )
+    db.commit()
+    business.notify(
+        db,
+        notifier,
+        req.client,
+        "demand_updates",
+        subject,
+        f"Demande {req.reference} : {note[0].lower()}{note[1:]}.",
+        _REQUEST_PATH.format(id=req.id),
+    )
+    return detail(db, auth, req.id)
+
+
 # --- Étude technique (RG06) -------------------------------------------------------------
 
 
@@ -420,7 +501,7 @@ def save_study(
     require_assigned_engineer(auth, req, "studies.manage")
     if req.status not in ("affectee", "etude"):
         raise conflict("study_closed", "L'étude technique n'est plus modifiable.")
-    if body.visit_date is not None and body.visit_date > clock.utcnow().date():
+    if body.visit_date is not None and body.visit_date > clock.today():
         raise bad_request(
             "invalid_date", "La visite ne peut pas être datée dans le futur.", "visit_date"
         )

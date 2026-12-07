@@ -6,10 +6,11 @@ Depuis décembre 2026, l'identité visuelle s'inspire du **« Liquid Glass » de
 
 > Le skill « Apple Design » de Claude Code n'était pas installé sur le poste de développement. Les principes des HIG publiques ont été appliqués directement ; aucun skill n'a été utilisé pour cela.
 
-**Aucune police propriétaire n'est distribuée.** L'application utilise deux polices libres sous licence SIL OFL 1.1 :
+**Aucune police propriétaire n'est distribuée.** L'application utilise trois polices libres sous licence SIL OFL 1.1 :
 
 - **Inter** pour l'interface ;
-- **Bricolage Grotesque** pour les titres (`font-display`).
+- **Bricolage Grotesque** pour les titres de section (`font-display`) ;
+- **Orbitron** pour les titres de page (`h1`), les chiffres clés et les intitulés du pied de page (`font-tech`). Elle est trop large pour du texte courant.
 
 Elles viennent des paquets `@fontsource-variable/*` et sont incluses dans le build, puis servies par l'application elle-même : aucun CDN, ce qui respecte la CSP `font-src 'self'`. Le navigateur ne télécharge que les sous-ensembles Unicode nécessaires. Le repli est `system-ui`.
 
@@ -20,19 +21,19 @@ Les couleurs sont des variables CSS `--c-*` exposées à Tailwind 4 (`@theme`). 
 | Jeton | Clair | Sombre | Usage |
 |---|---|---|---|
 | `background` | `#fafafa` | `#000000` | Fond de page groupé |
-| `surface` | `#ffffff` | `#1c1c1e` | Cartes, dialogues, barre latérale |
+| `surface` | `#ffffff` | `#1c1c1e` | Cartes, dialogues, panneaux du menu |
 | `label` | `#171717` | `#f5f5f7` | Texte principal |
 | `label-2` | `#525252` | `#c7c7cc` | Texte secondaire |
 | `label-3` | `#6b6b6b` | `#a1a1a6` | Légendes, métadonnées |
 | `accent` (vert pétrole) | `#0a7c6e` | `#3cc4ae` | Boutons, icônes, progression, liens, focus |
 | `on-accent` | `#ffffff` | `#04201c` | Texte sur `accent` |
 | `amber` / `orange` | `#f59e0b` / `#ff6b35` | idem | Accents décoratifs ponctuels ; jamais seuls pour porter une information |
-| `success` / `warning` / `danger` | `#15803d` / `#b45309` / `#c62828` | `#4ade80` / `#fbbf24` / `#ff6b6b` | États, toujours accompagnés d'une icône ou d'un libellé |
+| `success` / `warning` / `danger` | `#14713a` / `#9a4408` / `#b71c1c` | `#4ade80` / `#fbbf24` / `#ff6b6b` | États, toujours accompagnés d'une icône ou d'un libellé |
 
 **Contrastes calculés (WCAG 2.2, texte normal, minimum 4,5:1)** :
 
-- thème clair, sur `surface` : `label` 17,9, `label-2` 7,8, `label-3` 5,3, `accent` 5,1, `danger` 5,6, `success` 5,0, `warning` 5,0 ;
-- thème clair, sur `background` : `label-3` 5,1, `accent` 4,9, `danger` 5,4, `success` 4,8, `warning` 4,8 ;
+- thème clair, sur `surface` : `label` 17,9, `label-2` 7,8, `label-3` 5,3, `accent` 5,1, `danger` 6,6, `success` 6,1, `warning` 6,6 ;
+- thème clair, sur `background` : `label-3` 5,1, `accent` 4,9, `danger` 6,3, `success` 5,8, `warning` 6,3 ;
 - texte blanc sur `accent` : 5,1 ;
 - section active (`accent` sur `accent-soft`, en gras) : 4,5 ;
 - thème sombre : `accent` 7,9 sur `surface` et 9,7 sur `background` ; `on-accent` sur `accent` 7,9 ; les autres jetons sombres sont inchangés (au-dessus de 5,3).
@@ -65,7 +66,7 @@ L'utilisateur choisit Clair, Sombre ou Système dans **Paramètres → Apparence
 | `headline` | 15 px, semi-gras |
 | `title3` · `title2` · `title1` · `large` | 20 · 24 · 30 · 34 px |
 
-Rayons : `control` 12 px, `card` 20 px, `sheet` et `glass` 24 px. Ombres douces (`shadow-card`, `shadow-overlay`). Animations brèves (`fade-in`, `sheet-in`, `toast-in`), désactivées si l'utilisateur a demandé `prefers-reduced-motion`.
+Rayons : `control` 12 px, `card` 20 px, `sheet` et `glass` 24 px. Ombres douces (`shadow-card`, `shadow-overlay`). Les mouvements de page (entrée, accueil, blocs révélés au défilement, pastille et menus) utilisent GSAP par `lib/motion.ts` ; fenêtres, listes et messages gardent des animations CSS brèves (`fade-in`, `sheet-in`, `toast-in`). Toutes sont désactivées si l'utilisateur a demandé `prefers-reduced-motion`.
 
 ## Composants (`frontend/src/components/ui`)
 
@@ -99,20 +100,21 @@ Rayons : `control` 12 px, `card` 20 px, `sheet` et `glass` 24 px. Ombres douces 
 
 Points de contrôle testés par Playwright : **390 px** (téléphone), **768 px** (tablette), **1440 px** et **1920 px** (ordinateurs). Aucun défilement horizontal n'est toléré.
 
-- Jusqu'à 1023 px, la barre latérale devient un menu escamotable.
+- Le menu est la même capsule de verre flottante partout : pages publiques, connexion, espaces et administration (`GlassHeader`, `PublicHeader`, `TopNav`). Une pastille glisse sous la page active. À partir de 1024 px, les rubriques à plusieurs écrans (Comptes, Catalogue, Sécurité) ouvrent un petit panneau de verre, au survol, au clic ou au clavier (Échap le referme).
+- Jusqu'à 1023 px, la capsule garde le logo, le profil et un bouton qui ouvre un panneau de verre (`MobileMenu`).
 - Les tableaux masquent leurs colonnes secondaires sur les petits écrans ; la colonne principale garde les informations essentielles.
 - Les formulaires passent de deux colonnes à une seule.
 
 ## Écrans
 
-31 routes ; chaque écran a ses états de chargement, d'erreur et de liste vide.
+Chaque écran a ses états de chargement, d'erreur et de liste vide.
 
 | Espace | Écrans |
 |---|---|
-| Public | Accueil, Conditions d'utilisation, Connexion, Vérification MFA, Code de récupération, Enrôlement MFA obligatoire, Inscription, Mot de passe oublié, Réinitialisation, Vérification de l'email, Confirmation du nouvel email, Invitation, Session expirée, Compte suspendu, Accès refusé, Page introuvable |
+| Public | Accueil, Documents juridiques (version en vigueur et anciennes versions), Contact, Connexion, Vérification MFA, Code de récupération, Enrôlement MFA obligatoire, Inscription, Mot de passe oublié, Réinitialisation, Vérification de l'email, Confirmation du nouvel email, Invitation, Session expirée, Compte suspendu, Accès refusé, Page introuvable |
 | Client / Ingénieur | Mon espace |
-| Paramètres (menu du profil) | Vue d'ensemble, Profil (photo, téléphone, email), Profil professionnel (ingénieur), Apparence, Notifications (selon le rôle), Sécurité (mot de passe, MFA, historique), Sessions actives, Données et confidentialité. Navigation verticale à gauche ; sur mobile, la liste des sections puis chaque section en plein écran |
-| Administration | Tableau de bord, Utilisateurs (colonnes Nom, E-mail, Rôle, Statut, Actions ; « Inviter un ingénieur »), Fiche utilisateur, Invitations, Rôles, Permissions, Journal d'audit, Politique de sécurité |
+| Paramètres (menu du profil) | Vue d'ensemble, Profil (photo, téléphone, email), Profil professionnel (ingénieur), Apparence, Notifications (selon le rôle), Sécurité (mot de passe, MFA, historique), Sessions actives, Données et confidentialité, Informations légales. Navigation verticale à gauche ; sur mobile, la liste des sections puis chaque section en plein écran |
+| Administration | Tableau de bord, Utilisateurs (colonnes Nom, E-mail, Rôle, Statut, Actions ; « Inviter un ingénieur »), Fiche utilisateur, Invitations, Rôles, Permissions, Journal d'audit, Politique de sécurité, Documents juridiques |
 
 ## Accueil public
 
@@ -123,3 +125,21 @@ Points de contrôle testés par Playwright : **390 px** (téléphone), **768 px*
 - **Composants :** la page réutilise le logo, les routes (`/simulation`, `/connexion`, `/inscription`) et les jetons.
 
 Les mouvements (apparition de la carte, glissement de la pastille, flou au défilement) sont neutralisés si l'utilisateur a demandé `prefers-reduced-motion`.
+
+## Logo et pied de page
+
+- **Logo :** monochrome et sans fond, il suit la couleur du texte. Les menus n'affichent que le casque (`<Brand compact />`) ; le logo avec texte sert sur les écrans de connexion, les conditions et le pied de page.
+- **Pied de page :** `Footer` (liens complets) sur les pages publiques ; `SlimFooter` (copyright et liens légaux) dans l'application et sur les écrans de connexion.
+
+## Règles d'usage reprises du skill « ui-ux-pro-max »
+
+Le skill [ui-ux-pro-max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) (MIT) a servi de liste de contrôle. Sa palette et ses polices n'ont pas été reprises : l'identité IOLTY est déjà fixée.
+
+- Sous 768 px, boutons et champs d'au moins 44 px de haut (`Button`, `Dropdown`, en-tête, pied de page). Les liens dans le texte et les liens des tableaux gardent la hauteur de leur ligne.
+- Texte sur fond teinté : `accent-hover` sur `accent-soft` (et non `accent`, sous 4,5:1) ; `on-danger` sur `danger`.
+- Contour des champs : `control`, au moins 3:1 avec le fond.
+- Badges et montants jamais coupés sur deux lignes. Sur mobile, les tableaux de devis et de matériaux regroupent les détails sous le nom pour garder le montant visible.
+- Référence (`DEM-00001`) au-dessus du titre de page (`eyebrow` de `PageHeader`), jamais dans le titre. Pas de code de règle de gestion (RG…) à l'écran.
+- Champs en 16 px sous 768 px, pour éviter le zoom automatique d'iOS.
+- Photo d'accueil en WebP ; polices en `font-display: swap`.
+- Curseur main sur les boutons actifs ; défilement doux, désactivé avec `prefers-reduced-motion`.

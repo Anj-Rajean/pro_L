@@ -19,6 +19,7 @@ from app.construction.schemas import (
     RequestUpdateIn,
     StudyIn,
     StudyValidateIn,
+    VisitIn,
 )
 
 router = APIRouter(prefix="/demands", tags=["Demandes de construction"])
@@ -113,6 +114,22 @@ def assign(
     notifier: NotifierDep,
 ) -> RequestDetailOut:
     return service.assign(db, auth, request_id, body, client, notifier)
+
+
+@router.put(
+    "/{request_id}/visit",
+    response_model=RequestDetailOut,
+    summary="Planifier, reporter ou annuler la visite technique",
+)
+def plan_visit(
+    request_id: uuid.UUID,
+    body: VisitIn,
+    auth: StudyAuth,
+    db: DbSession,
+    client: Client,
+    notifier: NotifierDep,
+) -> RequestDetailOut:
+    return service.plan_visit(db, auth, request_id, body, client, notifier)
 
 
 @router.put(

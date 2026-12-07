@@ -16,6 +16,7 @@ from app.core.errors import bad_request, conflict, not_found
 from app.core.request_meta import ClientInfo
 from app.core.security import generate_token, hash_password, hash_token
 from app.invitations.models import UserInvitation
+from app.legal import service as legal
 from app.notifications.service import Notifier
 from app.policy.service import get_policy
 from app.rbac.models import Role
@@ -146,6 +147,7 @@ def accept(db: Session, body: AcceptInvitationIn, client: ClientInfo) -> User:
 
     invitation = open_invitation(db, body.token, lock=True)
     check_password_policy(db, body.password, invitation.email, "password")
+    terms = legal.terms_for_registration(db, body.accept_terms, body.terms_version_id)
     if users.by_email(db, invitation.email) is not None:
         raise conflict("email_taken", "Un compte existe déjà avec cette adresse.")
     now = clock.utcnow()
@@ -165,7 +167,7 @@ def accept(db: Session, body: AcceptInvitationIn, client: ClientInfo) -> User:
         raise conflict("email_taken", "Un compte existe déjà avec cette adresse.") from None
     # Le lien reçu par email prouve la possession de l'adresse.
     user.email_verified_at = now
-    user.terms_accepted_at = now
+    legal.record_registration(db, user, terms)
     invitation.accepted_at = now
     invitation.accepted_user_id = user.id
     get_policy(db)

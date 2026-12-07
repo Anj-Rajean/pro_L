@@ -1,4 +1,4 @@
-import { createBrowserRouter, Outlet } from 'react-router'
+import { createBrowserRouter, Navigate, Outlet, ScrollRestoration } from 'react-router'
 
 import { AppShell } from '@/components/layout/AppShell'
 import { AppearancePage } from '@/features/account/AppearancePage'
@@ -43,7 +43,11 @@ import { EditDemandPage } from '@/features/demands/EditDemandPage'
 import { NewDemandPage } from '@/features/demands/NewDemandPage'
 import { HomePage } from '@/features/home/HomePage'
 import { SpacePage } from '@/features/home/SpacePage'
-import { TermsPage } from '@/features/home/TermsPage'
+import { AdminLegalPage } from '@/features/legal/AdminLegalPage'
+import { AdminLegalVersionPage } from '@/features/legal/AdminLegalVersionPage'
+import { ContactPage } from '@/features/legal/ContactPage'
+import { LegalPage } from '@/features/legal/LegalPage'
+import { LegalSettingsPage } from '@/features/legal/LegalSettingsPage'
 import { ProjectDetailPage } from '@/features/projects/ProjectDetailPage'
 import { ProjectsPage } from '@/features/projects/ProjectsPage'
 import { QuoteDetailPage } from '@/features/quotes/QuoteDetailPage'
@@ -61,12 +65,21 @@ const PROJECT_PERMS = ['projects.read_own', 'projects.read_assigned', 'projects.
 
 export const routes = [
   {
-    element: <Outlet />,
+    element: (
+      <>
+        <Outlet />
+        {/* Haut de page à chaque navigation, position retrouvée avec « Précédent ». */}
+        <ScrollRestoration />
+      </>
+    ),
     errorElement: <RouteErrorPage />,
     children: [
       { path: '/', element: <HomePage /> },
       { path: '/simulation', element: <SimulationPage /> },
-      { path: '/conditions', element: <TermsPage /> },
+      { path: '/legal/:code', element: <LegalPage /> },
+      { path: '/legal/:code/versions/:version', element: <LegalPage /> },
+      { path: '/contact', element: <ContactPage /> },
+      { path: '/conditions', element: <Navigate to="/legal/terms" replace /> },
       {
         element: <GuestOnly />,
         children: [
@@ -180,6 +193,7 @@ export const routes = [
                   { path: '/compte/appareils', element: <DevicesPage /> },
                   { path: '/compte/notifications', element: <NotificationsPage /> },
                   { path: '/compte/donnees', element: <DataPage /> },
+                  { path: '/compte/informations-legales', element: <LegalSettingsPage /> },
                 ],
               },
               {
@@ -247,6 +261,22 @@ export const routes = [
                     element: (
                       <RequirePermission permission="catalog.manage">
                         <ServicesPage />
+                      </RequirePermission>
+                    ),
+                  },
+                  {
+                    path: 'documents-juridiques',
+                    element: (
+                      <RequirePermission permission="legal.documents.read">
+                        <AdminLegalPage />
+                      </RequirePermission>
+                    ),
+                  },
+                  {
+                    path: 'documents-juridiques/:id',
+                    element: (
+                      <RequirePermission permission="legal.documents.read">
+                        <AdminLegalVersionPage />
                       </RequirePermission>
                     ),
                   },

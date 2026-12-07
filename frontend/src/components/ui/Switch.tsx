@@ -33,16 +33,16 @@ export function Switch({ checked, onChange, label, description, disabled }: Swit
         disabled={disabled}
         onClick={() => onChange(!checked)}
         className={cn(
-          'relative inline-flex h-7.5 w-12.5 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200',
-          checked ? 'bg-success' : 'bg-fill-strong',
+          'relative inline-flex h-7.5 w-12.5 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200 after:absolute after:-inset-x-1 after:-inset-y-2 after:content-[""]',
+          checked ? 'bg-accent' : 'bg-fill-strong',
           'disabled:cursor-not-allowed disabled:opacity-50',
         )}
       >
         <span
           aria-hidden="true"
           className={cn(
-            'shadow-raised inline-block size-6.5 rounded-full bg-white transition-transform duration-200',
-            checked ? 'translate-x-5.5' : 'translate-x-0.5',
+            'shadow-raised inline-block size-6.5 rounded-full transition-[transform,background-color] duration-200',
+            checked ? 'bg-on-accent translate-x-5.5' : 'translate-x-0.5 bg-white',
           )}
         />
       </button>

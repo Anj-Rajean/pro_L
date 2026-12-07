@@ -62,6 +62,7 @@ class Project(UUIDPrimaryKey, Timestamps, Base):
     progress: Mapped[Decimal] = mapped_column(Numeric(5, 2), nullable=False, server_default="0")
     start_date: Mapped[date | None]
     planned_end_date: Mapped[date | None]
+    actual_start_date: Mapped[date | None]
     actual_end_date: Mapped[date | None]
     reception_validated_at: Mapped[datetime | None]
     reception_note: Mapped[str | None] = mapped_column(String(1000))
@@ -105,6 +106,9 @@ class Task(UUIDPrimaryKey, Timestamps, Base):
         CheckConstraint(
             "planned_workers IS NULL OR planned_workers BETWEEN 1 AND 500", name="workers_range"
         ),
+        CheckConstraint(
+            "duration_days IS NULL OR duration_days BETWEEN 0 AND 1000", name="duration_range"
+        ),
         Index("ix_tasks_stage", "stage_id", "position"),
     )
 
@@ -122,6 +126,8 @@ class Task(UUIDPrimaryKey, Timestamps, Base):
     position: Mapped[int] = mapped_column(Integer, nullable=False)
     start_date: Mapped[date | None]
     end_date: Mapped[date | None]
+    # Durée en jours ouvrés validée par l'ingénieur ; seule base du chemin critique.
+    duration_days: Mapped[Decimal | None] = mapped_column(Numeric(6, 2))
     planned_workers: Mapped[int | None] = mapped_column(Integer)
     progress: Mapped[Decimal] = mapped_column(Numeric(5, 2), nullable=False, server_default="0")
     status: Mapped[str] = mapped_column(String(10), nullable=False, server_default="a_faire")
@@ -156,6 +162,9 @@ class ProgressUpdate(UUIDPrimaryKey, CreatedAt, Base):
     author_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     previous_progress: Mapped[Decimal] = mapped_column(Numeric(5, 2), nullable=False)
     progress: Mapped[Decimal] = mapped_column(Numeric(5, 2), nullable=False)
+    # Vides pour les saisies antérieures à l'ajout de ces colonnes.
+    previous_status: Mapped[str | None] = mapped_column(String(10))
+    status: Mapped[str | None] = mapped_column(String(10))
     observation: Mapped[str | None] = mapped_column(String(1000))
 
 

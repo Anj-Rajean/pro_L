@@ -10,13 +10,12 @@ import { Input, Textarea } from '@/components/ui/Input'
 import { SettingsSection } from '@/components/ui/Settings'
 import { Alert } from '@/components/ui/States'
 import { useToast } from '@/components/ui/Toast'
-import { formatDate, formatDateTime } from '@/lib/format'
+import { formatDate, formatDateTime, today } from '@/lib/format'
 import { applyApiErrors, errorMessage } from '@/lib/forms'
 
 import { keys, useApiMutation } from '../business/queries'
 import type { DemandDetail, Study } from '../business/types'
 
-const today = () => new Date().toISOString().slice(0, 10)
 const text = (max: number) => z.string().trim().max(max, `${max} caractères au maximum.`)
 
 const studySchema = z.object({

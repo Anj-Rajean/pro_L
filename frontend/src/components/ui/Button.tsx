@@ -10,14 +10,15 @@ export type ButtonSize = 'sm' | 'md' | 'lg'
 const variants: Record<ButtonVariant, string> = {
   primary: 'bg-accent text-on-accent hover:bg-accent-hover shadow-card',
   secondary: 'bg-fill text-label hover:bg-fill-strong',
-  plain: 'text-accent hover:bg-accent-soft',
-  destructive: 'bg-danger text-white hover:opacity-90 shadow-card',
+  plain: 'text-accent hover:bg-accent-soft hover:text-accent-hover',
+  destructive: 'bg-danger text-on-danger hover:opacity-90 shadow-card',
   'destructive-plain': 'text-danger hover:bg-danger-soft',
 }
 
+/** Sous 768 px, toutes les tailles gardent une cible tactile d'au moins 44 px. */
 const sizes: Record<ButtonSize, string> = {
-  sm: 'h-8 px-3 text-footnote gap-1.5',
-  md: 'h-10 px-4 text-body gap-2',
+  sm: 'h-8 max-md:h-11 max-md:min-w-11 px-3 text-footnote gap-1.5',
+  md: 'h-10 max-md:h-11 px-4 text-body gap-2',
   lg: 'h-12 px-5 text-headline gap-2',
 }
 

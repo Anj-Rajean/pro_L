@@ -137,10 +137,12 @@ describe('Routeur de l’application', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Votre maison, étape par étape.' }),
     ).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Estimer mon projet' })).toHaveAttribute('href', '/simulation')
-    expect(screen.getByRole('link', { name: 'Connexion' })).toHaveAttribute('href', '/connexion')
-    expect(screen.getByRole('link', { name: 'Créer un compte' })).toHaveAttribute('href', '/inscription')
-    expect(screen.getByRole('link', { name: 'Fonctionnalités' })).toHaveAttribute('href', '#fonctionnalites')
+    const main = within(screen.getByRole('main'))
+    const header = within(screen.getByRole('banner'))
+    expect(main.getByRole('link', { name: 'Estimer mon projet' })).toHaveAttribute('href', '/simulation')
+    expect(header.getByRole('link', { name: 'Connexion' })).toHaveAttribute('href', '/connexion')
+    expect(main.getByRole('link', { name: 'Créer un compte' })).toHaveAttribute('href', '/inscription')
+    expect(screen.getByRole('link', { name: 'Fonctionnalités' })).toHaveAttribute('href', '/#fonctionnalites')
     expect(screen.getByRole('progressbar', { name: /gros œuvre/ })).toHaveAttribute('aria-valuenow', '65')
     for (const title of ['Estimation', 'Planning', 'Suivi du chantier'])
       expect(screen.getByRole('heading', { level: 3, name: title })).toBeInTheDocument()
@@ -148,7 +150,8 @@ describe('Routeur de l’application', () => {
 
   it('pages d’état et 404', async () => {
     for (const [path, title] of [
-      ['/conditions', 'Conditions d’utilisation'],
+      ['/conditions', "Conditions générales d'utilisation"],
+      ['/contact', 'Contact et assistance'],
       ['/session-expiree', 'Session expirée'],
       ['/compte-suspendu', 'Compte suspendu'],
       ['/acces-refuse', 'Accès refusé'],

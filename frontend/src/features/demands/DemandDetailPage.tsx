@@ -28,6 +28,7 @@ import { keys, useApiMutation, useDemand, useEngineers } from '../business/queri
 import { StatusBadge } from '../business/StatusBadge'
 import type { DemandDetail, Person, Quote } from '../business/types'
 import { StudySection } from './StudySection'
+import { VisitSection } from './VisitSection'
 
 const ASSIGNABLE = ['soumise', 'affectee', 'etude']
 
@@ -85,7 +86,7 @@ function AssignSection({ demand }: { demand: DemandDetail }) {
     <SettingsSection
       padded
       title={demand.engineer ? 'Réaffecter la demande' : 'Affecter un ingénieur'}
-      description="L’ingénieur responsable réalise l’étude technique et établit le devis (RG05)."
+      description="L’ingénieur responsable réalise l’étude technique et établit le devis."
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
         <div className="flex-1">
@@ -121,10 +122,12 @@ function QuotesSection({ demand, canCreate }: { demand: DemandDetail; canCreate:
     () => ({ path: `/demands/${demand.id}/quotes`, method: 'POST', body: { copy_previous: true } }),
     { invalidate: [keys.demand(demand.id), keys.quotesAll] },
   )
-  const pending = demand.quotes.some((q) => q.status === 'brouillon' || q.status === 'envoye')
+  const pending = demand.quotes.some(
+    (q) => q.status === 'brouillon' || (q.status === 'envoye' && !q.is_expired),
+  )
   if (!demand.quotes.length && !canCreate) return null
   return (
-    <SettingsSection padded title="Devis" description="Une seule version peut être acceptée (RG07).">
+    <SettingsSection padded title="Devis" description="Une seule version peut être acceptée.">
       <div className="flex flex-col gap-4">
         {demand.quotes.length ? (
           <ul className="divide-separator flex flex-col divide-y">
@@ -132,14 +135,14 @@ function QuotesSection({ demand, canCreate }: { demand: DemandDetail; canCreate:
               <li key={q.id}>
                 <Link
                   to={`/devis/${q.id}`}
-                  className="hover:bg-fill/60 rounded-control flex items-center justify-between gap-3 px-2 py-3"
+                  className="hover:bg-fill/60 rounded-control flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-2 py-3"
                 >
                   <span className="flex items-center gap-3">
-                    <FileText className="text-label-2 size-4" aria-hidden="true" />
+                    <FileText className="text-label-2 size-4 shrink-0" aria-hidden="true" />
                     <span className="font-semibold">Version {q.version}</span>
-                    <StatusBadge map={QUOTE_STATUS} status={q.status} />
+                    <StatusBadge map={QUOTE_STATUS} status={q.is_expired ? 'expire' : q.status} />
                   </span>
-                  <span className="flex items-center gap-2 tabular-nums">
+                  <span className="flex items-center gap-2 whitespace-nowrap tabular-nums">
                     {formatAr(q.total)}
                     <ArrowRight className="text-label-3 size-4" aria-hidden="true" />
                   </span>
@@ -273,7 +276,8 @@ export function DemandDetailPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title={`${demand.reference} · ${demand.title}`}
+        eyebrow={demand.reference}
+        title={demand.title}
         description={
           <span className="flex flex-wrap items-center gap-2">
             <StatusBadge map={DEMAND_STATUS} status={demand.status} />
@@ -314,6 +318,7 @@ export function DemandDetailPage() {
       ) : null}
       {can('demands.assign') && ASSIGNABLE.includes(demand.status) ? <AssignSection demand={demand} /> : null}
       <Facts demand={demand} />
+      <VisitSection key={demand.visit_planned_at ?? 'none'} demand={demand} editable={studyEditable} />
       <StudySection key={demand.study?.updated_at ?? 'new'} demand={demand} editable={studyEditable} />
       <QuotesSection demand={demand} canCreate={canQuote} />
       <Timeline demand={demand} />

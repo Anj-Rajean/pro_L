@@ -45,7 +45,7 @@ class ProjectUpdateIn(InputModel):
         return self
 
 
-ProjectTransition = Literal["demarrer", "suspendre", "reprendre", "terminer"]
+ProjectTransition = Literal["demarrer", "suspendre", "reprendre", "terminer", "rouvrir"]
 
 
 class TransitionIn(InputModel):
@@ -85,6 +85,7 @@ class TaskIn(InputModel):
     description: str | None = Field(default=None, max_length=6000)
     start_date: date | None = None
     end_date: date | None = None
+    duration_days: Decimal | None = Field(default=None, ge=0, le=1000, decimal_places=2)
     planned_workers: int | None = Field(default=None, ge=1, le=500)
 
     @field_validator("name")
@@ -160,6 +161,8 @@ class ProgressUpdateOut(OutputModel):
     id: uuid.UUID
     previous_progress: Num
     progress: Num
+    previous_status: str | None
+    status: str | None
     observation: str | None
     author_name: str | None
     created_at: datetime
@@ -181,6 +184,7 @@ class TaskOut(OutputModel):
     position: int
     start_date: date | None
     end_date: date | None
+    duration_days: Num | None
     planned_workers: int | None
     progress: Num
     status: str
@@ -240,6 +244,7 @@ class ProjectSummaryOut(OutputModel):
 class ProjectDetailOut(ProjectSummaryOut):
     request_id: uuid.UUID
     quote_id: uuid.UUID
+    actual_start_date: date | None
     actual_end_date: date | None
     reception_validated_at: datetime | None
     reception_note: str | None
@@ -254,3 +259,28 @@ class ProjectDetailOut(ProjectSummaryOut):
     can_manage: bool
     can_receive: bool
     can_close: bool
+    can_reopen: bool
+
+
+class CriticalTaskOut(OutputModel):
+    id: uuid.UUID
+    name: str
+    duration_days: Num
+    early_start: Num
+    early_finish: Num
+    late_start: Num
+    late_finish: Num
+    total_float: Num
+    critical: bool
+    start_date: date | None
+    end_date: date | None
+
+
+class CriticalPathOut(OutputModel):
+    """Vide tant qu'une tâche élémentaire n'a pas de durée validée (`missing`)."""
+
+    missing: list[str]
+    total_days: Num | None
+    start_date: date | None
+    end_date: date | None
+    tasks: list[CriticalTaskOut]

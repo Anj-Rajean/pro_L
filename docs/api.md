@@ -4,7 +4,8 @@
 - **Documentation interactive** : en développement, `http://127.0.0.1:8000/docs` (Swagger) et `/redoc`. Elle est désactivée en production (`/openapi.json` répond 404).
 - **Authentification** : en-tête `Authorization: Bearer <jeton d'accès>`. Seules `/auth/refresh` et `/auth/logout` utilisent le cookie HttpOnly, avec l'en-tête `X-CSRF-Token`. Voir [authentification.md](authentification.md).
 - **Entrées** : JSON strict, où tout champ inconnu est refusé (422). La photo de profil est envoyée en `multipart/form-data` (champ `file`).
-- **Modules métier** (simulation, demandes, devis, projets, prédiction) : leurs 60 opérations sont décrites dans [modules-metier.md](modules-metier.md#routes). Les montants sont des nombres JSON en ariary.
+- **Modules métier** (simulation, demandes, devis, projets, prédiction) : leurs 62 opérations sont décrites dans [modules-metier.md](modules-metier.md#routes). Les montants sont des nombres JSON en ariary.
+- **Documents juridiques** (conditions, acceptations, consentements) : 19 opérations, décrites dans [legal/IMPLEMENTATION.md](legal/IMPLEMENTATION.md#api). Tant qu'une version exigée n'est pas acceptée, toute écriture hors compte, authentification et documents juridiques répond 403 `terms_acceptance_required`.
 - **Pagination** des listes : `?page=1&page_size=20` (100 au maximum). Les réponses ont la forme `{items, total, page, page_size}`.
 
 ## Format des erreurs

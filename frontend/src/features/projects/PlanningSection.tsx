@@ -13,7 +13,7 @@ import { cn } from '@/lib/cn'
 import { formatDate } from '@/lib/format'
 import { errorMessage } from '@/lib/forms'
 
-import { formatPercent, TASK_STATUS } from '../business/labels'
+import { formatNumber, formatPercent, TASK_STATUS } from '../business/labels'
 import { ProgressBar, StatusBadge } from '../business/StatusBadge'
 import type { ProjectDetail, Stage, Task } from '../business/types'
 import { DependenciesDialog, ProgressDialog, TaskFormDialog, type TaskDialogState } from './TaskDialogs'
@@ -192,6 +192,9 @@ export function PlanningSection({ project }: { project: ProjectDetail }) {
                               {task.start_date
                                 ? `${formatDate(task.start_date)} → ${formatDate(task.end_date)}`
                                 : 'Dates non planifiées'}
+                              {task.duration_days !== null && !task.has_children
+                                ? ` · ${formatNumber(task.duration_days)} j ouvrés`
+                                : ''}
                               {task.planned_workers ? ` · ${task.planned_workers} ouvrier(s)` : ''}
                               {task.photo_count ? ` · ${task.photo_count} photo(s)` : ''}
                             </p>

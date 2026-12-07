@@ -10,6 +10,7 @@ export function RouteErrorPage() {
   const notFound = isRouteErrorResponse(error) && error.status === 404
   return (
     <AuthLayout
+      bare
       title={notFound ? 'Page introuvable' : 'Une erreur est survenue'}
       subtitle={
         notFound

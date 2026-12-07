@@ -72,6 +72,7 @@ class ConstructionRequest(UUIDPrimaryKey, Timestamps, CharacteristicsColumns, Ba
     )
     assigned_at: Mapped[datetime | None]
     cancel_reason: Mapped[str | None] = mapped_column(String(500))
+    visit_planned_at: Mapped[datetime | None]
 
     client: Mapped[User] = relationship(foreign_keys=[client_id], lazy="joined")
     engineer: Mapped[User | None] = relationship(foreign_keys=[engineer_id], lazy="joined")

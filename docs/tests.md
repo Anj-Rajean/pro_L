@@ -81,6 +81,28 @@ Résultats relevés le 6 décembre 2026 sur le poste de développement (PostgreS
 
 La connexion Google est testée avec un échange de code simulé et des jetons d'identité signés par une clé RSA générée pendant le test : le code de vérification (signature, émetteur, audience, nonce, expiration) est exécuté, mais **aucun échange avec les vrais serveurs de Google** n'a eu lieu.
 
+### Mise à jour après l'audit QA (7 décembre 2026)
+
+| Suite | Résultat | Couverture |
+|---|---|---|
+| Backend (pytest) | **312 tests réussis** | **96 %** |
+| Frontend (Vitest) | **243 tests réussis** | **88,7 %** des instructions |
+| E2E Playwright | **14 parcours réussis** sur Chromium, Firefox et WebKit | — |
+
+Rapports et preuves : [qa/FINAL_REPORT.md](qa/FINAL_REPORT.md).
+
+Outils QA (`backend/qa`), utilisables seulement sur une base dont le nom finit par `_qa` : `python -m qa.seed` (données déterministes, 180 jours simulés), `python -m qa.measure` (requêtes SQL, accès simultanés, charge) et `python -m qa.verify` (écrans comparés à PostgreSQL, plans d'exécution). `QA_REPORT_DIR=…` avec pytest écrit la matrice des autorisations en CSV.
+
+### Mise à jour après les documents juridiques (7 décembre 2026)
+
+| Suite | Résultat | Couverture |
+|---|---|---|
+| Backend (pytest) | **347 tests réussis** | **96 %** |
+| Frontend (Vitest) | **268 tests réussis** | **89,1 %** des instructions |
+| E2E Playwright | **23 tests réussis** sur Chromium, Firefox et WebKit | — |
+
+Détail : [legal/TEST_REPORT.md](legal/TEST_REPORT.md). `legal.spec.ts` publie des documents : il est ignoré sans `E2E_LEGAL=1`, à réserver à une pile jetable.
+
 ## Parcours E2E
 
 | Fichier | Parcours |
@@ -89,6 +111,7 @@ La connexion Google est testée avec un échange de code simulé et des jetons d
 | `mfa-admin.spec.ts` | Activation de la MFA par un client puis connexion avec code TOTP, code faux refusé, code de récupération ; enrôlement MFA obligatoire d'un administrateur ; invitation d'un ingénieur, acceptation, enrôlement MFA, profil professionnel ; suspension par l'administrateur ; journal d'audit et matrice des permissions verrouillée |
 | `business.spec.ts` | Simulation publique (bornes validées) ; parcours complet : un client s'inscrit, simule et enregistre, puis dépose une demande pré-remplie. Un administrateur invite un ingénieur et le lui affecte. L'ingénieur réalise et valide l'étude, établit le devis (total calculé) et le transmet. Le client l'accepte, ce qui crée le projet. L'ingénieur rejette une proposition de planning, crée une étape et une tâche, démarre les travaux, saisit 100 % et déclare les travaux achevés. La clôture reste impossible avant la réception par le client, puis l'ingénieur clôture le projet. Le client télécharge aussi le PDF du devis (fichier `DEV-…-V1.pdf` commençant par `%PDF-`) |
 | `privacy.spec.ts` | Un client exporte ses données (fichier JSON, aucun secret), puis supprime son compte (mot de passe et « SUPPRIMER ») ; page « Compte supprimé », email de confirmation, session fermée et connexion refusée avec l'ancienne adresse |
+| `legal.spec.ts` | Les dix scénarios des conditions d'utilisation : lecture publique, inscription refusée puis acceptée, nouvelle version, acceptation, refus, accord facultatif, accès non autorisé, trois tailles d'écran (`E2E_LEGAL=1` requis) |
 | `responsive.spec.ts` | Écrans client et administration à 390, 768, 1440 et 1920 px : aucun défilement horizontal ; captures facultatives (`E2E_SCREENSHOTS=1`) |
 
 Les codes TOTP sont calculés par le test à partir du secret affiché (`e2e/support/totp.ts`). Le test respecte l'anti-rejeu du serveur et attend le pas suivant quand un code vient d'être utilisé.

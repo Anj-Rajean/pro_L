@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { type Browser, expect, type Page, test } from '@playwright/test'
 
 import {
+  acceptTerms,
   fillLogin,
   loginAdmin,
   PASSWORD,
@@ -38,7 +39,7 @@ async function invitedEngineer(admin: Page, browser: Browser, lastName: string):
   await engineer.goto(linkFrom(mail.text, '/invitation'))
   await engineer.getByLabel('Choisissez un mot de passe').fill(PASSWORD)
   await engineer.getByLabel('Confirmation').fill(PASSWORD)
-  await engineer.getByLabel(/J’accepte les/).check()
+  await acceptTerms(engineer)
   await engineer.getByRole('button', { name: 'Créer mon compte' }).click()
   await expect(engineer.getByRole('heading', { name: 'Compte créé' })).toBeVisible()
   await fillLogin(engineer, email, PASSWORD)
@@ -55,7 +56,7 @@ async function confirmDialog(page: Page, name: string) {
 
 test('simulation publique sans compte', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('link', { name: 'Estimer mon projet' }).click()
+  await page.getByRole('main').getByRole('link', { name: 'Estimer mon projet' }).click()
   await expect(page).toHaveURL(/\/simulation$/)
   await page.getByLabel(/Surface habitable/).fill('5')
   await page.getByRole('button', { name: 'Estimer' }).click()
@@ -114,6 +115,10 @@ test('parcours complet : simulation, demande, étude, devis, projet, réception,
 
   // 4. L'ingénieur réalise l'étude puis la valide (RG06).
   await engineer.goto(new URL(demandUrl).pathname)
+  await engineer.getByLabel('Date et heure de la visite').fill(`${inDays(5)}T09:30`)
+  await engineer.getByRole('button', { name: 'Planifier la visite' }).click()
+  await expect(engineer.getByText(/Rendez-vous le .* 09:30/)).toBeVisible()
+  expect((await waitForEmail(clientEmail, /Visite technique prévue/)).text).toContain('à 09:30')
   await engineer.getByLabel('Date de visite').fill(inDays(0))
   await engineer.getByLabel('Type de sol').fill('Latérite compacte')
   await engineer.getByLabel('Observations').fill('Terrain plat, accès camion possible.')
@@ -166,9 +171,13 @@ test('parcours complet : simulation, demande, étude, devis, projet, réception,
   await confirmDialog(engineer, 'Enregistrer')
   await engineer.getByRole('button', { name: 'Tâche', exact: true }).click()
   await engineer.getByRole('dialog').getByLabel('Nom').fill('Fondations')
+  await engineer.getByRole('dialog').getByLabel('Durée (jours ouvrés)').fill('3')
   await confirmDialog(engineer, 'Enregistrer')
   // Avant le démarrage, seule la consultation de l'historique est possible.
   await expect(engineer.getByRole('button', { name: 'Historique de Fondations' })).toBeVisible()
+
+  await expect(engineer.getByText('3 jours ouvrés')).toBeVisible()
+  await expect(engineer.getByRole('list', { name: 'Diagramme de Gantt' })).toContainText('Critique')
 
   // 8. Démarrage, avancement borné, achèvement.
   await engineer.getByRole('button', { name: 'Démarrer les travaux' }).click()
@@ -188,6 +197,15 @@ test('parcours complet : simulation, demande, étude, devis, projet, réception,
   await confirmDialog(engineer, 'Confirmer')
   await expect(engineer.getByText('Travaux achevés', { exact: true }).first()).toBeVisible()
   await expect(engineer.getByRole('button', { name: 'Clôturer le projet' })).toHaveCount(0)
+
+  // Un oubli : le chantier est rouvert, puis déclaré achevé de nouveau.
+  await expect(engineer.getByRole('button', { name: 'Ajouter une étape' })).toHaveCount(0)
+  await engineer.getByRole('button', { name: 'Rouvrir les travaux' }).click()
+  await confirmDialog(engineer, 'Confirmer')
+  await expect(engineer.getByRole('button', { name: 'Ajouter une étape' })).toBeVisible()
+  await engineer.getByRole('button', { name: 'Déclarer les travaux achevés' }).click()
+  await confirmDialog(engineer, 'Confirmer')
+  await expect(engineer.getByRole('button', { name: 'Rouvrir les travaux' })).toBeVisible()
 
   // 9. Réception par le client (RG17), puis clôture par l'ingénieur.
   await client.goto(projectPath)

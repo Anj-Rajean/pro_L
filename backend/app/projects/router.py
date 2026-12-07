@@ -14,6 +14,7 @@ from app.auth.deps import Auth, AuthContext, Client, DbSession, NotifierDep, req
 from app.core.validation import clean_text
 from app.projects import service
 from app.projects.schemas import (
+    CriticalPathOut,
     DependenciesIn,
     MaterialIn,
     PhotoOut,
@@ -48,6 +49,15 @@ def detail(project_id: uuid.UUID, auth: Auth, db: DbSession) -> ProjectDetailOut
     return service.detail(db, auth, project_id)
 
 
+@router.get(
+    "/projects/{project_id}/critical-path",
+    response_model=CriticalPathOut,
+    summary="Chemin critique (CPM) sur les durées validées",
+)
+def critical_path(project_id: uuid.UUID, auth: Auth, db: DbSession) -> CriticalPathOut:
+    return service.critical_path(db, auth, project_id)
+
+
 @router.put("/projects/{project_id}", response_model=ProjectDetailOut, summary="Modifier le projet")
 def update_project(
     project_id: uuid.UUID, body: ProjectUpdateIn, auth: ManageAuth, db: DbSession
@@ -58,7 +68,7 @@ def update_project(
 @router.post(
     "/projects/{project_id}/transition",
     response_model=ProjectDetailOut,
-    summary="Démarrer, suspendre, reprendre ou terminer les travaux",
+    summary="Démarrer, suspendre, reprendre, terminer ou rouvrir les travaux",
 )
 def transition(
     project_id: uuid.UUID,

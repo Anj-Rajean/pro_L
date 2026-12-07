@@ -220,6 +220,8 @@ def test_concurrent_registration_same_email(engine: Engine, committed: list[str]
                     first_name="A",
                     last_name="B",
                     phone=None,
+                    accept_terms=True,
+                    terms_version_id=None,
                     client=ClientInfo(ip=f"10.9.9.{i}", user_agent=None, device="t", browser="t"),
                     notifier=Notifier(BackgroundTasks()),
                 )

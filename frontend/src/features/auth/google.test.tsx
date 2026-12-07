@@ -74,8 +74,11 @@ describe('Bouton « Continuer avec Google »', () => {
     expect(
       screen.getByText('Acceptez d’abord les conditions d’utilisation pour créer votre compte avec Google.'),
     ).toBeInTheDocument()
-    await user.click(screen.getByLabelText(/J’accepte les/))
-    expect(link).toHaveAttribute('href', '/api/v1/auth/google/start?accept_terms=true')
+    await user.click(await screen.findByRole('checkbox', { name: /J’ai lu et j’accepte/ }))
+    expect(link).toHaveAttribute(
+      'href',
+      '/api/v1/auth/google/start?accept_terms=true&terms_version_id=v-terms-1',
+    )
     expect(screen.queryByText(/Acceptez d’abord les conditions/)).not.toBeInTheDocument()
   })
 })

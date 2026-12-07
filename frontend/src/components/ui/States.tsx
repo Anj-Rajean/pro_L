@@ -66,7 +66,7 @@ export function Alert({
     danger: 'bg-danger-soft text-danger',
     success: 'bg-success-soft text-success',
     warning: 'bg-warning-soft text-warning',
-    info: 'bg-accent-soft text-accent',
+    info: 'bg-accent-soft text-accent-hover',
   }
   return (
     <div

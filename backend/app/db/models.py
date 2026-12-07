@@ -22,6 +22,13 @@ from app.estimation.models import (
     Simulation,
 )
 from app.invitations.models import UserInvitation
+from app.legal.models import (
+    LegalDocument,
+    LegalDocumentVersion,
+    UserLegalAcceptance,
+    UserPrivacyPreference,
+    UserPrivacyPreferenceHistory,
+)
 from app.mfa.models import MfaChallenge, MfaRecoveryCode, UserMfa
 from app.policy.models import SecurityPolicy
 from app.projects.models import (
@@ -46,6 +53,8 @@ __all__ = [
     "EmailVerificationToken",
     "EngineerProfile",
     "KnownDevice",
+    "LegalDocument",
+    "LegalDocumentVersion",
     "LoginAttempt",
     "Material",
     "MfaChallenge",
@@ -76,7 +85,10 @@ __all__ = [
     "User",
     "UserIdentity",
     "UserInvitation",
+    "UserLegalAcceptance",
     "UserMfa",
+    "UserPrivacyPreference",
+    "UserPrivacyPreferenceHistory",
     "UserSession",
     "role_permissions",
 ]

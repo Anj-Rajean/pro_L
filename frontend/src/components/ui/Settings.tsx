@@ -101,8 +101,13 @@ export function SecurityCard({
       </div>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
-          <h3 className="text-headline font-semibold">{title}</h3>
-          <span className={cn('text-caption rounded-full px-2 py-0.5 font-semibold', tones[tone])}>
+          <h2 className="text-headline font-semibold">{title}</h2>
+          <span
+            className={cn(
+              'text-caption rounded-full px-2 py-0.5 font-semibold whitespace-nowrap',
+              tones[tone],
+            )}
+          >
             {status}
           </span>
         </div>
@@ -122,21 +127,27 @@ export function Card({ children, className }: { children: ReactNode; className?:
 }
 
 export function PageHeader({
+  eyebrow,
   title,
   description,
   actions,
 }: {
+  /** Référence courte (DEM-00001) affichée au-dessus du titre. */
+  eyebrow?: string
   title: string
   description?: ReactNode
   actions?: ReactNode
 }) {
   return (
-    <header className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-      <div>
-        <h1 className="text-title1 font-bold tracking-tight">{title}</h1>
-        {description ? <p className="text-body text-label-2 mt-1">{description}</p> : null}
+    <header className="mb-2 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="min-w-0">
+        {eyebrow ? (
+          <p className="text-footnote text-label-2 mb-1 font-medium tabular-nums">{eyebrow}</p>
+        ) : null}
+        <h1 className="text-title3 sm:text-title2 font-bold">{title}</h1>
+        {description ? <div className="text-body text-label-2 mt-1.5">{description}</div> : null}
       </div>
-      {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
+      {actions ? <div className="flex shrink-0 flex-wrap gap-2">{actions}</div> : null}
     </header>
   )
 }

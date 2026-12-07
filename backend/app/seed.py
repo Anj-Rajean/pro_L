@@ -9,7 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.policy.models import SecurityPolicy
-from app.rbac.catalog import PERMISSIONS, SYSTEM_ROLES
+from app.rbac.catalog import ACCOUNT_PERMISSIONS, PERMISSIONS, SYSTEM_ROLES
 from app.rbac.models import Permission, Role
 
 
@@ -50,15 +50,23 @@ def seed(db: Session) -> None:
                 if existing[code] not in role.permissions:
                     role.permissions.append(existing[code])
 
+    # Les rôles personnalisés reçoivent aussi les nouveaux droits sur son propre compte.
+    for role in db.scalars(select(Role).where(Role.is_system.is_(False))):
+        for code in sorted(created & ACCOUNT_PERMISSIONS):
+            if existing[code] not in role.permissions:
+                role.permissions.append(existing[code])
+
     if db.get(SecurityPolicy, 1) is None:
         db.add(SecurityPolicy(id=1))
 
     # Référentiels métier : complétés, jamais réécrits.
     from app.estimation.service import seed_references
+    from app.legal.service import seed_documents
     from app.quotes.defaults import as_rows
     from app.quotes.models import Service
 
     seed_references(db)
+    seed_documents(db)
     if db.scalar(select(Service.id).limit(1)) is None:
         db.add_all(Service(**row) for row in as_rows())
     db.commit()
@@ -71,7 +79,8 @@ def main() -> None:
         seed(db)
     print(
         "Seed terminé : permissions, rôles système, politique de sécurité, "
-        "référentiel d'estimation et catalogue des prestations à jour."
+        "référentiel d'estimation, catalogue des prestations et documents juridiques (brouillons) "
+        "à jour."
     )
 
 

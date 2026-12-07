@@ -197,7 +197,7 @@ describe('Inscription', () => {
     await user.type(screen.getByLabelText('Téléphone'), '034 12 345 67')
     await user.type(screen.getByLabelText('Mot de passe'), 'Construire-2026')
     await user.type(screen.getByLabelText('Confirmation du mot de passe'), 'Construire-2026')
-    await user.click(screen.getByRole('checkbox'))
+    await user.click(await screen.findByRole('checkbox'))
     await user.click(screen.getByRole('button', { name: 'Créer mon compte' }))
     expect(await screen.findByText('Numéro refusé par le serveur.')).toBeInTheDocument()
     expect(screen.getByLabelText('Téléphone')).toHaveAttribute('aria-invalid', 'true')
@@ -218,7 +218,7 @@ describe('Inscription', () => {
     await user.type(screen.getByLabelText('Téléphone'), '034 12 345 67')
     await user.type(screen.getByLabelText('Mot de passe'), 'Construire-2026')
     await user.type(screen.getByLabelText('Confirmation du mot de passe'), 'Construire-2026')
-    await user.click(screen.getByRole('checkbox'))
+    await user.click(await screen.findByRole('checkbox'))
     await user.click(screen.getByRole('button', { name: 'Créer mon compte' }))
     expect(
       await screen.findByRole('heading', { name: 'Vérifiez votre boîte de réception' }),
@@ -228,6 +228,7 @@ describe('Inscription', () => {
       first_name: 'Hery',
       phone: '+261341234567',
       accept_terms: true,
+      terms_version_id: 'v-terms-1',
     })
   })
 })

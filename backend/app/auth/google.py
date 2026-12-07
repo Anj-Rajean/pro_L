@@ -14,6 +14,7 @@ import hashlib
 import json
 import urllib.parse
 import urllib.request
+import uuid
 from dataclasses import dataclass
 from datetime import timedelta
 from functools import lru_cache
@@ -53,17 +54,19 @@ class FlowState:
     nonce: str
     verifier: str
     accept_terms: bool
+    terms_version_id: uuid.UUID | None = None
 
 
 # --- État du flux (cookie signé) --------------------------------------------------------------
 
 
-def new_flow(accept_terms: bool) -> FlowState:
+def new_flow(accept_terms: bool, terms_version_id: uuid.UUID | None = None) -> FlowState:
     return FlowState(
         state=generate_token(24),
         nonce=generate_token(24),
         verifier=generate_token(48),
         accept_terms=accept_terms,
+        terms_version_id=terms_version_id,
     )
 
 
@@ -77,6 +80,7 @@ def seal(flow: FlowState) -> str:
         "nn": flow.nonce,
         "cv": flow.verifier,
         "tos": flow.accept_terms,
+        "tv": str(flow.terms_version_id) if flow.terms_version_id else None,
         "iat": int(now.timestamp()),
         "exp": int((now + STATE_TTL).timestamp()),
     }
@@ -109,6 +113,7 @@ def unseal(cookie: str | None, state: str | None) -> FlowState:
         nonce=payload["nn"],
         verifier=payload["cv"],
         accept_terms=bool(payload.get("tos")),
+        terms_version_id=uuid.UUID(payload["tv"]) if payload.get("tv") else None,
     )
 
 

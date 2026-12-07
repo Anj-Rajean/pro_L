@@ -25,7 +25,11 @@ sequenceDiagram
 
 États d'une demande : `soumise → affectee → etude → faisable | non_faisable → devis → acceptee`, ou `annulee` (par le client, avec motif, tant qu'aucun devis n'est accepté).
 
-États d'un projet : `planifie → en_cours ⇄ suspendu → termine → receptionne → cloture`.
+États d'un projet : `planifie → en_cours ⇄ suspendu → termine → receptionne → cloture`. Un projet `termine` est figé ; l'ingénieur peut le rouvrir (`termine → en_cours`) tant que le client ne l'a pas réceptionné.
+
+**Visite technique :** l'ingénieur affecté planifie, reporte ou annule le rendez-vous. Deux visites du même ingénieur à moins de 2 heures sont refusées ; le client est prévenu par email.
+
+**Chemin critique :** calculé à la demande sur les durées saisies par l'ingénieur (jours ouvrés, du lundi au vendredi, hors jours fériés malgaches à date calculable ; les fêtes lunaires ne sont pas prises en compte). Un groupe n'a pas de durée propre. Le calcul ne modifie pas le planning et n'optimise pas la main-d'œuvre.
 
 ## Règles de gestion
 
@@ -42,7 +46,7 @@ sequenceDiagram
 | RG10 Travaux après acceptation | Le projet n'est créé que par l'acceptation (`create_from_quote`, dans la même transaction). |
 | RG11 Un client, un ingénieur | Colonnes obligatoires `client_id` et `engineer_id` sur le projet, reprises de la demande. |
 | RG12 Étapes et tâches | Tables `stages` et `tasks`. |
-| RG13 Sous-tâches et dépendances sans cycle | `parent_id` (3 niveaux au plus) ; dépendances limitées au même projet ; parcours en profondeur avant enregistrement : un cycle est refusé (409 `circular_dependency`). Une tâche ne progresse pas tant que ses préalables, ni ceux de ses parents, ne sont pas achevés. |
+| RG13 Sous-tâches et dépendances sans cycle | `parent_id` (3 niveaux au plus) ; dépendances limitées au même projet ; contrôle sur un graphe qui réunit hiérarchie et dépendances : un cycle est refusé (409 `circular_dependency`). Une tâche ne progresse pas tant que ses préalables, ni ceux de ses parents, ne sont pas achevés. |
 | RG14 Matériaux au projet ou aux tâches | Table `materials` (`task_id` facultatif), quantités prévue et utilisée, prix ; alerte si le coût utilisé dépasse le budget. |
 | RG15 Prédictions de planning validées par l'ingénieur | La proposition est enregistrée `proposee` ; rien n'est appliqué tant que l'ingénieur ne la valide pas (`predictions.validate`). Il peut la valider sans l'appliquer, ou la rejeter avec une note. |
 | RG16 Avancement 0–100 % historisé | `CHECK progress BETWEEN 0 AND 100` ; chaque saisie crée une ligne `progress_updates` (ancienne valeur, nouvelle valeur, auteur, observation). Le parent vaut la moyenne de ses sous-tâches ; l'étape et le projet, la moyenne de leurs tâches racines. |
@@ -56,7 +60,7 @@ Contrôle d'accès : une ressource invisible pour l'utilisateur renvoie **404** 
 
 > Les valeurs initiales sont des **ordres de grandeur de démonstration**, pas des prix du marché vérifiés. Elles doivent être ajustées avant toute utilisation réelle. Le seed ne les crée que si elles manquent et ne réécrit jamais une valeur modifiée.
 
-**Modèle appris** (facultatif) : régression ridge écrite en Python pur (aucune dépendance numérique), entraînée sur les chantiers de référence. Ces chantiers sont saisis, importés par CSV (import tout ou rien, erreurs listées par ligne) ou ajoutés automatiquement à la clôture d'un projet. L'entraînement exige au moins 15 chantiers. Le modèle est évalué par validation croisée (5 blocs, ou 3 en dessous de 25 chantiers) **contre le calcul par règles** (MAE, MAPE, R²). Il n'est activé automatiquement que s'il fait mieux. À l'usage, si le coût au m² prédit sort de l'intervalle 0,3 à 3 fois celui du calcul par règles, ou si la durée sort de 0,5 à 60 mois, le calcul par règles est utilisé à la place. L'administrateur peut activer une autre version ou revenir aux règles.
+**Modèle appris** (facultatif) : régression ridge écrite en Python pur (aucune dépendance numérique), entraînée sur les chantiers de référence. Ces chantiers sont saisis, importés par CSV (import tout ou rien, erreurs listées par ligne) ou ajoutés automatiquement à la clôture d'un projet. Un chantier issu d'un projet IOLTY ne sert à l'entraînement que si son client a donné, et n'a pas retiré, l'accord facultatif « Améliorer les modèles d'estimation ». L'entraînement exige au moins 15 chantiers. Le modèle est évalué par validation croisée (5 blocs, ou 3 en dessous de 25 chantiers) **contre le calcul par règles** (MAE, MAPE, R²). Il n'est activé automatiquement que s'il fait mieux. À l'usage, si le coût au m² prédit sort de l'intervalle 0,3 à 3 fois celui du calcul par règles, ou si la durée sort de 0,5 à 60 mois, le calcul par règles est utilisé à la place. L'administrateur peut activer une autre version ou revenir aux règles.
 
 **Planning proposé** : à partir des caractéristiques et de la durée estimée, un gabarit d'étapes (installation, fondations, élévation, toiture, second œuvre, finitions…) répartit les jours ouvrés, les effectifs et les matériaux par tâche, avec leurs dépendances. Il n'est appliqué au projet (étapes, tâches datées, dépendances, matériaux) qu'après validation par l'ingénieur (RG15).
 
@@ -108,6 +112,7 @@ Préfixe `/api/v1`. *Connecté* : jeton valide ; le résultat est ensuite filtr�
 | `PUT` | `/demands/{id}` | Modifier avant prise en charge | `demands.create` |
 | `POST` | `/demands/{id}/cancel` | Annuler (motif obligatoire) | Connecté (client propriétaire) |
 | `POST` | `/demands/{id}/assign` | Affecter ou réaffecter un ingénieur | `demands.assign` |
+| `PUT` | `/demands/{id}/visit` | Planifier, reporter ou annuler la visite | `studies.manage` |
 | `PUT` | `/demands/{id}/study` | Enregistrer l'étude | `studies.manage` |
 | `POST` | `/demands/{id}/study/validate` | Déclarer faisable ou non | `studies.manage` |
 | `GET` | `/services` | Prestations actives | Connecté |
@@ -123,7 +128,8 @@ Préfixe `/api/v1`. *Connecté* : jeton valide ; le résultat est ensuite filtr�
 | `GET` | `/projects` | Projets visibles | Connecté |
 | `GET` | `/projects/{id}` | Détail complet | Connecté |
 | `PUT` | `/projects/{id}` | Nom, dates | `projects.manage_assigned` |
-| `POST` | `/projects/{id}/transition` | Démarrer, suspendre, reprendre, terminer | `projects.manage_assigned` |
+| `POST` | `/projects/{id}/transition` | Démarrer, suspendre, reprendre, terminer, rouvrir | `projects.manage_assigned` |
+| `GET` | `/projects/{id}/critical-path` | Chemin critique | Connecté |
 | `POST` | `/projects/{id}/reception` | Valider la réception | `projects.receive` |
 | `POST` | `/projects/{id}/close` | Clôturer | `projects.manage_assigned` |
 | `POST` | `/projects/{id}/stages` | Ajouter une étape | `tasks.create` |
@@ -151,7 +157,7 @@ Préfixe `/api/v1`. *Connecté* : jeton valide ; le résultat est ensuite filtr�
 | `POST` | `/admin/estimation/models/{id}/activate` | Activer une version | `catalog.manage` |
 | `POST` | `/admin/estimation/models/deactivate` | Revenir aux règles | `catalog.manage` |
 
-Ces lignes couvrent 60 opérations. L'API compte 129 opérations au total : celles de la gestion des utilisateurs sont dans [api.md](api.md).
+Ces lignes couvrent 62 opérations. L'API compte 150 opérations au total : celles de la gestion des utilisateurs sont dans [api.md](api.md), et les 19 des documents juridiques dans [legal/IMPLEMENTATION.md](legal/IMPLEMENTATION.md#api).
 
 ## Écrans
 

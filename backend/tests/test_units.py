@@ -194,7 +194,7 @@ class TestValidation:
 
 
 class TestSchemas:
-    def test_register_requires_terms_and_matching_passwords(self) -> None:
+    def test_register_schema(self) -> None:
         base = {
             "email": "a@exemple.mg",
             "first_name": "A",
@@ -204,8 +204,10 @@ class TestSchemas:
             "accept_terms": True,
         }
         assert RegisterIn(**base).email == "a@exemple.mg"
-        with pytest.raises(ValidationError, match="conditions"):
-            RegisterIn(**{**base, "accept_terms": False})
+        # Le refus sans acceptation dépend de la version en vigueur : voir test_legal.py.
+        assert RegisterIn(**{**base, "accept_terms": False}).terms_version_id is None
+        with pytest.raises(ValidationError):
+            RegisterIn(**base, terms_version_id="pas-un-uuid")
         with pytest.raises(ValidationError, match="correspondent"):
             RegisterIn(**{**base, "password_confirm": "Autre-Maison-2026"})
         with pytest.raises(ValidationError):

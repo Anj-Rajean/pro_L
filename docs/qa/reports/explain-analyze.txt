@@ -1,0 +1,125 @@
+## projets d'un client
+Seq Scan on projects  (cost=0.06..1.32 rows=1 width=680) (actual time=0.018..0.021 rows=1 loops=1)
+  Filter: (client_id = $0)
+  Rows Removed by Filter: 22
+  Buffers: shared hit=2
+  InitPlan 1 (returns $0)
+    ->  Limit  (cost=0.00..0.06 rows=1 width=16) (actual time=0.004..0.004 rows=1 loops=1)
+          Buffers: shared hit=1
+          ->  Seq Scan on projects projects_1  (cost=0.00..1.21 rows=21 width=16) (actual time=0.003..0.003 rows=1 loops=1)
+                Buffers: shared hit=1
+Planning:
+  Buffers: shared hit=48
+Planning Time: 0.385 ms
+Execution Time: 0.158 ms
+
+## tâches d'un projet
+Bitmap Heap Scan on tasks  (cost=4.44..16.82 rows=30 width=158) (actual time=0.028..0.029 rows=1 loops=1)
+  Recheck Cond: (project_id = $0)
+  Heap Blocks: exact=1
+  Buffers: shared hit=3
+  InitPlan 1 (returns $0)
+    ->  Limit  (cost=0.00..0.06 rows=1 width=16) (actual time=0.019..0.019 rows=1 loops=1)
+          Buffers: shared hit=1
+          ->  Seq Scan on projects  (cost=0.00..1.21 rows=21 width=16) (actual time=0.018..0.018 rows=1 loops=1)
+                Buffers: shared hit=1
+  ->  Bitmap Index Scan on ix_tasks_project_id  (cost=0.00..4.38 rows=30 width=0) (actual time=0.024..0.024 rows=1 loops=1)
+        Index Cond: (project_id = $0)
+        Buffers: shared hit=2
+Planning:
+  Buffers: shared hit=103
+Planning Time: 0.314 ms
+Execution Time: 0.060 ms
+
+## dépendances d'un projet
+Hash Join  (cost=17.19..33.30 rows=40 width=32) (actual time=0.597..0.601 rows=0 loops=1)
+  Hash Cond: (d.task_id = t.id)
+  Buffers: shared hit=5 read=4
+  InitPlan 1 (returns $0)
+    ->  Limit  (cost=0.00..0.06 rows=1 width=16) (actual time=0.005..0.006 rows=1 loops=1)
+          Buffers: shared hit=1
+          ->  Seq Scan on projects  (cost=0.00..1.21 rows=21 width=16) (actual time=0.005..0.005 rows=1 loops=1)
+                Buffers: shared hit=1
+  ->  Seq Scan on task_dependencies d  (cost=0.00..14.00 rows=800 width=32) (actual time=0.005..0.486 rows=800 loops=1)
+        Buffers: shared hit=2 read=4
+  ->  Hash  (cost=16.76..16.76 rows=30 width=16) (actual time=0.016..0.018 rows=1 loops=1)
+        Buckets: 1024  Batches: 1  Memory Usage: 9kB
+        Buffers: shared hit=3
+        ->  Bitmap Heap Scan on tasks t  (cost=4.38..16.76 rows=30 width=16) (actual time=0.013..0.014 rows=1 loops=1)
+              Recheck Cond: (project_id = $0)
+              Heap Blocks: exact=1
+              Buffers: shared hit=3
+              ->  Bitmap Index Scan on ix_tasks_project_id  (cost=0.00..4.38 rows=30 width=0) (actual time=0.010..0.011 rows=1 loops=1)
+                    Index Cond: (project_id = $0)
+                    Buffers: shared hit=2
+Planning:
+  Buffers: shared hit=67
+Planning Time: 0.500 ms
+Execution Time: 0.638 ms
+
+## matériaux d'un projet
+Bitmap Heap Scan on materials  (cost=4.92..30.85 rows=75 width=124) (actual time=0.025..0.026 rows=0 loops=1)
+  Recheck Cond: (project_id = $0)
+  Buffers: shared hit=3
+  InitPlan 1 (returns $0)
+    ->  Limit  (cost=0.00..0.06 rows=1 width=16) (actual time=0.009..0.010 rows=1 loops=1)
+          Buffers: shared hit=1
+          ->  Seq Scan on projects  (cost=0.00..1.21 rows=21 width=16) (actual time=0.008..0.008 rows=1 loops=1)
+                Buffers: shared hit=1
+  ->  Bitmap Index Scan on ix_materials_project_id  (cost=0.00..4.84 rows=75 width=0) (actual time=0.021..0.021 rows=0 loops=1)
+        Index Cond: (project_id = $0)
+        Buffers: shared hit=3
+Planning:
+  Buffers: shared hit=75
+Planning Time: 0.464 ms
+Execution Time: 0.066 ms
+
+## historique d'une tâche
+Sort  (cost=19.67..19.69 rows=5 width=90) (actual time=0.467..0.468 rows=5 loops=1)
+  Sort Key: progress_updates.created_at
+  Sort Method: quicksort  Memory: 25kB
+  Buffers: shared hit=5 read=3
+  InitPlan 1 (returns $0)
+    ->  Limit  (cost=0.00..0.03 rows=1 width=16) (actual time=0.174..0.174 rows=1 loops=1)
+          Buffers: shared read=1
+          ->  Seq Scan on progress_updates progress_updates_1  (cost=0.00..79.00 rows=3000 width=16) (actual time=0.173..0.173 rows=1 loops=1)
+                Buffers: shared read=1
+  ->  Bitmap Heap Scan on progress_updates  (cost=4.32..19.59 rows=5 width=90) (actual time=0.400..0.427 rows=5 loops=1)
+        Recheck Cond: (task_id = $0)
+        Heap Blocks: exact=2
+        Buffers: shared hit=2 read=3
+        ->  Bitmap Index Scan on ix_progress_updates_task  (cost=0.00..4.32 rows=5 width=0) (actual time=0.395..0.395 rows=5 loops=1)
+              Index Cond: (task_id = $0)
+              Buffers: shared hit=1 read=2
+Planning:
+  Buffers: shared hit=60
+Planning Time: 0.257 ms
+Execution Time: 0.489 ms
+
+## lignes d'un devis
+Bitmap Heap Scan on quote_lines  (cost=4.26..17.56 rows=10 width=91) (actual time=0.013..0.014 rows=1 loops=1)
+  Recheck Cond: (quote_id = $0)
+  Heap Blocks: exact=1
+  Buffers: shared hit=3
+  InitPlan 1 (returns $0)
+    ->  Limit  (cost=0.00..0.03 rows=1 width=16) (actual time=0.005..0.006 rows=1 loops=1)
+          Buffers: shared hit=1
+          ->  Seq Scan on quotes  (cost=0.00..2.80 rows=80 width=16) (actual time=0.005..0.005 rows=1 loops=1)
+                Buffers: shared hit=1
+  ->  Bitmap Index Scan on ix_quote_lines_quote_id  (cost=0.00..4.23 rows=10 width=0) (actual time=0.010..0.010 rows=1 loops=1)
+        Index Cond: (quote_id = $0)
+        Buffers: shared hit=2
+Planning:
+  Buffers: shared hit=55
+Planning Time: 0.214 ms
+Execution Time: 0.032 ms
+
+## journal d'audit, première page
+Limit  (cost=0.28..1.27 rows=20 width=143) (actual time=0.014..0.020 rows=20 loops=1)
+  Buffers: shared hit=3
+  ->  Index Scan Backward using ix_audit_logs_created_at on audit_logs  (cost=0.28..111.99 rows=2247 width=143) (actual time=0.013..0.017 rows=20 loops=1)
+        Buffers: shared hit=3
+Planning:
+  Buffers: shared hit=107
+Planning Time: 0.265 ms
+Execution Time: 0.030 ms

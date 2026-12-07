@@ -90,7 +90,7 @@ def to_feasible(client: TestClient, a: Actors) -> dict[str, Any]:
             headers=a.admin,
         )
     )
-    today = clock.utcnow().date().isoformat()
+    today = clock.today().isoformat()
     ok(
         client.put(
             f"{API}/demands/{did}/study",
@@ -118,7 +118,7 @@ def sent_quote(client: TestClient, a: Actors, did: str) -> dict[str, Any]:
             headers=a.engineer,
         )
     )
-    valid = (clock.utcnow().date() + timedelta(days=30)).isoformat()
+    valid = (clock.today() + timedelta(days=30)).isoformat()
     ok(
         client.put(
             f"{API}/quotes/{quote['id']}",
@@ -383,7 +383,7 @@ class TestDemands:
 class TestStudy:
     def test_rg06_study_flow(self, client: TestClient, actors: Actors, make_user: Any) -> None:
         did = submit(client, actors)["id"]
-        study = {"visit_date": clock.utcnow().date().isoformat(), "soil_type": "Argile"}
+        study = {"visit_date": clock.today().isoformat(), "soil_type": "Argile"}
         # Non affecté : refusé.
         err(
             client.put(f"{API}/demands/{did}/study", json=study, headers=actors.engineer),
@@ -397,7 +397,7 @@ class TestStudy:
                 headers=actors.admin,
             )
         )
-        future = (clock.utcnow().date() + timedelta(days=3)).isoformat()
+        future = (clock.today() + timedelta(days=3)).isoformat()
         err(
             client.put(
                 f"{API}/demands/{did}/study",
@@ -571,7 +571,7 @@ class TestQuotes:
             201,
         )
         assert v2["version"] == 2 and len(v2["lines"]) == 2 and v2["total"] == v1["total"]
-        valid = (clock.utcnow().date() + timedelta(days=10)).isoformat()
+        valid = (clock.today() + timedelta(days=10)).isoformat()
         ok(
             client.put(
                 f"{API}/quotes/{v2['id']}",
@@ -603,7 +603,7 @@ class TestQuotes:
         db.execute(
             update(Quote)
             .where(Quote.id == quote["id"])
-            .values(valid_until=clock.utcnow().date() - timedelta(days=1))
+            .values(valid_until=clock.today() - timedelta(days=1))
         )
         db.commit()
         headers = actors.client
@@ -705,7 +705,7 @@ class TestProjects:
             400,
             "start_date_required",
         )
-        start = (clock.utcnow().date() + timedelta(days=7)).isoformat()
+        start = (clock.today() + timedelta(days=7)).isoformat()
         ok(
             client.put(
                 f"{API}/projects/{pid}",
@@ -856,7 +856,7 @@ class TestProjects:
         ok(
             client.put(
                 f"{API}/projects/{pid}",
-                json={"name": "Maison Ivato", "start_date": clock.utcnow().date().isoformat()},
+                json={"name": "Maison Ivato", "start_date": clock.today().isoformat()},
                 headers=e,
             )
         )
@@ -1175,7 +1175,7 @@ class TestProjects:
         ok(
             client.put(
                 f"{API}/projects/{pid}",
-                json={"name": "P", "start_date": clock.utcnow().date().isoformat()},
+                json={"name": "P", "start_date": clock.today().isoformat()},
                 headers=e,
             )
         )

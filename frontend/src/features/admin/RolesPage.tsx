@@ -7,7 +7,7 @@ import { Link } from 'react-router'
 import { z } from 'zod'
 
 import { Badge } from '@/components/ui/Badge'
-import { Button } from '@/components/ui/Button'
+import { Button, buttonClass } from '@/components/ui/Button'
 import { Checkbox } from '@/components/ui/Checkbox'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { Dialog } from '@/components/ui/Dialog'
@@ -202,7 +202,7 @@ export function RolesPage() {
               <Link
                 to={`/admin/permissions?role=${role.id}`}
                 aria-label={`Permissions du rôle ${role.name}`}
-                className="rounded-control text-footnote text-accent hover:bg-accent-soft px-2 py-1 font-semibold"
+                className={buttonClass('plain', 'sm')}
               >
                 Permissions
               </Link>

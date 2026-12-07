@@ -9,6 +9,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import urllib.parse
+import uuid
 from datetime import timedelta
 from typing import Any
 
@@ -25,6 +26,7 @@ from app.auth.models import UserIdentity
 from app.core import clock
 from app.core.config import get_settings
 from app.core.security import has_usable_password
+from app.legal.models import LegalDocumentVersion
 from app.notifications.email import MemoryEmailSender
 from app.users.models import User
 from tests.factories import API, PASSWORD, current_code
@@ -60,11 +62,14 @@ def identity(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
     return values
 
 
-def run_flow(client: TestClient, *, accept_terms: bool = False) -> str:
+def run_flow(client: TestClient, *, accept_terms: bool = False, version_id: Any = None) -> str:
     """Démarre le flux et revient de Google ; renvoie l'adresse de redirection finale."""
     start = client.get(
         f"{API}/auth/google/start",
-        params={"accept_terms": str(accept_terms).lower()},
+        params={
+            "accept_terms": str(accept_terms).lower(),
+            **({"terms_version_id": str(version_id)} if version_id else {}),
+        },
         follow_redirects=False,
     )
     assert start.status_code == 302, start.text
@@ -126,10 +131,28 @@ class TestCallback:
         assert location == "http://localhost:5173/inscription?google=cgu"
         assert db.scalar(select(User).where(User.email == "fara.rabe@gmail.com")) is None
 
-    def test_creates_client_then_signs_in(
-        self, client: TestClient, google_on: None, identity: dict[str, Any], db: Session
+    def test_published_terms_need_the_exact_version(
+        self,
+        client: TestClient,
+        google_on: None,
+        identity: dict[str, Any],
+        db: Session,
+        published_terms: LegalDocumentVersion,
     ) -> None:
-        ticket = ticket_of(run_flow(client, accept_terms=True))
+        for version_id in (None, uuid.uuid4()):
+            location = run_flow(client, accept_terms=True, version_id=version_id)
+            assert location == "http://localhost:5173/inscription?google=cgu"
+        assert db.scalar(select(User).where(User.email == "fara.rabe@gmail.com")) is None
+
+    def test_creates_client_then_signs_in(
+        self,
+        client: TestClient,
+        google_on: None,
+        identity: dict[str, Any],
+        db: Session,
+        published_terms: LegalDocumentVersion,
+    ) -> None:
+        ticket = ticket_of(run_flow(client, accept_terms=True, version_id=published_terms.id))
         assert identity["_seen"]["code"] == "code-google"
         body = complete(client, ticket).json()
         assert body["status"] == "authenticated", body

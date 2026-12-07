@@ -1,0 +1,23 @@
+# Pile Docker isolée (projet compose ioltyqa)
+nominal : 200 en 0.272355s {"method":"regles","model_version":null,"cost":105000000.0,"cost_per_m2":1050000.0,"duration_months":4.5,"resources":{"workers":15,"worker_days":1470,"materials
+PostgreSQL arrêté, estimation : 500 en 0.059452s {"error":{"code":"internal_error","message":"Une erreur interne est survenue."}}
+PostgreSQL arrêté, santé : 200 en 0.002413s {"status":"ok"}
+PostgreSQL relancé, sans relancer l'API : 200 en 0.153571s {"method":"regles","model_version":null,"cost":105000000.0,"cost_per_m2":1050000.0,"duration_months":4.5,"resources":{"workers":15,"worker_days":1470,"materials
+SMTP arrêté, inscription : 422 en 0.005065s {"error":{"code":"validation_error","message":"Certaines données sont invalides.","fields":[{"field":"password_confirm","message":"Ce champ est obligatoire."}]
+API arrêtée, page d'accueil : 200 ; appel API : 502 en 0.001154s 
+API relancée : 200 en 0.167430s {"method":"regles","model_version":null,"cost":105000000.0,"cost_per_m2":1050000.0,"duration_months":4.5,"resources":{"workers":15,"worker_days":1470,"materials
+comptes après redémarrages : 0
+
+# Sauvegarde et restauration de iolty_qa
+sauvegarde : 1004708 octets
+restauration : code 0
+progress_updates|3016|b2b7b2b83ca7bf3f70a6c864e9c2d24f
+quotes|82|45a396ee82073739b234be0c8c35e693
+tasks|604|631ee45ad619630b2d195de4cabc0bba
+users|43|7872e6f970ed6ba391022168e08f5cda
+empreintes identiques
+
+# Après correction (BUG-13) et avec une inscription valide
+SMTP arrêté, inscription : {"message":"Vérifiez votre boîte de réception pour confirmer votre adresse email."} 202 en 0.285971s
+PostgreSQL arrêté, inscription : {"error":{"code":"service_unavailable","message":"Le service est momentanément indisponible. Réessayez dans un instant."}} 503 en 0.006231s
+PostgreSQL relancé, inscription : {"message":"Vérifiez votre boîte de réception pour confirmer votre adresse email."} 202 en 0.101219s

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
 from typing import Any, Literal
 
 from sqlalchemy import Date, cast, func, or_, select
@@ -753,7 +753,8 @@ def list_audit(
 
 
 def _daily(db: Session, column: Any, since: datetime, *where: Any, days: int) -> list[DailyCount]:
-    day = cast(func.timezone("UTC", column), Date)
+    # Les jours sont ceux de Madagascar, comme partout dans l'application.
+    day = cast(func.timezone(clock.MADAGASCAR.utcoffset(None), column), Date)
     counts: dict[date, int] = dict(
         db.execute(select(day, func.count()).where(column >= since, *where).group_by(day)).all()
     )
@@ -793,8 +794,9 @@ def statistics(db: Session) -> StatisticsOut:
         )
         or 0
     )
-    since30 = (now - timedelta(days=30)).replace(hour=0, minute=0, second=0, microsecond=0)
-    since7 = (now - timedelta(days=7)).replace(hour=0, minute=0, second=0, microsecond=0)
+    midnight = datetime.combine(clock.today(), time.min, tzinfo=clock.MADAGASCAR)
+    since30 = midnight - timedelta(days=30)
+    since7 = midnight - timedelta(days=7)
     failed = int(
         db.scalar(
             select(func.count())

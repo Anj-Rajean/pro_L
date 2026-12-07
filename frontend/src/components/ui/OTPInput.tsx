@@ -71,7 +71,7 @@ export const OTPInput = forwardRef<HTMLInputElement, OTPInputProps>(function OTP
                   className={cn(
                     'rounded-control bg-surface text-title2 flex h-13 items-center justify-center border font-mono font-semibold tabular-nums',
                     'transition-[border-color,box-shadow] duration-150',
-                    error ? 'border-danger' : 'border-separator',
+                    error ? 'border-danger' : 'border-control',
                     active && 'border-accent ring-accent-soft ring-4',
                     disabled && 'opacity-50',
                   )}

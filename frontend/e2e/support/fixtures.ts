@@ -30,6 +30,13 @@ export async function fillLogin(page: Page, email: string, password: string) {
   await page.getByRole('button', { name: 'Se connecter' }).click()
 }
 
+/** Coche les conditions à l'inscription ; rien à cocher tant qu'aucune version n'est publiée. */
+export async function acceptTerms(page: Page) {
+  const box = page.getByRole('checkbox', { name: /J’ai lu et j’accepte/ })
+  await expect(box.or(page.getByText(/ne sont pas encore publiées/))).toBeVisible()
+  if (await box.isVisible()) await box.check()
+}
+
 /** Inscription + vérification de l'adresse via le lien reçu dans Mailpit. */
 export async function registerClient(
   page: Page,
@@ -43,7 +50,7 @@ export async function registerClient(
   await page.getByLabel('Adresse email').fill(email)
   await page.getByLabel('Mot de passe', { exact: true }).fill(PASSWORD)
   await page.getByLabel('Confirmation du mot de passe').fill(PASSWORD)
-  await page.getByLabel(/J’accepte les/).check()
+  await acceptTerms(page)
   await page.getByRole('button', { name: 'Créer mon compte' }).click()
   await expect(page.getByRole('heading', { name: 'Vérifiez votre boîte de réception' })).toBeVisible()
   const mail = await waitForEmail(email, /Confirmez/i)
@@ -64,6 +71,7 @@ export async function typeOtp(page: Page, secret: string) {
 /** Connexion admin : enrôlement MFA à la première connexion, code TOTP ensuite. */
 export async function loginAdmin(page: Page) {
   const admin = adminCredentials()
+  const legalStatus = page.waitForResponse((r) => r.url().endsWith('/users/me/legal/status'))
   await fillLogin(page, admin.email, admin.password)
   const secret = admin.secret
   if (!secret) {
@@ -79,6 +87,12 @@ export async function loginAdmin(page: Page) {
     await typeOtp(page, secret)
   }
   await expect(page).toHaveURL(/\/admin/)
+  // Conditions déjà publiées sur cette pile : l'administrateur les accepte comme tout le monde.
+  const { pending } = (await (await legalStatus).json()) as { pending: unknown[] }
+  if (pending.length) {
+    await page.getByRole('button', { name: 'Accepter et continuer' }).click()
+    await expect(page.getByRole('dialog')).toBeHidden()
+  }
 }
 
 /** Déconnexion depuis le menu du profil de la barre supérieure. */

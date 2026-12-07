@@ -56,21 +56,21 @@ function PdfButton({ quote }: { quote: Quote }) {
 
 function QuoteTable({ quote }: { quote: Quote }) {
   return (
-    <div className="overflow-x-auto">
-      <table className="text-body w-full min-w-[36rem]">
+    <div className="relative overflow-x-auto">
+      <table className="text-body w-full">
         <caption className="sr-only">Lignes du devis {quote.reference}</caption>
         <thead>
           <tr className="text-footnote text-label-2 text-left">
             <th scope="col" className="py-2 font-medium">
               Désignation
             </th>
-            <th scope="col" className="py-2 text-right font-medium">
+            <th scope="col" className="hidden py-2 pl-4 text-right font-medium sm:table-cell">
               Quantité
             </th>
-            <th scope="col" className="py-2 text-right font-medium">
+            <th scope="col" className="hidden py-2 pl-4 text-right font-medium sm:table-cell">
               Prix unitaire
             </th>
-            <th scope="col" className="py-2 text-right font-medium">
+            <th scope="col" className="py-2 pl-4 text-right font-medium">
               Montant
             </th>
           </tr>
@@ -78,21 +78,32 @@ function QuoteTable({ quote }: { quote: Quote }) {
         <tbody>
           {quote.lines.map((l) => (
             <tr key={l.id} className="border-separator border-t">
-              <td className="py-2">{l.designation}</td>
-              <td className="py-2 text-right tabular-nums">
+              <td className="py-2.5">
+                {l.designation}
+                {/* Sur mobile, quantité et prix passent sous la désignation : le montant reste visible. */}
+                <span className="text-footnote text-label-2 block tabular-nums sm:hidden">
+                  {`${formatNumber(l.quantity)} ${l.unit} × ${formatAr(l.unit_price)}`}
+                </span>
+              </td>
+              <td className="hidden py-2.5 pl-4 text-right whitespace-nowrap tabular-nums sm:table-cell">
                 {formatNumber(l.quantity)} {l.unit}
               </td>
-              <td className="py-2 text-right tabular-nums">{formatAr(l.unit_price)}</td>
-              <td className="py-2 text-right tabular-nums">{formatAr(l.amount)}</td>
+              <td className="hidden py-2.5 pl-4 text-right whitespace-nowrap tabular-nums sm:table-cell">
+                {formatAr(l.unit_price)}
+              </td>
+              <td className="py-2.5 pl-4 text-right whitespace-nowrap tabular-nums">{formatAr(l.amount)}</td>
             </tr>
           ))}
         </tbody>
         <tfoot>
           <tr className="border-separator border-t-2">
-            <th scope="row" colSpan={3} className="py-3 text-right font-semibold">
+            <th scope="row" className="py-3 text-left font-semibold">
               Total
             </th>
-            <td className="text-headline py-3 text-right font-bold tabular-nums">{formatAr(quote.total)}</td>
+            <td colSpan={2} className="hidden sm:table-cell" />
+            <td className="text-headline py-3 pl-4 text-right font-bold whitespace-nowrap tabular-nums">
+              {formatAr(quote.total)}
+            </td>
           </tr>
         </tfoot>
       </table>
@@ -212,7 +223,7 @@ export function QuoteDetailPage() {
     <div className="flex flex-col gap-6">
       <Link
         to={`/demandes/${quote.request_id}`}
-        className="text-accent text-body flex items-center gap-1 hover:underline print:hidden"
+        className="text-accent text-body flex items-center gap-1 hover:underline max-md:min-h-11 print:hidden"
       >
         <ArrowLeft className="size-4" aria-hidden="true" />
         {quote.request_reference} · {quote.request_title}
@@ -257,11 +268,7 @@ export function QuoteDetailPage() {
         </Alert>
       ) : null}
       {quote.can_edit ? (
-        <SettingsSection
-          padded
-          title="Lignes du devis"
-          description="Montant = quantité × prix unitaire (RG08)."
-        >
+        <SettingsSection padded title="Lignes du devis" description="Montant = quantité × prix unitaire.">
           <QuoteEditor
             key={quote.id}
             quote={quote}

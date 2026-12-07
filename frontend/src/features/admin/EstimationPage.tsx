@@ -183,8 +183,8 @@ function ReferenceDataSection() {
             Aucune donnée. 15 chantiers au minimum sont nécessaires pour entraîner le modèle.
           </p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="text-body w-full min-w-[44rem]">
+          <div className="relative overflow-x-auto">
+            <table className="text-body w-full [&_td+td]:pl-4 [&_th+th]:pl-4">
               <caption className="text-footnote text-label-2 mb-2 text-left">
                 {query.data.length} chantier(s)
               </caption>
@@ -196,10 +196,10 @@ function ReferenceDataSection() {
                   <th scope="col" className="py-2 text-right font-medium">
                     Coût réel
                   </th>
-                  <th scope="col" className="py-2 text-right font-medium">
+                  <th scope="col" className="hidden py-2 text-right font-medium sm:table-cell">
                     Durée
                   </th>
-                  <th scope="col" className="py-2 font-medium">
+                  <th scope="col" className="hidden py-2 font-medium sm:table-cell">
                     Source
                   </th>
                   <th scope="col" className="py-2">
@@ -215,9 +215,11 @@ function ReferenceDataSection() {
                       {roofLabel(r.roof_type).toLowerCase()}, {finishLabel(r.finish_level).toLowerCase()} (
                       {r.year})
                     </td>
-                    <td className="py-2 text-right tabular-nums">{formatAr(r.cost)}</td>
-                    <td className="py-2 text-right">{formatNumber(r.duration_months)} mois</td>
-                    <td className="py-2">
+                    <td className="py-2 text-right whitespace-nowrap tabular-nums">{formatAr(r.cost)}</td>
+                    <td className="hidden py-2 text-right whitespace-nowrap sm:table-cell">
+                      {formatNumber(r.duration_months)} mois
+                    </td>
+                    <td className="hidden py-2 sm:table-cell">
                       <Badge>
                         {r.source === 'projet'
                           ? 'Projet clôturé'
@@ -261,7 +263,7 @@ function Metrics({ model }: { model: PredictionModel }) {
     </tr>
   )
   return (
-    <table className="text-footnote w-full">
+    <table className="text-footnote w-full [&_tr>*+*]:pl-3">
       <caption className="sr-only">Métriques de validation croisée du modèle v{model.version}</caption>
       <thead>
         <tr className="text-label-2">

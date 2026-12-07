@@ -1,0 +1,48 @@
+{
+  "charge": [
+    {
+      "utilisateurs": 10,
+      "requetes": 271,
+      "par_seconde": 18.1,
+      "p50_ms": 34,
+      "p95_ms": 175,
+      "p99_ms": 296,
+      "codes": {
+        "200": 271
+      }
+    },
+    {
+      "utilisateurs": 50,
+      "requetes": 1231,
+      "par_seconde": 82.1,
+      "p50_ms": 57,
+      "p95_ms": 262,
+      "p99_ms": 398,
+      "codes": {
+        "200": 1231
+      }
+    },
+    {
+      "utilisateurs": 100,
+      "requetes": 1536,
+      "par_seconde": 102.4,
+      "p50_ms": 362,
+      "p95_ms": 856,
+      "p99_ms": 1093,
+      "codes": {
+        "200": 1536
+      }
+    },
+    {
+      "utilisateurs": 200,
+      "requetes": 1459,
+      "par_seconde": 97.3,
+      "p50_ms": 1173,
+      "p95_ms": 1781,
+      "p99_ms": 1955,
+      "codes": {
+        "200": 1459
+      }
+    }
+  ]
+}

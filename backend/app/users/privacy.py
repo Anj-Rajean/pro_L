@@ -36,6 +36,8 @@ from app.core.request_meta import ClientInfo
 from app.core.security import has_usable_password, unusable_password, verify_password
 from app.db.base import Base
 from app.estimation.models import Simulation
+from app.legal import service as legal
+from app.legal.models import UserPrivacyPreference
 from app.mfa import service as mfa
 from app.mfa.models import MfaChallenge, MfaRecoveryCode, UserMfa
 from app.projects.models import Project
@@ -91,6 +93,8 @@ def export_data(db: Session, user: User, client: ClientInfo) -> dict[str, Any]:
         "notification_preferences": (
             _row(user.notification_preferences) if user.notification_preferences else None
         ),
+        "legal_acceptances": legal.list_acceptances(db, user),
+        "privacy_preferences": legal.preferences(db, user),
         "linked_accounts": _rows(
             db, select(UserIdentity).where(UserIdentity.user_id == user.id), exclude={"user_id"}
         ),
@@ -248,6 +252,7 @@ def anonymize(db: Session, user: User, *, actor_id: uuid.UUID, client: ClientInf
         MfaRecoveryCode,
         UserMfa,
         Simulation,
+        UserPrivacyPreference,
     ):
         db.execute(
             delete(model)

@@ -19,6 +19,9 @@ if (typeof dialogProto.close !== 'function') {
   }
 }
 
+// jsdom ne fait pas défiler la page.
+window.scrollTo = () => undefined
+
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }))
 afterEach(() => {
   cleanup()

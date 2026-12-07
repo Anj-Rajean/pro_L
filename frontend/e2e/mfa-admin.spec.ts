@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 import {
+  acceptTerms,
   fillLogin,
   loginAdmin,
   logout,
@@ -78,7 +79,7 @@ test.describe.serial('Administration et MFA', () => {
     await expect(engineer.getByRole('heading', { name: 'Bienvenue, Faly' })).toBeVisible()
     await engineer.getByLabel('Choisissez un mot de passe').fill(PASSWORD)
     await engineer.getByLabel('Confirmation').fill(PASSWORD)
-    await engineer.getByLabel(/J’accepte les/).check()
+    await acceptTerms(engineer)
     await engineer.getByRole('button', { name: 'Créer mon compte' }).click()
     await expect(engineer.getByRole('heading', { name: 'Compte créé' })).toBeVisible()
 

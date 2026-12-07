@@ -234,7 +234,14 @@ describe('Détail d’une demande', () => {
               engineer: ENGINEER,
               can_edit: false,
               quotes: [
-                { id: 'q-1', version: 1, status: 'refuse', total: 1000, sent_at: '2026-12-02T08:00:00Z' },
+                {
+                  id: 'q-1',
+                  version: 1,
+                  status: 'refuse',
+                  total: 1000,
+                  sent_at: '2026-12-02T08:00:00Z',
+                  is_expired: false,
+                },
               ],
             }),
           ),
@@ -246,6 +253,53 @@ describe('Détail d’une demande', () => {
     expect(await screen.findByText('Refusé')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Nouvelle version du devis' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/devis/q-2'))
+  })
+
+  it('un devis expiré laisse créer une nouvelle version', async () => {
+    renderAs(engineerUser(), '/demandes/dem-1', '/demandes/:id', <DemandDetailPage />, [
+      http.get('/api/v1/demands/dem-1', () =>
+        HttpResponse.json(
+          demand({
+            status: 'devis',
+            engineer: ENGINEER,
+            quotes: [
+              { id: 'q-1', version: 1, status: 'envoye', total: 1, sent_at: null, is_expired: true },
+              { id: 'q-0', version: 0, status: 'refuse', total: 1, sent_at: null, is_expired: false },
+            ],
+          }),
+        ),
+      ),
+    ])
+    expect(await screen.findByText('Expiré')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Nouvelle version du devis' })).toBeEnabled()
+  })
+
+  it('planifie la visite à l’heure de Madagascar, puis l’annule', async () => {
+    const sent: unknown[] = []
+    let current = demand({ status: 'affectee', engineer: ENGINEER })
+    const { user } = renderAs(engineerUser(), '/demandes/dem-1', '/demandes/:id', <DemandDetailPage />, [
+      http.get('/api/v1/demands/dem-1', () => HttpResponse.json(current)),
+      http.put('/api/v1/demands/dem-1/visit', async ({ request }) => {
+        const { planned_at } = (await request.json()) as { planned_at: string | null }
+        sent.push(planned_at)
+        if (sent.length === 1)
+          return HttpResponse.json(
+            { error: { code: 'visit_conflict', message: 'Vous avez déjà une visite.' } },
+            { status: 409 },
+          )
+        current = { ...current, visit_planned_at: planned_at ? '2027-01-05T06:30:00Z' : null }
+        return HttpResponse.json(current)
+      }),
+    ])
+    await user.type(await screen.findByLabelText('Date et heure de la visite'), '2027-01-05T09:30')
+    await user.click(screen.getByRole('button', { name: 'Planifier la visite' }))
+    expect(await screen.findByText('Vous avez déjà une visite.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Planifier la visite' }))
+    expect(await screen.findByText(/Rendez-vous le 5 janv\. 2027.*09:30/)).toBeInTheDocument()
+    expect(screen.getByLabelText('Date et heure de la visite')).toHaveValue('2027-01-05T09:30')
+    await user.click(screen.getByRole('button', { name: 'Annuler la visite' }))
+    expect(await screen.findByText('Aucun rendez-vous fixé.')).toBeInTheDocument()
+    expect(sent).toEqual(['2027-01-05T09:30:00+03:00', '2027-01-05T09:30:00+03:00', null])
   })
 
   it('montre le lien vers le projet et l’historique', async () => {

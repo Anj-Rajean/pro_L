@@ -13,6 +13,9 @@ const route = (detail: () => ProjectDetail, extra: Parameters<typeof renderAs>[4
   http.get('/api/v1/projects/p-1', () => HttpResponse.json(detail())),
   http.get('/api/v1/projects/p-1/photos', () => HttpResponse.json([])),
   ...extra,
+  http.get('/api/v1/projects/p-1/critical-path', () =>
+    HttpResponse.json({ missing: ['Murs'], total_days: null, start_date: null, end_date: null, tasks: [] }),
+  ),
 ]
 
 beforeEach(() => {
@@ -396,6 +399,81 @@ describe('Projet — ingénieur', () => {
     await user.click(await screen.findByRole('button', { name: 'Clôturer le projet' }))
     await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Clôturer' }))
     expect(await screen.findByText(/Projet clôturé le/)).toBeInTheDocument()
+  })
+
+  it('rouvre un chantier déclaré achevé', async () => {
+    let action = ''
+    let current = project({ status: 'termine', can_reopen: true })
+    const { user } = renderAs(
+      engineerUser(),
+      '/projets/p-1',
+      '/projets/:id',
+      <ProjectDetailPage />,
+      route(
+        () => current,
+        [
+          http.post('/api/v1/projects/p-1/transition', async ({ request }) => {
+            action = ((await request.json()) as { action: string }).action
+            current = project({ status: 'en_cours', can_manage: true })
+            return HttpResponse.json(current)
+          }),
+        ],
+      ),
+    )
+    await user.click(await screen.findByRole('button', { name: 'Rouvrir les travaux' }))
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Confirmer' }))
+    expect(await screen.findByRole('button', { name: 'Déclarer les travaux achevés' })).toBeInTheDocument()
+    expect(action).toBe('rouvrir')
+  })
+
+  it('montre le chemin critique, ou les durées manquantes', async () => {
+    const critical = (name: string, start: number, days: number, float: number) => ({
+      id: name,
+      name,
+      duration_days: days,
+      early_start: start,
+      early_finish: start + days,
+      late_start: start + float,
+      late_finish: start + days + float,
+      total_float: float,
+      critical: float === 0,
+      start_date: '2027-01-04',
+      end_date: '2027-01-08',
+    })
+    const view = renderAs(
+      clientUser(),
+      '/projets/p-1',
+      '/projets/:id',
+      <ProjectDetailPage />,
+      route(() => project()),
+    )
+    expect(await screen.findByText('Sans durée en jours ouvrés : Murs.')).toBeInTheDocument()
+    view.unmount()
+    renderAs(
+      clientUser(),
+      '/projets/p-1',
+      '/projets/:id',
+      <ProjectDetailPage />,
+      route(
+        () => project(),
+        [
+          http.get('/api/v1/projects/p-1/critical-path', () =>
+            HttpResponse.json({
+              missing: [],
+              total_days: 19,
+              start_date: '2027-01-04',
+              end_date: '2027-01-28',
+              tasks: [critical('C', 8, 8, 0), critical('D', 8, 4, 4)],
+            }),
+          ),
+        ],
+      ),
+    )
+    expect(await screen.findByText('19 jours ouvrés')).toBeInTheDocument()
+    const rows = within(screen.getByRole('list', { name: 'Diagramme de Gantt' })).getAllByRole('listitem')
+    expect(rows[0]).toHaveTextContent('Critique')
+    expect(rows[1]).toHaveTextContent('marge 4 j')
+    expect(rows[1]).not.toHaveTextContent('Critique')
   })
 
   it('affiche les photos protégées', async () => {

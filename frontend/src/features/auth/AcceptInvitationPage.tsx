@@ -7,39 +7,49 @@ import { Link } from 'react-router'
 
 import { AuthLayout, StatusIcon } from '@/components/layout/AuthLayout'
 import { Button, buttonClass } from '@/components/ui/Button'
-import { Checkbox } from '@/components/ui/Checkbox'
 import { PasswordInput } from '@/components/ui/PasswordInput'
 import { PageSkeleton } from '@/components/ui/Skeleton'
 import { Alert } from '@/components/ui/States'
-import { api } from '@/lib/api'
+import { useLegalDocument } from '@/features/legal/queries'
+import { TermsField } from '@/features/legal/TermsField'
+import { api, ApiError } from '@/lib/api'
 import { applyApiErrors, errorMessage } from '@/lib/forms'
 import { formatDateTime } from '@/lib/format'
 import type { InvitationPreview } from '@/lib/types'
 import { useHashToken } from '@/lib/useHashToken'
-import { nameSchema, newPasswordFields, normalizePhone, phoneSchema } from '@/lib/validation'
-import { z } from 'zod'
+import {
+  acceptTermsSchema,
+  nameSchema,
+  newPasswordFields,
+  normalizePhone,
+  phoneSchema,
+} from '@/lib/validation'
+import type { z } from 'zod'
 
 import { Input } from '@/components/ui/Input'
 
-const schema = newPasswordFields({
-  first_name: nameSchema,
-  last_name: nameSchema,
-  phone: phoneSchema,
-  accept_terms: z.boolean().refine((v) => v, 'Vous devez accepter les conditions d’utilisation.'),
-})
-type Values = z.input<typeof schema>
+const schemaFor = (termsRequired: boolean) =>
+  newPasswordFields({
+    first_name: nameSchema,
+    last_name: nameSchema,
+    phone: phoneSchema,
+    accept_terms: acceptTermsSchema(termsRequired),
+  })
+type Values = z.input<ReturnType<typeof schemaFor>>
 const FIELDS = ['first_name', 'last_name', 'phone', 'password', 'password_confirm', 'accept_terms'] as const
 
 export function AcceptInvitationPage() {
   const token = useHashToken()
   const [done, setDone] = useState(false)
   const [general, setGeneral] = useState<string | null>(null)
+  const terms = useLegalDocument('terms')
+  const schema = schemaFor(terms.data !== null)
   const preview = useQuery({
     queryKey: ['invitation', token],
     queryFn: () => api<InvitationPreview>(`/auth/invitations/${token ?? ''}`, { auth: false }),
     enabled: !!token,
   })
-  const { register, handleSubmit, control, setError, formState } = useForm<Values>({
+  const { register, handleSubmit, control, setError, setValue, formState } = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: { accept_terms: false, phone: '' },
     values: preview.data
@@ -65,10 +75,19 @@ export function AcceptInvitationPage() {
       await api('/auth/invitations/accept', {
         method: 'POST',
         auth: false,
-        body: { token, ...parsed, phone: normalizePhone(parsed.phone) },
+        body: {
+          token,
+          ...parsed,
+          phone: normalizePhone(parsed.phone),
+          terms_version_id: terms.data?.id ?? null,
+        },
       })
       setDone(true)
     } catch (error) {
+      if (error instanceof ApiError && error.code === 'terms_outdated') {
+        setValue('accept_terms', false)
+        await terms.refetch()
+      }
       setGeneral(applyApiErrors(error, setError, FIELDS))
     }
   })
@@ -171,16 +190,8 @@ export function AcceptInvitationPage() {
           error={formState.errors.password_confirm?.message}
           {...register('password_confirm')}
         />
-        <Checkbox
-          label={
-            <>
-              J’accepte les{' '}
-              <Link to="/conditions" target="_blank" className="text-accent font-medium underline">
-                conditions d’utilisation
-              </Link>
-              .
-            </>
-          }
+        <TermsField
+          terms={terms}
           error={formState.errors.accept_terms?.message}
           {...register('accept_terms')}
         />

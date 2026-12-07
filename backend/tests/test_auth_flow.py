@@ -95,8 +95,14 @@ def test_register_validation_messages(client) -> None:
     )
     assert response.status_code == 422
     fields = {f["field"]: f["message"] for f in response.json()["error"]["fields"]}
-    assert set(fields) >= {"first_name", "password", "accept_terms", "phone"}
+    assert set(fields) >= {"first_name", "password", "phone"}
     assert "court" not in str(response.json())  # aucune valeur saisie renvoyée
+
+
+def test_register_without_accepting_published_terms(client, published_terms) -> None:
+    response = client.post(f"{API}/auth/register", json={**REGISTER, "accept_terms": False})
+    assert response.status_code == 422
+    assert [f["field"] for f in response.json()["error"]["fields"]] == ["accept_terms"]
 
 
 def test_resend_verification_generic(client, make_user, outbox) -> None:

@@ -3,14 +3,15 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link, useNavigate } from 'react-router'
 
-import { Brand } from '@/components/layout/Brand'
-import { Button, buttonClass } from '@/components/ui/Button'
+import { Footer } from '@/components/layout/Footer'
+import { PublicHeader } from '@/components/layout/PublicHeader'
+import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Card } from '@/components/ui/Settings'
 import { Alert } from '@/components/ui/States'
 import { useToast } from '@/components/ui/Toast'
 import { api } from '@/lib/api'
-import { homePathFor, useAuth } from '@/lib/auth'
+import { useAuth } from '@/lib/auth'
 import { applyApiErrors, errorMessage } from '@/lib/forms'
 
 import { CharacteristicsFields } from '../business/CharacteristicsFields'
@@ -74,31 +75,14 @@ export function SimulationPage() {
   }
 
   return (
-    <div className="min-h-dvh">
-      <header className="border-separator bg-surface/85 sticky top-0 z-30 border-b backdrop-blur">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3 sm:px-6">
-          <Brand />
-          <nav aria-label="Compte" className="flex items-center gap-2">
-            {user ? (
-              <Link to={homePathFor(user)} className={buttonClass('primary', 'sm')}>
-                Mon espace
-              </Link>
-            ) : (
-              <>
-                <Link to="/connexion" className={buttonClass('plain', 'sm')}>
-                  Connexion
-                </Link>
-                <Link to="/inscription" className={buttonClass('primary', 'sm')}>
-                  Créer un compte
-                </Link>
-              </>
-            )}
-          </nav>
-        </div>
-      </header>
-      <main id="contenu" className="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-8 sm:px-6">
+    <div className="flex min-h-dvh flex-col">
+      <PublicHeader />
+      <main
+        id="contenu"
+        className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-4 pt-24 pb-8 sm:px-6 sm:pt-28"
+      >
         <div>
-          <h1 className="text-title1 font-bold">Simuler ma construction</h1>
+          <h1 className="text-title3 sm:text-title2 font-bold">Simuler ma construction</h1>
           <p className="text-body text-label-2 mt-1">
             Décrivez votre future maison pour obtenir une première estimation du coût, de la durée et des
             matériaux.
@@ -144,6 +128,7 @@ export function SimulationPage() {
           </Card>
         ) : null}
       </main>
+      <Footer />
     </div>
   )
 }

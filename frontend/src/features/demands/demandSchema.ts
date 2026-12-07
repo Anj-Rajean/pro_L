@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { today } from '@/lib/format'
+
 import { characteristicsSchema } from '../business/schemas'
 
 const optionalNumber = (min: number, minMessage: string) =>
@@ -18,7 +20,7 @@ export const demandSchema = characteristicsSchema.extend({
   budget: optionalNumber(1, 'Le budget doit être positif.'),
   desired_start: z
     .string()
-    .refine((v) => v === '' || v >= new Date().toISOString().slice(0, 10), 'Cette date est déjà passée.')
+    .refine((v) => v === '' || v >= today(), 'Cette date est déjà passée.')
     .transform((v) => (v === '' ? null : v)),
 })
 

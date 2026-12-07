@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import csv
 import io
+import logging
 import uuid
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Any, Protocol
 
 from pydantic import ValidationError
-from sqlalchemy import func, select, update
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.audit import service as audit
@@ -42,11 +43,14 @@ from app.estimation.schemas import (
 )
 from app.users.models import User
 
+logger = logging.getLogger("iolty.estimation")
+
 DISCLAIMER = (
     "Estimation indicative, non contractuelle : seul le devis établi par un ingénieur "
     "après étude technique engage les parties."
 )
 MIN_TRAINING_SAMPLES = 15
+MAX_DURATION_MONTHS = 60  # borne de la contrainte SQL duration_range
 ALGORITHM = "ridge"
 
 
@@ -154,8 +158,13 @@ def _model_estimate(
 ) -> engine.Estimate | None:
     """Coût au m² et durée prédits par le modèle ; ressources recalculées sur ces valeurs."""
     x = engine.features(c)
-    cost_m2 = engine.RidgeModel.from_json(model.parameters["cost_m2"]).predict(x)
-    duration = engine.RidgeModel.from_json(model.parameters["duration"]).predict(x)
+    try:
+        cost_m2 = engine.RidgeModel.from_json(model.parameters["cost_m2"]).predict(x)
+        duration = engine.RidgeModel.from_json(model.parameters["duration"]).predict(x)
+    except (KeyError, TypeError, ValueError, ArithmeticError):
+        # Modèle enregistré dans un format incompatible : l'estimation par règles prend le relais.
+        logger.exception("Modèle de prédiction v%s inutilisable", model.version)
+        return None
     # Contrôle de cohérence : une prédiction aberrante est écartée (repli sur les règles).
     rules_m2 = float(rules.cost / c.surface)
     if not (0.3 * rules_m2 <= cost_m2 <= 3 * rules_m2) or not (0.5 <= duration <= 60):
@@ -461,12 +470,24 @@ def list_models(db: Session) -> list[PredictionModelOut]:
 def train(db: Session, actor: User, body: TrainIn, client: ClientInfo) -> PredictionModelOut:
     """Entraîne une régression ridge, l'évalue par validation croisée face aux règles,
     et ne l'active que si elle fait mieux (MAPE sur le coût)."""
-    samples = list(db.scalars(select(ReferenceProject)))
+    from app.legal.service import consenting_projects
+
+    # Les chantiers réels des clients ne servent qu'avec leur accord, actuel et facultatif.
+    samples = list(
+        db.scalars(
+            select(ReferenceProject).where(
+                or_(
+                    ReferenceProject.project_id.is_(None),
+                    ReferenceProject.project_id.in_(consenting_projects()),
+                )
+            )
+        )
+    )
     if len(samples) < MIN_TRAINING_SAMPLES:
         raise conflict(
             "not_enough_data",
             f"{MIN_TRAINING_SAMPLES} chantiers de référence au minimum sont nécessaires "
-            f"({len(samples)} disponibles).",
+            f"({len(samples)} utilisables, hors chantiers de clients sans accord).",
         )
     chars = [to_characteristics(s) for s in samples]
     x = [engine.features(c) for c in chars]

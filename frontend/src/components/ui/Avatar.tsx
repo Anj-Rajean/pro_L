@@ -28,7 +28,7 @@ export function Avatar({
   )
   if (src) return <img src={src} alt={`${firstName} ${lastName}`} className={cn(base, 'object-cover')} />
   return (
-    <span className={cn(base, 'bg-accent-soft text-accent font-semibold')} aria-hidden="true">
+    <span className={cn(base, 'bg-accent-soft text-accent-hover font-semibold')} aria-hidden="true">
       {initials(firstName, lastName)}
     </span>
   )

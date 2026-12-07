@@ -17,6 +17,13 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     PermissionDef("profile.read", "Compte", "Consulter son profil"),
     PermissionDef("profile.update", "Compte", "Modifier son profil"),
     PermissionDef("security.manage", "Compte", "Gérer sa sécurité (mot de passe, MFA, sessions)"),
+    PermissionDef("legal.acceptances.read_own", "Compte", "Consulter ses acceptations juridiques"),
+    PermissionDef(
+        "privacy.preferences.read_own", "Compte", "Consulter ses choix de confidentialité"
+    ),
+    PermissionDef(
+        "privacy.preferences.update_own", "Compte", "Modifier ses choix de confidentialité"
+    ),
     # Administration des comptes
     PermissionDef("users.read", "Administration", "Consulter les utilisateurs"),
     PermissionDef("users.create", "Administration", "Créer et inviter des utilisateurs"),
@@ -36,6 +43,21 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
         "catalog.manage",
         "Administration",
         "Gérer le référentiel d'estimation, les prestations et le modèle de prédiction",
+    ),
+    PermissionDef("legal.documents.read", "Administration", "Consulter les documents juridiques"),
+    PermissionDef(
+        "legal.documents.create",
+        "Administration",
+        "Créer des documents et brouillons juridiques",
+    ),
+    PermissionDef("legal.documents.update", "Administration", "Modifier les brouillons juridiques"),
+    PermissionDef("legal.documents.publish", "Administration", "Publier les documents juridiques"),
+    PermissionDef("legal.documents.archive", "Administration", "Archiver les versions juridiques"),
+    PermissionDef(
+        "legal.acceptances.read_all", "Administration", "Consulter les acceptations de tous"
+    ),
+    PermissionDef(
+        "legal.statistics.read", "Administration", "Consulter les statistiques d'acceptation"
     ),
     PermissionDef(
         "projects.read_all", "Administration", "Superviser toutes les demandes et projets"
@@ -63,7 +85,15 @@ PERMISSION_CODES = frozenset(p.code for p in PERMISSIONS)
 # Permissions d'administration : on ne peut accorder que celles que l'on détient soi-même.
 ADMIN_PERMISSION_CODES = frozenset(p.code for p in PERMISSIONS if p.category == "Administration")
 
-_ACCOUNT = ("profile.read", "profile.update", "security.manage")
+_ACCOUNT = (
+    "profile.read",
+    "profile.update",
+    "security.manage",
+    "legal.acceptances.read_own",
+    "privacy.preferences.read_own",
+    "privacy.preferences.update_own",
+)
+ACCOUNT_PERMISSIONS = frozenset(_ACCOUNT)
 
 
 @dataclass(frozen=True)
@@ -136,6 +166,13 @@ SYSTEM_ROLES: tuple[RoleDef, ...] = (
             "stats.read",
             "policy.manage",
             "catalog.manage",
+            "legal.documents.read",
+            "legal.documents.create",
+            "legal.documents.update",
+            "legal.documents.publish",
+            "legal.documents.archive",
+            "legal.acceptances.read_all",
+            "legal.statistics.read",
             "projects.read_all",
             "demands.assign",
         ),

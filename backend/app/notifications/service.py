@@ -9,6 +9,7 @@ from datetime import datetime
 
 from fastapi import BackgroundTasks
 
+from app.core.clock import MADAGASCAR
 from app.core.config import get_settings
 from app.notifications.email import OutgoingEmail, deliver
 from app.notifications.templates import Action, render
@@ -107,6 +108,33 @@ class Notifier:
                 [sentence],
                 Action("Ouvrir dans IOLTY", url),
                 footer="Vous pouvez désactiver ces emails dans Mon compte › Notifications.",
+            )
+        )
+
+    # --- Documents juridiques (toujours envoyés) --------------------------------------------
+    def legal_update(
+        self,
+        to: str,
+        name: str,
+        title: str,
+        version: str,
+        effective_at: datetime,
+        summary: str | None,
+        path: str,
+    ) -> None:
+        day = effective_at.astimezone(MADAGASCAR).strftime("%d/%m/%Y")
+        self._send(
+            render(
+                to,
+                f"{title} : version {version}",
+                name,
+                [
+                    f"La version {version} du document « {title} » s'applique à partir du {day}.",
+                    *([f"Ce qui change : {summary}"] if summary else []),
+                    "Votre accord vous sera demandé dans IOLTY. Vous pouvez refuser : votre compte "
+                    "et vos données sont conservés.",
+                ],
+                Action("Lire le document", f"{get_settings().frontend_url.rstrip('/')}{path}"),
             )
         )
 

@@ -47,6 +47,9 @@ Créée par le seed lors de la première installation. Le seed ne réécrit **ja
 | Compte | `profile.read` | Consulter son profil | ✔ | ✔ | ✔ |
 | Compte | `profile.update` | Modifier son profil | ✔ | ✔ | ✔ |
 | Compte | `security.manage` | Gérer sa sécurité (mot de passe, MFA, sessions) | ✔ | ✔ | ✔ |
+| Compte | `legal.acceptances.read_own` | Consulter ses acceptations juridiques | ✔ | ✔ | ✔ |
+| Compte | `privacy.preferences.read_own` | Consulter ses choix de confidentialité | ✔ | ✔ | ✔ |
+| Compte | `privacy.preferences.update_own` | Modifier ses choix de confidentialité | ✔ | ✔ | ✔ |
 | Administration | `users.read` | Consulter les utilisateurs |  |  | ✔ 🔒 |
 | Administration | `users.create` | Créer et inviter des utilisateurs |  |  | ✔ |
 | Administration | `users.update` | Modifier les utilisateurs |  |  | ✔ |
@@ -62,6 +65,13 @@ Créée par le seed lors de la première installation. Le seed ne réécrit **ja
 | Administration | `stats.read` | Consulter les statistiques utilisateurs |  |  | ✔ |
 | Administration | `policy.manage` | Gérer la politique de sécurité |  |  | ✔ |
 | Administration | `catalog.manage` | Gérer le référentiel d'estimation, les prestations et le modèle de prédiction |  |  | ✔ |
+| Administration | `legal.documents.read` | Consulter les documents juridiques |  |  | ✔ |
+| Administration | `legal.documents.create` | Créer des documents et brouillons juridiques |  |  | ✔ |
+| Administration | `legal.documents.update` | Modifier les brouillons juridiques |  |  | ✔ |
+| Administration | `legal.documents.publish` | Publier les documents juridiques |  |  | ✔ |
+| Administration | `legal.documents.archive` | Archiver les versions juridiques |  |  | ✔ |
+| Administration | `legal.acceptances.read_all` | Consulter les acceptations de tous |  |  | ✔ |
+| Administration | `legal.statistics.read` | Consulter les statistiques d'acceptation |  |  | ✔ |
 | Administration | `projects.read_all` | Superviser toutes les demandes et projets |  |  | ✔ |
 | Simulation | `simulations.run` | Effectuer une simulation de construction | ✔ | ✔ |  |
 | Demandes | `demands.create` | Soumettre une demande de construction | ✔ |  |  |

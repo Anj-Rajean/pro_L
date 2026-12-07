@@ -89,7 +89,7 @@ export function SpacePage() {
       {!user.mfa_enabled ? (
         <Link
           to="/compte/securite"
-          className="rounded-card border-separator bg-accent-soft text-body text-accent border p-4 hover:underline"
+          className="rounded-card border-separator bg-accent-soft text-body text-accent-hover border p-4 hover:underline"
         >
           Protégez votre compte : activez la double authentification.
         </Link>

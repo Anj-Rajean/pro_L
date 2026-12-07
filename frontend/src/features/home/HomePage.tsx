@@ -1,10 +1,11 @@
-import { Calculator, CalendarDays, HardHat, Menu, X } from 'lucide-react'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Link } from 'react-router'
+import { Calculator, CalendarDays, HardHat } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useLocation } from 'react-router'
 
-import { Brand } from '@/components/layout/Brand'
-import { homePathFor, useAuth } from '@/lib/auth'
-import { cn } from '@/lib/cn'
+import { Footer } from '@/components/layout/Footer'
+import { PublicHeader } from '@/components/layout/PublicHeader'
+import { useAuth } from '@/lib/auth'
+import { gsap, prefersReducedMotion, useGSAP, useReveal } from '@/lib/motion'
 
 const FEATURES = [
   {
@@ -34,143 +35,13 @@ function useActiveSection(): Section {
   return active
 }
 
-function useScrolled(): boolean {
-  const [scrolled, setScrolled] = useState(false)
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 12)
-    onScroll()
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
-  }, [])
-  return scrolled
-}
-
-/** Capsule de navigation en verre, centrée au-dessus du héros. */
-function GlassNav() {
-  const { user } = useAuth()
-  const active = useActiveSection()
-  const scrolled = useScrolled()
-  const [menuOpen, setMenuOpen] = useState(false)
-  const linksRef = useRef<HTMLUListElement>(null)
-  const [pill, setPill] = useState<{ left: number; width: number } | null>(null)
-
-  const account = user
-    ? { to: homePathFor(user), label: 'Mon espace' }
-    : { to: '/connexion', label: 'Connexion' }
-  const links = [
-    { href: '#accueil', id: 'accueil', label: 'Accueil' },
-    { href: '#fonctionnalites', id: 'fonctionnalites', label: 'Fonctionnalités' },
-  ] as const
-
-  useLayoutEffect(() => {
-    const measure = () => {
-      const el = linksRef.current?.querySelector<HTMLElement>(`[data-section="${active}"]`)
-      if (el) setPill({ left: el.offsetLeft, width: el.offsetWidth })
-    }
-    measure()
-    window.addEventListener('resize', measure)
-    return () => window.removeEventListener('resize', measure)
-  }, [active])
-
-  return (
-    <header className="fixed inset-x-0 top-3 z-40 flex justify-center px-3 sm:top-5">
-      <nav
-        aria-label="Navigation principale"
-        className="glass flex w-full max-w-3xl items-center gap-2 rounded-full py-1.5 pr-1.5 pl-3 transition-[backdrop-filter,background-color] duration-300"
-        style={
-          scrolled
-            ? {
-                backdropFilter: 'var(--glass-filter-scrolled)',
-                WebkitBackdropFilter: 'var(--glass-filter-scrolled)',
-              }
-            : undefined
-        }
-      >
-        <Brand className="shrink-0" />
-        <ul ref={linksRef} className="relative mx-auto hidden items-center md:flex">
-          {pill ? (
-            <span
-              aria-hidden="true"
-              className="bg-surface/80 absolute inset-y-0 rounded-full shadow-sm transition-all duration-[240ms] ease-out"
-              style={{ left: pill.left, width: pill.width }}
-            />
-          ) : null}
-          {links.map((link) => (
-            <li key={link.id} className="relative">
-              <a
-                href={link.href}
-                data-section={link.id}
-                aria-current={active === link.id ? 'location' : undefined}
-                className={cn(
-                  'text-footnote block rounded-full px-4 py-2 font-medium transition-colors',
-                  active === link.id ? 'text-label' : 'text-label-2 hover:text-label',
-                )}
-              >
-                {link.label}
-              </a>
-            </li>
-          ))}
-        </ul>
-        <Link
-          to={account.to}
-          className="bg-accent text-on-accent hover:bg-accent-hover text-footnote ml-auto rounded-full px-4 py-2 font-semibold transition-colors md:ml-0"
-        >
-          {account.label}
-        </Link>
-        <button
-          type="button"
-          className="text-label hover:bg-fill rounded-full p-2 md:hidden"
-          aria-label={menuOpen ? 'Fermer le menu' : 'Ouvrir le menu'}
-          aria-expanded={menuOpen}
-          aria-controls="menu-accueil"
-          onClick={() => setMenuOpen((v) => !v)}
-        >
-          {menuOpen ? (
-            <X className="size-5" aria-hidden="true" />
-          ) : (
-            <Menu className="size-5" aria-hidden="true" />
-          )}
-        </button>
-      </nav>
-      {menuOpen ? (
-        <ul
-          id="menu-accueil"
-          className="glass glass-strong animate-sheet-in absolute top-full mt-2 w-[calc(100%-1.5rem)] max-w-3xl rounded-[1.5rem] p-2 md:hidden"
-        >
-          {links.map((link) => (
-            <li key={link.id}>
-              <a
-                href={link.href}
-                onClick={() => setMenuOpen(false)}
-                aria-current={active === link.id ? 'location' : undefined}
-                className="text-body hover:bg-fill block rounded-2xl px-4 py-3 font-medium"
-              >
-                {link.label}
-              </a>
-            </li>
-          ))}
-          {user ? null : (
-            <li>
-              <Link
-                to="/inscription"
-                className="text-body hover:bg-fill block rounded-2xl px-4 py-3 font-medium"
-              >
-                Créer un compte
-              </Link>
-            </li>
-          )}
-        </ul>
-      ) : null}
-    </header>
-  )
-}
-
 /** Carte de suivi posée sur la photo : données d'exemple, annoncées comme telles. */
 function TrackingCard() {
   const progress = 65
   return (
     <figure
-      className="glass glass-strong animate-rise-in absolute right-6 bottom-6 w-[min(17rem,calc(100%-3rem))] rounded-[1.5rem] p-4 sm:p-5"
+      className="glass glass-strong absolute right-6 bottom-6 w-[min(17rem,calc(100%-3rem))] rounded-[1.5rem] p-4 sm:p-5"
+      data-hero="carte"
       aria-label="Exemple de suivi de chantier"
     >
       <figcaption className="flex items-center justify-between gap-3">
@@ -182,7 +53,7 @@ function TrackingCard() {
           <p className="text-caption text-label-2">Étape en cours</p>
           <p className="text-body font-semibold">Gros œuvre</p>
         </div>
-        <p className="font-display text-title2 text-accent font-bold">{progress} %</p>
+        <p className="font-tech text-title2 text-accent font-bold">{progress} %</p>
       </div>
       <div
         role="progressbar"
@@ -192,7 +63,7 @@ function TrackingCard() {
         aria-valuemax={100}
         className="bg-fill mt-3 h-2 overflow-hidden rounded-full"
       >
-        <div className="bg-accent h-full rounded-full" style={{ width: `${progress}%` }} />
+        <div data-hero="barre" className="bg-accent h-full rounded-full" style={{ width: `${progress}%` }} />
       </div>
     </figure>
   )
@@ -200,6 +71,29 @@ function TrackingCard() {
 
 export function HomePage() {
   const { user } = useAuth()
+  const section = useActiveSection()
+  const { hash, key } = useLocation()
+  const heroRef = useRef<HTMLElement>(null)
+  const featuresRef = useReveal<HTMLElement>('[data-reveal]')
+
+  // Le menu mène aux sections depuis n'importe quelle page.
+  useEffect(() => {
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView()
+  }, [hash, key])
+
+  useGSAP(
+    () => {
+      if (prefersReducedMotion()) return
+      gsap
+        .timeline({ defaults: { ease: 'power3.out', duration: 0.7, clearProps: 'all' } })
+        .from('[data-hero="texte"] > *', { opacity: 0, y: 24, stagger: 0.1 })
+        .from('[data-hero="photo"]', { scale: 1.05, duration: 1.2 }, 0)
+        .from('[data-hero="carte"]', { opacity: 0, y: 24 }, 0.45)
+        .from('[data-hero="barre"]', { scaleX: 0, transformOrigin: 'left', duration: 0.9 }, 0.7)
+    },
+    { scope: heroRef },
+  )
+
   return (
     <div className="bg-background min-h-dvh overflow-x-clip">
       <a
@@ -208,17 +102,21 @@ export function HomePage() {
       >
         Aller au contenu
       </a>
-      <GlassNav />
+      <PublicHeader section={section} />
       <main id="contenu">
         <section
+          ref={heroRef}
           id="accueil"
           aria-labelledby="titre-accueil"
           className="grid min-h-[100svh] scroll-mt-24 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]"
         >
-          <div className="flex flex-col justify-center px-6 pt-28 pb-10 sm:px-10 lg:py-24 lg:pr-4 lg:pl-[max(2.5rem,calc((100vw-80rem)/2+2.5rem))]">
+          <div
+            data-hero="texte"
+            className="flex flex-col justify-center px-6 pt-28 pb-10 sm:px-10 lg:py-24 lg:pr-4 lg:pl-[max(2.5rem,calc((100vw-80rem)/2+2.5rem))]"
+          >
             <h1
               id="titre-accueil"
-              className="font-display text-label max-w-[12ch] text-[clamp(2.5rem,5.5vw,5rem)] leading-[1.02] font-extrabold tracking-tight"
+              className="font-tech text-label text-[clamp(1.875rem,3.6vw,3.75rem)] leading-[1.15] font-extrabold text-balance"
             >
               Votre maison, étape par étape.
             </h1>
@@ -242,13 +140,14 @@ export function HomePage() {
               )}
             </div>
           </div>
-          <div className="relative min-h-[26rem] px-3 pb-3 lg:min-h-0 lg:p-0">
+          <div className="relative min-h-[26rem] overflow-hidden px-3 pb-3 lg:min-h-0 lg:p-0">
             <picture>
-              <source media="(min-width: 64rem)" srcSet="/images/accueil-1920.jpg" />
+              <source media="(min-width: 64rem)" srcSet="/images/accueil-1920.webp" />
               <img
-                src="/images/accueil-960.jpg"
+                src="/images/accueil-960.webp"
                 alt="Maison malgache en briques avec balcons en bois, en plein jour"
                 className="absolute inset-x-3 top-0 bottom-3 h-[calc(100%-0.75rem)] w-[calc(100%-1.5rem)] rounded-[1.75rem] object-cover lg:inset-0 lg:size-full lg:rounded-none"
+                data-hero="photo"
                 fetchPriority="high"
               />
             </picture>
@@ -266,11 +165,13 @@ export function HomePage() {
         </section>
 
         <section
+          ref={featuresRef}
           id="fonctionnalites"
           aria-labelledby="titre-fonctionnalites"
           className="mx-auto max-w-6xl scroll-mt-24 px-6 py-20 sm:px-10 lg:py-28"
         >
           <h2
+            data-reveal
             id="titre-fonctionnalites"
             className="font-display text-title1 font-bold sm:text-[2.5rem] sm:leading-tight"
           >
@@ -278,7 +179,7 @@ export function HomePage() {
           </h2>
           <ul className="divide-separator mt-10 grid divide-y md:grid-cols-3 md:divide-x md:divide-y-0">
             {FEATURES.map(({ icon: Icon, title, text }) => (
-              <li key={title} className="py-8 md:px-8 md:py-2 md:first:pl-0 md:last:pr-0">
+              <li key={title} data-reveal className="py-8 md:px-8 md:py-2 md:first:pl-0 md:last:pr-0">
                 <Icon className="text-accent size-7" strokeWidth={1.6} aria-hidden="true" />
                 <h3 className="text-title3 mt-5 font-semibold">{title}</h3>
                 <p className="text-body text-label-2 mt-2 max-w-xs">{text}</p>
@@ -287,13 +188,7 @@ export function HomePage() {
           </ul>
         </section>
       </main>
-      <footer className="border-separator text-footnote text-label-2 border-t px-6 py-8 text-center">
-        © {new Date().getFullYear()} IOLTY ·{' '}
-        <Link to="/conditions" className="hover:underline">
-          Conditions d’utilisation
-        </Link>{' '}
-        · Photo : Wikimedia Commons, domaine public (CC0)
-      </footer>
+      <Footer note="Photo : Wikimedia Commons, domaine public (CC0)" />
     </div>
   )
 }

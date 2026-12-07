@@ -100,10 +100,16 @@ export function UsersPage() {
       sortable: true,
       cell: (u) => (
         <div className="flex items-center gap-3">
-          <Avatar firstName={u.first_name} lastName={u.last_name} src={u.avatar_url} size="sm" />
+          <Avatar
+            firstName={u.first_name}
+            lastName={u.last_name}
+            src={u.avatar_url}
+            size="sm"
+            className="max-sm:hidden"
+          />
           <Link
             to={`/admin/utilisateurs/${u.id}`}
-            className="truncate font-semibold hover:underline"
+            className="min-w-0 font-semibold hover:underline md:whitespace-nowrap"
             onClick={(e) => e.stopPropagation()}
           >
             {u.first_name} {u.last_name}

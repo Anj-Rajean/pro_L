@@ -6,13 +6,14 @@ import { Link, useSearchParams } from 'react-router'
 
 import { AuthLayout, StatusIcon } from '@/components/layout/AuthLayout'
 import { Button } from '@/components/ui/Button'
-import { Checkbox } from '@/components/ui/Checkbox'
 import { Input } from '@/components/ui/Input'
 import { PasswordInput } from '@/components/ui/PasswordInput'
 import { Alert } from '@/components/ui/States'
-import { api } from '@/lib/api'
+import { useLegalDocument } from '@/features/legal/queries'
+import { TermsField } from '@/features/legal/TermsField'
+import { api, ApiError } from '@/lib/api'
 import { applyApiErrors } from '@/lib/forms'
-import { normalizePhone, registerSchema, type RegisterInput } from '@/lib/validation'
+import { normalizePhone, registerSchemaFor, type RegisterInput } from '@/lib/validation'
 
 import { googleMessage } from './google'
 import { GoogleButton } from './GoogleSignIn'
@@ -30,14 +31,17 @@ const FIELDS = [
 export function RegisterPage() {
   const [sentTo, setSentTo] = useState<string | null>(null)
   const [general, setGeneral] = useState<string | null>(null)
+  const terms = useLegalDocument('terms')
+  const schema = registerSchemaFor(terms.data !== null)
   const {
     register,
     handleSubmit,
     control,
     setError,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<RegisterInput>({
-    resolver: zodResolver(registerSchema),
+    resolver: zodResolver(schema),
     defaultValues: { accept_terms: false, phone: '' },
     mode: 'onTouched',
   })
@@ -50,15 +54,20 @@ export function RegisterPage() {
 
   const onSubmit = handleSubmit(async (values) => {
     setGeneral(null)
-    const parsed = registerSchema.parse(values)
+    const parsed = schema.parse(values)
     try {
       await api('/auth/register', {
         method: 'POST',
         auth: false,
-        body: { ...parsed, phone: normalizePhone(parsed.phone) },
+        body: { ...parsed, phone: normalizePhone(parsed.phone), terms_version_id: terms.data?.id ?? null },
       })
       setSentTo(parsed.email)
     } catch (error) {
+      if (error instanceof ApiError && error.code === 'terms_outdated') {
+        // Nouvelle version publiée pendant la saisie : elle doit être lue puis acceptée.
+        setValue('accept_terms', false)
+        await terms.refetch()
+      }
       setGeneral(applyApiErrors(error, setError, FIELDS))
     }
   })
@@ -158,23 +167,16 @@ export function RegisterPage() {
           error={errors.password_confirm?.message}
           {...register('password_confirm')}
         />
-        <Checkbox
-          label={
-            <>
-              J’accepte les{' '}
-              <Link to="/conditions" className="text-accent font-medium underline" target="_blank">
-                conditions d’utilisation
-              </Link>
-              .
-            </>
-          }
-          error={errors.accept_terms?.message}
-          {...register('accept_terms')}
-        />
+        <TermsField terms={terms} error={errors.accept_terms?.message} {...register('accept_terms')} />
         <Button type="submit" size="lg" fullWidth loading={isSubmitting}>
           Créer mon compte
         </Button>
-        <GoogleButton requireTerms acceptTerms={termsAccepted} onTermsMissing={() => setTermsMissing(true)} />
+        <GoogleButton
+          requireTerms
+          acceptTerms={termsAccepted || terms.data === null}
+          termsVersionId={terms.data?.id}
+          onTermsMissing={() => setTermsMissing(true)}
+        />
         {termsMissing && !termsAccepted ? (
           <Alert tone="warning">
             Acceptez d’abord les conditions d’utilisation pour créer votre compte avec Google.

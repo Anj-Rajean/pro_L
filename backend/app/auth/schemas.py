@@ -48,7 +48,9 @@ class RegisterIn(EmailField):
     phone: str | None = Field(default=None, max_length=30)
     password: str = Field(max_length=PASSWORD_MAX)
     password_confirm: str = Field(max_length=PASSWORD_MAX)
-    accept_terms: bool
+    # Contrôlés par le service : la version acceptée doit être celle en vigueur.
+    accept_terms: bool = False
+    terms_version_id: uuid.UUID | None = None
 
     _names = field_validator("first_name", "last_name")(
         classmethod(lambda cls, v: validate_person_name(v))
@@ -58,13 +60,6 @@ class RegisterIn(EmailField):
     @classmethod
     def _phone(cls, value: str | None) -> str | None:
         return normalize_phone(value)
-
-    @field_validator("accept_terms")
-    @classmethod
-    def _terms(cls, value: bool) -> bool:
-        if value is not True:
-            raise ValueError("Vous devez accepter les conditions d'utilisation.")
-        return value
 
     _strong = field_validator("password")(classmethod(lambda cls, v, info: _strong(v, info)))
     _confirm = field_validator("password_confirm")(_confirm("password"))
@@ -213,7 +208,9 @@ class AcceptInvitationIn(InputModel):
     phone: str | None = Field(default=None, max_length=30)
     password: str = Field(max_length=PASSWORD_MAX)
     password_confirm: str = Field(max_length=PASSWORD_MAX)
-    accept_terms: bool
+    # Contrôlés par le service : la version acceptée doit être celle en vigueur.
+    accept_terms: bool = False
+    terms_version_id: uuid.UUID | None = None
 
     _names = field_validator("first_name", "last_name")(
         classmethod(lambda cls, v: validate_person_name(v))
@@ -223,13 +220,6 @@ class AcceptInvitationIn(InputModel):
     @classmethod
     def _phone(cls, value: str | None) -> str | None:
         return normalize_phone(value)
-
-    @field_validator("accept_terms")
-    @classmethod
-    def _terms(cls, value: bool) -> bool:
-        if value is not True:
-            raise ValueError("Vous devez accepter les conditions d'utilisation.")
-        return value
 
     _strong = field_validator("password")(classmethod(lambda cls, v, info: _strong(v, info)))
     _confirm = field_validator("password_confirm")(_confirm("password"))

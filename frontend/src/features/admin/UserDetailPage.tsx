@@ -212,14 +212,14 @@ export function UserDetailPage() {
     <div className="mx-auto flex max-w-4xl flex-col gap-6">
       <Link
         to="/admin/utilisateurs"
-        className="text-body text-accent inline-flex items-center gap-1 self-start font-medium hover:underline"
+        className="text-body text-accent inline-flex items-center gap-1 self-start font-medium hover:underline max-md:min-h-11"
       >
         <ArrowLeft className="size-4" aria-hidden="true" /> Utilisateurs
       </Link>
       <header className="flex flex-col gap-4 sm:flex-row sm:items-center">
         <Avatar firstName={u.first_name} lastName={u.last_name} src={u.avatar_url} size="lg" />
         <div className="min-w-0 flex-1">
-          <h1 className="text-title1 font-bold tracking-tight">
+          <h1 className="text-title3 sm:text-title2 font-bold">
             {u.first_name} {u.last_name}
           </h1>
           <p className="text-body text-label-2">{u.email}</p>

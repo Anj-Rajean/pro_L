@@ -77,7 +77,9 @@ export function Dropdown({
         aria-controls={open ? menuId : undefined}
         aria-label={label}
         onClick={() => setOpen((v) => !v)}
-        className={triggerClassName ?? 'text-label-2 hover:bg-fill hover:text-label rounded-full p-2'}
+        className={
+          triggerClassName ?? 'text-label-2 hover:bg-fill hover:text-label rounded-full p-2 max-md:p-3'
+        }
       >
         {trigger}
       </button>
@@ -108,7 +110,7 @@ export function Dropdown({
                 item.onSelect()
               }}
               className={cn(
-                'text-body hover:bg-fill focus:bg-fill flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left focus:outline-none',
+                'text-body hover:bg-fill focus:bg-fill flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left focus:outline-none max-md:py-3',
                 'disabled:cursor-not-allowed disabled:opacity-40',
                 item.separated && 'border-separator mt-1 rounded-t-none border-t pt-2.5',
                 item.destructive ? 'text-danger' : 'text-label',

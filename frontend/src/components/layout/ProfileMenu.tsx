@@ -41,7 +41,7 @@ export function ProfileMenu() {
   return (
     <Dropdown
       label="Menu du profil"
-      triggerClassName="rounded-full p-0.5 hover:ring-4 hover:ring-[var(--c-accent-soft)] transition-shadow"
+      triggerClassName="rounded-full p-1.5 hover:ring-4 hover:ring-[var(--c-accent-soft)] transition-shadow"
       trigger={
         <Avatar firstName={user.first_name} lastName={user.last_name} src={user.avatar_url} size="sm" />
       }

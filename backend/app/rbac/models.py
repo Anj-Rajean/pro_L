@@ -19,7 +19,7 @@ role_permissions = Table(
 
 class Permission(UUIDPrimaryKey, Base):
     __tablename__ = "permissions"
-    __table_args__ = (CheckConstraint(r"code ~ '^[a-z_]+\.[a-z_]+$'", name="code_format"),)
+    __table_args__ = (CheckConstraint(r"code ~ '^[a-z_]+(\.[a-z_]+){1,2}$'", name="code_format"),)
 
     code: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
     category: Mapped[str] = mapped_column(String(40), nullable=False)

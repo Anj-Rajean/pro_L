@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
@@ -11,7 +12,7 @@ from sqlalchemy.orm import Session
 
 from app.audit import service as audit
 from app.auth import rate_limit, sessions
-from app.auth.google import GoogleIdentity
+from app.auth.google import FlowState, GoogleIdentity
 from app.auth.models import (
     EmailVerificationToken,
     KnownDevice,
@@ -34,6 +35,8 @@ from app.core.security import (
     verify_password,
 )
 from app.core.validation import normalize_email, password_problems
+from app.legal import service as legal
+from app.legal.models import LegalDocumentVersion
 from app.mfa import service as mfa
 from app.notifications.service import Notifier
 from app.policy.service import get_policy
@@ -143,12 +146,15 @@ def register(
     first_name: str,
     last_name: str,
     phone: str | None,
+    accept_terms: bool,
+    terms_version_id: uuid.UUID | None,
     client: ClientInfo,
     notifier: Notifier,
 ) -> None:
     """Inscription publique : toujours le rôle CLIENT. Réponse identique si l'email existe."""
     rate_limit.hit(db, f"register:ip:{client.ip}", limit=5, window=timedelta(hours=1))
     check_password_policy(db, password, email, "password")
+    terms = legal.terms_for_registration(db, accept_terms, terms_version_id)
 
     existing = users.by_email(db, email)
     if existing is not None:
@@ -167,7 +173,7 @@ def register(
             role=users.role_by_code(db, "CLIENT"),
             status="pending_verification",
         )
-        user.terms_accepted_at = clock.utcnow()
+        legal.record_registration(db, user, terms)
         token = _issue_email_token(db, user, email, "verify")
         audit.record(
             db,
@@ -601,7 +607,11 @@ def _google_name(value: str | None, fallback: str) -> str:
 
 
 def _create_google_client(
-    db: Session, email: str, identity: GoogleIdentity, client: ClientInfo
+    db: Session,
+    email: str,
+    identity: GoogleIdentity,
+    terms: LegalDocumentVersion | None,
+    client: ClientInfo,
 ) -> User:
     user = users.create_user(
         db,
@@ -612,7 +622,8 @@ def _create_google_client(
         role=users.role_by_code(db, "CLIENT"),
         status="active",
     )
-    user.email_verified_at = user.terms_accepted_at = clock.utcnow()
+    user.email_verified_at = clock.utcnow()
+    legal.record_registration(db, user, terms)
     audit.record(
         db,
         "user.registered",
@@ -626,7 +637,7 @@ def _create_google_client(
 
 
 def _google_account(
-    db: Session, identity: GoogleIdentity, email: str, accept_terms: bool, client: ClientInfo
+    db: Session, identity: GoogleIdentity, email: str, flow: FlowState, client: ClientInfo
 ) -> tuple[User, UserIdentity, bool]:
     """Compte IOLTY correspondant : (utilisateur, lien Google, lien créé à l'instant)."""
     link = db.scalar(
@@ -643,9 +654,13 @@ def _google_account(
     user = users.by_email(db, email, lock=True)
     linked_now = user is not None
     if user is None:
-        if not accept_terms:
+        if not flow.accept_terms:
             raise GoogleSignInError("terms_required")
-        user = _create_google_client(db, email, identity, client)
+        try:
+            terms = legal.terms_for_registration(db, True, flow.terms_version_id)
+        except AppError:  # version absente ou dépassée : l'inscription la représente
+            raise GoogleSignInError("terms_required") from None
+        user = _create_google_client(db, email, identity, terms, client)
     elif user.status == "deactivated":
         raise GoogleSignInError("unavailable")
     elif user.status == "suspended":
@@ -675,7 +690,7 @@ def _google_account(
 def google_sign_in(
     db: Session,
     identity: GoogleIdentity,
-    accept_terms: bool,
+    flow: FlowState,
     client: ClientInfo,
     notifier: Notifier,
 ) -> str:
@@ -693,7 +708,7 @@ def google_sign_in(
         email = normalize_email(identity.email)
     except ValueError:
         raise GoogleSignInError("failed") from None
-    user, link, linked_now = _google_account(db, identity, email, accept_terms, client)
+    user, link, linked_now = _google_account(db, identity, email, flow, client)
 
     if user.status == "deactivated":
         raise GoogleSignInError("unavailable")

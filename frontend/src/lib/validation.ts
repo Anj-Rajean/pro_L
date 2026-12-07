@@ -159,16 +159,22 @@ export function newPasswordFields<T extends z.ZodRawShape>(shape: T, emailKey?: 
     })
 }
 
-export const registerSchema = newPasswordFields(
-  {
-    email: emailSchema,
-    first_name: nameSchema,
-    last_name: nameSchema,
-    phone: phoneSchema,
-    accept_terms: z.boolean().refine((v) => v, 'Vous devez accepter les conditions d’utilisation.'),
-  },
-  'email',
-)
+/** `required` : faux tant qu'aucune version des conditions n'est publiée. */
+export const acceptTermsSchema = (required: boolean) =>
+  z.boolean().refine((v) => v || !required, 'Vous devez accepter les conditions d’utilisation.')
+
+export const registerSchemaFor = (termsRequired: boolean) =>
+  newPasswordFields(
+    {
+      email: emailSchema,
+      first_name: nameSchema,
+      last_name: nameSchema,
+      phone: phoneSchema,
+      accept_terms: acceptTermsSchema(termsRequired),
+    },
+    'email',
+  )
+export const registerSchema = registerSchemaFor(true)
 export type RegisterInput = z.input<typeof registerSchema>
 
 export const loginSchema = z.object({

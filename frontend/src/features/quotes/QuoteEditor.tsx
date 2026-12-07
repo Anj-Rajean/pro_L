@@ -4,6 +4,8 @@ import { useState } from 'react'
 import { useFieldArray, useForm, useWatch } from 'react-hook-form'
 import { z } from 'zod'
 
+import { today } from '@/lib/format'
+
 import { Button } from '@/components/ui/Button'
 import { Input, Textarea } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
@@ -13,7 +15,7 @@ import { applyApiErrors } from '@/lib/forms'
 
 import { formatAr, QUOTE_UNITS } from '../business/labels'
 import { keys, useApiMutation, useServices } from '../business/queries'
-import { lineAmount } from './amounts'
+import { lineAmount, quoteTotal } from './amounts'
 import type { Quote } from '../business/types'
 
 const lineSchema = z.object({
@@ -25,9 +27,7 @@ const lineSchema = z.object({
 })
 
 const editorSchema = z.object({
-  valid_until: z
-    .string()
-    .refine((v) => v === '' || v >= new Date().toISOString().slice(0, 10), 'Date passée.'),
+  valid_until: z.string().refine((v) => v === '' || v >= today(), 'Date passée.'),
   notes: z.string().max(4000, '4 000 caractères au maximum.'),
   lines: z.array(lineSchema).max(200, '200 lignes au maximum.'),
 })
@@ -65,7 +65,7 @@ export function QuoteEditor({
   })
   const { fields, append, remove } = useFieldArray({ control, name: 'lines' })
   const lines = useWatch({ control, name: 'lines' })
-  const total = lines.reduce((sum, l) => sum + lineAmount(l.quantity, l.unit_price), 0)
+  const total = quoteTotal(lines)
   const save = useApiMutation<Quote, EditorForm>(
     (values) => ({
       path: `/quotes/${quote.id}`,

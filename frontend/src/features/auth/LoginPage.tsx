@@ -108,7 +108,10 @@ export function LoginPage() {
           {...register('password')}
         />
         <div className="-mt-2 text-right">
-          <Link to="/mot-de-passe-oublie" className="text-footnote text-accent font-medium hover:underline">
+          <Link
+            to="/mot-de-passe-oublie"
+            className="text-footnote text-accent inline-flex items-center font-medium hover:underline max-md:min-h-11"
+          >
             Mot de passe oublié ?
           </Link>
         </div>

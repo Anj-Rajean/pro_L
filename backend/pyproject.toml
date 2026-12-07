@@ -41,6 +41,9 @@ build-backend = "setuptools.build_meta"
 [tool.setuptools.packages.find]
 include = ["app*"]
 
+[tool.setuptools.package-data]
+"app.legal" = ["content/*.md"]
+
 [tool.ruff]
 line-length = 100
 target-version = "py312"
@@ -52,6 +55,7 @@ ignore = ["PLR0913", "PLR0917", "PLR2004", "RUF001", "RUF002", "RUF003", "PLC041
 
 [tool.ruff.lint.per-file-ignores]
 "app/**/router.py" = ["E501"]
+"qa/**" = ["S101", "S311", "S608", "PLR0912", "PLR0915", "E501"]
 "tests/**" = ["S101", "S105", "S106", "S608", "PLR0915", "N802", "E501", "SIM117", "BLE001"]
 
 [tool.mypy]

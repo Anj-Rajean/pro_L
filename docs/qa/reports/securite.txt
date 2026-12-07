@@ -1,0 +1,47 @@
+# En-têtes de la pile Docker (Caddy + API), 2026-12-07
+HTTP/1.1 200 OK
+Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+Cross-Origin-Opener-Policy: same-origin
+Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+Referrer-Policy: strict-origin-when-cross-origin
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+
+# API
+HTTP/1.1 200 OK
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'; sandbox
+Referrer-Policy: strict-origin-when-cross-origin
+Strict-Transport-Security: max-age=63072000; includeSubDomains
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+
+# CORS, origine étrangère
+HTTP/1.1 200 OK
+
+# Documentation de l'API en production
+/docs 200 text/html; charset=utf-8
+/redoc 200 text/html; charset=utf-8
+/openapi.json 200 text/html; charset=utf-8
+/api/v1/openapi.json 404 application/json
+
+# Motifs de secrets dans tout l'historique git
+0
+# Fichiers sensibles suivis par git
+(fin)
+# Secrets dans les journaux de la pile
+792
+0
+	Total potential issues skipped due to specifically being disabled (e.g., #nosec BXXX): 3
+
+Run metrics:
+	Total issues (by severity):
+		Undefined: 0
+		Low: 0
+		Medium: 0
+		High: 0
+	Total issues (by confidence):
+		Undefined: 0
+		Low: 0
+		Medium: 0
+		High: 0
+Files skipped (0):

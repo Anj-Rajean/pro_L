@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import uuid
 from datetime import timedelta
 from typing import Annotated
 
@@ -106,6 +107,8 @@ def register(body: RegisterIn, db: DbSession, client: Client, notifier: Notifier
         first_name=body.first_name,
         last_name=body.last_name,
         phone=body.phone,
+        accept_terms=body.accept_terms,
+        terms_version_id=body.terms_version_id,
         client=client,
         notifier=notifier,
     )
@@ -201,13 +204,19 @@ def providers() -> ProvidersOut:
     response_class=RedirectResponse,
     summary="Démarrer la connexion Google",
     description="Redirige vers Google (OpenID Connect, PKCE). `accept_terms=true` est requis pour "
-    "créer un compte client s'il n'en existe pas encore.",
+    "créer un compte client s'il n'en existe pas encore, avec `terms_version_id` dès que des "
+    "conditions sont publiées.",
     responses={404: {"description": "Connexion Google non configurée"}, 429: E429},
 )
-def google_start(db: DbSession, client: Client, accept_terms: bool = False) -> RedirectResponse:
+def google_start(
+    db: DbSession,
+    client: Client,
+    accept_terms: bool = False,
+    terms_version_id: uuid.UUID | None = None,
+) -> RedirectResponse:
     _require_google()
     rate_limit.hit(db, f"google_start:ip:{client.ip}", limit=20, window=timedelta(minutes=15))
-    flow = google.new_flow(accept_terms)
+    flow = google.new_flow(accept_terms, terms_version_id)
     redirect = RedirectResponse(google.authorization_url(flow), status_code=status.HTTP_302_FOUND)
     settings = get_settings()
     redirect.set_cookie(
@@ -256,7 +265,7 @@ def google_callback(
         logger.warning("Connexion Google refusée : %s", exc)
         return _front_redirect("/connexion?google=failed")
     try:
-        ticket = service.google_sign_in(db, identity, flow.accept_terms, client, notifier)
+        ticket = service.google_sign_in(db, identity, flow, client, notifier)
     except service.GoogleSignInError as exc:
         if exc.code == "terms_required":
             return _front_redirect("/inscription?google=cgu")

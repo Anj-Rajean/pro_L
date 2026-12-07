@@ -77,6 +77,7 @@ export interface QuoteBrief {
   status: string
   total: number
   sent_at: string | null
+  is_expired: boolean
 }
 
 export interface DemandSummary extends Characteristics {
@@ -102,6 +103,7 @@ export interface DemandDetail extends DemandSummary {
   cancel_reason: string | null
   events: RequestEvent[]
   study: Study | null
+  visit_planned_at: string | null
   quotes: QuoteBrief[]
   project_id: string | null
   can_edit: boolean
@@ -168,6 +170,7 @@ export interface Task {
   position: number
   start_date: string | null
   end_date: string | null
+  duration_days: number | null
   planned_workers: number | null
   progress: number
   status: string
@@ -227,6 +230,7 @@ export interface ProjectSummary {
 export interface ProjectDetail extends ProjectSummary {
   request_id: string
   quote_id: string
+  actual_start_date: string | null
   actual_end_date: string | null
   reception_validated_at: string | null
   reception_note: string | null
@@ -241,12 +245,37 @@ export interface ProjectDetail extends ProjectSummary {
   can_manage: boolean
   can_receive: boolean
   can_close: boolean
+  can_reopen: boolean
+}
+
+export interface CriticalTask {
+  id: string
+  name: string
+  duration_days: number
+  early_start: number
+  early_finish: number
+  late_start: number
+  late_finish: number
+  total_float: number
+  critical: boolean
+  start_date: string | null
+  end_date: string | null
+}
+
+export interface CriticalPath {
+  missing: string[]
+  total_days: number | null
+  start_date: string | null
+  end_date: string | null
+  tasks: CriticalTask[]
 }
 
 export interface ProgressEntry {
   id: string
   previous_progress: number
   progress: number
+  previous_status: string | null
+  status: string | null
   observation: string | null
   author_name: string | null
   created_at: string

@@ -4,6 +4,7 @@ import {
   ChevronLeft,
   Database,
   Palette,
+  Scale,
   ShieldCheck,
   Smartphone,
   UserRound,
@@ -48,7 +49,42 @@ function useSettingsSections(): Section[] {
       label: 'Données et confidentialité',
       icon: <Database className={ic} aria-hidden="true" />,
     },
+    {
+      to: '/compte/informations-legales',
+      label: 'Informations légales',
+      icon: <Scale className={ic} aria-hidden="true" />,
+    },
   ]
+}
+
+function SettingsNav({ sections, className }: { sections: Section[]; className: string }) {
+  return (
+    <nav aria-label="Paramètres" className={className}>
+      <p className="text-caption text-label-2 hidden px-3 pb-2 font-semibold tracking-wide uppercase lg:block">
+        Paramètres
+      </p>
+      <ul className="rounded-card border-separator bg-surface flex flex-col overflow-hidden border lg:sticky lg:top-28 lg:gap-0.5 lg:overflow-visible lg:border-0 lg:bg-transparent">
+        {sections.map((section) => (
+          <li key={section.to} className="border-separator border-b last:border-0 lg:border-0">
+            <NavLink
+              to={section.to}
+              className={({ isActive }) =>
+                cn(
+                  'text-body lg:rounded-control flex items-center gap-3 px-4 py-3 transition-colors lg:px-3 lg:py-2',
+                  isActive
+                    ? 'bg-accent-soft text-accent-hover font-semibold'
+                    : 'text-label-2 hover:bg-fill hover:text-label',
+                )
+              }
+            >
+              {section.icon}
+              {section.label}
+            </NavLink>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  )
 }
 
 /**
@@ -61,42 +97,20 @@ export function SettingsLayout() {
   const atIndex = pathname === '/compte' || pathname === '/compte/'
   return (
     <div className="lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-10">
-      <nav aria-label="Paramètres" className={cn('mb-6 lg:mb-0', atIndex ? 'lg:block' : 'hidden lg:block')}>
-        <p className="text-caption text-label-2 hidden px-3 pb-2 font-semibold tracking-wide uppercase lg:block">
-          Paramètres
-        </p>
-        <ul className="rounded-card border-separator bg-surface flex flex-col overflow-hidden border lg:sticky lg:top-24 lg:gap-0.5 lg:overflow-visible lg:border-0 lg:bg-transparent">
-          {sections.map((section) => (
-            <li key={section.to} className="border-separator border-b last:border-0 lg:border-0">
-              <NavLink
-                to={section.to}
-                className={({ isActive }) =>
-                  cn(
-                    'text-body lg:rounded-control flex items-center gap-3 px-4 py-3 transition-colors lg:px-3 lg:py-2',
-                    isActive
-                      ? 'bg-accent-soft text-accent font-semibold'
-                      : 'text-label-2 hover:bg-fill hover:text-label',
-                  )
-                }
-              >
-                {section.icon}
-                {section.label}
-              </NavLink>
-            </li>
-          ))}
-        </ul>
-      </nav>
+      {/* Sur mobile, la liste suit le titre de la page /compte ; elle est absente des sections. */}
+      <SettingsNav sections={sections} className="hidden lg:block" />
       <div className="min-w-0">
         {atIndex ? null : (
           <Link
             to="/compte"
-            className="text-accent text-body mb-4 inline-flex items-center gap-1 font-medium lg:hidden"
+            className="text-accent text-body mb-2 inline-flex min-h-11 items-center gap-1 font-medium lg:hidden"
           >
             <ChevronLeft className="size-4.5" aria-hidden="true" />
             Paramètres
           </Link>
         )}
         <Outlet />
+        {atIndex ? <SettingsNav sections={sections} className="mt-8 lg:hidden" /> : null}
       </div>
     </div>
   )

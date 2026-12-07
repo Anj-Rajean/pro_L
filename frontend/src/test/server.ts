@@ -1,10 +1,15 @@
 import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
 
+import { terms } from './legal'
+
 /** Gestionnaires présents dans tous les tests (restaurés après chaque test). */
 export const defaultHandlers = [
   // Connexion Google désactivée par défaut, comme sur un serveur sans identifiants Google.
   http.get('/api/v1/auth/providers', () => HttpResponse.json({ google: false })),
+  http.get('/api/v1/legal/documents/terms/current', () => HttpResponse.json(terms())),
+  http.get('/api/v1/legal/documents/terms/versions', () => HttpResponse.json([terms()])),
+  http.get('/api/v1/users/me/legal/status', () => HttpResponse.json({ up_to_date: true, pending: [] })),
 ]
 
 export const server = setupServer(...defaultHandlers)

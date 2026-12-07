@@ -8,7 +8,7 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.audit import service as audit
 from app.auth.deps import AuthContext
@@ -88,20 +88,18 @@ def _amount(quantity: Decimal, unit_price: Decimal) -> Decimal:
     return (quantity * unit_price).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
-def _is_expired(quote: Quote) -> bool:
-    return (
-        quote.status == "envoye"
-        and quote.valid_until is not None
-        and quote.valid_until < clock.utcnow().date()
-    )
-
-
 def to_out(db: Session, auth: AuthContext, quote: Quote, req: ConstructionRequest) -> QuoteOut:
     from app.projects.models import Project
 
+    project_id = db.scalar(select(Project.id).where(Project.quote_id == quote.id))
+    return _out(auth, quote, req, project_id)
+
+
+def _out(
+    auth: AuthContext, quote: Quote, req: ConstructionRequest, project_id: uuid.UUID | None
+) -> QuoteOut:
     is_engineer = req.engineer_id == auth.user.id and auth.can("quotes.manage_assigned")
     is_client = req.client_id == auth.user.id and auth.can("quotes.respond")
-    project_id = db.scalar(select(Project.id).where(Project.quote_id == quote.id))
     return QuoteOut(
         id=quote.id,
         reference=f"DEV-{req.number:05d}-V{quote.version}",
@@ -120,14 +118,14 @@ def to_out(db: Session, auth: AuthContext, quote: Quote, req: ConstructionReques
         lines=[QuoteLineOut.model_validate(line) for line in quote.lines],
         engineer_name=req.engineer.full_name if req.engineer else "",
         client_name=req.client.full_name,
-        is_expired=_is_expired(quote),
+        is_expired=quote.is_expired,
         can_edit=is_engineer
         and quote.status == "brouillon"
         and req.status in ("faisable", "devis"),
         can_respond=is_client
         and quote.status == "envoye"
         and req.status == "devis"
-        and not _is_expired(quote),
+        and not quote.is_expired,
         project_id=project_id,
     )
 
@@ -157,24 +155,29 @@ def get(db: Session, auth: AuthContext, quote_id: uuid.UUID) -> QuoteOut:
 
 
 def list_visible(db: Session, auth: AuthContext) -> list[QuoteOut]:
+    from app.projects.models import Project
+
     conditions = demands.visibility_filter(auth)
     if not conditions:
         return []
-    stmt = select(Quote, ConstructionRequest).join(
-        ConstructionRequest, ConstructionRequest.id == Quote.request_id
+    stmt = (
+        select(Quote, ConstructionRequest, Project.id)
+        .join(ConstructionRequest, ConstructionRequest.id == Quote.request_id)
+        .outerjoin(Project, Project.quote_id == Quote.id)
+        .options(selectinload(Quote.lines))
     )
     if conditions != [True]:
         stmt = stmt.where(or_(*conditions))  # type: ignore[arg-type]
     stmt = stmt.order_by(Quote.updated_at.desc()).limit(500)
     out = []
-    for quote, req in db.execute(stmt).all():
+    for quote, req, project_id in db.execute(stmt).all():
         if (
             quote.status == "brouillon"
             and req.engineer_id != auth.user.id
             and not auth.can("projects.read_all")
         ):
             continue
-        out.append(to_out(db, auth, quote, req))
+        out.append(_out(auth, quote, req, project_id))
     return out
 
 
@@ -192,7 +195,8 @@ def create(
     quotes = list(
         db.scalars(select(Quote).where(Quote.request_id == req.id).order_by(Quote.version))
     )
-    if any(q.status in ("brouillon", "envoye") for q in quotes):
+    # Un devis expiré n'attend plus de réponse : il ne bloque pas la version suivante.
+    if any(q.status == "brouillon" or (q.status == "envoye" and not q.is_expired) for q in quotes):
         raise conflict(
             "quote_pending", "Un devis est déjà en préparation ou en attente de réponse du client."
         )
@@ -202,7 +206,7 @@ def create(
         version=(previous.version + 1) if previous else 1,
         engineer_id=auth.user.id,
         status="brouillon",
-        valid_until=clock.utcnow().date() + timedelta(days=DEFAULT_VALIDITY_DAYS),
+        valid_until=clock.today() + timedelta(days=DEFAULT_VALIDITY_DAYS),
         total=Decimal(0),
     )
     if previous is not None and body.copy_previous:
@@ -243,7 +247,7 @@ def update(db: Session, auth: AuthContext, quote_id: uuid.UUID, body: QuoteUpdat
         raise conflict(
             "not_editable", "Un devis transmis n'est plus modifiable : créez une nouvelle version."
         )
-    if body.valid_until is not None and body.valid_until < clock.utcnow().date():
+    if body.valid_until is not None and body.valid_until < clock.today():
         raise bad_request("invalid_date", "La date de validité est déjà passée.", "valid_until")
     service_ids = {line.service_id for line in body.lines if line.service_id}
     if service_ids:
@@ -295,11 +299,13 @@ def send(
         raise conflict("not_sendable", "Ce devis ne peut pas être transmis.")
     if not quote.lines:
         raise bad_request("empty_quote", "Ajoutez au moins une prestation.", "lines")
-    if quote.valid_until is None or quote.valid_until < clock.utcnow().date():
+    if quote.valid_until is None or quote.valid_until < clock.today():
         raise bad_request("invalid_date", "Indiquez une date de validité à venir.", "valid_until")
     now = clock.utcnow()
     for older in db.scalars(
-        select(Quote).where(Quote.request_id == req.id, Quote.status == "revision_demandee")
+        select(Quote).where(
+            Quote.request_id == req.id, Quote.status.in_(("revision_demandee", "envoye"))
+        )
     ):
         older.status = "remplace"
     quote.status = "envoye"
@@ -346,7 +352,7 @@ def respond(
         raise forbidden("not_owner", "Seul le client peut répondre à ce devis.")
     if quote.status != "envoye" or req.status != "devis":
         raise conflict("already_answered", "Ce devis n'attend plus de réponse.")
-    if _is_expired(quote):
+    if quote.is_expired:
         raise conflict(
             "quote_expired", "Ce devis a expiré : demandez une nouvelle version à l'ingénieur."
         )

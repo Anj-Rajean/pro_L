@@ -8,10 +8,12 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core import clock
 from app.core.security import decrypt_secret, hash_password
+from app.legal.models import LegalDocument, LegalDocumentVersion
 from app.mfa import service as mfa
 from app.mfa import totp
 from app.mfa.models import UserMfa
@@ -83,6 +85,21 @@ def make_user(db: Session):  # type: ignore[no-untyped-def]
         return account
 
     return factory
+
+
+@pytest.fixture
+def published_terms(db: Session) -> LegalDocumentVersion:
+    """Publie la version 1.0 des CGU (laissée en brouillon par le seed)."""
+    version = db.scalar(
+        select(LegalDocumentVersion)
+        .join(LegalDocument)
+        .where(LegalDocument.code == "terms", LegalDocumentVersion.version == "1.0")
+    )
+    assert version is not None and version.status == "DRAFT"
+    version.status = "PUBLISHED"
+    version.effective_at = version.published_at = clock.utcnow()
+    db.commit()
+    return version
 
 
 def current_code(account: Account) -> str:

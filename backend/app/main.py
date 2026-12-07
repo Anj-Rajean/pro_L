@@ -14,6 +14,9 @@ from app.core.logging import configure_logging
 from app.core.middleware import SecurityHeadersMiddleware
 from app.estimation.router import admin_router as estimation_admin_router
 from app.estimation.router import router as simulation_router
+from app.legal.router import admin_router as legal_admin_router
+from app.legal.router import me_router as legal_me_router
+from app.legal.router import router as legal_router
 from app.projects.router import router as projects_router
 from app.quotes.router import admin_router as services_admin_router
 from app.quotes.router import router as quotes_router
@@ -56,6 +59,9 @@ def create_app() -> FastAPI:
     app.include_router(projects_router, prefix=prefix)
     app.include_router(estimation_admin_router, prefix=prefix)
     app.include_router(services_admin_router, prefix=prefix)
+    app.include_router(legal_router, prefix=prefix)
+    app.include_router(legal_me_router, prefix=prefix)
+    app.include_router(legal_admin_router, prefix=prefix)
 
     @app.get(f"{prefix}/health", tags=["Système"], summary="État du service")
     def health() -> dict[str, str]:

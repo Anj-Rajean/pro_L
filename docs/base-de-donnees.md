@@ -205,6 +205,12 @@ Les 18 tables des modules métier (demandes, études, devis, projets, tâches, p
 - `oauth_login_tickets` : ticket à usage unique (empreinte SHA-256, 2 minutes) remis au frontend au retour de Google.
 - `users.anonymized_at` : date d'effacement des données personnelles. `CHECK` : un compte anonymisé est forcément désactivé, et il ne peut plus être réactivé ni modifié.
 
+## Documents juridiques
+
+`legal_documents`, `legal_document_versions`, `user_legal_acceptances`, `user_privacy_preferences` et `user_privacy_preference_history` (migration `39d4aecf7c29`). Des déclencheurs PostgreSQL rendent immuables les versions publiées, les acceptations et l'historique des choix. Détail : [legal/IMPLEMENTATION.md](legal/IMPLEMENTATION.md#base-de-données).
+
+`users.terms_accepted_at` garde la date de la dernière acceptation des conditions ; la preuve est dans `user_legal_acceptances`.
+
 ## Règles d'intégrité
 
 - **Contraintes en base**, en plus de la validation applicative : statuts et familles de rôle (`CHECK`), bornes de la politique, unicité de l'email, unicité d'une invitation **ouverte** par adresse (index unique partiel), unicité d'un appareil par utilisateur.

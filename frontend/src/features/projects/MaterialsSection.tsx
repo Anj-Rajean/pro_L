@@ -145,24 +145,24 @@ export function MaterialsSection({ project }: { project: ProjectDetail }) {
     <SettingsSection padded title="Matériaux" description={`Budget du projet : ${formatAr(project.budget)}.`}>
       <div className="flex flex-col gap-4">
         {project.materials.length ? (
-          <div className="overflow-x-auto">
-            <table className="text-body w-full min-w-[40rem]">
+          <div className="relative overflow-x-auto">
+            <table className="text-body w-full">
               <caption className="sr-only">Matériaux du projet</caption>
               <thead>
                 <tr className="text-footnote text-label-2 text-left">
                   <th scope="col" className="py-2 font-medium">
                     Matériau
                   </th>
-                  <th scope="col" className="py-2 text-right font-medium">
+                  <th scope="col" className="hidden py-2 pl-4 text-right font-medium md:table-cell">
                     Prévu
                   </th>
-                  <th scope="col" className="py-2 text-right font-medium">
+                  <th scope="col" className="hidden py-2 pl-4 text-right font-medium md:table-cell">
                     Utilisé
                   </th>
-                  <th scope="col" className="py-2 text-right font-medium">
+                  <th scope="col" className="hidden py-2 pl-4 text-right font-medium md:table-cell">
                     Coût prévu
                   </th>
-                  <th scope="col" className="py-2 text-right font-medium">
+                  <th scope="col" className="py-2 pl-4 text-right font-medium">
                     Coût réel
                   </th>
                   {manage ? (
@@ -180,17 +180,29 @@ export function MaterialsSection({ project }: { project: ProjectDetail }) {
                       {m.task_id ? (
                         <span className="text-footnote text-label-2 block">{taskNames.get(m.task_id)}</span>
                       ) : null}
+                      <span className="text-footnote text-label-2 block tabular-nums md:hidden">
+                        {`${formatNumber(m.used_quantity)} / ${formatNumber(m.planned_quantity)} ${m.unit}`}
+                      </span>
+                      {m.used_quantity > m.planned_quantity ? (
+                        <span className="text-footnote text-danger block font-semibold">
+                          Quantité prévue dépassée
+                        </span>
+                      ) : null}
                     </td>
-                    <td className="py-2 text-right tabular-nums">
+                    <td className="hidden py-2 pl-4 text-right whitespace-nowrap tabular-nums md:table-cell">
                       {formatNumber(m.planned_quantity)} {m.unit}
                     </td>
                     <td
-                      className={`py-2 text-right tabular-nums ${m.used_quantity > m.planned_quantity ? 'text-danger font-semibold' : ''}`}
+                      className={`hidden py-2 pl-4 text-right whitespace-nowrap tabular-nums md:table-cell ${m.used_quantity > m.planned_quantity ? 'text-danger font-semibold' : ''}`}
                     >
                       {formatNumber(m.used_quantity)} {m.unit}
                     </td>
-                    <td className="py-2 text-right tabular-nums">{formatAr(m.planned_cost)}</td>
-                    <td className="py-2 text-right tabular-nums">{formatAr(m.used_cost)}</td>
+                    <td className="hidden py-2 pl-4 text-right whitespace-nowrap tabular-nums md:table-cell">
+                      {formatAr(m.planned_cost)}
+                    </td>
+                    <td className="py-2 pl-4 text-right whitespace-nowrap tabular-nums">
+                      {formatAr(m.used_cost)}
+                    </td>
                     {manage ? (
                       <td className="py-2 text-right whitespace-nowrap">
                         <Button
@@ -214,11 +226,16 @@ export function MaterialsSection({ project }: { project: ProjectDetail }) {
               </tbody>
               <tfoot>
                 <tr className="border-separator border-t-2 font-semibold">
-                  <th scope="row" colSpan={3} className="py-2 text-right">
+                  <th scope="row" className="py-2 text-left">
                     Total
                   </th>
-                  <td className="py-2 text-right tabular-nums">{formatAr(project.materials_planned_cost)}</td>
-                  <td className="py-2 text-right tabular-nums">{formatAr(project.materials_used_cost)}</td>
+                  <td colSpan={2} className="hidden md:table-cell" />
+                  <td className="hidden py-2 pl-4 text-right whitespace-nowrap tabular-nums md:table-cell">
+                    {formatAr(project.materials_planned_cost)}
+                  </td>
+                  <td className="py-2 pl-4 text-right whitespace-nowrap tabular-nums">
+                    {formatAr(project.materials_used_cost)}
+                  </td>
                   {manage ? <td /> : null}
                 </tr>
               </tfoot>

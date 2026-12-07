@@ -44,7 +44,7 @@ export function DataTable<T>({
   onRowClick?: (row: T) => void
 }) {
   return (
-    <div className="rounded-card border-separator bg-surface shadow-card overflow-x-auto border">
+    <div className="rounded-card border-separator bg-surface shadow-card relative overflow-x-auto border">
       <table className="w-full border-collapse text-left">
         <caption className="sr-only">{caption}</caption>
         <thead>
@@ -64,7 +64,7 @@ export function DataTable<T>({
                   scope="col"
                   aria-sort={ariaSort}
                   className={cn(
-                    'text-caption text-label-3 px-4 py-3 font-semibold tracking-wide uppercase',
+                    'text-caption text-label-3 px-4 py-3 font-semibold tracking-wide whitespace-nowrap uppercase max-sm:px-3',
                     column.hideBelow && hide[column.hideBelow],
                     column.className,
                   )}
@@ -72,7 +72,7 @@ export function DataTable<T>({
                   {column.sortable && onSortChange ? (
                     <button
                       type="button"
-                      className="hover:text-label inline-flex items-center gap-1 uppercase"
+                      className="hover:text-label -my-3 inline-flex items-center gap-1 py-3 uppercase"
                       onClick={() =>
                         onSortChange({
                           key: column.key,
@@ -126,7 +126,7 @@ export function DataTable<T>({
                     <td
                       key={column.key}
                       className={cn(
-                        'text-body px-4 py-3 align-middle',
+                        'text-body px-4 py-3 align-middle max-sm:px-3',
                         column.hideBelow && hide[column.hideBelow],
                         column.className,
                       )}
