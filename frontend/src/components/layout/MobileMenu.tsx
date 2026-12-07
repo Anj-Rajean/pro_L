@@ -1,6 +1,6 @@
-import { X } from 'lucide-react'
 import { NavLink } from 'react-router'
 
+import { CloseButton } from '@/components/ui/CloseButton'
 import { cn } from '@/lib/cn'
 import { useEnter } from '@/lib/motion'
 
@@ -21,16 +21,12 @@ export function MobileMenu({ onClose }: { onClose: () => void }) {
         aria-label="Menu"
         className="glass glass-strong relative mx-auto max-h-[calc(100dvh-1.5rem)] max-w-5xl overflow-y-auto overscroll-contain rounded-[1.75rem] p-1.5"
       >
-        <button
-          type="button"
+        <CloseButton
           // Le focus entre dans la boîte de dialogue à son ouverture.
           ref={(element) => element?.focus()}
+          label="Fermer le menu"
           onClick={onClose}
-          className="hover:bg-fill ml-auto flex size-11 items-center justify-center rounded-full"
-          aria-label="Fermer le menu"
-        >
-          <X className="size-5" aria-hidden="true" />
-        </button>
+        />
         <nav aria-label="Menu" className="flex flex-col p-1 pt-0">
           {entries.map((entry) => (
             <div key={entry.items[0]?.to} className={entry.items.length > 1 ? 'mt-3' : undefined}>

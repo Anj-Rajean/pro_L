@@ -120,7 +120,14 @@ export function DataTable<T>({
                     'border-separator border-b last:border-0',
                     onRowClick && 'hover:bg-fill/60 cursor-pointer transition-colors',
                   )}
-                  onClick={onRowClick ? () => onRowClick(row) : undefined}
+                  onClick={
+                    onRowClick
+                      ? (event) => {
+                          // Un lien ou un bouton de la ligne agit seul : sinon la page s'ouvrirait deux fois.
+                          if (!(event.target as Element).closest('a, button, input')) onRowClick(row)
+                        }
+                      : undefined
+                  }
                 >
                   {columns.map((column) => (
                     <td

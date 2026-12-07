@@ -1,7 +1,8 @@
-import { Menu, X } from 'lucide-react'
+import { Menu } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router'
 
+import { CloseDot } from '@/components/ui/CloseButton'
 import { homePathFor, useAuth } from '@/lib/auth'
 import { useEnter } from '@/lib/motion'
 
@@ -87,13 +88,13 @@ export function PublicHeader({ section }: { section?: string }) {
       </Link>
       <button
         type="button"
-        className="text-label hover:bg-fill flex size-11 items-center justify-center rounded-full md:hidden"
+        className="text-label hover:bg-fill group flex size-11 items-center justify-center rounded-full md:hidden"
         aria-label={open ? 'Fermer le menu' : 'Ouvrir le menu'}
         aria-expanded={open}
         aria-controls={open ? 'menu-public' : undefined}
         onClick={() => setOpen((v) => !v)}
       >
-        {open ? <X className="size-5" aria-hidden="true" /> : <Menu className="size-5" aria-hidden="true" />}
+        {open ? <CloseDot /> : <Menu className="size-5" aria-hidden="true" />}
       </button>
       {open ? <Panel active={active} onClose={() => setOpen(false)} /> : null}
     </GlassHeader>
