@@ -23,6 +23,7 @@ from app.users.models import User
 
 PROJECT_STATUSES = ("planifie", "en_cours", "suspendu", "termine", "receptionne", "cloture")
 TASK_STATUSES = ("a_faire", "en_cours", "terminee", "bloquee")
+TASK_PRIORITIES = ("faible", "normale", "elevee", "urgente")
 
 
 class Project(UUIDPrimaryKey, Timestamps, Base):
@@ -109,6 +110,9 @@ class Task(UUIDPrimaryKey, Timestamps, Base):
         CheckConstraint(
             "duration_days IS NULL OR duration_days BETWEEN 0 AND 1000", name="duration_range"
         ),
+        CheckConstraint(
+            "priority IN ('faible', 'normale', 'elevee', 'urgente')", name="priority_valid"
+        ),
         Index("ix_tasks_stage", "stage_id", "position"),
     )
 
@@ -131,6 +135,7 @@ class Task(UUIDPrimaryKey, Timestamps, Base):
     planned_workers: Mapped[int | None] = mapped_column(Integer)
     progress: Mapped[Decimal] = mapped_column(Numeric(5, 2), nullable=False, server_default="0")
     status: Mapped[str] = mapped_column(String(10), nullable=False, server_default="a_faire")
+    priority: Mapped[str] = mapped_column(String(8), nullable=False, server_default="normale")
 
 
 class TaskDependency(Base):

@@ -258,6 +258,15 @@ def create(
         target_type="construction_request",
         target_id=req.id,
     )
+    db.refresh(req)
+    business.notify_holders(
+        db,
+        "demands.assign",
+        "demand_updates",
+        "Nouvelle demande à affecter",
+        f"La demande {req.reference} « {req.title} » ({req.city}) attend un ingénieur.",
+        _REQUEST_PATH.format(id=req.id),
+    )
     db.commit()
     return detail(db, auth, req.id)
 
@@ -304,7 +313,6 @@ def cancel(
         target_type="construction_request",
         target_id=req.id,
     )
-    db.commit()
     sentence = f"La demande {req.reference} « {req.title} » a été annulée."
     path = _REQUEST_PATH.format(id=req.id)
     if not is_owner:
@@ -315,6 +323,7 @@ def cancel(
         business.notify(
             db, notifier, req.engineer, "demand_updates", "Demande annulée", sentence, path
         )
+    db.commit()
     return detail(db, auth, req.id)
 
 
@@ -389,7 +398,7 @@ def assign(
             "previous": str(previous.id) if previous else None,
         },
     )
-    db.commit()
+    db.flush()
     db.refresh(req)
     path = _REQUEST_PATH.format(id=req.id)
     business.notify(
@@ -411,6 +420,7 @@ def assign(
             f"{engineer.full_name} est l'ingénieur responsable de votre demande {req.reference}.",
             path,
         )
+    db.commit()
     return detail(db, auth, req.id)
 
 
@@ -478,7 +488,6 @@ def plan_visit(
         target_type="construction_request",
         target_id=req.id,
     )
-    db.commit()
     business.notify(
         db,
         notifier,
@@ -488,6 +497,7 @@ def plan_visit(
         f"Demande {req.reference} : {note[0].lower()}{note[1:]}.",
         _REQUEST_PATH.format(id=req.id),
     )
+    db.commit()
     return detail(db, auth, req.id)
 
 
@@ -559,7 +569,6 @@ def validate_study(
         target_id=req.id,
         details={"feasible": body.feasible},
     )
-    db.commit()
     verdict = (
         "faisable : un devis va vous être proposé" if body.feasible else "non faisable en l'état"
     )
@@ -572,4 +581,5 @@ def validate_study(
         f"L'étude technique de votre demande {req.reference} conclut que le projet est {verdict}.",
         _REQUEST_PATH.format(id=req.id),
     )
+    db.commit()
     return detail(db, auth, req.id)

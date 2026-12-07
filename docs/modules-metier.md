@@ -170,3 +170,32 @@ Ces lignes couvrent 62 opérations. L'API compte 150 opérations au total : cell
 | `/projets`, `/projets/:id` | Liste ; détail : réglages, transitions, planning arborescent, dépendances, avancement, matériaux, photos, propositions de planning, réception, clôture | Client, ingénieur ou supervision |
 | `/admin/estimation` | Référentiel, chantiers de référence (CSV), entraînement et activation des modèles | `catalog.manage` |
 | `/admin/prestations` | Catalogue des prestations | `catalog.manage` |
+
+## Notifications dans l'application
+
+Chaque événement métier (affectation, visite, étude, devis, avancement, réception, clôture, annulation) crée une ligne dans la table `notifications`, **dans la même transaction** que l'action : une action refusée ne notifie personne. Une nouvelle demande prévient les comptes qui ont la permission `demands.assign`.
+
+- Les préférences de *Mon compte › Notifications* ne règlent que les emails ; la cloche reçoit toujours l'événement.
+- `GET /notifications` (pagination, `unread_only`), `POST /notifications/{id}/read`, `POST /notifications/read-all` : chacun n'accède qu'aux siennes (404 sinon).
+- L'interface s'actualise chaque minute et au retour sur l'onglet. Elle s'arrête après 5 minutes sans activité, car chaque requête prolonge la session.
+- Conservation : 90 jours (commande `purge`). Les notifications figurent dans l'export des données et sont effacées avec le compte.
+
+## Durées du planning proposé
+
+À l'application d'une proposition, chaque durée est convertie en jours ouvrés (5 sur 7, un jour au minimum). Les dates suivent le même calendrier que le chemin critique (week-ends et jours fériés exclus) : les deux affichent donc les mêmes dates.
+
+## Espace de planification
+
+Page `/projets/:id/planning` : vue d'ensemble, tableau, Gantt, calendrier, Kanban, PERT et matériaux. Toutes les vues lisent le même détail de projet et ouvrent les mêmes fenêtres de saisie. Les filtres sont dans l'adresse et restent actifs d'une vue à l'autre. Le client et l'administrateur consultent sans modifier.
+
+| Action | Route | Règles |
+| --- | --- | --- |
+| Déplacer ou redimensionner | `PUT /tasks/{id}/schedule` | Début un jour ouvré ; sans date de fin, la durée est conservée ; refusé pour une tâche découpée ou terminée |
+| Recalculer | `POST /projects/{id}/planning/recalculate` | Replace au plus tôt les tâches non commencées ; une tâche commencée garde ses dates ; rien n'est placé dans le passé pendant les travaux |
+| Bloquer, débloquer | `PUT /tasks/{id}/blocked` | Motif obligatoire pour bloquer ; conservé dans l'historique ; l'avancement ne change pas |
+
+- **Déplacer une tâche ne décale pas les suivantes** : un chevauchement apparaît dans les points d'attention du projet, et le recalcul les replace.
+- **Statut** : il découle de l'avancement. Déposer une carte du Kanban ouvre la saisie correspondante.
+- **Dates réelles** : première saisie au-dessus de 0 % et passage à 100 %, d'après l'historique.
+- **Marge libre** : retard possible sans décaler la tâche suivante. **Marge totale** : sans décaler la fin du projet.
+- **Priorité** : faible, normale, élevée ou urgente. Elle sert à filtrer et à repérer ; elle ne change pas le calcul des dates.

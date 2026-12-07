@@ -87,7 +87,10 @@ export function NotificationsPage() {
 
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <PageHeader title="Notifications" description="Choisissez les emails que vous recevez." />
+      <PageHeader
+        title="Notifications"
+        description="Choisissez les emails que vous recevez. Les notifications restent toujours visibles dans l’application."
+      />
       {prefs.isPending ? (
         <Skeleton className="h-60 w-full" />
       ) : prefs.isError ? (

@@ -13,7 +13,7 @@ import { useToast } from '@/components/ui/Toast'
 import { formatDateTime } from '@/lib/format'
 import { applyApiErrors, errorMessage } from '@/lib/forms'
 
-import { formatPercent, statusOf, TASK_STATUS } from '../business/labels'
+import { formatPercent, PRIORITY_OPTIONS, statusOf, TASK_STATUS } from '../business/labels'
 import { useTaskHistory } from '../business/queries'
 import type { ProjectDetail, Stage, Task } from '../business/types'
 import { useProjectAction } from './useProjectAction'
@@ -38,6 +38,7 @@ const taskSchema = z
       z.nan(),
       z.number().int('Nombre entier.').min(1, '1 au minimum.').max(500, '500 au maximum.'),
     ]),
+    priority: z.string(),
   })
   .refine((v) => !v.start_date || !v.end_date || v.end_date >= v.start_date, {
     path: ['end_date'],
@@ -53,6 +54,7 @@ const TASK_FIELDS = [
   'end_date',
   'duration_days',
   'planned_workers',
+  'priority',
 ] as const
 
 export type TaskDialogState =
@@ -81,6 +83,7 @@ export function TaskFormDialog({
       end_date: task?.end_date ?? '',
       duration_days: task?.duration_days ?? Number.NaN,
       planned_workers: task?.planned_workers ?? Number.NaN,
+      priority: task?.priority ?? 'normale',
     },
   })
   const action = useProjectAction<Record<string, unknown>>(project.id, (body) =>
@@ -104,6 +107,7 @@ export function TaskFormDialog({
         end_date: v.end_date || null,
         duration_days: Number.isNaN(v.duration_days) ? null : v.duration_days,
         planned_workers: Number.isNaN(v.planned_workers) ? null : v.planned_workers,
+        priority: v.priority,
       })
       notify(task ? 'Tâche modifiée.' : 'Tâche ajoutée.')
       onClose()
@@ -172,6 +176,7 @@ export function TaskFormDialog({
             error={errors.planned_workers?.message}
             {...register('planned_workers', { valueAsNumber: true })}
           />
+          <Select label="Priorité" options={PRIORITY_OPTIONS} {...register('priority')} />
         </div>
         <Textarea
           label="Description"
@@ -189,16 +194,19 @@ export function ProgressDialog({
   project,
   task,
   editable,
+  initial,
   onClose,
 }: {
   project: ProjectDetail
   task: Task
+  /** Valeur proposée à l'ouverture (colonne visée dans le Kanban). */
+  initial?: number | undefined
   editable: boolean
   onClose: () => void
 }) {
   const { notify } = useToast()
   const history = useTaskHistory(task.id)
-  const [value, setValue] = useState(String(task.progress))
+  const [value, setValue] = useState(String(initial ?? task.progress))
   const [observation, setObservation] = useState('')
   const [error, setError] = useState<string | null>(null)
   const action = useProjectAction<{ progress: number; observation: string | null }>(project.id, (body) => ({
@@ -386,6 +394,68 @@ export function DependenciesDialog({
           </fieldset>
         )}
       </div>
+    </Dialog>
+  )
+}
+
+/** Signale un blocage (motif obligatoire) ou le lève ; l'historique garde les deux. */
+export function BlockDialog({
+  project,
+  task,
+  onClose,
+}: {
+  project: ProjectDetail
+  task: Task
+  onClose: () => void
+}) {
+  const { notify } = useToast()
+  const blocked = task.status === 'bloquee'
+  const [reason, setReason] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const action = useProjectAction<{ blocked: boolean; reason: string | null }>(project.id, (body) => ({
+    path: `/tasks/${task.id}/blocked`,
+    method: 'PUT',
+    body,
+  }))
+  const save = () => {
+    if (!blocked && !reason.trim()) return setError('Indiquez le motif du blocage.')
+    action.mutate(
+      { blocked: !blocked, reason: reason.trim() || null },
+      {
+        onSuccess: () => {
+          notify(blocked ? 'Blocage levé.' : 'Blocage signalé.')
+          onClose()
+        },
+        onError: (e) => setError(errorMessage(e)),
+      },
+    )
+  }
+  return (
+    <Dialog
+      open
+      onClose={onClose}
+      title={blocked ? `Débloquer « ${task.name} »` : `Signaler un blocage : ${task.name}`}
+      description="L’avancement ne change pas. Le client voit le motif dans l’historique."
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            Annuler
+          </Button>
+          <Button loading={action.isPending} onClick={save}>
+            {blocked ? 'Débloquer' : 'Signaler le blocage'}
+          </Button>
+        </>
+      }
+    >
+      <Textarea
+        label={blocked ? 'Observation (facultatif)' : 'Motif du blocage'}
+        required={!blocked}
+        rows={3}
+        maxLength={1000}
+        value={reason}
+        error={error ?? undefined}
+        onChange={(e) => setReason(e.target.value)}
+      />
     </Dialog>
   )
 }

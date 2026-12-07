@@ -65,16 +65,20 @@ RESOURCES: dict[str, tuple[str, Any]] = {
     "POST /projects/{project_id}/tasks": ("I", {"stage_id": "{stage_id}", "name": "T"}),
     "PUT /tasks/{task_id}": ("I", {"stage_id": "{stage_id}", "name": "T"}),
     "PUT /tasks/{task_id}/dependencies": ("I", {"depends_on": []}),
+    "PUT /tasks/{task_id}/schedule": ("I", {"start_date": "2027-01-04"}),
+    "PUT /tasks/{task_id}/blocked": ("I", {"blocked": True, "reason": "Pluie"}),
+    "POST /projects/{project_id}/planning/recalculate": ("I", None),
     "GET /tasks/{task_id}/history": (READ, None),
     "POST /tasks/{task_id}/photos": ("I", "photo"),
     "POST /tasks/{task_id}/progress": ("I", {"progress": 10}),
     "DELETE /projects/{project_id}/photos/{photo_id}": ("I", None),
     "DELETE /tasks/{task_id}": ("I", None),
     "DELETE /projects/{project_id}/stages/{stage_id}": ("I", None),
+    "POST /notifications/{notification_id}/read": ("C", None),
     "GET /simulations/{simulation_id}": ("C", None),
     "DELETE /simulations/{simulation_id}": ("C", None),
 }
-OWNED = ("/demands/{", "/quotes/{", "/projects/{", "/tasks/{", "/simulations/{")
+OWNED = ("/notifications/{", "/demands/{", "/quotes/{", "/projects/{", "/tasks/{", "/simulations/{")
 
 
 def routes(app: Any) -> list[tuple[str, str, bool]]:
@@ -122,6 +126,9 @@ def ids(site: Site) -> dict[str, str]:  # noqa: F811
         "photo_id": photo["id"],
         "material_id": view["materials"][0]["id"],
         "prediction_id": view["predictions"][0]["id"],
+        "notification_id": ok(http.get(f"{API}/notifications", headers=site.a.client))["items"][0][
+            "id"
+        ],
         "simulation_id": ok(sim, 201)["id"],
     }
 

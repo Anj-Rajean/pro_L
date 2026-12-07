@@ -17,6 +17,7 @@ from app.estimation.router import router as simulation_router
 from app.legal.router import admin_router as legal_admin_router
 from app.legal.router import me_router as legal_me_router
 from app.legal.router import router as legal_router
+from app.notifications.router import router as notifications_router
 from app.projects.router import router as projects_router
 from app.quotes.router import admin_router as services_admin_router
 from app.quotes.router import router as quotes_router
@@ -57,6 +58,7 @@ def create_app() -> FastAPI:
     app.include_router(demands_router, prefix=prefix)
     app.include_router(quotes_router, prefix=prefix)
     app.include_router(projects_router, prefix=prefix)
+    app.include_router(notifications_router, prefix=prefix)
     app.include_router(estimation_admin_router, prefix=prefix)
     app.include_router(services_admin_router, prefix=prefix)
     app.include_router(legal_router, prefix=prefix)

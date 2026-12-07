@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Outlet, useLocation } from 'react-router'
 
 import { TermsGate } from '@/features/legal/TermsGate'
+import { NotificationBell } from '@/features/notifications/NotificationBell'
 import { homePathFor, useAuth } from '@/lib/auth'
 import { useEnter } from '@/lib/motion'
 
@@ -77,6 +78,7 @@ export function AppShell() {
         <Brand to={user ? homePathFor(user) : '/'} className="shrink-0" compact />
         <TopNav open={flyout} onOpenChange={setOpen} />
         <div className="ml-auto flex items-center gap-1 lg:ml-0">
+          <NotificationBell />
           <ProfileMenu />
           <button
             ref={menuButtonRef}

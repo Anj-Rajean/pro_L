@@ -9,6 +9,7 @@ export const defaultHandlers = [
   http.get('/api/v1/auth/providers', () => HttpResponse.json({ google: false })),
   http.get('/api/v1/legal/documents/terms/current', () => HttpResponse.json(terms())),
   http.get('/api/v1/legal/documents/terms/versions', () => HttpResponse.json([terms()])),
+  http.get('/api/v1/notifications', () => HttpResponse.json({ items: [], total: 0, unread: 0 })),
   http.get('/api/v1/users/me/legal/status', () => HttpResponse.json({ up_to_date: true, pending: [] })),
 ]
 

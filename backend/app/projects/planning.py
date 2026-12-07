@@ -7,12 +7,13 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
 from app.estimation.defaults import MATERIAL_LABELS
 from app.estimation.engine import Characteristics
+from app.projects import cpm
 
 
 @dataclass(frozen=True)
@@ -108,13 +109,20 @@ def propose(
     return {"total_days": total_days, "workers": workers, "stages": stages, "materials": materials}
 
 
+def working_days(calendar_days: int) -> int:
+    """Durée en jours ouvrés (5 sur 7) d'une durée en jours calendaires ; au moins un jour."""
+    return max(1, round(calendar_days * 5 / 7))
+
+
 def schedule(proposal: Mapping[str, Any], start: date) -> list[dict[str, Any]]:
     """Dates de chaque tâche : étapes successives ; tâches successives sauf étape parallèle.
 
-    Renvoie, par étape, la liste des tâches avec start_date, end_date et l'index des tâches
-    (dans l'ordre global) dont elles dépendent.
+    Les dates suivent le calendrier ouvré du chemin critique : les deux concordent. Renvoie, par
+    étape, les tâches avec duration_days, start_date, end_date et l'index des tâches (dans
+    l'ordre global) dont elles dépendent.
     """
-    cursor = start
+    calendar = cpm.WorkCalendar(start)
+    cursor = 0  # rang du jour ouvré où commence la prochaine tâche
     previous_ends: list[int] = []  # indices globaux des tâches terminant l'étape précédente
     index = 0
     result: list[dict[str, Any]] = []
@@ -123,22 +131,22 @@ def schedule(proposal: Mapping[str, Any], start: date) -> list[dict[str, Any]]:
         stage_end = cursor
         last_in_chain: list[int] = previous_ends
         for task in stage["tasks"]:
-            days = int(task["days"])
-            begin = cursor
-            end = begin + timedelta(days=days - 1)
+            duration = working_days(int(task["days"]))
+            finish = cursor + duration
             tasks_out.append(
                 {
                     **task,
-                    "start_date": begin,
-                    "end_date": end,
+                    "duration_days": duration,
+                    "start_date": calendar.day(cursor),
+                    "end_date": calendar.day(finish - 1),
                     "depends_on": list(previous_ends if stage["parallel"] else last_in_chain),
                     "index": index,
                 }
             )
+            stage_end = max(stage_end, finish)
             if not stage["parallel"]:
-                cursor = end + timedelta(days=1)
+                cursor = finish
                 last_in_chain = [index]
-            stage_end = max(stage_end, end + timedelta(days=1))
             index += 1
         if stage["parallel"]:
             previous_ends = [t["index"] for t in tasks_out]

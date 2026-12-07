@@ -3,118 +3,22 @@ import { useState } from 'react'
 
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
-import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
-import { Dialog } from '@/components/ui/Dialog'
-import { Input } from '@/components/ui/Input'
 import { SettingsSection } from '@/components/ui/Settings'
 import { EmptyState } from '@/components/ui/States'
-import { useToast } from '@/components/ui/Toast'
 import { cn } from '@/lib/cn'
 import { formatDate } from '@/lib/format'
-import { errorMessage } from '@/lib/forms'
 
 import { formatNumber, formatPercent, TASK_STATUS } from '../business/labels'
 import { ProgressBar, StatusBadge } from '../business/StatusBadge'
-import type { ProjectDetail, Stage, Task } from '../business/types'
-import { DependenciesDialog, ProgressDialog, TaskFormDialog, type TaskDialogState } from './TaskDialogs'
+import type { ProjectDetail } from '../business/types'
+import { PlanningDialogs, type PlanningAction } from './PlanningDialogs'
 import { taskTree } from './taskTree'
-import { useProjectAction } from './useProjectAction'
-
-function StageDialog({
-  project,
-  stage,
-  onClose,
-}: {
-  project: ProjectDetail
-  stage: Stage | null
-  onClose: () => void
-}) {
-  const { notify } = useToast()
-  const [name, setName] = useState(stage?.name ?? '')
-  const [position, setPosition] = useState(String(stage?.position ?? project.stages.length + 1))
-  const [error, setError] = useState<string | null>(null)
-  const action = useProjectAction<{ name: string; position: number }>(project.id, (body) =>
-    stage
-      ? { path: `/projects/${project.id}/stages/${stage.id}`, method: 'PUT', body }
-      : { path: `/projects/${project.id}/stages`, method: 'POST', body },
-  )
-  const max = project.stages.length + (stage ? 0 : 1)
-  return (
-    <Dialog
-      open
-      onClose={onClose}
-      title={stage ? `Modifier l’étape « ${stage.name} »` : 'Nouvelle étape'}
-      footer={
-        <>
-          <Button variant="secondary" onClick={onClose}>
-            Annuler
-          </Button>
-          <Button
-            loading={action.isPending}
-            onClick={() => {
-              const pos = Number(position)
-              if (!name.trim()) return setError('Le nom est obligatoire.')
-              if (!Number.isInteger(pos) || pos < 1 || pos > max)
-                return setError(`Position entre 1 et ${max}.`)
-              action.mutate(
-                { name: name.trim(), position: pos },
-                {
-                  onSuccess: () => {
-                    notify(stage ? 'Étape modifiée.' : 'Étape ajoutée.')
-                    onClose()
-                  },
-                  onError: (e) => setError(errorMessage(e)),
-                },
-              )
-            }}
-          >
-            Enregistrer
-          </Button>
-        </>
-      }
-    >
-      <div className="flex flex-col gap-4">
-        {error ? (
-          <p className="text-danger text-body" role="alert">
-            {error}
-          </p>
-        ) : null}
-        <Input
-          label="Nom de l’étape"
-          required
-          maxLength={120}
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-        />
-        <Input
-          label="Position"
-          type="number"
-          min={1}
-          max={max}
-          value={position}
-          onChange={(e) => setPosition(e.target.value)}
-        />
-      </div>
-    </Dialog>
-  )
-}
-
-type Pending =
-  | { kind: 'task'; state: TaskDialogState }
-  | { kind: 'progress'; task: Task }
-  | { kind: 'deps'; task: Task }
-  | { kind: 'stage'; stage: Stage | null }
-  | { kind: 'delete-task'; task: Task }
-  | { kind: 'delete-stage'; stage: Stage }
 
 export function PlanningSection({ project }: { project: ProjectDetail }) {
-  const { notify } = useToast()
-  const [pending, setPending] = useState<Pending | null>(null)
+  const [pending, setPending] = useState<PlanningAction | null>(null)
   const manage = project.can_manage
   const canProgress = manage && project.status === 'en_cours'
   const names = new Map(project.tasks.map((t) => [t.id, t.name]))
-  const del = useProjectAction<{ path: string }>(project.id, ({ path }) => ({ path, method: 'DELETE' }))
-  const close = () => setPending(null)
 
   return (
     <SettingsSection
@@ -293,51 +197,7 @@ export function PlanningSection({ project }: { project: ProjectDetail }) {
           </div>
         ) : null}
       </div>
-      {pending?.kind === 'task' ? (
-        <TaskFormDialog project={project} state={pending.state} onClose={close} />
-      ) : null}
-      {pending?.kind === 'progress' ? (
-        <ProgressDialog
-          project={project}
-          task={pending.task}
-          editable={canProgress && !pending.task.has_children}
-          onClose={close}
-        />
-      ) : null}
-      {pending?.kind === 'deps' ? (
-        <DependenciesDialog project={project} task={pending.task} onClose={close} />
-      ) : null}
-      {pending?.kind === 'stage' ? (
-        <StageDialog project={project} stage={pending.stage} onClose={close} />
-      ) : null}
-      <ConfirmDialog
-        open={pending?.kind === 'delete-task' || pending?.kind === 'delete-stage'}
-        title={
-          pending?.kind === 'delete-stage'
-            ? 'Supprimer cette étape et ses tâches ?'
-            : 'Supprimer cette tâche et ses sous-tâches ?'
-        }
-        description="Impossible si des tâches ont déjà commencé."
-        confirmLabel="Supprimer"
-        destructive
-        onClose={close}
-        onConfirm={async () => {
-          const path =
-            pending?.kind === 'delete-stage'
-              ? `/projects/${project.id}/stages/${pending.stage.id}`
-              : pending?.kind === 'delete-task'
-                ? `/tasks/${pending.task.id}`
-                : null
-          if (!path) return
-          try {
-            await del.mutateAsync({ path })
-            notify('Supprimé.')
-          } catch (e) {
-            notify(errorMessage(e), 'error')
-          }
-          close()
-        }}
-      />
+      <PlanningDialogs project={project} pending={pending} onClose={() => setPending(null)} />
     </SettingsSection>
   )
 }

@@ -92,6 +92,14 @@ export const TASK_STATUS: Record<string, StatusDef> = {
   bloquee: { label: 'Bloquée', tone: 'danger' },
 }
 
+export const PRIORITY: Record<string, StatusDef> = {
+  faible: { label: 'Faible', tone: 'neutral' },
+  normale: { label: 'Normale', tone: 'neutral' },
+  elevee: { label: 'Élevée', tone: 'warning' },
+  urgente: { label: 'Urgente', tone: 'danger' },
+}
+export const PRIORITY_OPTIONS = Object.entries(PRIORITY).map(([value, { label }]) => ({ value, label }))
+
 export const PREDICTION_STATUS: Record<string, StatusDef> = {
   proposee: { label: 'À valider', tone: 'warning' },
   validee: { label: 'Validée', tone: 'success' },

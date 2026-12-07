@@ -320,7 +320,6 @@ def send(
         target_id=quote.id,
         details={"version": quote.version, "total": str(quote.total)},
     )
-    db.commit()
     business.notify(
         db,
         notifier,
@@ -331,6 +330,7 @@ def send(
         "Vous pouvez l'accepter, le refuser ou demander une révision.",
         _PATH.format(id=quote.id),
     )
+    db.commit()
     return to_out(db, auth, quote, req)
 
 
@@ -400,8 +400,8 @@ def respond(
         target_id=quote.id,
         details={"version": quote.version},
     )
-    db.commit()
     business.notify(
         db, notifier, req.engineer, "quote_updates", subject, sentence, _PATH.format(id=quote.id)
     )
+    db.commit()
     return to_out(db, auth, quote, req)

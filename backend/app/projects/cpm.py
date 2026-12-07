@@ -30,6 +30,10 @@ class Activity[K: Hashable]:
     duration: Decimal = ZERO
     parent: K | None = None
     depends_on: tuple[K, ...] = ()
+    # Rang du premier jour où la tâche peut commencer.
+    not_before: Decimal = ZERO
+    # Tâche déjà commencée : `duration` est alors le rang de sa fin, rien ne la repousse.
+    pinned: bool = False
 
 
 @dataclass(frozen=True)
@@ -40,6 +44,8 @@ class Slot:
     early_finish: Decimal
     late_start: Decimal
     late_finish: Decimal
+    # Retard possible sans décaler la tâche suivante.
+    free_float: Decimal = ZERO
 
     @property
     def total_float(self) -> Decimal:
@@ -66,12 +72,16 @@ def compute[K: Hashable](
     for a in by_id.values():
         link((a.id, 0), (a.id, 1), ZERO if a.id in groups else a.duration)
         if a.parent is not None:
-            link((a.parent, 0), (a.id, 0))
             link((a.id, 1), (a.parent, 1))
+        if a.pinned:
+            continue
+        if a.parent is not None:
+            link((a.parent, 0), (a.id, 0))
         for dep in a.depends_on:
             link((dep, 1), (a.id, 0))
 
     earliest = dict.fromkeys(incoming, ZERO)
+    earliest.update({(a.id, 0): a.not_before for a in by_id.values()})
     ready = [node for node, count in incoming.items() if count == 0]
     order: list[tuple[K, int]] = []
     for node in ready:  # la liste grandit pendant le parcours (tri topologique)
@@ -90,12 +100,13 @@ def compute[K: Hashable](
         for target, weight in successors[node]:
             latest[node] = min(latest[node], latest[target] - weight)
 
-    slots = {}
-    for key, side in order:
-        if side == 0 and key not in groups:
-            duration = by_id[key].duration
-            start, finish = earliest[key, 0], latest[key, 1]
-            slots[key] = Slot(start, start + duration, finish - duration, finish)
+    def slot(key: K) -> Slot:
+        duration = by_id[key].duration
+        end, finish = earliest[key, 0] + duration, latest[key, 1]
+        following = min((earliest[target] for target, _ in successors[key, 1]), default=total)
+        return Slot(end - duration, end, finish - duration, finish, following - end)
+
+    slots = {key: slot(key) for key, side in order if side == 0 and key not in groups}
     return total, dict(sorted(slots.items(), key=lambda kv: (kv[1].early_start, kv[1].late_start)))
 
 
@@ -154,6 +165,13 @@ class WorkCalendar:
                 self._days.append(self._next)
             self._next += timedelta(days=1)
         return self._days[index]
+
+    def rank_after(self, day: date) -> int:
+        """Nombre de jours ouvrés jusqu'à `day` inclus : rang du premier jour ouvré suivant."""
+        index = 0
+        while self.day(index) <= day:
+            index += 1
+        return index
 
     def span(self, start: Decimal, finish: Decimal) -> tuple[date, date]:
         """Premier et dernier jours occupés ; un jalon (durée nulle) tient sur un seul jour."""

@@ -9,7 +9,7 @@ import pytest
 
 from app.estimation import engine
 from app.estimation.defaults import REFERENCES
-from app.projects import planning
+from app.projects import cpm, planning
 
 REFS = {r.code: r.value for r in REFERENCES}
 
@@ -129,6 +129,20 @@ class TestPlanning:
         assert len(starts) == 1  # tâches parallèles
         finitions = next(s for s in scheduled if s["name"] == "Finitions")
         assert set(finitions["tasks"][0]["depends_on"]) == {t["index"] for t in second["tasks"]}
+
+        # Les dates appliquées sont celles que le chemin critique recalcule.
+        total, slots = cpm.compute(
+            cpm.Activity(t["index"], Decimal(t["duration_days"]), depends_on=tuple(t["depends_on"]))
+            for t in flat
+        )
+        calendar = cpm.WorkCalendar(start)
+        for key, slot in slots.items():
+            assert calendar.span(slot.early_start, slot.early_finish) == (
+                by_index[key]["start_date"],
+                by_index[key]["end_date"],
+            )
+        # La conversion en jours ouvrés garde l'ordre de grandeur de la durée estimée.
+        assert abs(int(total) * 7 / 5 - proposal["total_days"]) <= len(flat)
 
     def test_roof_slab_template(self) -> None:
         c = chars(roof_type="dalle", construction_type="beton_arme")

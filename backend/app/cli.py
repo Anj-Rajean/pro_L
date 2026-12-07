@@ -26,6 +26,7 @@ from app.core.security import hash_password
 from app.core.validation import normalize_email, password_problems, validate_person_name
 from app.db.session import get_sessionmaker
 from app.mfa.models import MfaChallenge
+from app.notifications.models import Notification
 from app.policy.service import get_policy
 from app.seed import seed
 from app.users import repository as users
@@ -75,7 +76,7 @@ def create_admin(email: str, first_name: str, last_name: str) -> int:
 
 
 def purge() -> int:
-    """Politique de conservation : tentatives 90 j, sessions expirées 90 j, audit 1 an."""
+    """Conservation : tentatives, sessions expirées et notifications 90 j ; audit 1 an."""
     now = clock.utcnow()
     cutoff = now - timedelta(days=90)
     with get_sessionmaker()() as db:
@@ -89,13 +90,17 @@ def purge() -> int:
         old_sessions = db.execute(
             delete(UserSession).where(UserSession.expires_at < cutoff)
         ).rowcount  # type: ignore[attr-defined]
+        notifications = db.execute(
+            delete(Notification).where(Notification.created_at < cutoff)
+        ).rowcount  # type: ignore[attr-defined]
         audit_entries = db.execute(
             delete(AuditLog).where(AuditLog.created_at < now - timedelta(days=365))
         ).rowcount  # type: ignore[attr-defined]
         db.commit()
     print(
         f"Purge : {attempts} tentatives, {events} événements, "
-        f"{challenges} challenges, {old_sessions} sessions, {audit_entries} entrées d'audit."
+        f"{challenges} challenges, {old_sessions} sessions, "
+        f"{notifications} notifications, {audit_entries} entrées d'audit."
     )
     return 0
 

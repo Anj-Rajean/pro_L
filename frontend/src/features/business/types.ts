@@ -175,6 +175,9 @@ export interface Task {
   progress: number
   status: string
   depends_on: string[]
+  priority: string
+  actual_start_date: string | null
+  actual_end_date: string | null
   has_children: boolean
   is_late: boolean
   photo_count: number
@@ -257,6 +260,7 @@ export interface CriticalTask {
   late_start: number
   late_finish: number
   total_float: number
+  free_float: number
   critical: boolean
   start_date: string | null
   end_date: string | null

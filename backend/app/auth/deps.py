@@ -53,7 +53,7 @@ class AuthContext:
 
 # Toujours possibles sans avoir accepté les nouvelles conditions (RG18) : sécurité et session,
 # compte et exercice des droits, gestion des documents juridiques elle-même.
-_WITHOUT_TERMS = ("/auth/", "/users/me", "/admin/legal/")
+_WITHOUT_TERMS = ("/auth/", "/users/me", "/notifications", "/admin/legal/")
 _READ_METHODS = ("GET", "HEAD", "OPTIONS")
 
 

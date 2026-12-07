@@ -14,6 +14,7 @@ from app.auth.deps import Auth, AuthContext, Client, DbSession, NotifierDep, req
 from app.core.validation import clean_text
 from app.projects import service
 from app.projects.schemas import (
+    BlockIn,
     CriticalPathOut,
     DependenciesIn,
     MaterialIn,
@@ -25,6 +26,7 @@ from app.projects.schemas import (
     ProjectSummaryOut,
     ProjectUpdateIn,
     ReceptionIn,
+    ScheduleIn,
     StageIn,
     TaskIn,
     TransitionIn,
@@ -179,6 +181,39 @@ def set_dependencies(
     task_id: uuid.UUID, body: DependenciesIn, auth: TaskUpdateAuth, db: DbSession
 ) -> ProjectDetailOut:
     return service.set_dependencies(db, auth, task_id, body)
+
+
+@router.put(
+    "/tasks/{task_id}/schedule",
+    response_model=ProjectDetailOut,
+    summary="Déplacer ou redimensionner une tâche (jours ouvrés)",
+)
+def schedule_task(
+    task_id: uuid.UUID, body: ScheduleIn, auth: TaskUpdateAuth, db: DbSession
+) -> ProjectDetailOut:
+    return service.schedule_task(db, auth, task_id, body)
+
+
+@router.put(
+    "/tasks/{task_id}/blocked",
+    response_model=ProjectDetailOut,
+    summary="Signaler ou lever un blocage (historisé)",
+)
+def set_blocked(
+    task_id: uuid.UUID, body: BlockIn, auth: TaskUpdateAuth, db: DbSession
+) -> ProjectDetailOut:
+    return service.set_blocked(db, auth, task_id, body)
+
+
+@router.post(
+    "/projects/{project_id}/planning/recalculate",
+    response_model=ProjectDetailOut,
+    summary="Recalculer les dates des tâches non commencées",
+)
+def recalculate(
+    project_id: uuid.UUID, auth: TaskUpdateAuth, db: DbSession, client: Client
+) -> ProjectDetailOut:
+    return service.recalculate(db, auth, project_id, client)
 
 
 @router.post(

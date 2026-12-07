@@ -30,6 +30,7 @@ from app.legal.models import (
     UserPrivacyPreferenceHistory,
 )
 from app.mfa.models import MfaChallenge, MfaRecoveryCode, UserMfa
+from app.notifications.models import Notification
 from app.policy.models import SecurityPolicy
 from app.projects.models import (
     Material,
@@ -59,6 +60,7 @@ __all__ = [
     "Material",
     "MfaChallenge",
     "MfaRecoveryCode",
+    "Notification",
     "NotificationPreference",
     "OAuthLoginTicket",
     "PasswordResetToken",

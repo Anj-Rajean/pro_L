@@ -5,7 +5,7 @@ import { useForm } from 'react-hook-form'
 import { Link, useParams } from 'react-router'
 import { z } from 'zod'
 
-import { Button } from '@/components/ui/Button'
+import { Button, buttonClass } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { Dialog } from '@/components/ui/Dialog'
 import { Input, Textarea } from '@/components/ui/Input'
@@ -272,6 +272,9 @@ export function ProjectDetailPage() {
         }
         actions={
           <div className="flex flex-wrap gap-2">
+            <Link to={`/projets/${project.id}/planning`} className={buttonClass('secondary')}>
+              Planification
+            </Link>
             {engineerActions.map((t) => (
               <Button
                 key={t.action}

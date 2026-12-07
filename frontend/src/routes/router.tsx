@@ -48,6 +48,8 @@ import { AdminLegalVersionPage } from '@/features/legal/AdminLegalVersionPage'
 import { ContactPage } from '@/features/legal/ContactPage'
 import { LegalPage } from '@/features/legal/LegalPage'
 import { LegalSettingsPage } from '@/features/legal/LegalSettingsPage'
+import { InboxPage } from '@/features/notifications/InboxPage'
+import { PlanningPage } from '@/features/planning/PlanningPage'
 import { ProjectDetailPage } from '@/features/projects/ProjectDetailPage'
 import { ProjectsPage } from '@/features/projects/ProjectsPage'
 import { QuoteDetailPage } from '@/features/quotes/QuoteDetailPage'
@@ -110,6 +112,7 @@ export const routes = [
                 element: <RequireKind kinds={['CLIENT', 'ENGINEER']} />,
                 children: [{ path: '/espace', element: <SpacePage /> }],
               },
+              { path: '/notifications', element: <InboxPage /> },
               {
                 path: '/simulations',
                 element: (
@@ -171,6 +174,14 @@ export const routes = [
                 element: (
                   <RequireAnyPermission permissions={PROJECT_PERMS}>
                     <ProjectsPage />
+                  </RequireAnyPermission>
+                ),
+              },
+              {
+                path: '/projets/:id/planning',
+                element: (
+                  <RequireAnyPermission permissions={PROJECT_PERMS}>
+                    <PlanningPage />
                   </RequireAnyPermission>
                 ),
               },

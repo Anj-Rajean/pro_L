@@ -78,6 +78,9 @@ class StageIn(InputModel):
         return _req(v, 120)
 
 
+TaskPriority = Literal["faible", "normale", "elevee", "urgente"]
+
+
 class TaskIn(InputModel):
     stage_id: uuid.UUID
     parent_id: uuid.UUID | None = None
@@ -87,6 +90,7 @@ class TaskIn(InputModel):
     end_date: date | None = None
     duration_days: Decimal | None = Field(default=None, ge=0, le=1000, decimal_places=2)
     planned_workers: int | None = Field(default=None, ge=1, le=500)
+    priority: TaskPriority = "normale"
 
     @field_validator("name")
     @classmethod
@@ -103,6 +107,31 @@ class TaskIn(InputModel):
         if self.start_date and self.end_date and self.end_date < self.start_date:
             raise ValueError("La date de fin précède la date de début.")
         return self
+
+
+class ScheduleIn(InputModel):
+    """Déplacement (début seul : la durée est conservée) ou redimensionnement d'une tâche."""
+
+    start_date: date = Field(ge=date(2000, 1, 1), le=date(2100, 12, 31))
+    end_date: date | None = None
+
+    @model_validator(mode="after")
+    def _dates(self) -> ScheduleIn:
+        if self.end_date and self.end_date < self.start_date:
+            raise ValueError("La date de fin précède la date de début.")
+        if self.end_date and (self.end_date - self.start_date).days > 1300:
+            raise ValueError("Une tâche dure 1 000 jours ouvrés au maximum.")
+        return self
+
+
+class BlockIn(InputModel):
+    blocked: bool
+    reason: str | None = Field(default=None, max_length=1500)
+
+    @field_validator("reason")
+    @classmethod
+    def _reason(cls, v: str | None) -> str | None:
+        return _opt(v, 1000)
 
 
 class DependenciesIn(InputModel):
@@ -189,6 +218,9 @@ class TaskOut(OutputModel):
     progress: Num
     status: str
     depends_on: list[uuid.UUID]
+    priority: str
+    actual_start_date: date | None
+    actual_end_date: date | None
     has_children: bool
     is_late: bool
     photo_count: int
@@ -271,6 +303,7 @@ class CriticalTaskOut(OutputModel):
     late_start: Num
     late_finish: Num
     total_float: Num
+    free_float: Num
     critical: bool
     start_date: date | None
     end_date: date | None

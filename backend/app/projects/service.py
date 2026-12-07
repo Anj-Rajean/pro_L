@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import uuid
 from collections import defaultdict
-from datetime import timedelta
+from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
@@ -34,6 +34,7 @@ from app.projects.models import (
     TaskPhoto,
 )
 from app.projects.schemas import (
+    BlockIn,
     CriticalPathOut,
     CriticalTaskOut,
     DependenciesIn,
@@ -48,6 +49,7 @@ from app.projects.schemas import (
     ProjectSummaryOut,
     ProjectUpdateIn,
     ReceptionIn,
+    ScheduleIn,
     StageIn,
     StageOut,
     TaskIn,
@@ -232,6 +234,48 @@ def _material_out(m: Material) -> MaterialOut:
     )
 
 
+def _actual_dates(
+    db: Session, tasks: list[Task]
+) -> dict[uuid.UUID, tuple[date | None, date | None]]:
+    """Début et fin réels, tirés de l'historique des saisies (RG16) ; regroupements : enveloppe."""
+    began, ended = (
+        {
+            task_id: at.astimezone(clock.MADAGASCAR).date()
+            for task_id, at in db.execute(
+                select(ProgressUpdate.task_id, column)
+                .where(ProgressUpdate.task_id.in_([t.id for t in tasks]), condition)
+                .group_by(ProgressUpdate.task_id)
+            )
+        }
+        for column, condition in (
+            (func.min(ProgressUpdate.created_at), ProgressUpdate.progress > 0),
+            (
+                func.max(ProgressUpdate.created_at),
+                (ProgressUpdate.progress == 100) & (ProgressUpdate.previous_progress < 100),
+            ),
+        )
+    )
+    children: dict[uuid.UUID | None, list[Task]] = defaultdict(list)
+    for t in tasks:
+        children[t.parent_id].append(t)
+    out: dict[uuid.UUID, tuple[date | None, date | None]] = {}
+
+    def resolve(task: Task) -> None:
+        kids = children.get(task.id, [])
+        for kid in kids:
+            resolve(kid)
+        starts = [out[k.id][0] for k in kids] if kids else [began.get(task.id)]
+        ends = [out[k.id][1] for k in kids] if kids else [ended.get(task.id)]
+        out[task.id] = (
+            min((d for d in starts if d), default=None) if task.progress > 0 else None,
+            max((d for d in ends if d), default=None) if task.progress >= _HUNDRED else None,
+        )
+
+    for root in children.get(None, []):
+        resolve(root)
+    return out
+
+
 def detail(db: Session, auth: AuthContext, project_id: uuid.UUID) -> ProjectDetailOut:
     project = get_visible(db, auth, project_id)
     today = clock.today()
@@ -253,6 +297,7 @@ def detail(db: Session, auth: AuthContext, project_id: uuid.UUID) -> ProjectDeta
             .group_by(TaskPhoto.task_id)
         ).all()
     )
+    actual = _actual_dates(db, tasks)
     by_id = {t.id: t for t in tasks}
     warnings: list[str] = []
     for t in tasks:
@@ -314,6 +359,9 @@ def detail(db: Session, auth: AuthContext, project_id: uuid.UUID) -> ProjectDeta
                     progress=t.progress,
                     status=t.status,
                     depends_on=deps.get(t.id, []),
+                    priority=t.priority,
+                    actual_start_date=actual[t.id][0],
+                    actual_end_date=actual[t.id][1],
                     has_children=t.id in parents,
                     is_late=bool(t.end_date and t.end_date < today and t.progress < _HUNDRED),
                     photo_count=photo_counts.get(t.id, 0),
@@ -413,7 +461,6 @@ def transition(
         target_id=project.id,
         details={"note": body.note} if body.note else None,
     )
-    db.commit()
     messages = {
         "demarrer": (
             "Travaux démarrés",
@@ -447,6 +494,7 @@ def transition(
         sentence,
         _PATH.format(id=project.id),
     )
+    db.commit()
     return detail(db, auth, project.id)
 
 
@@ -476,7 +524,6 @@ def receive(
         target_type="project",
         target_id=project.id,
     )
-    db.commit()
     business.notify(
         db,
         notifier,
@@ -486,6 +533,7 @@ def receive(
         f"Le client a validé la réception du projet {project.reference}. Vous pouvez le clôturer.",
         _PATH.format(id=project.id),
     )
+    db.commit()
     return detail(db, auth, project.id)
 
 
@@ -519,7 +567,6 @@ def close(
         target_type="project",
         target_id=project.id,
     )
-    db.commit()
     business.notify(
         db,
         notifier,
@@ -529,6 +576,7 @@ def close(
         f"Le projet {project.reference} est clôturé. Merci de votre confiance.",
         _PATH.format(id=project.id),
     )
+    db.commit()
     return detail(db, auth, project.id)
 
 
@@ -878,6 +926,7 @@ def critical_path(db: Session, auth: AuthContext, project_id: uuid.UUID) -> Crit
                 late_start=slot.late_start,
                 late_finish=slot.late_finish,
                 total_float=slot.total_float,
+                free_float=slot.free_float,
                 critical=slot.critical,
                 start_date=start,
                 end_date=end,
@@ -890,6 +939,138 @@ def critical_path(db: Session, auth: AuthContext, project_id: uuid.UUID) -> Crit
         end_date=max((t.end_date for t in out if t.end_date), default=None),
         tasks=out,
     )
+
+
+# --- Dates du planning ------------------------------------------------------------------
+
+
+def schedule_task(
+    db: Session, auth: AuthContext, task_id: uuid.UUID, body: ScheduleIn
+) -> ProjectDetailOut:
+    """Déplace ou redimensionne une tâche. Le début tombe toujours un jour ouvré."""
+    task, project = _task(db, auth, task_id)
+    _require(auth, project, "tasks.update")
+    if db.scalar(select(func.count()).select_from(Task).where(Task.parent_id == task.id)):
+        raise conflict(
+            "has_subtasks", "Les dates d'une tâche découpée viennent de ses sous-tâches."
+        )
+    if task.progress >= _HUNDRED:
+        raise conflict("task_finished", "Une tâche terminée ne se déplace plus.")
+    # Reculer depuis un lundi doit aboutir au vendredi, pas revenir au lundi.
+    step = -1 if task.start_date and body.start_date < task.start_date else 1
+    start = body.start_date
+    while not cpm.is_working_day(start):
+        start += timedelta(days=step)
+    calendar = cpm.WorkCalendar(start)
+    if body.end_date is not None:
+        duration = max(1, calendar.rank_after(body.end_date))
+        if duration > 1000:
+            raise bad_request(
+                "invalid_duration", "Une tâche dure 1 000 jours ouvrés au maximum.", "end_date"
+            )
+        task.duration_days = Decimal(duration)
+        task.end_date = calendar.day(duration - 1)
+    elif task.duration_days is not None:
+        task.end_date = calendar.span(Decimal(0), task.duration_days)[1]
+    elif task.start_date and task.end_date:
+        task.end_date = start + (task.end_date - task.start_date)
+    task.start_date = start
+    db.commit()
+    return detail(db, auth, project.id)
+
+
+def recalculate(
+    db: Session, auth: AuthContext, project_id: uuid.UUID, client: ClientInfo
+) -> ProjectDetailOut:
+    """Replace au plus tôt les tâches non commencées, selon durées et dépendances.
+
+    Une tâche commencée garde ses dates. Pendant les travaux, rien n'est replacé dans le passé.
+    """
+    project = get_visible(db, auth, project_id, lock=True)
+    _require(auth, project, "tasks.update")
+    if project.start_date is None:
+        raise bad_request(
+            "start_date_required", "Indiquez d'abord la date de début des travaux.", "start_date"
+        )
+    tasks = list(db.scalars(select(Task).where(Task.project_id == project.id)))
+    if not tasks:
+        raise conflict("no_tasks", "Le planning ne contient aucune tâche.")
+    groups = {t.parent_id for t in tasks if t.parent_id}
+    missing = [
+        t.name for t in tasks if t.id not in groups and t.progress == 0 and t.duration_days is None
+    ]
+    if missing:
+        more = f" et {len(missing) - 5} autres" if len(missing) > 5 else ""
+        raise conflict(
+            "durations_missing", f"Durées à renseigner : {', '.join(missing[:5])}{more}."
+        )
+    today = clock.today()
+    horizon = project.start_date + timedelta(days=365 * 20)
+    if today > horizon or any(t.end_date and t.end_date > horizon for t in tasks if t.progress > 0):
+        raise conflict("dates_out_of_range", "Le planning s'étend sur plus de 20 ans.")
+    calendar = cpm.WorkCalendar(project.start_date)
+    running = project.status != "planifie"
+    floor = Decimal(calendar.rank_after(today - timedelta(days=1))) if running else Decimal(0)
+    deps = _dependencies(db, project)
+
+    def activity(t: Task) -> cpm.Activity[uuid.UUID]:
+        if t.id in groups:
+            return cpm.Activity(t.id, parent=t.parent_id, depends_on=tuple(deps[t.id]))
+        if t.progress > 0:
+            end = t.end_date or today
+            end = min(end, today) if t.progress >= _HUNDRED else max(end, today)
+            return cpm.Activity(t.id, Decimal(calendar.rank_after(end)), t.parent_id, pinned=True)
+        return cpm.Activity(
+            t.id, t.duration_days or Decimal(0), t.parent_id, tuple(deps[t.id]), not_before=floor
+        )
+
+    try:
+        _, slots = cpm.compute(activity(t) for t in tasks)
+    except cpm.CycleError:
+        raise conflict(
+            "circular_dependency", "Le planning contient une dépendance circulaire à corriger."
+        ) from None
+    moved = 0
+    by_id = {t.id: t for t in tasks}
+    for task_id, slot in slots.items():
+        task = by_id[task_id]
+        if task.progress > 0:
+            continue
+        dates = calendar.span(slot.early_start, slot.early_finish)
+        moved += dates != (task.start_date, task.end_date)
+        task.start_date, task.end_date = dates
+    _fit_groups(tasks)
+    project.planned_end_date = max((t.end_date for t in tasks if t.end_date), default=None)
+    audit.record(
+        db,
+        "planning.recalculated",
+        actor_id=auth.user.id,
+        client=client,
+        target_type="project",
+        target_id=project.id,
+        details={"moved": moved},
+    )
+    db.commit()
+    return detail(db, auth, project.id)
+
+
+def _fit_groups(tasks: list[Task]) -> None:
+    """Dates d'une tâche découpée : du premier début à la dernière fin de ses sous-tâches."""
+    children: dict[uuid.UUID | None, list[Task]] = defaultdict(list)
+    for t in tasks:
+        children[t.parent_id].append(t)
+
+    def fit(task: Task) -> None:
+        kids = children.get(task.id, [])
+        if not kids:
+            return
+        for kid in kids:
+            fit(kid)
+        task.start_date = min((k.start_date for k in kids if k.start_date), default=None)
+        task.end_date = max((k.end_date for k in kids if k.end_date), default=None)
+
+    for root in children.get(None, []):
+        fit(root)
 
 
 # --- Suivi d'avancement (RG16) ----------------------------------------------------------
@@ -949,7 +1130,6 @@ def record_progress(
     task.status = status
     db.flush()
     recompute(db, project)
-    db.commit()
     # Notification aux paliers de 25 % de l'avancement global.
     if int(previous_project // 25) != int(project.progress // 25):
         business.notify(
@@ -961,6 +1141,41 @@ def record_progress(
             f"Le projet {project.reference} est avancé à {project.progress:.0f} %.",
             _PATH.format(id=project.id),
         )
+    db.commit()
+    return detail(db, auth, project.id)
+
+
+def set_blocked(
+    db: Session, auth: AuthContext, task_id: uuid.UUID, body: BlockIn
+) -> ProjectDetailOut:
+    """Signale ou lève un blocage ; l'avancement ne change pas et l'historique garde le motif."""
+    task, project = _task(db, auth, task_id)
+    _require(auth, project, "tasks.update")
+    if project.status != "en_cours":
+        raise conflict("project_not_running", "Un blocage se signale pendant les travaux.")
+    if db.scalar(select(func.count()).select_from(Task).where(Task.parent_id == task.id)):
+        raise conflict("has_subtasks", "Signalez le blocage sur la sous-tâche concernée.")
+    if task.progress >= _HUNDRED:
+        raise conflict("task_finished", "Cette tâche est terminée.")
+    if body.blocked == (task.status == "bloquee"):
+        raise bad_request("no_change", "Le statut de la tâche est inchangé.", "blocked")
+    if body.blocked and not body.reason:
+        raise bad_request("reason_required", "Indiquez le motif du blocage.", "reason")
+    status = "bloquee" if body.blocked else _status_for(task.progress, "a_faire")
+    db.add(
+        ProgressUpdate(
+            task_id=task.id,
+            previous_status=task.status,
+            status=status,
+            author_id=auth.user.id,
+            previous_progress=task.progress,
+            progress=task.progress,
+            observation=body.reason,
+            created_at=clock.utcnow(),
+        )
+    )
+    task.status = status
+    db.commit()
     return detail(db, auth, project.id)
 
 
@@ -1219,6 +1434,7 @@ def _apply(db: Session, project: Project, prediction: Prediction) -> None:
                 position=position,
                 start_date=t["start_date"],
                 end_date=t["end_date"],
+                duration_days=t["duration_days"],
                 planned_workers=t["workers"],
             )
             db.add(task)
