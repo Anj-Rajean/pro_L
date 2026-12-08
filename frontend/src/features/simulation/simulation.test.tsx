@@ -2,11 +2,15 @@ import { screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 
-import { clientUser, estimate, renderAs, simulation } from '@/test/business'
-import { renderPage } from '@/test/render'
+import { clientUser, engineerUser, estimate, renderAs, simulation } from '@/test/business'
+import { authenticated, renderPage, renderRoutes, setCsrfCookie } from '@/test/render'
 import { server } from '@/test/server'
+import type { SessionUser } from '@/lib/types'
 
+import { CompareSimulationsPage } from './CompareSimulationsPage'
 import { MySimulationsPage } from './MySimulationsPage'
+import { SimulationLayout } from './SimulationLayout'
+import { SimulationDetailPage } from './SimulationDetailPage'
 import { SimulationPage } from './SimulationPage'
 
 describe('Simulation publique', () => {
@@ -105,6 +109,55 @@ describe('Simulation publique', () => {
   })
 })
 
+describe('Page de simulation selon la session', () => {
+  const open = (account: SessionUser | null) => {
+    if (account) setCsrfCookie()
+    server.use(
+      http.post('/api/v1/auth/refresh', () =>
+        account ? HttpResponse.json(authenticated(account)) : new HttpResponse(null, { status: 401 }),
+      ),
+      http.post('/api/v1/simulations/estimate', () => HttpResponse.json(estimate())),
+      http.post('/api/v1/simulations', () => HttpResponse.json(simulation({ id: 'sim-9' }), { status: 201 })),
+    )
+    return renderRoutes(
+      [
+        { element: <SimulationLayout />, children: [{ path: '/simulation', element: <SimulationPage /> }] },
+        { path: '*', element: <p>autre page</p> },
+      ],
+      '/simulation',
+    )
+  }
+
+  it('visiteur : menu public et invitation à se connecter', async () => {
+    open(null)
+    expect(await screen.findByRole('heading', { name: 'Simuler ma construction' })).toBeInTheDocument()
+    const header = within(screen.getByRole('banner'))
+    expect(header.getByRole('link', { name: 'Connexion' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Menu du profil' })).not.toBeInTheDocument()
+  })
+
+  it('client : reste dans son espace et passe directement à la demande d’étude', async () => {
+    const { user, router } = open(clientUser())
+    expect(await screen.findByRole('heading', { name: 'Nouvelle simulation' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Menu du profil' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Fonctionnalités' })).not.toBeInTheDocument()
+    expect(screen.getAllByRole('main')).toHaveLength(1)
+    expect(screen.getByTestId('fond-plan')).toHaveAttribute('aria-hidden', 'true')
+    await user.click(screen.getByRole('button', { name: 'Estimer' }))
+    await user.click(await screen.findByRole('button', { name: 'Enregistrer et demander une étude' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/demandes/nouvelle'))
+    expect(router.state.location.search).toBe('?simulation=sim-9')
+  })
+
+  it('ingénieur : estimation sans enregistrement', async () => {
+    const { user } = open(engineerUser())
+    await user.click(await screen.findByRole('button', { name: 'Estimer' }))
+    expect(await screen.findByRole('heading', { name: 'Estimation' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Enregistrer/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Créez un compte' })).not.toBeInTheDocument()
+  })
+})
+
 describe('Mes simulations', () => {
   it('liste, propose une demande et supprime', async () => {
     let deleted = ''
@@ -118,15 +171,84 @@ describe('Mes simulations', () => {
     ])
     expect(await screen.findByText('Maison familiale')).toBeInTheDocument()
     expect(screen.getByText('Simulation sans nom')).toBeInTheDocument()
-    expect(screen.getAllByRole('link', { name: 'Demander une étude' })[0]).toHaveAttribute(
+    expect(screen.getAllByRole('link', { name: 'Créer une demande' })[0]).toHaveAttribute(
       'href',
       '/demandes/nouvelle?simulation=sim-1',
     )
-    await user.click(screen.getByRole('button', { name: 'Supprimer la simulation Maison familiale' }))
+    await user.click(screen.getByRole('button', { name: 'Actions pour Maison familiale' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Supprimer' }))
     const dialog = await screen.findByRole('dialog')
     await user.click(within(dialog).getByRole('button', { name: 'Supprimer' }))
     await waitFor(() => expect(screen.queryByText('Maison familiale')).not.toBeInTheDocument())
     expect(deleted).toBe('sim-1')
+  })
+
+  it('recherche, trie et limite la comparaison à trois simulations', async () => {
+    const sims = ['Alpha', 'Bravo', 'Charlie', 'Delta'].map((label, i) =>
+      simulation({ id: `sim-${i}`, label, surface: 100 - i }),
+    )
+    const { user } = renderAs(clientUser(), '/simulations', '/simulations', <MySimulationsPage />, [
+      http.get('/api/v1/simulations', () => HttpResponse.json(sims)),
+    ])
+    for (const name of ['Alpha', 'Bravo', 'Charlie'])
+      await user.click(await screen.findByLabelText(`Comparer ${name}`))
+    expect(screen.getByLabelText('Comparer Delta')).toBeDisabled()
+    expect(screen.getByRole('link', { name: 'Comparer' })).toHaveAttribute(
+      'href',
+      '/simulations/comparer?ids=sim-0,sim-1,sim-2',
+    )
+    await user.selectOptions(screen.getByLabelText('Trier par'), 'surface')
+    expect(screen.getAllByRole('heading', { level: 2 })[0]).toHaveTextContent('Delta')
+    await user.type(screen.getByLabelText('Rechercher une simulation'), 'introuvable')
+    expect(await screen.findByText('Aucun résultat')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Réinitialiser les filtres' }))
+    expect(screen.getByText('Alpha')).toBeInTheDocument()
+  })
+
+  it('compare sans désigner de meilleure simulation', async () => {
+    renderAs(
+      clientUser(),
+      '/simulations/comparer?ids=sim-1,sim-2',
+      '/simulations/comparer',
+      <CompareSimulationsPage />,
+      [
+        http.get('/api/v1/simulations', () =>
+          HttpResponse.json([simulation(), simulation({ id: 'sim-2', label: 'Plus grande', surface: 200 })]),
+        ),
+      ],
+    )
+    expect(await screen.findByRole('rowheader', { name: /Surface habitable \(valeurs/ })).toBeInTheDocument()
+    expect(screen.getByRole('rowheader', { name: 'Toiture' })).toBeInTheDocument()
+    expect(screen.queryByText(/meilleure|recommandée/i)).not.toBeInTheDocument()
+  })
+
+  it('montre le détail par onglets et renomme', async () => {
+    let current = simulation()
+    let body: Record<string, unknown> = {}
+    const { user } = renderAs(
+      clientUser(),
+      '/simulations/sim-1?onglet=budget',
+      '/simulations/:id',
+      <SimulationDetailPage />,
+      [
+        http.get('/api/v1/simulations/sim-1', () => HttpResponse.json(current)),
+        http.put('/api/v1/simulations/sim-1', async ({ request }) => {
+          body = (await request.json()) as Record<string, unknown>
+          current = { ...current, label: 'Maison bis' }
+          return HttpResponse.json(current)
+        }),
+      ],
+    )
+    expect(await screen.findByText('Référentiel de coûts de la plateforme')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Budget' })).toHaveAttribute('aria-current', 'page')
+    await user.click(screen.getByRole('button', { name: 'Actions pour Maison familiale' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Renommer ou modifier' }))
+    const name = within(await screen.findByRole('dialog')).getByLabelText('Nom de la simulation')
+    await user.clear(name)
+    await user.type(name, 'Maison bis')
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Maison bis' })).toBeInTheDocument()
+    expect(body).toMatchObject({ label: 'Maison bis', surface: current.surface })
   })
 
   it('affiche un état vide', async () => {

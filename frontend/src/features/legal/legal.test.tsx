@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { AppShell } from '@/components/layout/AppShell'
 import { RegisterPage } from '@/features/auth/RegisterPage'
@@ -19,6 +19,9 @@ const LEGAL = '/api/v1/legal/documents'
 const ME = '/api/v1/users/me'
 const notFound = () =>
   HttpResponse.json({ error: { code: 'not_found', message: 'Introuvable.' } }, { status: 404 })
+
+// Les pages sont chargées à la demande : leur premier chargement ne compte pas dans les délais.
+beforeAll(() => import('@/routes/pages'), 30_000)
 
 describe('Markdown restreint', () => {
   it('reconnaît les 24 articles fournis, avec une ancre chacun', () => {

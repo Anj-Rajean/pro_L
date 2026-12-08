@@ -168,6 +168,7 @@ class RequestSummaryOut(CharacteristicsOut):
     budget: Num | None
     created_at: datetime
     updated_at: datetime
+    visit_planned_at: datetime | None
     client: PersonOut
     engineer: PersonOut | None
 
@@ -191,7 +192,6 @@ class RequestDetailOut(RequestSummaryOut):
     cancel_reason: str | None
     events: list[RequestEventOut]
     study: StudyOut | None
-    visit_planned_at: datetime | None
     quotes: list[QuoteBriefOut]
     project_id: uuid.UUID | None
     can_edit: bool

@@ -1,115 +1,29 @@
-import { ArrowLeft, FileDown, HardHat, Printer } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 
+import { Breadcrumb } from '@/components/ui/Breadcrumb'
 import { Button } from '@/components/ui/Button'
+import { Checkbox } from '@/components/ui/Checkbox'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { Dialog } from '@/components/ui/Dialog'
+import { FactList } from '@/components/ui/FactList'
 import { Textarea } from '@/components/ui/Input'
 import { Card, PageHeader, SettingsSection } from '@/components/ui/Settings'
 import { PageSkeleton } from '@/components/ui/Skeleton'
 import { Alert, ErrorState } from '@/components/ui/States'
 import { useToast } from '@/components/ui/Toast'
-import { apiBlob } from '@/lib/api'
+import { useAuth } from '@/lib/auth'
 import { formatDate, formatDateTime } from '@/lib/format'
 import { errorMessage } from '@/lib/forms'
 
-import { formatAr, formatNumber, QUOTE_STATUS } from '../business/labels'
-import { keys, useApiMutation, useQuote } from '../business/queries'
+import { formatAr, QUOTE_STATUS } from '../business/labels'
+import { keys, useApiMutation, useQuote, useQuotes } from '../business/queries'
 import { StatusBadge } from '../business/StatusBadge'
 import type { Quote } from '../business/types'
+import { PdfButton } from './PdfButton'
 import { QuoteEditor } from './QuoteEditor'
-
-/** Télécharge le PDF généré par le serveur (jeton en en-tête, jamais dans l'URL). */
-function PdfButton({ quote }: { quote: Quote }) {
-  const { notify } = useToast()
-  const [busy, setBusy] = useState(false)
-  const download = async () => {
-    setBusy(true)
-    try {
-      const blob = await apiBlob(`/quotes/${quote.id}/pdf`)
-      const url = URL.createObjectURL(blob)
-      const link = document.createElement('a')
-      link.href = url
-      link.download = `${quote.reference}.pdf`
-      document.body.append(link)
-      link.click()
-      link.remove()
-      URL.revokeObjectURL(url)
-    } catch (error) {
-      notify(errorMessage(error), 'error')
-    } finally {
-      setBusy(false)
-    }
-  }
-  return (
-    <Button
-      variant="secondary"
-      loading={busy}
-      icon={<FileDown className="size-4" aria-hidden="true" />}
-      onClick={() => void download()}
-    >
-      Télécharger le PDF
-    </Button>
-  )
-}
-
-function QuoteTable({ quote }: { quote: Quote }) {
-  return (
-    <div className="relative overflow-x-auto">
-      <table className="text-body w-full">
-        <caption className="sr-only">Lignes du devis {quote.reference}</caption>
-        <thead>
-          <tr className="text-footnote text-label-2 text-left">
-            <th scope="col" className="py-2 font-medium">
-              Désignation
-            </th>
-            <th scope="col" className="hidden py-2 pl-4 text-right font-medium sm:table-cell">
-              Quantité
-            </th>
-            <th scope="col" className="hidden py-2 pl-4 text-right font-medium sm:table-cell">
-              Prix unitaire
-            </th>
-            <th scope="col" className="py-2 pl-4 text-right font-medium">
-              Montant
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {quote.lines.map((l) => (
-            <tr key={l.id} className="border-separator border-t">
-              <td className="py-2.5">
-                {l.designation}
-                {/* Sur mobile, quantité et prix passent sous la désignation : le montant reste visible. */}
-                <span className="text-footnote text-label-2 block tabular-nums sm:hidden">
-                  {`${formatNumber(l.quantity)} ${l.unit} × ${formatAr(l.unit_price)}`}
-                </span>
-              </td>
-              <td className="hidden py-2.5 pl-4 text-right whitespace-nowrap tabular-nums sm:table-cell">
-                {formatNumber(l.quantity)} {l.unit}
-              </td>
-              <td className="hidden py-2.5 pl-4 text-right whitespace-nowrap tabular-nums sm:table-cell">
-                {formatAr(l.unit_price)}
-              </td>
-              <td className="py-2.5 pl-4 text-right whitespace-nowrap tabular-nums">{formatAr(l.amount)}</td>
-            </tr>
-          ))}
-        </tbody>
-        <tfoot>
-          <tr className="border-separator border-t-2">
-            <th scope="row" className="py-3 text-left font-semibold">
-              Total
-            </th>
-            <td colSpan={2} className="hidden sm:table-cell" />
-            <td className="text-headline py-3 pl-4 text-right font-bold whitespace-nowrap tabular-nums">
-              {formatAr(quote.total)}
-            </td>
-          </tr>
-        </tfoot>
-      </table>
-    </div>
-  )
-}
+import { QuoteLots } from './QuoteLots'
+import { QuoteComparison, QuoteHistory } from './QuoteVersions'
 
 type Decision = 'accepter' | 'refuser' | 'reviser'
 
@@ -125,6 +39,7 @@ function RespondDialogs({
   const { notify } = useToast()
   const navigate = useNavigate()
   const [comment, setComment] = useState('')
+  const [agreed, setAgreed] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const respond = useApiMutation<Quote, { decision: Decision; comment: string | null }>(
     (body) => ({ path: `/quotes/${quote.id}/respond`, method: 'POST', body }),
@@ -133,6 +48,12 @@ function RespondDialogs({
       invalidate: [keys.quoteLists, keys.demand(quote.request_id), keys.projectsAll, keys.demandLists],
     },
   )
+  // Un nouvel essai repart d'une confirmation vierge.
+  const close = () => {
+    setAgreed(false)
+    setError(null)
+    onClose()
+  }
   const submit = async (d: Decision) => {
     if (d === 'reviser' && !comment.trim()) {
       setError('Précisez les modifications souhaitées.')
@@ -140,7 +61,7 @@ function RespondDialogs({
     }
     try {
       const result = await respond.mutateAsync({ decision: d, comment: comment.trim() || null })
-      onClose()
+      close()
       if (d === 'accepter' && result.project_id) {
         notify('Devis accepté : votre projet de construction est créé.')
         void navigate(`/projets/${result.project_id}`)
@@ -158,14 +79,36 @@ function RespondDialogs({
         title={`Accepter le devis de ${formatAr(quote.total)} ?`}
         description="L’acceptation est définitive : les autres versions ne pourront plus être acceptées et le projet de construction est créé."
         confirmLabel="Accepter le devis"
-        onClose={onClose}
+        confirmDisabled={!agreed || respond.isPending}
+        onClose={close}
         onConfirm={() => submit('accepter')}
       >
-        {error ? <Alert>{error}</Alert> : null}
+        <div className="flex flex-col gap-4">
+          {error ? <Alert>{error}</Alert> : null}
+          <FactList
+            facts={[
+              ['Devis', quote.reference],
+              ['Version', String(quote.version)],
+              ['Montant total', formatAr(quote.total)],
+              ['Valable jusqu’au', formatDate(quote.valid_until)],
+            ]}
+          />
+          {quote.notes ? (
+            <div>
+              <p className="text-footnote text-label-2">Conditions et observations</p>
+              <p className="text-body whitespace-pre-line">{quote.notes}</p>
+            </div>
+          ) : null}
+          <Checkbox
+            label="J’ai lu ce devis et j’accepte son montant et ses conditions."
+            checked={agreed}
+            onChange={(e) => setAgreed(e.target.checked)}
+          />
+        </div>
       </ConfirmDialog>
       <Dialog
         open={decision === 'refuser' || decision === 'reviser'}
-        onClose={onClose}
+        onClose={close}
         title={decision === 'reviser' ? 'Demander une révision' : 'Refuser le devis'}
         description={
           decision === 'reviser'
@@ -174,7 +117,7 @@ function RespondDialogs({
         }
         footer={
           <>
-            <Button variant="secondary" onClick={onClose}>
+            <Button variant="secondary" onClick={close}>
               Retour
             </Button>
             <Button
@@ -187,6 +130,11 @@ function RespondDialogs({
           </>
         }
       >
+        {decision === 'reviser' ? (
+          <p className="text-footnote text-label-2 mb-3">
+            Par exemple : finitions, quantités, prestations à ajouter ou à retirer, explications souhaitées.
+          </p>
+        ) : null}
         <Textarea
           label={decision === 'reviser' ? 'Modifications souhaitées' : 'Commentaire (facultatif)'}
           required={decision === 'reviser'}
@@ -203,7 +151,9 @@ function RespondDialogs({
 
 export function QuoteDetailPage() {
   const { id = '' } = useParams()
+  const { can } = useAuth()
   const query = useQuote(id)
+  const list = useQuotes()
   const navigate = useNavigate()
   const { notify } = useToast()
   const [decision, setDecision] = useState<Decision | null>(null)
@@ -219,52 +169,59 @@ export function QuoteDetailPage() {
   if (query.isPending) return <PageSkeleton />
   if (query.isError) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />
   const quote = query.data
+  const versions = (list.data ?? [])
+    .filter((q) => q.request_id === quote.request_id)
+    .sort((a, b) => b.version - a.version)
+  const older = versions.filter((v) => v.version < quote.version)
+  const newer = versions.find((v) => v.version > quote.version && v.status !== 'brouillon')
+  const isClient = can('quotes.respond')
   return (
     <div className="flex flex-col gap-6">
-      <Link
-        to={`/demandes/${quote.request_id}`}
-        className="text-accent text-body flex items-center gap-1 hover:underline max-md:min-h-11 print:hidden"
-      >
-        <ArrowLeft className="size-4" aria-hidden="true" />
-        {quote.request_reference} · {quote.request_title}
-      </Link>
+      <Breadcrumb
+        items={[
+          ...(isClient ? [{ label: 'Mon espace', to: '/espace' }] : []),
+          { label: 'Devis', to: '/devis' },
+          { label: quote.reference },
+        ]}
+      />
       <PageHeader
         title={`Devis ${quote.reference}`}
         description={
-          <span className="flex flex-wrap items-center gap-2">
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <StatusBadge map={QUOTE_STATUS} status={quote.is_expired ? 'expire' : quote.status} />
             <span>
-              Client : {quote.client_name} · Ingénieur : {quote.engineer_name}
+              {quote.request_title} · demande{' '}
+              <Link
+                to={`/demandes/${quote.request_id}`}
+                className="text-accent font-semibold hover:underline"
+              >
+                {quote.request_reference}
+              </Link>
             </span>
           </span>
         }
-        actions={
-          <div className="flex flex-wrap gap-2 print:hidden">
-            <PdfButton quote={quote} />
-            {quote.status !== 'brouillon' ? (
-              <Button
-                variant="secondary"
-                icon={<Printer className="size-4" aria-hidden="true" />}
-                onClick={() => window.print()}
-              >
-                Imprimer
-              </Button>
-            ) : null}
-          </div>
-        }
+        actions={quote.can_edit ? <PdfButton quote={quote} /> : null}
       />
-      {quote.project_id ? (
-        <Link
-          to={`/projets/${quote.project_id}`}
-          className="rounded-card bg-success-soft text-success flex items-center gap-2 p-4 font-semibold print:hidden"
+      {quote.status === 'accepte' ? (
+        <Alert
+          tone="success"
+          title={isClient ? 'Votre devis a été accepté.' : 'Le client a accepté ce devis.'}
         >
-          <HardHat className="size-5" aria-hidden="true" />
-          Devis accepté : voir le projet de construction
-        </Link>
+          {quote.project_id ? (
+            <Link to={`/projets/${quote.project_id}`} className="text-success font-semibold underline">
+              Accéder {isClient ? 'à mon' : 'au'} projet
+            </Link>
+          ) : (
+            'Le projet est en préparation.'
+          )}
+        </Alert>
       ) : null}
-      {quote.client_comment ? (
-        <Alert tone="info" title="Commentaire du client">
-          {quote.client_comment}
+      {newer ? (
+        <Alert tone="warning" title="Une version plus récente existe">
+          Cette version reste consultable, mais ne peut plus être acceptée.{' '}
+          <Link to={`/devis/${newer.id}`} className="text-accent font-semibold hover:underline">
+            Voir la version {newer.version}
+          </Link>
         </Alert>
       ) : null}
       {quote.can_edit ? (
@@ -289,43 +246,63 @@ export function QuoteDetailPage() {
           />
         </SettingsSection>
       ) : (
-        <Card className="flex flex-col gap-4">
-          <QuoteTable quote={quote} />
-          {quote.notes ? <p className="text-body text-label-2 whitespace-pre-line">{quote.notes}</p> : null}
-          <dl className="text-footnote text-label-2 flex flex-wrap gap-x-6 gap-y-1">
-            <div>
-              <dt className="inline">Valable jusqu’au : </dt>
-              <dd className="inline">{formatDate(quote.valid_until)}</dd>
-            </div>
-            <div>
-              <dt className="inline">Transmis le : </dt>
-              <dd className="inline">{formatDateTime(quote.sent_at)}</dd>
-            </div>
-            {quote.responded_at ? (
-              <div>
-                <dt className="inline">Réponse le : </dt>
-                <dd className="inline">{formatDateTime(quote.responded_at)}</dd>
-              </div>
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+          <div className="flex min-w-0 flex-col gap-6">
+            <QuoteLots quote={quote} />
+            {quote.notes ? (
+              <SettingsSection padded title="Conditions et observations">
+                <p className="text-body whitespace-pre-line">{quote.notes}</p>
+              </SettingsSection>
             ) : null}
-          </dl>
-        </Card>
-      )}
-      {quote.is_expired ? (
-        <Alert tone="warning">Ce devis a expiré. Demandez une nouvelle version à votre ingénieur.</Alert>
-      ) : null}
-      {quote.can_respond ? (
-        <div className="flex flex-wrap gap-3 print:hidden">
-          <Button size="lg" onClick={() => setDecision('accepter')}>
-            Accepter le devis
-          </Button>
-          <Button size="lg" variant="secondary" onClick={() => setDecision('reviser')}>
-            Demander une révision
-          </Button>
-          <Button size="lg" variant="destructive-plain" onClick={() => setDecision('refuser')}>
-            Refuser
-          </Button>
+            {older.length ? <QuoteComparison key={quote.id} quote={quote} older={older} /> : null}
+            {versions.length > 1 || quote.client_comment ? (
+              <QuoteHistory quote={quote} versions={versions.length ? versions : [quote]} />
+            ) : null}
+          </div>
+          <aside aria-label="Récapitulatif" className="max-lg:order-first lg:sticky lg:top-28">
+            <Card className="flex flex-col gap-5">
+              <div>
+                <p className="text-footnote text-label-2">Montant total</p>
+                <p className="text-title2 font-semibold tabular-nums">{formatAr(quote.total)}</p>
+              </div>
+              <dl className="text-body flex flex-col gap-3">
+                {(
+                  [
+                    ['Valable jusqu’au', formatDate(quote.valid_until)],
+                    ['Transmis le', formatDateTime(quote.sent_at)],
+                    ...(quote.responded_at ? [['Réponse le', formatDateTime(quote.responded_at)]] : []),
+                    isClient ? ['Ingénieur', quote.engineer_name] : ['Client', quote.client_name],
+                  ] as [string, string][]
+                ).map(([label, value]) => (
+                  <div key={label} className="flex flex-wrap justify-between gap-x-3">
+                    <dt className="text-label-2">{label}</dt>
+                    <dd className="text-right">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+              {quote.is_expired ? (
+                <Alert tone="warning">
+                  Ce devis a expiré. Demandez une nouvelle version à votre ingénieur.
+                </Alert>
+              ) : null}
+              <div className="flex flex-col gap-2 print:hidden">
+                {quote.can_respond ? (
+                  <>
+                    <Button onClick={() => setDecision('accepter')}>Accepter le devis</Button>
+                    <Button variant="secondary" onClick={() => setDecision('reviser')}>
+                      Demander une révision
+                    </Button>
+                    <Button variant="destructive-plain" onClick={() => setDecision('refuser')}>
+                      Refuser
+                    </Button>
+                  </>
+                ) : null}
+                <PdfButton quote={quote} />
+              </div>
+            </Card>
+          </aside>
         </div>
-      ) : null}
+      )}
       <RespondDialogs quote={quote} decision={decision} onClose={() => setDecision(null)} />
       <ConfirmDialog
         open={confirmSend}

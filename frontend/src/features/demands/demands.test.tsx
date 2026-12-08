@@ -20,9 +20,13 @@ describe('Liste des demandes', () => {
         return HttpResponse.json([demand()])
       }),
     ])
-    expect(await screen.findByRole('link', { name: 'DEM-00001 · Maison à Ivato' })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'Maison à Ivato' })).toHaveAttribute(
+      'href',
+      '/demandes/dem-1',
+    )
+    expect(screen.getByText(/DEM-00001/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Nouvelle demande' })).toBeInTheDocument()
-    await user.selectOptions(screen.getByLabelText('Statut'), 'ouvertes')
+    await user.click(screen.getByRole('link', { name: 'En cours' }))
     await waitFor(() => expect(statuses).toContain('ouvertes'))
     expect(statuses[0]).toBeNull()
   })
@@ -149,45 +153,51 @@ describe('Détail d’une demande', () => {
   it('l’ingénieur enregistre puis valide l’étude', async () => {
     let current = demand({ status: 'affectee', engineer: ENGINEER, can_edit: false, can_cancel: false })
     const bodies: unknown[] = []
-    const { user } = renderAs(engineerUser(), '/demandes/dem-1', '/demandes/:id', <DemandDetailPage />, [
-      http.get('/api/v1/demands/dem-1', () => HttpResponse.json(current)),
-      http.put('/api/v1/demands/dem-1/study', async ({ request }) => {
-        const body = (await request.json()) as Record<string, string | null>
-        bodies.push(body)
-        current = {
-          ...current,
-          status: 'etude',
-          study: {
-            id: 'st-1',
-            visit_date: body.visit_date ?? null,
-            soil_type: body.soil_type ?? null,
-            site_access: null,
-            observations: body.observations ?? null,
-            constraints: null,
-            recommendations: null,
-            feasible: null,
-            status: 'brouillon',
-            validated_at: null,
-            updated_at: '2026-12-02T08:00:00Z',
-          },
-        }
-        return HttpResponse.json(current)
-      }),
-      http.post('/api/v1/demands/dem-1/study/validate', async ({ request }) => {
-        bodies.push(await request.json())
-        current = {
-          ...current,
-          status: 'faisable',
-          study: current.study && {
-            ...current.study,
-            status: 'validee',
-            feasible: true,
-            validated_at: '2026-12-03T08:00:00Z',
-          },
-        }
-        return HttpResponse.json(current)
-      }),
-    ])
+    const { user } = renderAs(
+      engineerUser(),
+      '/demandes/dem-1?onglet=etude',
+      '/demandes/:id',
+      <DemandDetailPage />,
+      [
+        http.get('/api/v1/demands/dem-1', () => HttpResponse.json(current)),
+        http.put('/api/v1/demands/dem-1/study', async ({ request }) => {
+          const body = (await request.json()) as Record<string, string | null>
+          bodies.push(body)
+          current = {
+            ...current,
+            status: 'etude',
+            study: {
+              id: 'st-1',
+              visit_date: body.visit_date ?? null,
+              soil_type: body.soil_type ?? null,
+              site_access: null,
+              observations: body.observations ?? null,
+              constraints: null,
+              recommendations: null,
+              feasible: null,
+              status: 'brouillon',
+              validated_at: null,
+              updated_at: '2026-12-02T08:00:00Z',
+            },
+          }
+          return HttpResponse.json(current)
+        }),
+        http.post('/api/v1/demands/dem-1/study/validate', async ({ request }) => {
+          bodies.push(await request.json())
+          current = {
+            ...current,
+            status: 'faisable',
+            study: current.study && {
+              ...current.study,
+              status: 'validee',
+              feasible: true,
+              validated_at: '2026-12-03T08:00:00Z',
+            },
+          }
+          return HttpResponse.json(current)
+        }),
+      ],
+    )
     expect(await screen.findByRole('button', { name: 'Valider : faisable' })).toBeDisabled()
     await user.type(screen.getByLabelText('Type de sol'), 'Latérite')
     await user.type(screen.getByLabelText('Observations'), 'Terrain stable')
@@ -205,15 +215,22 @@ describe('Détail d’une demande', () => {
     )
     expect(await screen.findByText('Projet faisable')).toBeInTheDocument()
     expect(bodies[1]).toEqual({ feasible: true })
+    await user.click(screen.getByRole('link', { name: 'Devis' }))
     expect(screen.getByRole('button', { name: 'Établir le devis' })).toBeInTheDocument()
   })
 
   it('refuse une date de visite future', async () => {
-    const { user } = renderAs(engineerUser(), '/demandes/dem-1', '/demandes/:id', <DemandDetailPage />, [
-      http.get('/api/v1/demands/dem-1', () =>
-        HttpResponse.json(demand({ status: 'affectee', engineer: ENGINEER, can_edit: false })),
-      ),
-    ])
+    const { user } = renderAs(
+      engineerUser(),
+      '/demandes/dem-1?onglet=etude',
+      '/demandes/:id',
+      <DemandDetailPage />,
+      [
+        http.get('/api/v1/demands/dem-1', () =>
+          HttpResponse.json(demand({ status: 'affectee', engineer: ENGINEER, can_edit: false })),
+        ),
+      ],
+    )
     const input = await screen.findByLabelText('Date de visite')
     await user.type(input, '2099-01-01')
     await user.click(screen.getByRole('button', { name: 'Enregistrer le brouillon' }))
@@ -223,7 +240,7 @@ describe('Détail d’une demande', () => {
   it('l’ingénieur crée une version de devis et y est conduit', async () => {
     const { user, router } = renderAs(
       engineerUser(),
-      '/demandes/dem-1',
+      '/demandes/dem-1?onglet=devis',
       '/demandes/:id',
       <DemandDetailPage />,
       [
@@ -256,7 +273,7 @@ describe('Détail d’une demande', () => {
   })
 
   it('un devis expiré laisse créer une nouvelle version', async () => {
-    renderAs(engineerUser(), '/demandes/dem-1', '/demandes/:id', <DemandDetailPage />, [
+    renderAs(engineerUser(), '/demandes/dem-1?onglet=devis', '/demandes/:id', <DemandDetailPage />, [
       http.get('/api/v1/demands/dem-1', () =>
         HttpResponse.json(
           demand({
@@ -277,20 +294,26 @@ describe('Détail d’une demande', () => {
   it('planifie la visite à l’heure de Madagascar, puis l’annule', async () => {
     const sent: unknown[] = []
     let current = demand({ status: 'affectee', engineer: ENGINEER })
-    const { user } = renderAs(engineerUser(), '/demandes/dem-1', '/demandes/:id', <DemandDetailPage />, [
-      http.get('/api/v1/demands/dem-1', () => HttpResponse.json(current)),
-      http.put('/api/v1/demands/dem-1/visit', async ({ request }) => {
-        const { planned_at } = (await request.json()) as { planned_at: string | null }
-        sent.push(planned_at)
-        if (sent.length === 1)
-          return HttpResponse.json(
-            { error: { code: 'visit_conflict', message: 'Vous avez déjà une visite.' } },
-            { status: 409 },
-          )
-        current = { ...current, visit_planned_at: planned_at ? '2027-01-05T06:30:00Z' : null }
-        return HttpResponse.json(current)
-      }),
-    ])
+    const { user } = renderAs(
+      engineerUser(),
+      '/demandes/dem-1?onglet=visite',
+      '/demandes/:id',
+      <DemandDetailPage />,
+      [
+        http.get('/api/v1/demands/dem-1', () => HttpResponse.json(current)),
+        http.put('/api/v1/demands/dem-1/visit', async ({ request }) => {
+          const { planned_at } = (await request.json()) as { planned_at: string | null }
+          sent.push(planned_at)
+          if (sent.length === 1)
+            return HttpResponse.json(
+              { error: { code: 'visit_conflict', message: 'Vous avez déjà une visite.' } },
+              { status: 409 },
+            )
+          current = { ...current, visit_planned_at: planned_at ? '2027-01-05T06:30:00Z' : null }
+          return HttpResponse.json(current)
+        }),
+      ],
+    )
     await user.type(await screen.findByLabelText('Date et heure de la visite'), '2027-01-05T09:30')
     await user.click(screen.getByRole('button', { name: 'Planifier la visite' }))
     expect(await screen.findByText('Vous avez déjà une visite.')).toBeInTheDocument()
@@ -303,7 +326,7 @@ describe('Détail d’une demande', () => {
   })
 
   it('montre le lien vers le projet et l’historique', async () => {
-    renderAs(clientUser(), '/demandes/dem-1', '/demandes/:id', <DemandDetailPage />, [
+    const { user } = renderAs(clientUser(), '/demandes/dem-1', '/demandes/:id', <DemandDetailPage />, [
       http.get('/api/v1/demands/dem-1', () =>
         HttpResponse.json(
           demand({ status: 'acceptee', project_id: 'p-1', can_edit: false, can_cancel: false }),
@@ -314,6 +337,7 @@ describe('Détail d’une demande', () => {
       'href',
       '/projets/p-1',
     )
+    await user.click(screen.getByRole('link', { name: 'Historique' }))
     expect(screen.getByText('Voahangy Randria', { exact: false, selector: 'p' })).toBeInTheDocument()
   })
 })

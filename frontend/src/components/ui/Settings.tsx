@@ -25,7 +25,7 @@ export function SettingsSection({
     <section className={cn('flex flex-col gap-2', className)}>
       {title ? (
         <div className="px-1">
-          <h2 className="text-headline font-semibold">{title}</h2>
+          <h2 className="text-headline lg:text-title3 font-semibold">{title}</h2>
           {description ? <p className="text-footnote text-label-3">{description}</p> : null}
         </div>
       ) : null}
@@ -144,7 +144,7 @@ export function PageHeader({
         {eyebrow ? (
           <p className="text-footnote text-label-2 mb-1 font-medium tabular-nums">{eyebrow}</p>
         ) : null}
-        <h1 className="text-title3 sm:text-title2 font-bold">{title}</h1>
+        <h1 className="text-title3 sm:text-title2 lg:text-title1 font-bold">{title}</h1>
         {description ? <div className="text-body text-label-2 mt-1.5">{description}</div> : null}
       </div>
       {actions ? <div className="flex shrink-0 flex-wrap gap-2">{actions}</div> : null}

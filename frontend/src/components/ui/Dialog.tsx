@@ -11,7 +11,7 @@ export interface DialogProps {
   description?: ReactNode
   children?: ReactNode
   footer?: ReactNode
-  size?: 'sm' | 'md' | 'lg'
+  size?: 'sm' | 'md' | 'lg' | 'xl'
   /** Empêche la fermeture par Échap ou clic extérieur (ex. affichage unique de codes). */
   dismissible?: boolean
 }
@@ -58,7 +58,7 @@ export function Dialog({
       className={cn(
         'rounded-sheet bg-surface text-label shadow-overlay m-auto w-[calc(100%-2rem)] p-0 backdrop:bg-black/40',
         'open:animate-sheet-in backdrop:animate-fade-in',
-        { sm: 'max-w-sm', md: 'max-w-lg', lg: 'max-w-2xl' }[size],
+        { sm: 'max-w-sm', md: 'max-w-lg', lg: 'max-w-2xl', xl: 'max-w-6xl' }[size],
       )}
     >
       {open ? (

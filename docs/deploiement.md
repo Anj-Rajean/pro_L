@@ -58,6 +58,10 @@ Le profil `full` de `docker-compose.yml` lance l'API en mode `production` : cook
 | `RATE_LIMIT_ENABLED` | non | `true`. Ne le désactiver que pour les tests E2E locaux |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | non | Active « Continuer avec Google ». URI de redirection à déclarer chez Google : `<FRONTEND_URL>/api/v1/auth/google/callback`. Voir [authentification.md](authentification.md#connexion-avec-google) |
 
+### Adresse publique de l'interface
+
+`VITE_SITE_URL` (facultative, sans barre finale) est lue **à la construction** de l'interface : `VITE_SITE_URL=https://… npm run build`. Elle produit `sitemap.xml`, l'adresse canonique et l'image de partage (`public/images/partage.jpg`). Le domaine officiel n'étant pas choisi, elle n'a pas de valeur par défaut. `robots.txt` est toujours produit.
+
 Les secrets ne doivent jamais être committés : `.env` est ignoré par git, et gitleaks le vérifie en CI.
 
 ## Mises à jour

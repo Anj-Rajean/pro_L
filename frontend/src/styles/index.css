@@ -18,7 +18,7 @@
   --c-fill: rgba(120, 120, 128, 0.12);
   --c-fill-strong: rgba(120, 120, 128, 0.2);
   /* Couleurs — texte (contrastes ≥ 4.5:1 sur surface) */
-  --c-label: #171717;
+  --c-label: #18181b;
   --c-label-2: #525252;
   --c-label-3: #6b6b6b;
   /* Séparateurs */
@@ -42,6 +42,8 @@
   --c-danger: #b71c1c;
   --c-on-danger: #ffffff;
   --c-danger-soft: rgba(183, 28, 28, 0.1);
+  --c-info: #1d4ed8;
+  --c-info-soft: rgba(37, 99, 235, 0.1);
   --c-focus: #0a7c6e;
   /* Verre (Liquid Glass) */
   --glass-bg: rgba(255, 255, 255, 0.42);
@@ -82,6 +84,8 @@
     --c-danger: #ff6b6b;
     --c-on-danger: #2a0606;
     --c-danger-soft: rgba(255, 107, 107, 0.16);
+    --c-info: #8ab4ff;
+    --c-info-soft: rgba(138, 180, 255, 0.16);
     --c-focus: #5fd3c0;
     --glass-bg: rgba(28, 28, 30, 0.48);
     --glass-bg-strong: rgba(28, 28, 30, 0.9);
@@ -118,6 +122,8 @@
   --c-danger: #ff6b6b;
   --c-on-danger: #2a0606;
   --c-danger-soft: rgba(255, 107, 107, 0.16);
+  --c-info: #8ab4ff;
+  --c-info-soft: rgba(138, 180, 255, 0.16);
   --c-focus: #5fd3c0;
   --glass-bg: rgba(28, 28, 30, 0.48);
   --glass-bg-strong: rgba(28, 28, 30, 0.9);
@@ -145,12 +151,12 @@
   --text-body--line-height: 1.375rem;
   --text-headline: 1.0625rem;
   --text-headline--line-height: 1.375rem;
-  --text-title3: 1.25rem;
-  --text-title3--line-height: 1.625rem;
+  --text-title3: 1.375rem;
+  --text-title3--line-height: 1.75rem;
   --text-title2: 1.5rem;
   --text-title2--line-height: 1.875rem;
-  --text-title1: 1.875rem;
-  --text-title1--line-height: 2.25rem;
+  --text-title1: 2rem;
+  --text-title1--line-height: 2.5rem;
   --text-large: 2.25rem;
   --text-large--line-height: 2.625rem;
 
@@ -174,6 +180,8 @@
   --color-success-soft: var(--c-success-soft);
   --color-warning: var(--c-warning);
   --color-warning-soft: var(--c-warning-soft);
+  --color-info: var(--c-info);
+  --color-info-soft: var(--c-info-soft);
   --color-danger: var(--c-danger);
   --color-danger-soft: var(--c-danger-soft);
   --color-on-danger: var(--c-on-danger);
@@ -181,8 +189,8 @@
   --color-focus: var(--c-focus);
 
   /* Rayons cohérents */
-  --radius-control: 0.75rem;
-  --radius-card: 1.25rem;
+  --radius-control: 0.625rem;
+  --radius-card: 1rem;
   --radius-sheet: 1.5rem;
   --radius-glass: 1.5rem;
 
@@ -300,6 +308,107 @@
     content: '*' / '';
     margin-left: 0.125rem;
     color: var(--c-label-3);
+  }
+}
+
+/* Textes du plan décoratif des pages de simulation (cf. GridBackground). */
+.plan-notes text {
+  fill: currentColor;
+  stroke: none;
+  text-anchor: middle;
+}
+
+/*
+ * Animations de l'accueil. Elles attendent que leur bloc (.play) soit visible (data-in), se jouent
+ * une fois et n'utilisent que opacity, translate et scale. `--i` décale les éléments d'un groupe.
+ */
+:root {
+  --motion-fast: 180ms;
+  --motion-normal: 250ms;
+  --motion-slow: 400ms;
+  --motion-reveal: 600ms;
+  --motion-stagger: 80ms;
+  --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes land-rise {
+  from {
+    opacity: 0;
+    translate: 0 16px;
+  }
+}
+@keyframes land-grow {
+  from {
+    scale: 0 1;
+  }
+}
+@keyframes land-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes land-fade {
+  from {
+    opacity: 0;
+  }
+}
+.a-rise,
+.a-grow,
+.a-draw,
+.a-fade {
+  animation: land-rise var(--motion-reveal) var(--motion-ease) both;
+  animation-delay: calc(var(--i, 0) * var(--motion-stagger));
+}
+.a-grow {
+  animation-name: land-grow;
+  transform-origin: left;
+}
+.a-draw {
+  animation-name: land-draw;
+  animation-duration: 1000ms;
+  stroke-dasharray: 1 1;
+}
+.a-fade {
+  animation-name: land-fade;
+  animation-duration: var(--motion-normal);
+}
+/* Diagramme de Gantt réel : lignes, barres, dépendances puis date du jour. */
+.play-gantt [data-gantt='ligne'] {
+  animation: land-fade var(--motion-normal) calc(var(--i) * 25ms) both;
+}
+.play-gantt [data-gantt='barre'] {
+  animation: land-grow 500ms calc(300ms + var(--i) * 40ms) var(--motion-ease) both;
+  transform-origin: left;
+}
+.play-gantt [data-gantt='lien'] {
+  animation: land-fade var(--motion-slow) 1200ms both;
+}
+.play-gantt [data-gantt='jour'] {
+  animation: land-fade var(--motion-slow) 1600ms both;
+}
+.play:not([data-in]) :is(.a-rise, .a-grow, .a-draw, .a-fade, [data-gantt]) {
+  animation-play-state: paused;
+}
+/* Questions fréquentes : ouverture progressive là où le navigateur le permet. */
+.faq {
+  interpolate-size: allow-keywords;
+}
+.faq::details-content {
+  height: 0;
+  overflow: clip;
+  transition:
+    height 220ms var(--motion-ease),
+    content-visibility 220ms allow-discrete;
+}
+.faq[open]::details-content {
+  height: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  .a-rise,
+  .a-grow,
+  .a-draw,
+  .a-fade,
+  .play-gantt [data-gantt] {
+    animation: none !important;
   }
 }
 

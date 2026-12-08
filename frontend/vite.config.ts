@@ -3,12 +3,51 @@ import { fileURLToPath, URL } from 'node:url'
 
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv, type Plugin } from 'vite'
 
 const apiTarget = process.env.VITE_API_PROXY ?? 'http://127.0.0.1:8000'
 
-export default defineConfig({
-  plugins: [react(), tailwindcss()],
+/**
+ * Référencement. L'adresse publique (VITE_SITE_URL, sans barre finale) n'est pas encore choisie :
+ * tant qu'elle manque, ni plan du site ni adresse d'image de partage ne sont produits.
+ */
+function seo(site: string | undefined): Plugin {
+  const pages = ['/', '/simulation', '/contact']
+  return {
+    name: 'iolty-seo',
+    transformIndexHtml: () =>
+      site
+        ? [
+            { tag: 'meta', attrs: { property: 'og:image', content: `${site}/images/partage.jpg` } },
+            { tag: 'meta', attrs: { property: 'og:image:width', content: '1200' } },
+            { tag: 'meta', attrs: { property: 'og:image:height', content: '630' } },
+          ]
+        : [],
+    generateBundle() {
+      const privatePaths = ['/api/', '/admin', '/compte', '/espace'].map((path) => `Disallow: ${path}`)
+      this.emitFile({
+        type: 'asset',
+        fileName: 'robots.txt',
+        source: [
+          'User-agent: *',
+          ...privatePaths,
+          ...(site ? ['', `Sitemap: ${site}/sitemap.xml`] : []),
+          '',
+        ].join('\n'),
+      })
+      if (!site) return
+      const urls = pages.map((path) => `  <url><loc>${site}${path}</loc></url>`).join('\n')
+      this.emitFile({
+        type: 'asset',
+        fileName: 'sitemap.xml',
+        source: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`,
+      })
+    },
+  }
+}
+
+export default defineConfig(({ mode }) => ({
+  plugins: [react(), tailwindcss(), seo(loadEnv(mode, import.meta.dirname, 'VITE_').VITE_SITE_URL)],
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
@@ -66,4 +105,4 @@ export default defineConfig({
       },
     },
   },
-})
+}))

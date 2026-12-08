@@ -88,7 +88,7 @@ export function OverviewView({ project, rows, today, onOpen }: ViewProps) {
     .map((stage) => ({ stage, rows: leaves.filter((r) => r.stage.id === stage.id) }))
     .filter((s) => s.rows.length)
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-2">
+    <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
       <SettingsSection
         padded
         title="Prévu et réalisé"

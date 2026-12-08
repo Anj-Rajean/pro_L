@@ -2,34 +2,12 @@
 import { parsePhoneNumberFromString } from 'libphonenumber-js/min'
 import { z } from 'zod'
 
+import { MADAGASCAR_REGIONS } from './regions'
+
+export { MADAGASCAR_REGIONS }
+
 export const PASSWORD_MIN = 12
 export const PASSWORD_MAX = 128
-
-export const MADAGASCAR_REGIONS = [
-  'Alaotra-Mangoro',
-  "Amoron'i Mania",
-  'Analamanga',
-  'Analanjirofo',
-  'Androy',
-  'Anosy',
-  'Atsimo-Andrefana',
-  'Atsimo-Atsinanana',
-  'Atsinanana',
-  'Betsiboka',
-  'Boeny',
-  'Bongolava',
-  'Diana',
-  'Fitovinany',
-  'Haute Matsiatra',
-  'Ihorombe',
-  'Itasy',
-  'Melaky',
-  'Menabe',
-  'Sava',
-  'Sofia',
-  'Vakinankaratra',
-  'Vatovavy',
-] as const
 
 const COMMON = new Set([
   'password1234',

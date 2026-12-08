@@ -11,17 +11,22 @@ import { Footer } from './Footer'
 const footer = () => screen.findByRole('contentinfo')
 
 describe('Pied de page', () => {
-  it('visiteur : estimation, connexion, inscription et conditions', async () => {
+  it('visiteur : produit, ressources, informations légales et contact', async () => {
     renderPage(<Footer />)
     const links = within(await footer())
     for (const [name, href] of [
-      ['Estimer mon projet', '/simulation'],
+      ['Simulation', '/simulation'],
+      ['Fonctionnalités', '/#fonctionnalites'],
+      ['Questions fréquentes', '/#questions'],
+      ['Licences tierces', '/legal/licenses'],
       ['Connexion', '/connexion'],
       ['Créer un compte', '/inscription'],
       ['Conditions d’utilisation', '/legal/terms'],
       ['Confidentialité', '/legal/privacy'],
       ['Mentions légales', '/legal/notice'],
-      ['Contact', '/contact'],
+      ['Contact et assistance', '/contact'],
+      ['anjc3257@gmail.com', 'mailto:anjc3257@gmail.com'],
+      ['+261 34 26 564 46', 'tel:+261342656446'],
     ] as const)
       expect(links.getByRole('link', { name })).toHaveAttribute('href', href)
     expect(links.getByText(`© ${new Date().getFullYear()} IOLTY — Tous droits réservés.`)).toBeInTheDocument()
@@ -32,6 +37,7 @@ describe('Pied de page', () => {
     const links = within(await footer())
     expect(links.getByRole('link', { name: 'Mon espace' })).toHaveAttribute('href', '/espace')
     expect(links.getByRole('link', { name: 'Paramètres' })).toHaveAttribute('href', '/compte')
+    expect(links.getByRole('link', { name: 'Préférences de confidentialité' })).toBeInTheDocument()
     expect(links.queryByRole('link', { name: 'Connexion' })).not.toBeInTheDocument()
   })
 

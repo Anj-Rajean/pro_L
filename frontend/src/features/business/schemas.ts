@@ -42,3 +42,17 @@ export const CHARACTERISTIC_FIELDS = [
 export function characteristicsPayload(values: CharacteristicsForm) {
   return { ...values, region: values.region === '' ? null : values.region }
 }
+
+/** Valeurs transmises par l'accueil (`/simulation?surface=…`) ; null si absentes ou invalides. */
+export function characteristicsFromParams(params: URLSearchParams): CharacteristicsForm | null {
+  if (!params.has('surface')) return null
+  const given = Object.fromEntries(params)
+  const parsed = characteristicsSchema.safeParse({
+    ...CHARACTERISTICS_DEFAULTS,
+    ...given,
+    surface: Number(given.surface),
+    levels: Number(given.levels ?? CHARACTERISTICS_DEFAULTS.levels),
+    rooms: Number(given.rooms ?? CHARACTERISTICS_DEFAULTS.rooms),
+  })
+  return parsed.success ? parsed.data : null
+}

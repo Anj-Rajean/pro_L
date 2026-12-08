@@ -322,13 +322,13 @@ def accept(
             details={"document": version.document.code, "version": version.version},
         )
     db.commit()
-    row = db.scalar(
+    # Créée ci-dessus ou déjà présente : exactement une ligne.
+    row = db.scalars(
         select(UserLegalAcceptance).where(
             UserLegalAcceptance.user_id == user.id,
             UserLegalAcceptance.document_version_id == version.id,
         )
-    )
-    assert row is not None  # noqa: S101 - créée ci-dessus ou déjà présente
+    ).one()
     return _acceptance_out(row)
 
 

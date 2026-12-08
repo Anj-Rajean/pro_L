@@ -31,6 +31,8 @@ export interface Simulation extends Characteristics {
   id: string
   label: string | null
   created_at: string
+  estimated_at: string
+  demands: { id: string; reference: string }[]
   estimate: Estimate
 }
 
@@ -89,6 +91,7 @@ export interface DemandSummary extends Characteristics {
   budget: number | null
   created_at: string
   updated_at: string
+  visit_planned_at: string | null
   client: Person
   engineer: Person | null
 }
@@ -103,7 +106,6 @@ export interface DemandDetail extends DemandSummary {
   cancel_reason: string | null
   events: RequestEvent[]
   study: Study | null
-  visit_planned_at: string | null
   quotes: QuoteBrief[]
   project_id: string | null
   can_edit: boolean
@@ -123,6 +125,7 @@ export interface QuoteLine {
   id: string
   service_id: string | null
   position: number
+  category: string | null
   designation: string
   unit: string
   quantity: number
@@ -228,11 +231,29 @@ export interface ProjectSummary {
   client: Person
   engineer: Person
   created_at: string
+  request_id: string
+  quote_id: string
+  city: string
+  surface: number
+  levels: number
+  construction_type: string
+  roof_type: string
+  current_stage: string | null
+  late_tasks: number
+  cover_photo_id: string | null
+  last_activity_at: string
+}
+
+export interface ProjectEvent {
+  id: string
+  kind: 'projet' | 'planning' | 'avancement' | 'photo' | 'reception'
+  title: string
+  detail: string | null
+  author_name: string | null
+  created_at: string
 }
 
 export interface ProjectDetail extends ProjectSummary {
-  request_id: string
-  quote_id: string
   actual_start_date: string | null
   actual_end_date: string | null
   reception_validated_at: string | null

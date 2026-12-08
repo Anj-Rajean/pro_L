@@ -18,6 +18,7 @@ function useScrolled(): boolean {
 export function GlassHeader({
   children,
   wide,
+  strong,
   inert,
   onLeave,
   ref,
@@ -25,6 +26,8 @@ export function GlassHeader({
   children: ReactNode
   /** Application connectée : plus d'entrées, capsule alignée sur le contenu. */
   wide?: boolean
+  /** Verre plus opaque au défilement : pages aux fonds très contrastés. */
+  strong?: boolean
   inert?: boolean
   onLeave?: () => void
   ref?: Ref<HTMLElement>
@@ -38,7 +41,8 @@ export function GlassHeader({
     >
       <div
         className={cn(
-          'pointer-events-auto relative isolate flex w-full items-center gap-2 rounded-full py-1.5 pr-1.5 pl-3',
+          'pointer-events-auto relative isolate flex w-full items-center gap-2 rounded-full pr-1.5 pl-3 transition-[padding] duration-300',
+          strong && scrolled ? 'py-1' : 'py-1.5',
           wide ? 'max-w-5xl' : 'max-w-3xl',
         )}
         onPointerLeave={(event) => {
@@ -48,7 +52,10 @@ export function GlassHeader({
         {/* Le flou est sur un calque séparé : posé sur la capsule, il annulerait celui des menus qu'elle contient. */}
         <div
           aria-hidden="true"
-          className="glass absolute inset-0 -z-10 rounded-full transition-[backdrop-filter] duration-300"
+          className={cn(
+            'glass absolute inset-0 -z-10 rounded-full transition-[backdrop-filter,background-color] duration-300',
+            strong && scrolled && 'glass-strong',
+          )}
           style={
             scrolled
               ? {

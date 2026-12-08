@@ -1,10 +1,11 @@
 import { useState } from 'react'
 
 import { Button } from '@/components/ui/Button'
+import { FactList } from '@/components/ui/FactList'
 import { Input } from '@/components/ui/Input'
 import { SettingsSection } from '@/components/ui/Settings'
 import { useToast } from '@/components/ui/Toast'
-import { formatDateTime, fromLocalInput, toLocalInput } from '@/lib/format'
+import { formatDate, formatDateTime, fromLocalInput, toLocalInput } from '@/lib/format'
 import { errorMessage } from '@/lib/forms'
 
 import { keys, useApiMutation } from '../business/queries'
@@ -32,12 +33,18 @@ export function VisitSection({ demand, editable }: { demand: DemandDetail; edita
       onError: (e) => setError(errorMessage(e)),
     })
   }
-  if (!editable && !current) return null
+  const past = current !== null && new Date(current).getTime() < new Date().getTime()
   return (
     <SettingsSection
       padded
       title="Visite technique"
-      description={current ? `Rendez-vous le ${formatDateTime(current)}.` : 'Aucun rendez-vous fixé.'}
+      description={
+        current
+          ? `Rendez-vous le ${formatDateTime(current)}.`
+          : demand.engineer
+            ? 'Aucun rendez-vous fixé.'
+            : 'L’ingénieur fixera la visite après son affectation.'
+      }
     >
       {editable ? (
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
@@ -63,7 +70,21 @@ export function VisitSection({ demand, editable }: { demand: DemandDetail; edita
             </Button>
           ) : null}
         </div>
-      ) : null}
+      ) : (
+        <FactList
+          facts={[
+            ['État', current ? (past ? 'Date passée' : 'Programmée') : 'Non programmée'],
+            ['Lieu', `${demand.address}, ${demand.city}`],
+            [
+              'Ingénieur',
+              demand.engineer ? `${demand.engineer.first_name} ${demand.engineer.last_name}` : 'Non affecté',
+            ],
+            ...(demand.study?.visit_date
+              ? [['Visite effectuée le', formatDate(demand.study.visit_date)] as [string, string]]
+              : []),
+          ]}
+        />
+      )}
     </SettingsSection>
   )
 }

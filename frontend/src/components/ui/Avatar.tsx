@@ -28,8 +28,14 @@ export function Avatar({
   )
   if (src) return <img src={src} alt={`${firstName} ${lastName}`} className={cn(base, 'object-cover')} />
   return (
-    <span className={cn(base, 'bg-accent-soft text-accent-hover font-semibold')} aria-hidden="true">
-      {initials(firstName, lastName)}
-    </span>
+    // Initiales décoratives, hors du texte : le bouton qui les contient garde son propre nom.
+    <span
+      className={cn(
+        base,
+        'bg-accent-soft text-accent-hover font-semibold before:content-[attr(data-initials)]',
+      )}
+      data-initials={initials(firstName, lastName)}
+      aria-hidden="true"
+    />
   )
 }

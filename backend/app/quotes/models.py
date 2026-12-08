@@ -111,3 +111,10 @@ class QuoteLine(UUIDPrimaryKey, Base):
     quantity: Mapped[Decimal] = mapped_column(Numeric(12, 3), nullable=False)
     unit_price: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
     amount: Mapped[Decimal] = mapped_column(Numeric(15, 2), nullable=False)
+
+    service: Mapped[Service | None] = relationship(lazy="joined")
+
+    @property
+    def category(self) -> str | None:
+        """Lot de la prestation ; vide pour une ligne saisie hors catalogue."""
+        return self.service.category if self.service else None

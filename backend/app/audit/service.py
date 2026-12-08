@@ -8,6 +8,7 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from app.audit.models import AuditLog
+from app.core import clock
 from app.core.request_meta import ClientInfo
 
 _FORBIDDEN_KEYS = ("password", "secret", "token", "code", "hash", "otp")
@@ -45,6 +46,7 @@ def record(
         ip_address=client.ip if client else None,
         user_agent=client.user_agent if client else None,
         details=_sanitize(details or {}),
+        created_at=clock.utcnow(),
     )
     db.add(entry)
     return entry

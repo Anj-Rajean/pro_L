@@ -25,51 +25,14 @@ export function useEnter<T extends HTMLElement>(
       if (!ref.current || prefersReducedMotion()) return
       gsap.from(ref.current, {
         autoAlpha: 0,
-        y: 10,
-        duration: 0.35,
+        y: 8,
+        duration: 0.22,
         ease: 'power2.out',
         clearProps: 'all',
         ...vars,
       })
     },
     { dependencies: [key], revertOnUpdate: true },
-  )
-  return ref
-}
-
-/** Entrée en cascade des éléments correspondant au sélecteur, quand leur conteneur devient visible. */
-export function useReveal<T extends HTMLElement>(selector: string): RefObject<T | null> {
-  const ref = useRef<T>(null)
-  useGSAP(
-    (_, contextSafe) => {
-      const root = ref.current
-      if (!root || !contextSafe || prefersReducedMotion() || typeof IntersectionObserver === 'undefined')
-        return
-      const targets = root.querySelectorAll(selector)
-      if (targets.length === 0) return
-      gsap.set(targets, { opacity: 0, y: 16 })
-      const show = contextSafe(() => {
-        gsap.to(targets, {
-          opacity: 1,
-          y: 0,
-          duration: 0.5,
-          ease: 'power2.out',
-          stagger: 0.08,
-          clearProps: 'all',
-        })
-      })
-      const observer = new IntersectionObserver(
-        ([entry]) => {
-          if (!entry?.isIntersecting) return
-          observer.disconnect()
-          show()
-        },
-        { threshold: 0.1 },
-      )
-      observer.observe(root)
-      return () => observer.disconnect()
-    },
-    { scope: ref },
   )
   return ref
 }

@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
 import { routes } from '@/routes/router'
 import { authenticated, renderRoutes, sessionUser } from '@/test/render'
@@ -13,6 +13,9 @@ const at = (path: string) => {
 }
 
 beforeEach(() => window.history.replaceState(null, '', '/'))
+
+// Les pages sont chargées à la demande : leur premier chargement ne compte pas dans les délais.
+beforeAll(() => import('@/routes/pages'), 30_000)
 
 describe('Vérification de l’adresse', () => {
   it('succès', async () => {
@@ -71,7 +74,7 @@ describe('Mot de passe oublié', () => {
       ),
     )
     const { user } = renderRoutes(routes, '/mot-de-passe-oublie')
-    await user.type(screen.getByLabelText('Adresse email'), 'hery@iolty.mg')
+    await user.type(await screen.findByLabelText('Adresse email'), 'hery@iolty.mg')
     await user.click(screen.getByRole('button', { name: 'Envoyer le lien' }))
     expect(await screen.findByText(/Si un compte existe/)).toBeInTheDocument()
   })
@@ -149,7 +152,7 @@ describe('Connexion avec MFA obligatoire', () => {
       }),
     )
     const { user } = renderRoutes(routes, '/connexion')
-    await user.type(screen.getByLabelText('Adresse email'), 'faly@iolty.mg')
+    await user.type(await screen.findByLabelText('Adresse email'), 'faly@iolty.mg')
     await user.type(screen.getByLabelText('Mot de passe'), 'Construire-2026')
     await user.click(screen.getByRole('button', { name: 'Se connecter' }))
     expect(
@@ -164,7 +167,7 @@ describe('Connexion avec MFA obligatoire', () => {
     expect(next).toBeDisabled()
     await user.click(screen.getByLabelText('J’ai conservé mes codes en lieu sûr.'))
     await user.click(next)
-    expect(await screen.findByRole('heading', { name: 'Bonjour Voahangy' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Bonjour, Voahangy' })).toBeInTheDocument()
   })
 
   it('code de récupération : session ouverte et alerte si peu de codes', async () => {
@@ -191,11 +194,11 @@ describe('Connexion avec MFA obligatoire', () => {
       http.get('/api/v1/users/me/login-history', () => HttpResponse.json([])),
     )
     const { user } = renderRoutes(routes, '/connexion')
-    await user.type(screen.getByLabelText('Adresse email'), 'client@iolty.mg')
+    await user.type(await screen.findByLabelText('Adresse email'), 'client@iolty.mg')
     await user.type(screen.getByLabelText('Mot de passe'), 'Construire-2026')
     await user.click(screen.getByRole('button', { name: 'Se connecter' }))
     await user.click(await screen.findByRole('link', { name: 'Utiliser un code de récupération' }))
-    await user.type(screen.getByLabelText('Code de récupération'), 'abc')
+    await user.type(await screen.findByLabelText('Code de récupération'), 'abc')
     await user.click(screen.getByRole('button', { name: 'Se connecter' }))
     expect(await screen.findByText('Format attendu : XXXXX-XXXXX.')).toBeInTheDocument()
     await user.clear(screen.getByLabelText('Code de récupération'))

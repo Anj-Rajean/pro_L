@@ -1,5 +1,6 @@
 import { http, HttpResponse, type RequestHandler } from 'msw'
 import type { ReactElement } from 'react'
+import type { RouteObject } from 'react-router'
 
 import type {
   DemandDetail,
@@ -76,14 +77,27 @@ export function renderAs(
   handlers: RequestHandler[] = [],
   extraRoutes: { path: string; element: ReactElement }[] = [],
 ) {
+  return renderRoutesAs(user, path, [{ path: pattern, element }, ...extraRoutes], handlers)
+}
+
+/** Comme `renderAs`, avec un arbre de routes complet (onglets d'un projet). */
+export function renderRoutesAs(
+  user: SessionUser,
+  path: string,
+  children: RouteObject[],
+  handlers: RequestHandler[] = [],
+) {
   setCsrfCookie()
   server.use(
     http.post('/api/v1/auth/refresh', () => HttpResponse.json(authenticated(user))),
     ...handlers,
+    // Versions et dossiers liés, lus en complément par plusieurs pages.
+    http.get('/api/v1/quotes', () => HttpResponse.json([])),
+    http.get('/api/v1/projects', () => HttpResponse.json([])),
   )
   return renderRoutes(
     [
-      { element: <RequireAuth />, children: [{ path: pattern, element }, ...extraRoutes] },
+      { element: <RequireAuth />, children },
       { path: '/connexion', element: <h1>Connexion</h1> },
       { path: '/acces-refuse', element: <h1>Accès refusé</h1> },
     ],
@@ -131,6 +145,8 @@ export const simulation = (overrides: Partial<Simulation> = {}): Simulation => (
   roof_type: 'tole',
   finish_level: 'standard',
   region: 'Analamanga',
+  estimated_at: '2026-12-01T08:00:00Z',
+  demands: [],
   estimate: estimate(),
   ...overrides,
 })
@@ -199,6 +215,7 @@ export const quote = (overrides: Partial<Quote> = {}): Quote => ({
       id: 'l-1',
       service_id: null,
       position: 1,
+      category: null,
       designation: 'Maçonnerie de briques',
       unit: 'm²',
       quantity: 250.5,
@@ -252,6 +269,15 @@ export const project = (overrides: Partial<ProjectDetail> = {}): ProjectDetail =
   created_at: '2026-12-03T08:00:00Z',
   request_id: 'dem-1',
   quote_id: 'q-1',
+  city: 'Antananarivo',
+  surface: 110,
+  levels: 1,
+  construction_type: 'maconnerie_briques',
+  roof_type: 'tole',
+  current_stage: 'Gros œuvre',
+  late_tasks: 0,
+  cover_photo_id: null,
+  last_activity_at: '2026-12-03T08:00:00Z',
   actual_start_date: null,
   actual_end_date: null,
   reception_validated_at: null,

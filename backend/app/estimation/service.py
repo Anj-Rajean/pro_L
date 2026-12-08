@@ -6,14 +6,17 @@ import csv
 import io
 import logging
 import uuid
+from collections import defaultdict
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Any, Protocol
 
 from pydantic import ValidationError
 from sqlalchemy import func, or_, select, update
+from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.orm import Session
 
 from app.audit import service as audit
+from app.construction.models import ConstructionRequest
 from app.core import clock
 from app.core.errors import bad_request, conflict, not_found
 from app.core.request_meta import ClientInfo
@@ -30,6 +33,7 @@ from app.estimation.schemas import (
     CharacteristicsIn,
     EstimateOut,
     ImportResultOut,
+    LinkedDemandOut,
     MaterialEstimate,
     PredictionModelOut,
     ReferenceOut,
@@ -215,25 +219,70 @@ def estimate(db: Session, body: CharacteristicsIn) -> EstimateOut:
     return _estimate_out(method, version, est, c.surface)
 
 
-def _simulation_out(sim: Simulation, prediction: Prediction) -> SimulationOut:
-    est = engine.Estimate(
-        cost=prediction.cost,
-        duration_months=prediction.duration_months,
-        resources=prediction.resources,
-        warnings=list(prediction.resources.get("warnings", [])),
-    )
-    return SimulationOut(
-        id=sim.id,
-        label=sim.label,
-        created_at=sim.created_at,
-        surface=sim.surface,
-        levels=sim.levels,
-        rooms=sim.rooms,
-        construction_type=sim.construction_type,
-        roof_type=sim.roof_type,
-        finish_level=sim.finish_level,
-        region=sim.region,
-        estimate=_estimate_out(prediction.method, prediction.model_version, est, sim.surface),
+def _present(db: Session, sims: list[Simulation]) -> list[SimulationOut]:
+    """Simulations avec leur dernière estimation et les demandes qui en sont issues."""
+    ids = [s.id for s in sims]
+    latest = {
+        p.simulation_id: p
+        for p in db.scalars(
+            select(Prediction)
+            .where(Prediction.simulation_id.in_(ids))
+            .order_by(Prediction.simulation_id, Prediction.created_at.desc())
+            .ext(distinct_on(Prediction.simulation_id))
+        )
+    }
+    linked: dict[uuid.UUID | None, list[LinkedDemandOut]] = defaultdict(list)
+    for req in db.scalars(
+        select(ConstructionRequest)
+        .where(ConstructionRequest.simulation_id.in_(ids))
+        .order_by(ConstructionRequest.number)
+    ):
+        linked[req.simulation_id].append(LinkedDemandOut(id=req.id, reference=req.reference))
+    out = []
+    for sim in sims:
+        prediction = latest[sim.id]  # invariant : créée avec la simulation
+        est = engine.Estimate(
+            cost=prediction.cost,
+            duration_months=prediction.duration_months,
+            resources=prediction.resources,
+            warnings=list(prediction.resources.get("warnings", [])),
+        )
+        out.append(
+            SimulationOut(
+                id=sim.id,
+                label=sim.label,
+                created_at=sim.created_at,
+                estimated_at=prediction.created_at,
+                demands=linked[sim.id],
+                surface=sim.surface,
+                levels=sim.levels,
+                rooms=sim.rooms,
+                construction_type=sim.construction_type,
+                roof_type=sim.roof_type,
+                finish_level=sim.finish_level,
+                region=sim.region,
+                estimate=_estimate_out(
+                    prediction.method, prediction.model_version, est, sim.surface
+                ),
+            )
+        )
+    return out
+
+
+def _predict(db: Session, sim: Simulation) -> None:
+    method, version, est = compute(db, to_characteristics(sim))
+    db.add(
+        Prediction(
+            kind="simulation",
+            simulation_id=sim.id,
+            method=method,
+            model_version=version,
+            cost=est.cost,
+            duration_months=est.duration_months,
+            resources={**est.resources, "warnings": est.warnings},
+            status="informative",
+            created_at=clock.utcnow(),
+        )
     )
 
 
@@ -246,34 +295,9 @@ def create_simulation(db: Session, user: User, body: SimulationIn) -> Simulation
     sim = Simulation(user_id=user.id, **body.model_dump())
     db.add(sim)
     db.flush()
-    c = to_characteristics(sim)
-    method, version, est = compute(db, c)
-    prediction = Prediction(
-        kind="simulation",
-        simulation_id=sim.id,
-        method=method,
-        model_version=version,
-        cost=est.cost,
-        duration_months=est.duration_months,
-        resources={**est.resources, "warnings": est.warnings},
-        status="informative",
-    )
-    db.add(prediction)
+    _predict(db, sim)
     db.commit()
-    db.refresh(sim)
-    return _simulation_out(sim, prediction)
-
-
-def _latest_prediction(db: Session, sim_id: uuid.UUID) -> Prediction:
-    prediction = db.scalar(
-        select(Prediction)
-        .where(Prediction.simulation_id == sim_id)
-        .order_by(Prediction.created_at.desc())
-        .limit(1)
-    )
-    if prediction is None:  # pragma: no cover — invariant : créée avec la simulation
-        raise RuntimeError("Simulation sans prédiction.")
-    return prediction
+    return _present(db, [sim])[0]
 
 
 def own_simulation(db: Session, user: User, sim_id: uuid.UUID) -> Simulation:
@@ -284,18 +308,41 @@ def own_simulation(db: Session, user: User, sim_id: uuid.UUID) -> Simulation:
     return sim
 
 
+def update_simulation(
+    db: Session, user: User, sim_id: uuid.UUID, body: SimulationIn
+) -> SimulationOut:
+    sim = own_simulation(db, user, sim_id)
+    values = body.model_dump()
+    # Un simple changement de nom garde l'estimation affichée.
+    changed = any(getattr(sim, k) != v for k, v in values.items() if k != "label")
+    for key, value in values.items():
+        setattr(sim, key, value)
+    if changed:
+        db.flush()
+        _predict(db, sim)
+    db.commit()
+    return _present(db, [sim])[0]
+
+
+def refresh_simulation(db: Session, user: User, sim_id: uuid.UUID) -> SimulationOut:
+    """Nouvelle estimation avec le référentiel ou le modèle du moment."""
+    sim = own_simulation(db, user, sim_id)
+    _predict(db, sim)
+    db.commit()
+    return _present(db, [sim])[0]
+
+
 def list_simulations(db: Session, user: User) -> list[SimulationOut]:
     sims = db.scalars(
         select(Simulation)
         .where(Simulation.user_id == user.id)
         .order_by(Simulation.created_at.desc())
     )
-    return [_simulation_out(s, _latest_prediction(db, s.id)) for s in sims]
+    return _present(db, list(sims))
 
 
 def get_simulation(db: Session, user: User, sim_id: uuid.UUID) -> SimulationOut:
-    sim = own_simulation(db, user, sim_id)
-    return _simulation_out(sim, _latest_prediction(db, sim.id))
+    return _present(db, [own_simulation(db, user, sim_id)])[0]
 
 
 def delete_simulation(db: Session, user: User, sim_id: uuid.UUID) -> None:

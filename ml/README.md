@@ -1,6 +1,6 @@
 # IOLTY — données d'entraînement ML01–ML06
 
-Ce dossier prépare les données d'entraînement des six modèles du cahier des charges (Partie II, §18–§27). Il couvre les phases IA01 à IA05 : recherche, compatibilité, constitution, analyse et prétraitement. **Aucun modèle n'est entraîné ici.**
+Ce dossier prépare les données d'entraînement des six modèles du cahier des charges (Partie II, §18–§27). Il couvre les phases IA01 à IA05 : recherche, compatibilité, constitution, analyse et prétraitement. `src/evaluate_models.py` compare aussi les algorithmes candidats sur les jeux de test ML01 et ML02. **Aucun modèle n'est enregistré ni chargé dans l'application.**
 
 > Chaque modèle a **5 000 lignes**. Toutes les lignes réelles sont gardées : métrés indiens corrigés (vraisemblablement synthétiques à la source) et 5 projets lus dans des mémoires malgaches. Le reste est **synthétique**, marqué `donnee_synthetique = vrai` et `provenance = synthetique`. Un modèle entraîné sur ces données ne doit pas être déployé comme opérationnel (§35), et il doit être évalué sur les lignes réelles.
 
@@ -10,6 +10,7 @@ Ce dossier prépare les données d'entraînement des six modèles du cahier des 
 make ml-install   # une fois : environnement Python isolé (pandas, openpyxl, pytest)
 make ml-test      # tests
 make ml-data      # lit ../MLdata/ (non versionné) et écrit data/processed/
+cd ml && .venv/bin/python src/evaluate_models.py   # erreurs sur les lignes réelles et synthétiques
 ```
 
 Le taux INR→MGA est un paramètre de `make ml-data`. Valeurs par défaut :

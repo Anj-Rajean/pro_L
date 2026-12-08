@@ -1,116 +1,264 @@
-import { ClipboardList } from 'lucide-react'
-import { useState } from 'react'
+import { ChevronDown, ClipboardList } from 'lucide-react'
 import { Link, useNavigate } from 'react-router'
 
+import { Avatar } from '@/components/ui/Avatar'
 import { buttonClass } from '@/components/ui/Button'
+import { cardClass } from '@/components/ui/card'
 import { DataTable, type Column } from '@/components/ui/DataTable'
-import { Select } from '@/components/ui/Select'
 import { PageHeader } from '@/components/ui/Settings'
+import { PageSkeleton } from '@/components/ui/Skeleton'
 import { EmptyState, ErrorState } from '@/components/ui/States'
+import { paramTabs } from '@/components/ui/paramTabs'
+import { TabNav } from '@/components/ui/TabNav'
+import { NoMatch, Toolbar } from '@/components/ui/Toolbar'
 import { useAuth } from '@/lib/auth'
-import { formatDate } from '@/lib/format'
+import { cn } from '@/lib/cn'
+import { formatDate, formatDateTime, formatRelative } from '@/lib/format'
+import { includesAll } from '@/lib/text'
+import { useMediaQuery } from '@/lib/useMediaQuery'
+import { useUrlParams } from '@/lib/useUrlParams'
 
-import { DEMAND_STATUS, formatNumber } from '../business/labels'
-import { useDemands } from '../business/queries'
+import { ConstructionStepper } from '../business/ConstructionStepper'
+import { demandAction, journeyOf, type NextAction } from '../business/journey'
+import { constructionLabel, DEMAND_STATUS, formatNumber, levelsLabel } from '../business/labels'
+import { useDemands, useProjects, useQuotes } from '../business/queries'
 import { StatusBadge } from '../business/StatusBadge'
-import type { DemandSummary } from '../business/types'
+import type { DemandSummary, Person } from '../business/types'
 
-const FILTERS = [
-  { value: 'ouvertes', label: 'En cours' },
-  ...Object.entries(DEMAND_STATUS).map(([value, def]) => ({ value, label: def.label })),
-]
+const name = (p: Person) => `${p.first_name} ${p.last_name}`
+
+function ActionLink({ action }: { action: NextAction }) {
+  return (
+    <Link
+      to={action.to}
+      className={
+        action.expected
+          ? buttonClass('primary', 'sm')
+          : 'text-accent inline-flex items-center font-semibold whitespace-nowrap hover:underline max-md:min-h-11'
+      }
+    >
+      {action.label}
+    </Link>
+  )
+}
+
+/** Petit écran : une carte par demande, à la place du tableau. */
+function DemandCard({
+  demand,
+  action,
+  hasProject,
+}: {
+  demand: DemandSummary
+  action: NextAction
+  hasProject: boolean
+}) {
+  return (
+    <article className={cn(cardClass, 'flex flex-col gap-4 p-5')}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-footnote text-label-2 tabular-nums">{demand.reference}</span>
+        <StatusBadge map={DEMAND_STATUS} status={demand.status} />
+      </div>
+      <div>
+        <h2 className="text-headline font-semibold break-words">
+          <Link to={`/demandes/${demand.id}`}>{demand.title}</Link>
+        </h2>
+        <p className="text-footnote text-label-2">
+          {demand.city} · {formatNumber(demand.surface)} m² · {levelsLabel(demand.levels)}
+        </p>
+      </div>
+      {demand.engineer ? (
+        <p className="text-body flex items-center gap-2">
+          <Avatar firstName={demand.engineer.first_name} lastName={demand.engineer.last_name} size="sm" />
+          {name(demand.engineer)}
+        </p>
+      ) : null}
+      <details className="group text-footnote">
+        <summary className="text-label-2 flex min-h-11 cursor-pointer list-none items-center gap-1.5">
+          <ChevronDown
+            className="size-4 -rotate-90 transition-transform group-open:rotate-0"
+            aria-hidden="true"
+          />
+          Voir le parcours
+        </summary>
+        <ConstructionStepper
+          label={`Parcours de ${demand.title}`}
+          steps={journeyOf(demand, true, hasProject ? { status: 'en_cours' } : undefined).slice(1)}
+        />
+      </details>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-footnote text-label-2">Mise à jour {formatRelative(demand.updated_at)}</span>
+        <ActionLink action={action} />
+      </div>
+    </article>
+  )
+}
 
 export function DemandsPage() {
   const { user, can } = useAuth()
   const navigate = useNavigate()
-  const [status, setStatus] = useState('')
-  const query = useDemands(status)
-  const isClient = can('demands.create')
+  const [params, update] = useUrlParams()
+  const compact = useMediaQuery('(max-width: 47.99rem)')
+  const isClient = user?.role_kind === 'CLIENT'
+  const { active, items } = paramTabs(params, 'statut', [
+    { key: '', label: 'Toutes' },
+    { key: 'ouvertes', label: 'En cours' },
+    ...(can('demands.assign') ? [{ key: 'soumise', label: 'À affecter' }] : []),
+    { key: 'devis', label: 'Devis transmis' },
+    { key: 'acceptee', label: 'Acceptées' },
+    { key: 'non_faisable', label: 'Non faisables' },
+    { key: 'annulee', label: 'Annulées' },
+  ])
+  const query = useDemands(active)
+  // Le client voit directement le devis ou le projet issu de sa demande.
+  const quotes = useQuotes(isClient && can('quotes.read_own'))
+  const projects = useProjects(isClient && can('projects.read_own'))
+  const records = { quotes: quotes.data ?? [], projects: projects.data ?? [] }
+  const q = params.get('q') ?? ''
+  const rows = query.data?.filter((d) =>
+    includesAll(
+      q,
+      d.reference,
+      d.title,
+      d.city,
+      isClient ? null : name(d.client),
+      d.engineer && name(d.engineer),
+    ),
+  )
+  const search = (value: string) =>
+    update((next) => {
+      if (value) next.set('q', value)
+      else next.delete('q')
+    })
+
   const columns: Column<DemandSummary>[] = [
     {
       key: 'reference',
       header: 'Demande',
       cell: (d) => (
-        <Link to={`/demandes/${d.id}`} className="text-accent font-semibold hover:underline">
-          {d.reference} · {d.title}
-        </Link>
+        <>
+          <Link to={`/demandes/${d.id}`} className="text-accent font-semibold break-words hover:underline">
+            {d.title}
+          </Link>
+          <span className="text-footnote text-label-2 block">
+            {d.reference} · {d.city}
+          </span>
+        </>
       ),
     },
-    { key: 'city', header: 'Ville', cell: (d) => d.city, hideBelow: 'md' },
-    { key: 'surface', header: 'Surface', cell: (d) => `${formatNumber(d.surface)} m²`, hideBelow: 'lg' },
-    ...(user?.role_kind === 'CLIENT'
+    {
+      key: 'construction',
+      header: 'Construction',
+      hideBelow: 'lg',
+      cell: (d) => (
+        <>
+          {formatNumber(d.surface)} m² · {levelsLabel(d.levels)}
+          <span className="text-footnote text-label-2 block">{constructionLabel(d.construction_type)}</span>
+        </>
+      ),
+    },
+    ...(isClient
       ? []
       : [
           {
             key: 'client',
             header: 'Client',
-            cell: (d: DemandSummary) => `${d.client.first_name} ${d.client.last_name}`,
+            cell: (d: DemandSummary) => name(d.client),
             hideBelow: 'md' as const,
           },
         ]),
     {
       key: 'engineer',
       header: 'Ingénieur',
-      className: 'xl:whitespace-nowrap',
-      cell: (d) => (d.engineer ? `${d.engineer.first_name} ${d.engineer.last_name}` : '—'),
       hideBelow: 'lg',
+      cell: (d) => (d.engineer ? name(d.engineer) : 'À affecter'),
     },
-    { key: 'status', header: 'Statut', cell: (d) => <StatusBadge map={DEMAND_STATUS} status={d.status} /> },
     {
       key: 'created_at',
       header: 'Déposée le',
       className: 'whitespace-nowrap',
+      hideBelow: 'lg',
       cell: (d) => formatDate(d.created_at),
-      hideBelow: 'md',
     },
+    {
+      key: 'visit',
+      header: 'Visite',
+      hideBelow: 'lg',
+      cell: (d) => (d.visit_planned_at ? formatDateTime(d.visit_planned_at) : '—'),
+    },
+    { key: 'status', header: 'Statut', cell: (d) => <StatusBadge map={DEMAND_STATUS} status={d.status} /> },
+    ...(isClient
+      ? [
+          {
+            key: 'action',
+            header: 'Suite',
+            cell: (d: DemandSummary) => <ActionLink action={demandAction(d, records)} />,
+          },
+        ]
+      : []),
   ]
+  const none = (
+    <EmptyState
+      icon={<ClipboardList className="size-8" aria-hidden="true" />}
+      title={active ? 'Aucune demande dans cette catégorie' : 'Aucune demande'}
+      description={
+        can('demands.create') && !active
+          ? 'Déposez une demande pour qu’un ingénieur étudie votre projet.'
+          : undefined
+      }
+    />
+  )
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
         title={isClient ? 'Mes demandes' : 'Demandes de construction'}
         description={
           isClient
-            ? 'Suivez vos demandes, de l’étude technique jusqu’au devis.'
+            ? 'Retrouvez vos demandes de construction et suivez leur traitement.'
             : user?.role_kind === 'ENGINEER'
               ? 'Les demandes dont vous êtes l’ingénieur responsable.'
               : 'Toutes les demandes : affectez un ingénieur aux nouvelles demandes.'
         }
         actions={
-          isClient ? (
+          can('demands.create') ? (
             <Link to="/demandes/nouvelle" className={buttonClass('primary')}>
               Nouvelle demande
             </Link>
           ) : null
         }
       />
-      <div className="max-w-xs">
-        <Select
-          label="Statut"
-          options={FILTERS}
-          placeholder="Tous"
-          value={status}
-          onChange={(e) => setStatus(e.target.value)}
-        />
-      </div>
+      <TabNav label="Filtrer les demandes" items={items} />
+      <Toolbar search={q} onSearch={search} placeholder="Rechercher une demande" />
       {query.isError ? (
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />
+      ) : query.data?.length && !rows?.length ? (
+        <NoMatch onReset={() => search('')} />
+      ) : compact && isClient ? (
+        query.isPending ? (
+          <PageSkeleton />
+        ) : rows?.length ? (
+          <ul className="flex flex-col gap-4">
+            {rows.map((d) => (
+              <li key={d.id}>
+                <DemandCard
+                  demand={d}
+                  action={demandAction(d, records)}
+                  hasProject={records.projects.some((p) => p.request_id === d.id)}
+                />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          none
+        )
       ) : (
         <DataTable
           caption="Demandes de construction"
           columns={columns}
-          rows={query.data}
+          rows={rows}
           rowKey={(d) => d.id}
           loading={query.isPending}
           onRowClick={(d) => void navigate(`/demandes/${d.id}`)}
-          empty={
-            <EmptyState
-              icon={<ClipboardList className="size-8" aria-hidden="true" />}
-              title="Aucune demande"
-              description={
-                isClient ? 'Déposez une demande pour qu’un ingénieur étudie votre projet.' : undefined
-              }
-            />
-          }
+          empty={none}
         />
       )}
     </div>

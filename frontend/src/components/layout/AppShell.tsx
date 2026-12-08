@@ -4,7 +4,9 @@ import { Outlet, useLocation } from 'react-router'
 
 import { TermsGate } from '@/features/legal/TermsGate'
 import { NotificationBell } from '@/features/notifications/NotificationBell'
+import { GlobalSearch } from '@/features/search/GlobalSearch'
 import { homePathFor, useAuth } from '@/lib/auth'
+import { cn } from '@/lib/cn'
 import { useEnter } from '@/lib/motion'
 
 import { Brand } from './Brand'
@@ -15,18 +17,25 @@ import { ProfileMenu } from './ProfileMenu'
 import { TopNav } from './TopNav'
 
 const MOBILE = 'mobile'
+/** Listes et dossiers : toute la largeur utile. Les formulaires gardent une largeur de lecture. */
+const WIDE = /^\/(espace|simulations|demandes|devis|projets)(\/|$)/
+const FORM = /^\/demandes\/(nouvelle|[^/]+\/modifier)$/
 
 /** Coque de l'application : capsule en verre flottante, panneaux déroulants et menu mobile. */
 export function AppShell() {
   const { user } = useAuth()
   const { pathname } = useLocation()
   const headerRef = useRef<HTMLElement>(null)
-  const mainRef = useEnter<HTMLElement>(pathname)
+  const mainRef = useEnter<HTMLElement>(
+    // Changer d'onglet dans un projet ne rejoue pas l'entrée de la page.
+    pathname.replace(/^(\/projets\/[^/]+)\/.*$/, '$1'),
+  )
   const menuButtonRef = useRef<HTMLButtonElement>(null)
   // Le menu ouvert est lié à la page où il a été ouvert : il se ferme dès que l'on navigue.
   const [menu, setMenu] = useState<{ name: string; at: string } | null>(null)
   const name = menu?.at === pathname ? menu.name : null
   const setOpen = (next: string | null) => setMenu(next ? { name: next, at: pathname } : null)
+  const width = WIDE.test(pathname) && !FORM.test(pathname) ? 'max-w-[90rem]' : 'max-w-6xl'
   const mobileOpen = name === MOBILE
   const flyout = mobileOpen ? null : name
 
@@ -78,6 +87,7 @@ export function AppShell() {
         <Brand to={user ? homePathFor(user) : '/'} className="shrink-0" compact />
         <TopNav open={flyout} onOpenChange={setOpen} />
         <div className="ml-auto flex items-center gap-1 lg:ml-0">
+          <GlobalSearch />
           <NotificationBell />
           <ProfileMenu />
           <button
@@ -105,12 +115,15 @@ export function AppShell() {
         ref={mainRef}
         id="contenu"
         inert={mobileOpen}
-        className="mx-auto w-full max-w-6xl flex-1 scroll-mt-24 px-4 pt-24 pb-6 sm:px-6 sm:pt-28 lg:px-10 lg:pt-32 lg:pb-10 print:pt-0"
+        className={cn(
+          'mx-auto w-full flex-1 scroll-mt-24 px-4 pt-24 pb-6 sm:px-6 sm:pt-28 lg:px-10 lg:pt-32 lg:pb-10 print:pt-0',
+          width,
+        )}
       >
         <TermsGate />
         <Outlet />
       </main>
-      <SlimFooter inert={mobileOpen} />
+      <SlimFooter inert={mobileOpen} width={width} />
     </div>
   )
 }

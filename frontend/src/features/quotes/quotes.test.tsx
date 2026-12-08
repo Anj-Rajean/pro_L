@@ -115,11 +115,15 @@ describe('Réponse du client (RG09, RG10)', () => {
       ],
       [{ path: '/projets/:id', element: <h1>Projet</h1> }],
     )
-    expect(await screen.findAllByText('16 282 500 Ar')).toHaveLength(2) // ligne et total
+    expect(await screen.findAllByText('16 282 500 Ar')).toHaveLength(3) // ligne, lot et total
     await user.click(screen.getByRole('button', { name: 'Accepter le devis' }))
-    await user.click(
-      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Accepter le devis' }),
-    )
+    const dialog = await screen.findByRole('dialog')
+    const confirm = within(dialog).getByRole('button', { name: 'Accepter le devis' })
+    expect(within(dialog).getByText('DEV-00001-V1')).toBeInTheDocument()
+    expect(within(dialog).getByText('16 282 500 Ar')).toBeInTheDocument()
+    expect(confirm).toBeDisabled()
+    await user.click(within(dialog).getByLabelText(/J’ai lu ce devis/))
+    await user.click(confirm)
     await waitFor(() => expect(router.state.location.pathname).toBe('/projets/p-1'))
     expect(decision).toBe('accepter')
   })
@@ -198,11 +202,64 @@ describe('Export PDF', () => {
 })
 
 describe('Liste des devis', () => {
-  it('liste les devis visibles', async () => {
-    renderAs(clientUser(), '/devis', '/devis', <QuotesPage />, [
-      http.get('/api/v1/quotes', () => HttpResponse.json([quote({ status: 'envoye' })])),
+  it('filtre les devis et ouvre celui qui attend une réponse', async () => {
+    const { user } = renderAs(clientUser(), '/devis', '/devis', <QuotesPage />, [
+      http.get('/api/v1/quotes', () =>
+        HttpResponse.json([
+          quote({ status: 'envoye' }),
+          quote({
+            id: 'q-2',
+            reference: 'DEV-00002-V1',
+            request_title: 'Maison à Ambohidratrimo',
+            status: 'accepte',
+          }),
+        ]),
+      ),
     ])
-    expect(await screen.findByRole('link', { name: 'DEV-00001-V1' })).toHaveAttribute('href', '/devis/q-1')
+    expect(await screen.findByRole('link', { name: 'Examiner le devis' })).toHaveAttribute(
+      'href',
+      '/devis/q-1',
+    )
     expect(screen.getByRole('heading', { name: 'Mes devis' })).toBeInTheDocument()
+    expect(screen.getByText(/DEV-00001-V1/)).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Nouveau devis/ })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('link', { name: 'Acceptés' }))
+    expect(screen.queryByText(/DEV-00001-V1/)).not.toBeInTheDocument()
+    expect(screen.getByText(/DEV-00002-V1/)).toBeInTheDocument()
+    await user.click(screen.getByRole('link', { name: 'Refusés' }))
+    await user.click(screen.getByRole('button', { name: 'Réinitialiser les filtres' }))
+    expect(screen.getByText(/DEV-00001-V1/)).toBeInTheDocument()
+  })
+
+  it('compare les versions ; une ancienne version ne s’accepte plus', async () => {
+    const [line] = quote().lines
+    if (!line) throw new Error('ligne absente')
+    const v1 = quote({ status: 'revision_demandee', client_comment: 'Réduire les murs' })
+    const v2 = quote({
+      id: 'q-2',
+      reference: 'DEV-00001-V2',
+      version: 2,
+      status: 'envoye',
+      can_respond: true,
+      total: 10_000_000,
+      lines: [
+        { ...line, quantity: 100, amount: 6_500_000 },
+        { ...line, id: 'l-9', designation: 'Peinture', category: 'Finitions', amount: 3_500_000 },
+      ],
+    })
+    const handlers = [
+      http.get('/api/v1/quotes', () => HttpResponse.json([v1, v2])),
+      http.get('/api/v1/quotes/:id', ({ params }) => HttpResponse.json(params.id === 'q-1' ? v1 : v2)),
+    ]
+    const { user } = renderAs(clientUser(), '/devis/q-2', '/devis/:id', <QuoteDetailPage />, handlers)
+    const table = await screen.findByRole('table', { name: 'Différences entre les versions 1 et 2' })
+    expect(within(table).getByRole('row', { name: /Maçonnerie de briques Modifiée/ })).toHaveTextContent(
+      '−9 782 500 Ar',
+    )
+    expect(within(table).getByRole('row', { name: /Peinture Ajoutée/ })).toHaveTextContent('+3 500 000 Ar')
+    expect(screen.getByText('Réduire les murs')).toBeInTheDocument()
+    await user.click(screen.getByRole('link', { name: 'Version 1' }))
+    expect(await screen.findByText('Une version plus récente existe')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Accepter le devis' })).not.toBeInTheDocument()
   })
 })

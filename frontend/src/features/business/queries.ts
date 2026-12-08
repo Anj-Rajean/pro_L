@@ -12,6 +12,7 @@ import type {
   PredictionModel,
   ProgressEntry,
   ProjectDetail,
+  ProjectEvent,
   ProjectSummary,
   Quote,
   ReferenceProject,
@@ -21,6 +22,7 @@ import type {
 
 export const keys = {
   simulations: ['simulations'] as const,
+  simulation: (id: string) => ['simulations', id] as const,
   demands: (status: string) => ['demands', 'list', status] as const,
   demandsAll: ['demands'] as const,
   demandLists: ['demands', 'list'] as const,
@@ -36,6 +38,7 @@ export const keys = {
   projectsAll: ['projects'] as const,
   project: (id: string) => ['projects', 'detail', id] as const,
   criticalPath: (id: string) => ['projects', 'critical-path', id] as const,
+  projectHistory: (id: string) => ['projects', 'history', id] as const,
   photos: (id: string) => ['projects', 'photos', id] as const,
   history: (taskId: string) => ['tasks', 'history', taskId] as const,
   references: ['admin', 'estimation', 'references'] as const,
@@ -43,11 +46,15 @@ export const keys = {
   models: ['admin', 'estimation', 'models'] as const,
 }
 
-export const useSimulations = () =>
-  useQuery({ queryKey: keys.simulations, queryFn: () => api<Simulation[]>('/simulations') })
+export const useSimulations = (enabled = true) =>
+  useQuery({ queryKey: keys.simulations, queryFn: () => api<Simulation[]>('/simulations'), enabled })
 
-export const useDemands = (status: string) =>
+export const useSimulation = (id: string) =>
+  useQuery({ queryKey: keys.simulation(id), queryFn: () => api<Simulation>(`/simulations/${id}`) })
+
+export const useDemands = (status: string, enabled = true) =>
   useQuery({
+    enabled,
     queryKey: keys.demands(status),
     queryFn: () => api<DemandSummary[]>('/demands', { query: { status: status || undefined } }),
   })
@@ -62,7 +69,8 @@ export const useEngineers = (enabled: boolean) =>
     enabled,
   })
 
-export const useQuotes = () => useQuery({ queryKey: keys.quotes, queryFn: () => api<Quote[]>('/quotes') })
+export const useQuotes = (enabled = true) =>
+  useQuery({ queryKey: keys.quotes, queryFn: () => api<Quote[]>('/quotes'), enabled })
 
 export const useQuote = (id: string) =>
   useQuery({ queryKey: keys.quote(id), queryFn: () => api<Quote>(`/quotes/${id}`) })
@@ -78,11 +86,21 @@ export const useServices = (enabled = true) =>
 export const useAdminServices = () =>
   useQuery({ queryKey: keys.adminServices, queryFn: () => api<Service[]>('/admin/services') })
 
-export const useProjects = () =>
-  useQuery({ queryKey: keys.projects, queryFn: () => api<ProjectSummary[]>('/projects') })
+export const useProjects = (enabled = true) =>
+  useQuery({ queryKey: keys.projects, queryFn: () => api<ProjectSummary[]>('/projects'), enabled })
 
-export const useProject = (id: string) =>
-  useQuery({ queryKey: keys.project(id), queryFn: () => api<ProjectDetail>(`/projects/${id}`) })
+export const useProject = (id: string | null) =>
+  useQuery({
+    queryKey: keys.project(id ?? ''),
+    queryFn: () => api<ProjectDetail>(`/projects/${id ?? ''}`),
+    enabled: id !== null,
+  })
+
+export const useProjectHistory = (id: string) =>
+  useQuery({
+    queryKey: keys.projectHistory(id),
+    queryFn: () => api<ProjectEvent[]>(`/projects/${id}/history`),
+  })
 
 export const useCriticalPath = (id: string, enabled: boolean) =>
   useQuery({

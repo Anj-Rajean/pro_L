@@ -104,7 +104,8 @@ Préfixe `/api/v1`. *Connecté* : jeton valide ; le résultat est ensuite filtr�
 |---|---|---|---|
 | `POST` | `/simulations/estimate` | Simuler sans enregistrer | Public (60/h par IP) |
 | `GET` `POST` | `/simulations` | Mes simulations, enregistrer | `simulations.run` |
-| `GET` `DELETE` | `/simulations/{id}` | Une simulation | `simulations.run` |
+| `GET` `PUT` `DELETE` | `/simulations/{id}` | Une simulation ; renommer ou modifier (nouvelle estimation si les caractéristiques changent) | `simulations.run` |
+| `POST` | `/simulations/{id}/estimate` | Relancer l'estimation | `simulations.run` |
 | `GET` | `/demands` | Demandes visibles (filtre `status`) | Connecté |
 | `POST` | `/demands` | Soumettre une demande | `demands.create` |
 | `GET` | `/demands/engineers` | Ingénieurs affectables, charge et disponibilité | `demands.assign` |
@@ -130,6 +131,7 @@ Préfixe `/api/v1`. *Connecté* : jeton valide ; le résultat est ensuite filtr�
 | `PUT` | `/projects/{id}` | Nom, dates | `projects.manage_assigned` |
 | `POST` | `/projects/{id}/transition` | Démarrer, suspendre, reprendre, terminer, rouvrir | `projects.manage_assigned` |
 | `GET` | `/projects/{id}/critical-path` | Chemin critique | Connecté |
+| `GET` | `/projects/{id}/history` | Historique du projet, du plus récent au plus ancien | Connecté |
 | `POST` | `/projects/{id}/reception` | Valider la réception | `projects.receive` |
 | `POST` | `/projects/{id}/close` | Clôturer | `projects.manage_assigned` |
 | `POST` | `/projects/{id}/stages` | Ajouter une étape | `tasks.create` |
@@ -157,17 +159,18 @@ Préfixe `/api/v1`. *Connecté* : jeton valide ; le résultat est ensuite filtr�
 | `POST` | `/admin/estimation/models/{id}/activate` | Activer une version | `catalog.manage` |
 | `POST` | `/admin/estimation/models/deactivate` | Revenir aux règles | `catalog.manage` |
 
-Ces lignes couvrent 62 opérations. L'API compte 150 opérations au total : celles de la gestion des utilisateurs sont dans [api.md](api.md), et les 19 des documents juridiques dans [legal/IMPLEMENTATION.md](legal/IMPLEMENTATION.md#api).
+Ces lignes couvrent 65 opérations ; trois autres sont décrites dans l'espace de planification et trois dans les notifications. L'API compte 159 opérations au total : celles de la gestion des utilisateurs sont dans [api.md](api.md), et les 19 des documents juridiques dans [legal/IMPLEMENTATION.md](legal/IMPLEMENTATION.md#api).
 
 ## Écrans
 
 | Chemin | Écran | Accès |
 |---|---|---|
 | `/simulation` | Simulation publique ; enregistrement pour le client | Public |
-| `/simulations` | Mes simulations → « Demander une étude » | `simulations.run` |
-| `/demandes`, `/demandes/nouvelle`, `/demandes/:id`, `/demandes/:id/modifier` | Liste, formulaire (pré-rempli depuis une simulation), détail : affectation, étude, devis, historique | Client, ingénieur ou supervision |
-| `/devis`, `/devis/:id` | Liste ; éditeur de lignes avec catalogue et total en direct ; réponse du client ; téléchargement du PDF ; impression | Client ou ingénieur |
-| `/projets`, `/projets/:id` | Liste ; détail : réglages, transitions, planning arborescent, dépendances, avancement, matériaux, photos, propositions de planning, réception, clôture | Client, ingénieur ou supervision |
+| `/espace` | Client : compteurs, projet principal, décisions attendues, parcours, prochaines dates, activité. Ingénieur : accès aux modules | Client ou ingénieur |
+| `/simulations`, `/simulations/:id`, `/simulations/comparer` | Liste filtrée ; détail en cinq onglets, résumé imprimable ; comparaison de trois simulations au plus | `simulations.run` |
+| `/demandes`, `/demandes/nouvelle`, `/demandes/:id`, `/demandes/:id/modifier` | Liste par statut, formulaire (pré-rempli depuis une simulation), détail en onglets : résumé (et affectation), caractéristiques, visite, étude, devis, historique | Client, ingénieur ou supervision |
+| `/devis`, `/devis/:id` | Liste par statut ; éditeur de lignes avec catalogue et total en direct ; prestations par lot, réponse du client, écarts entre versions, échanges ; PDF | Client ou ingénieur |
+| `/projets`, `/projets/:id` et ses onglets `planning`, `budget`, `materiaux`, `photos`, `documents`, `historique`, `reception` | Liste par statut ; en-tête commun avec les transitions ; vue d'ensemble avec réglages et propositions de planning pour l'ingénieur | Client, ingénieur ou supervision |
 | `/admin/estimation` | Référentiel, chantiers de référence (CSV), entraînement et activation des modèles | `catalog.manage` |
 | `/admin/prestations` | Catalogue des prestations | `catalog.manage` |
 
@@ -180,13 +183,25 @@ Chaque événement métier (affectation, visite, étude, devis, avancement, réc
 - L'interface s'actualise chaque minute et au retour sur l'onglet. Elle s'arrête après 5 minutes sans activité, car chaque requête prolonge la session.
 - Conservation : 90 jours (commande `purge`). Les notifications figurent dans l'export des données et sont effacées avec le compte.
 
+## Espace client
+
+Les règles d'affichage (parcours, décisions attendues, prochaines dates) sont dans `frontend/src/features/business/journey.ts`.
+
+- **Projet principal** : celui que le client choisit, sinon le projet actif mis à jour le plus récemment. Le choix (un identifiant de projet) reste dans le navigateur.
+- **Recherche** (bouton ou Ctrl+K) : filtre les listes que l'API accorde déjà à l'utilisateur ; aucune route ne lui est propre.
+- **Budget** : estimation indicative, montant du devis accepté et matériaux restent séparés. L'application n'enregistre pas les paiements.
+- **Lots d'un devis** : catégorie de la prestation du catalogue ; une ligne saisie à la main va dans « Autres prestations ».
+- **Documents** : PDF des devis et planning en CSV, produits par l'application. Il n'y a pas de dépôt de fichiers.
+- **Prédictions de planning** : réservées à l'ingénieur et à la supervision ; l'API ne les envoie pas au client.
+- **Illustrations** : dessinées d'après les caractéristiques, et annoncées comme telles tant qu'un projet n'a pas de photo.
+
 ## Durées du planning proposé
 
 À l'application d'une proposition, chaque durée est convertie en jours ouvrés (5 sur 7, un jour au minimum). Les dates suivent le même calendrier que le chemin critique (week-ends et jours fériés exclus) : les deux affichent donc les mêmes dates.
 
 ## Espace de planification
 
-Page `/projets/:id/planning` : vue d'ensemble, tableau, Gantt, calendrier, Kanban, PERT et matériaux. Toutes les vues lisent le même détail de projet et ouvrent les mêmes fenêtres de saisie. Les filtres sont dans l'adresse et restent actifs d'une vue à l'autre. Le client et l'administrateur consultent sans modifier.
+Onglet `/projets/:id/planning` : vue d'ensemble, tableau, Gantt, calendrier, Kanban et PERT. Toutes les vues lisent le même détail de projet et ouvrent les mêmes fenêtres de saisie. Les filtres sont dans l'adresse et restent actifs d'une vue à l'autre. Le client et l'administrateur consultent sans modifier.
 
 | Action | Route | Règles |
 | --- | --- | --- |

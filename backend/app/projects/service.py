@@ -8,9 +8,10 @@ from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
-from sqlalchemy import delete, func, or_, select, update
+from sqlalchemy import delete, exists, false, func, or_, select, update
+from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.exc import InvalidRequestError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, aliased
 
 from app.audit import service as audit
 from app.auth.deps import AuthContext
@@ -187,20 +188,90 @@ def recompute(db: Session, project: Project) -> None:
 # --- Lecture ----------------------------------------------------------------------------
 
 
-def _summary(project: Project) -> dict[str, object]:
-    return {
-        "id": project.id,
-        "reference": project.reference,
-        "name": project.name,
-        "status": project.status,
-        "progress": project.progress,
-        "budget": project.budget,
-        "start_date": project.start_date,
-        "planned_end_date": project.planned_end_date,
-        "client": PersonOut.model_validate(project.client),
-        "engineer": PersonOut.model_validate(project.engineer),
-        "created_at": project.created_at,
+def _summaries(db: Session, projects: list[Project]) -> list[dict[str, object]]:
+    """Résumés, avec les repères du chantier calculés en une fois pour toute la liste."""
+    ids = [p.id for p in projects]
+    requests = {
+        r.id: r
+        for r in db.scalars(
+            select(ConstructionRequest).where(
+                ConstructionRequest.id.in_([p.request_id for p in projects])
+            )
+        )
     }
+    current: dict[uuid.UUID, str] = {}
+    for stage in db.scalars(
+        select(Stage)
+        .where(Stage.project_id.in_(ids), Stage.progress < 100)
+        .order_by(Stage.project_id, Stage.position)
+        .ext(distinct_on(Stage.project_id))
+    ):
+        current[stage.project_id] = stage.name
+    child = aliased(Task)
+    late = {
+        row[0]: row[1]
+        for row in db.execute(
+            select(Task.project_id, func.count())
+            .where(
+                Task.project_id.in_(ids),
+                Task.end_date < clock.today(),
+                Task.progress < 100,
+                ~exists().where(child.parent_id == Task.id),
+            )
+            .group_by(Task.project_id)
+        )
+    }
+    covers = {
+        row[0]: (row[1], row[2])
+        for row in db.execute(
+            select(Task.project_id, TaskPhoto.id, TaskPhoto.created_at)
+            .join(Task, Task.id == TaskPhoto.task_id)
+            .where(Task.project_id.in_(ids))
+            .order_by(Task.project_id, TaskPhoto.created_at.desc())
+            .ext(distinct_on(Task.project_id))
+        )
+    }
+    entries = {
+        row[0]: row[1]
+        for row in db.execute(
+            select(Task.project_id, func.max(ProgressUpdate.created_at))
+            .join(Task, Task.id == ProgressUpdate.task_id)
+            .where(Task.project_id.in_(ids))
+            .group_by(Task.project_id)
+        )
+    }
+    out: list[dict[str, object]] = []
+    for project in projects:
+        req = requests[project.request_id]
+        cover = covers.get(project.id)
+        moments = (project.updated_at, entries.get(project.id), cover[1] if cover else None)
+        out.append(
+            {
+                "id": project.id,
+                "reference": project.reference,
+                "name": project.name,
+                "status": project.status,
+                "progress": project.progress,
+                "budget": project.budget,
+                "start_date": project.start_date,
+                "planned_end_date": project.planned_end_date,
+                "client": PersonOut.model_validate(project.client),
+                "engineer": PersonOut.model_validate(project.engineer),
+                "created_at": project.created_at,
+                "request_id": project.request_id,
+                "quote_id": project.quote_id,
+                "city": req.city,
+                "surface": req.surface,
+                "levels": req.levels,
+                "construction_type": req.construction_type,
+                "roof_type": req.roof_type,
+                "current_stage": current.get(project.id),
+                "late_tasks": late.get(project.id, 0),
+                "cover_photo_id": cover[0] if cover else None,
+                "last_activity_at": max(m for m in moments if m is not None),
+            }
+        )
+    return out
 
 
 def list_projects(db: Session, auth: AuthContext) -> list[ProjectSummaryOut]:
@@ -216,7 +287,7 @@ def list_projects(db: Session, auth: AuthContext) -> list[ProjectSummaryOut]:
             return []
         stmt = stmt.where(or_(*conditions))
     stmt = stmt.order_by(Project.created_at.desc()).limit(500)
-    return [ProjectSummaryOut.model_validate(_summary(p)) for p in db.scalars(stmt)]
+    return [ProjectSummaryOut.model_validate(p) for p in _summaries(db, list(db.scalars(stmt)))]
 
 
 def _material_out(m: Material) -> MaterialOut:
@@ -303,7 +374,12 @@ def detail(db: Session, auth: AuthContext, project_id: uuid.UUID) -> ProjectDeta
     for t in tasks:
         for dep_id in deps.get(t.id, []):
             dep = by_id.get(dep_id)
-            if dep and dep.end_date and t.start_date and t.start_date <= dep.end_date:
+            if not (dep and dep.end_date and t.start_date):
+                continue
+            # Un jalon (durée nulle) tombe le jour même où s'achève la tâche qu'il conclut.
+            if t.start_date < dep.end_date or (
+                t.start_date == dep.end_date and t.duration_days != 0
+            ):
                 warnings.append(
                     f"« {t.name} » commence avant la fin de « {dep.name} », dont elle dépend."
                 )
@@ -323,11 +399,15 @@ def detail(db: Session, auth: AuthContext, project_id: uuid.UUID) -> ProjectDeta
         and project.planned_end_date < today
     ):
         warnings.append("La date de fin prévue est dépassée.")
-    predictions = db.scalars(
+    predictions_stmt = (
         select(Prediction)
         .where(Prediction.project_id == project.id)
         .order_by(Prediction.created_at.desc())
     )
+    # Document de travail de l'ingénieur : le client ne voit que le planning qui en résulte.
+    if project.engineer_id != auth.user.id and not auth.can("projects.read_all"):
+        predictions_stmt = predictions_stmt.where(false())
+    predictions = db.scalars(predictions_stmt)
     can_manage = (
         auth.can("projects.manage_assigned")
         and project.engineer_id == auth.user.id
@@ -335,9 +415,7 @@ def detail(db: Session, auth: AuthContext, project_id: uuid.UUID) -> ProjectDeta
     )
     return ProjectDetailOut.model_validate(
         {
-            **_summary(project),
-            "request_id": project.request_id,
-            "quote_id": project.quote_id,
+            **_summaries(db, [project])[0],
             "actual_start_date": project.actual_start_date,
             "actual_end_date": project.actual_end_date,
             "reception_validated_at": project.reception_validated_at,
@@ -1219,7 +1297,13 @@ def add_photo(
     ) >= 30:
         raise conflict("too_many_photos", "30 photos au maximum par tâche.")
     key = photos.store(data)
-    photo = TaskPhoto(task_id=task.id, file_key=key, caption=caption, uploaded_by_id=auth.user.id)
+    photo = TaskPhoto(
+        task_id=task.id,
+        file_key=key,
+        caption=caption,
+        uploaded_by_id=auth.user.id,
+        created_at=clock.utcnow(),
+    )
     db.add(photo)
     db.commit()
     return PhotoOut.model_validate(photo)

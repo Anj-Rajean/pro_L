@@ -132,6 +132,7 @@ def _summary_fields(req: ConstructionRequest) -> dict[str, object]:
         "budget": req.budget,
         "created_at": req.created_at,
         "updated_at": req.updated_at,
+        "visit_planned_at": req.visit_planned_at,
         "client": _person(req.client),
         "engineer": _person(req.engineer),
         "surface": req.surface,
@@ -210,7 +211,6 @@ def detail(db: Session, auth: AuthContext, request_id: uuid.UUID) -> RequestDeta
             "study": StudyOut.model_validate(study)
             if study and (study.status == "validee" or not is_client_only)
             else None,
-            "visit_planned_at": req.visit_planned_at,
             "quotes": [QuoteBriefOut.model_validate(q) for q in quotes],
             "project_id": project_id,
             "can_edit": is_owner and auth.can("demands.create") and req.status == "soumise",

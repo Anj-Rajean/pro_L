@@ -1,3 +1,5 @@
+import { fold } from '@/lib/text'
+
 import { PRIORITY, statusOf, TASK_STATUS } from '../business/labels'
 import type { CriticalTask, ProjectDetail, Stage, Task } from '../business/types'
 import type { PlanningAction } from '../projects/PlanningDialogs'
@@ -47,6 +49,8 @@ export interface ViewProps {
   today: number
   onOpen: (task: Task) => void
   onAction: (action: PlanningAction) => void
+  /** Gantt : s'ouvrir sur le début du projet plutôt que sur aujourd'hui. */
+  fromStart?: boolean
 }
 
 export function buildRows(project: ProjectDetail, critical: CriticalTask[], hideSubtasks = false): Row[] {
@@ -92,8 +96,6 @@ export const FILTER_KEYS = [
   'sous',
   'finies',
 ] as const
-
-const fold = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 
 export function matches(row: Row, params: URLSearchParams): boolean {
   const { task } = row

@@ -22,7 +22,7 @@ Les couleurs sont des variables CSS `--c-*` exposées à Tailwind 4 (`@theme`). 
 |---|---|---|---|
 | `background` | `#fafafa` | `#000000` | Fond de page groupé |
 | `surface` | `#ffffff` | `#1c1c1e` | Cartes, dialogues, panneaux du menu |
-| `label` | `#171717` | `#f5f5f7` | Texte principal |
+| `label` | `#18181b` | `#f5f5f7` | Texte principal |
 | `label-2` | `#525252` | `#c7c7cc` | Texte secondaire |
 | `label-3` | `#6b6b6b` | `#a1a1a6` | Légendes, métadonnées |
 | `accent` (vert pétrole) | `#0a7c6e` | `#3cc4ae` | Boutons, icônes, progression, liens, focus |
@@ -83,6 +83,9 @@ Rayons : `control` 12 px, `card` 20 px, `sheet` et `glass` 24 px. Ombres douces 
 | `Toast` | `role="status"` ou `role="alert"` selon la gravité, disparition après 4,5 s |
 | `States` | `EmptyState`, `ErrorState` (avec réessai), `Alert` |
 | `Skeleton`, `Spinner` | Chargement sans décalage de mise en page |
+| `TabNav`, `Breadcrumb` | Des liens : chaque vue a son adresse ; onglets défilants sur mobile |
+| `Toolbar`, `Segmented` | Recherche, filtres, tri et affichage d'une liste ; filtres gardés dans l'adresse |
+| `MetricCard`, `FactList`, `Timeline` | Chiffre clé, liste libellé / valeur, historique daté |
 | `Settings` | Sections, lignes et cartes de réglages dans le style des Réglages d'iOS et macOS |
 
 ## Accessibilité (WCAG 2.2 AA)
@@ -98,6 +101,8 @@ Rayons : `control` 12 px, `card` 20 px, `sheet` et `glass` 24 px. Ombres douces 
 
 ## Adaptation aux écrans
 
+Mon espace, simulations, demandes, devis et projets utilisent jusqu'à 1440 px, avec 40 px de marge (16 px sur mobile) ; les formulaires et les réglages gardent une largeur de lecture. Ces pages sont aussi testées à 320 et 1024 px, avec les règles d'axe-core à 390 et 1440 px (`e2e/client-space.spec.ts`).
+
 Points de contrôle testés par Playwright : **390 px** (téléphone), **768 px** (tablette), **1440 px** et **1920 px** (ordinateurs). Aucun défilement horizontal n'est toléré.
 
 - Le menu est la même capsule de verre flottante partout : pages publiques, connexion, espaces et administration (`GlassHeader`, `PublicHeader`, `TopNav`). Une pastille glisse sous la page active. À partir de 1024 px, les rubriques à plusieurs écrans (Comptes, Catalogue, Sécurité) ouvrent un petit panneau de verre, au survol, au clic ou au clavier (Échap le referme).
@@ -112,19 +117,23 @@ Chaque écran a ses états de chargement, d'erreur et de liste vide.
 | Espace | Écrans |
 |---|---|
 | Public | Accueil, Documents juridiques (version en vigueur et anciennes versions), Contact, Connexion, Vérification MFA, Code de récupération, Enrôlement MFA obligatoire, Inscription, Mot de passe oublié, Réinitialisation, Vérification de l'email, Confirmation du nouvel email, Invitation, Session expirée, Compte suspendu, Accès refusé, Page introuvable |
-| Client / Ingénieur | Mon espace |
+| Client / Ingénieur | Mon espace, simulations, demandes, devis, projets : voir [modules-metier.md](modules-metier.md#écrans) |
 | Paramètres (menu du profil) | Vue d'ensemble, Profil (photo, téléphone, email), Profil professionnel (ingénieur), Apparence, Notifications (selon le rôle), Sécurité (mot de passe, MFA, historique), Sessions actives, Données et confidentialité, Informations légales. Navigation verticale à gauche ; sur mobile, la liste des sections puis chaque section en plein écran |
 | Administration | Tableau de bord, Utilisateurs (colonnes Nom, E-mail, Rôle, Statut, Actions ; « Inviter un ingénieur »), Fiche utilisateur, Invitations, Rôles, Permissions, Journal d'audit, Politique de sécurité, Documents juridiques |
 
 ## Accueil public
 
-- **Navigation :** capsule de navigation en verre, centrée, avec une pastille active qui glisse (240 ms).
-- **Héros :** asymétrique, texte à gauche et photo à droite, séparés par une courbe. Une carte de suivi en verre se pose sur la photo. Ses valeurs sont **un exemple**, signalé comme tel à l'écran.
-- **Fonctionnalités :** trois colonnes à séparateurs fins.
-- **Photo :** « Maison à la campagne de Madagascar 08 », Wikimedia Commons, domaine public (CC0). Le pied de page la crédite.
-- **Composants :** la page réutilise le logo, les routes (`/simulation`, `/connexion`, `/inscription`) et les jetons.
+Code : `frontend/src/features/landing/` (`components`, `data`, `hooks`).
 
-Les mouvements (apparition de la carte, glissement de la pastille, flou au défilement) sont neutralisés si l'utilisateur a demandé `prefers-reduced-motion`.
+- **Ordre :** héros, présentation, parcours en huit étapes, simulation, intelligence artificielle, démonstration (planning, vue d’ensemble, matériaux), suivi, espaces, questions, appel final. Chaque sujet n'est traité qu'une fois.
+- **Données :** tout vient d'un projet fictif (`data/demo.ts`), signalé comme exemple à l'écran. La démonstration reste dans le navigateur et n'écrit rien sur le serveur. Les vues du planning sont celles de l'application, en lecture seule.
+- **Simulation :** le formulaire court ouvre `/simulation` avec les valeurs saisies dans l'adresse ; l'estimation est faite par l'API, jamais par l'accueil.
+- **Intelligence artificielle :** chaque carte indique l'état réel (« Disponible », « Calcul par référentiel », « En préparation »). À mettre à jour quand un modèle entre en service.
+- **Polices :** Bricolage Grotesque pour les titres, Inter pour le texte.
+- **Mouvements :** classes `a-rise`, `a-grow`, `a-draw` et `a-fade`, jouées une fois quand leur bloc `.play` devient visible. Avec `prefers-reduced-motion`, l'état final s'affiche directement.
+- **Chargement :** les autres pages (`routes/pages.ts`) et les démonstrations du planning sont chargées à la demande.
+- **Maisons :** dessinées en SVG à partir de volumes (`data/house.ts`, `components/House.tsx`), un modèle contemporain par partie : `villa` (héros), `patio`, `cube`, `pilotis` et `longere` (présentation), `terrasses` (parcours), `brique` (suivi), `etages` (appel final). Celle de la simulation suit les niveaux, la surface, la structure et la toiture choisis.
+- **Photo :** « Panorama modernes Wohnhaus Kilver » (recadrée), TUBS, Wikimedia Commons, domaine public. Le pied de page la crédite.
 
 ## Logo et pied de page
 

@@ -1,0 +1,414 @@
+import { readFile } from 'node:fs/promises'
+import { createRequire } from 'node:module'
+
+import { expect, type Page, test } from '@playwright/test'
+
+import { confirmDialog, inDays, invitedEngineer } from './support/engineer'
+import { fillLogin, loginAdmin, PASSWORD, registerClient, uniqueEmail } from './support/fixtures'
+
+const WIDTHS = [320, 390, 768, 1024, 1440, 1920]
+const SHOTS = process.env.E2E_SCREENSHOTS
+
+interface Entity {
+  id: string
+  [key: string]: unknown
+}
+type Call = (method: string, path: string, data?: unknown) => Promise<{ status: number; body: Entity }>
+
+/** Appels à l'API réelle avec la session de la page (le jeton ne vit qu'en mémoire). */
+async function apiOf(page: Page): Promise<Call> {
+  const request = page.waitForRequest((r) => r.url().includes('/api/v1/') && !!r.headers().authorization)
+  await page.reload()
+  const { authorization = '' } = (await request).headers()
+  return async (method, path, data) => {
+    const response = await page.request.fetch(`/api/v1${path}`, { method, data, headers: { authorization } })
+    const text = await response.text()
+    return { status: response.status(), body: (text ? JSON.parse(text) : {}) as Entity }
+  }
+}
+
+async function ok(call: ReturnType<Call>): Promise<Entity> {
+  const { status, body } = await call
+  expect(status, JSON.stringify(body)).toBeLessThan(300)
+  return body
+}
+
+async function newClient(page: Page, prefix: string) {
+  const email = uniqueEmail(prefix)
+  await registerClient(page, email)
+  await fillLogin(page, email, PASSWORD)
+  await expect(page).toHaveURL(/\/espace$/)
+}
+
+async function ready(page: Page) {
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  await expect(page.locator('.animate-pulse')).toHaveCount(0)
+  await page.waitForLoadState('networkidle')
+}
+
+const overflow = (page: Page) =>
+  page.evaluate('document.documentElement.scrollWidth - document.documentElement.clientWidth')
+
+/** Règles d'accessibilité d'axe-core (installé avec eslint-plugin-jsx-a11y). */
+async function violations(page: Page): Promise<string[]> {
+  if (!(await page.evaluate('"axe" in globalThis')))
+    await page.evaluate(await readFile(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8'))
+  return page.evaluate(
+    `axe.run().then((r) => r.violations.map((v) => v.id + ' : ' + v.nodes.map((n) => n.target.join(' ')).join(' | ')))`,
+  )
+}
+
+const HOUSE = {
+  surface: 120,
+  levels: 2,
+  rooms: 5,
+  construction_type: 'maconnerie_briques',
+  roof_type: 'tole',
+  finish_level: 'standard',
+  region: 'Analamanga',
+}
+
+test('espace client : de la première simulation à la clôture', async ({ page: client, browser }) => {
+  test.setTimeout(420_000)
+  const errors: string[] = []
+  client.on('pageerror', (e) => errors.push(e.message))
+
+  // Tableau de bord vide.
+  await newClient(client, 'espace.client')
+  await expect(client.getByText('Votre future maison commence ici.')).toBeVisible()
+  if (SHOTS) {
+    await ready(client)
+    await client.screenshot({ path: `${SHOTS}/espace-nouveau.png`, fullPage: true })
+  }
+
+  // Trois simulations depuis l'interface, puis comparaison.
+  for (const [name, surface] of [
+    ['Compacte', 80],
+    ['Familiale', 120],
+    ['Spacieuse', 180],
+  ] as const) {
+    await client.goto('/simulation')
+    await client.getByLabel(/Surface habitable/).fill(String(surface))
+    await client.getByRole('button', { name: 'Estimer' }).click()
+    await client.getByLabel(/Nom de la simulation/).fill(name)
+    await client.getByRole('button', { name: 'Enregistrer', exact: true }).click()
+    await expect(client).toHaveURL(/\/simulations(#.*)?$/)
+  }
+  for (const name of ['Compacte', 'Familiale', 'Spacieuse'])
+    await client.getByLabel(`Comparer ${name}`).check()
+  await client.getByRole('link', { name: 'Comparer', exact: true }).click()
+  await expect(client.getByRole('table', { name: 'Comparaison de 3 simulations' })).toBeVisible()
+  const comparePath = client.url()
+
+  // Demande créée depuis une simulation.
+  await client.getByRole('link', { name: 'Créer une demande avec Familiale' }).click()
+  await expect(client.getByLabel('Titre')).toHaveValue('Familiale')
+  await client.getByLabel('Titre').fill('Maison à Ivato')
+  await client.getByLabel('Description').fill('Maison familiale de plain-pied, trois chambres.')
+  await client.getByLabel('Adresse du terrain').fill('Lot II A 45 Ivato')
+  await client.getByLabel('Ville').fill('Antananarivo')
+  await client.getByRole('button', { name: 'Soumettre la demande' }).click()
+  await expect(client.getByRole('heading', { level: 1, name: /Maison à Ivato/ })).toBeVisible()
+  const demandPath = new URL(client.url()).pathname
+  const demandId = demandPath.split('/').pop() ?? ''
+
+  // Affectation, visite et étude.
+  const admin = await (await browser.newContext()).newPage()
+  await loginAdmin(admin)
+  const engineer = await invitedEngineer(admin, browser, 'Rakoto')
+  const asEngineer = await apiOf(engineer)
+  const asAdmin = await apiOf(admin)
+  const engineerId = (await ok(asEngineer('GET', '/users/me'))).id
+  const assign = (id: string) => ok(asAdmin('POST', `/demands/${id}/assign`, { engineer_id: engineerId }))
+  await assign(demandId)
+  await ok(asEngineer('PUT', `/demands/${demandId}/visit`, { planned_at: `${inDays(4)}T09:30:00+03:00` }))
+  await client.goto('/espace')
+  await expect(client.getByRole('link', { name: /Visite technique Maison à Ivato/ })).toBeVisible()
+  await client.goto(`${demandPath}?onglet=visite`)
+  await expect(client.getByText(/Rendez-vous le .*09:30/)).toBeVisible()
+
+  const study = async (id: string, feasible: boolean) => {
+    await ok(
+      asEngineer('PUT', `/demands/${id}/study`, {
+        visit_date: inDays(0),
+        soil_type: 'Latérite',
+        observations: 'Observations de test.',
+        recommendations: 'Recommandations de test.',
+      }),
+    )
+    await ok(asEngineer('POST', `/demands/${id}/study/validate`, { feasible }))
+  }
+  // Trois prestations du catalogue installé, de trois lots différents.
+  const catalogue = (await ok(asEngineer('GET', '/services'))) as unknown as Entity[]
+  const lots = [...new Map(catalogue.map((s) => [s.category, s])).values()].slice(0, 3)
+  const line = (index: number, quantity: number) => {
+    const { id, designation, unit, unit_price } = lots[index]!
+    return { service_id: id, designation: String(designation), unit, unit_price, quantity }
+  }
+  const LINES = [line(0, 40), line(1, 250)]
+  const sendQuote = async (id: string, lines: typeof LINES) => {
+    const quote = await ok(asEngineer('POST', `/demands/${id}/quotes`, { copy_previous: true }))
+    await ok(
+      asEngineer('PUT', `/quotes/${quote.id}`, {
+        valid_until: inDays(30),
+        notes: 'Conditions de test.',
+        lines,
+      }),
+    )
+    return ok(asEngineer('POST', `/quotes/${quote.id}/send`))
+  }
+  await study(demandId, true)
+  await sendQuote(demandId, LINES)
+
+  // Le client demande une révision, compare les versions et accepte la seconde.
+  await client.goto('/espace')
+  await client.getByRole('link', { name: 'Examiner le devis' }).click()
+  await client.getByRole('button', { name: 'Demander une révision' }).click()
+  await client.getByLabel('Modifications souhaitées').fill('Réduire la maçonnerie, ajouter la peinture.')
+  await confirmDialog(client, 'Envoyer la demande')
+  await expect(client.getByText('Révision demandée').first()).toBeVisible()
+  const v1Path = new URL(client.url()).pathname
+
+  await sendQuote(demandId, [line(0, 40), line(1, 200), line(2, 30)])
+  await client.goto('/devis?statut=examiner')
+  await client.getByRole('link', { name: 'Examiner le devis' }).click()
+  const changes = client.getByRole('table', { name: 'Différences entre les versions 1 et 2' })
+  await expect(changes.getByRole('row', { name: `${line(2, 1).designation} Ajoutée` })).toBeVisible()
+  await expect(changes.getByRole('row', { name: `${line(1, 1).designation} Modifiée` })).toBeVisible()
+  const quotePath = new URL(client.url()).pathname
+  if (SHOTS) {
+    await ready(client)
+    await client.screenshot({ path: `${SHOTS}/devis-detail.png`, fullPage: true })
+  }
+  await client.goto(v1Path)
+  await expect(client.getByText('Une version plus récente existe')).toBeVisible()
+  await expect(client.getByRole('button', { name: 'Accepter le devis' })).toHaveCount(0)
+
+  // Autres dossiers : non faisable, refusé, second projet.
+  const asClient = await apiOf(client)
+  const otherDemand = async (title: string, city: string) => {
+    const fields = {
+      title,
+      city,
+      description: 'Dossier de test pour les autres cas.',
+      address: 'Lot de test',
+    }
+    const { id } = await ok(asClient('POST', '/demands', { ...HOUSE, ...fields }))
+    await assign(id)
+    return id
+  }
+  await study(await otherDemand('Terrain inondable', 'Toamasina'), false)
+  const refused = await otherDemand('Extension refusée', 'Antsirabe')
+  await study(refused, true)
+  await ok(
+    asClient('POST', `/quotes/${(await sendQuote(refused, LINES)).id}/respond`, { decision: 'refuser' }),
+  )
+  const second = await otherDemand('Maison à Antsirabe', 'Antsirabe')
+  await study(second, true)
+  await ok(
+    asClient('POST', `/quotes/${(await sendQuote(second, LINES)).id}/respond`, { decision: 'accepter' }),
+  )
+
+  await client.goto(quotePath)
+  await client.getByRole('button', { name: 'Accepter le devis' }).click()
+  const acceptance = client.getByRole('dialog')
+  await expect(acceptance.getByRole('button', { name: 'Accepter le devis' })).toBeDisabled()
+  await acceptance.getByLabel(/J’ai lu ce devis/).check()
+  await confirmDialog(client, 'Accepter le devis')
+  await expect(client).toHaveURL(/\/projets\//)
+  const projectPath = new URL(client.url()).pathname
+  const projectId = projectPath.split('/').pop() ?? ''
+  await client.goto(quotePath)
+  await expect(client.getByText('Votre devis a été accepté.')).toBeVisible()
+  await expect(client.getByRole('link', { name: 'Accéder à mon projet' })).toHaveAttribute(
+    'href',
+    projectPath,
+  )
+
+  await client.goto('/demandes?statut=non_faisable')
+  await expect(client.getByRole('link', { name: 'Voir les conclusions' })).toBeVisible()
+  await client.goto('/devis?statut=refuses')
+  await expect(client.getByRole('link', { name: 'Extension refusée' })).toBeVisible()
+
+  // Planning, avancement, matériaux et photo saisis par l'ingénieur.
+  const tasks: string[] = []
+  for (const [i, [stage, name, days]] of (
+    [
+      ['Gros œuvre', 'Fondations', 10],
+      ['Gros œuvre', 'Murs', 15],
+      ['Finitions', 'Fin du gros œuvre', 0],
+      ['Finitions', 'Peinture', 8],
+    ] as const
+  ).entries()) {
+    let detail = await ok(asEngineer('GET', `/projects/${projectId}`))
+    if (!(detail.stages as Entity[]).some((s) => s.name === stage))
+      detail = await ok(asEngineer('POST', `/projects/${projectId}/stages`, { name: stage }))
+    const stageId = (detail.stages as Entity[]).find((s) => s.name === stage)?.id
+    detail = await ok(
+      asEngineer('POST', `/projects/${projectId}/tasks`, { stage_id: stageId, name, duration_days: days }),
+    )
+    tasks.push((detail.tasks as Entity[]).find((t) => t.name === name)?.id ?? '')
+    if (i) await ok(asEngineer('PUT', `/tasks/${tasks[i]}/dependencies`, { depends_on: [tasks[i - 1]] }))
+  }
+  await ok(
+    asEngineer('PUT', `/projects/${projectId}`, {
+      name: 'Maison à Ivato',
+      start_date: inDays(0),
+      planned_end_date: inDays(120),
+    }),
+  )
+  await ok(asEngineer('POST', `/projects/${projectId}/transition`, { action: 'demarrer' }))
+  await ok(asEngineer('POST', `/projects/${projectId}/planning/recalculate`))
+  await ok(
+    asEngineer('POST', `/tasks/${tasks[0]}/progress`, { progress: 60, observation: 'Semelles coulées' }),
+  )
+  for (const [name, used] of [
+    ['Ciment', 120],
+    ['Sable', 5],
+  ] as const)
+    await ok(
+      asEngineer('POST', `/projects/${projectId}/materials`, {
+        name,
+        unit: 'sac',
+        planned_quantity: 100,
+        used_quantity: used,
+        unit_price: 38000,
+        task_id: tasks[0],
+      }),
+    )
+  // Image neutre, annoncée comme un fichier de test : aucune fausse photo de chantier.
+  const card = await (await browser.newContext({ viewport: { width: 800, height: 600 } })).newPage()
+  await card.setContent(
+    '<body style="background:#dfe7e5;font:48px sans-serif;padding:200px">IMAGE DE TEST</body>',
+  )
+  const image = await card.screenshot({ type: 'png' })
+  await engineer.goto(`${projectPath}/photos`)
+  for (const caption of ['Image de test A', 'Image de test B']) {
+    await engineer.getByLabel('Tâche', { exact: true }).selectOption({ label: 'Fondations' })
+    await engineer.getByLabel('Légende (facultatif)').fill(caption)
+    await engineer
+      .locator('input[type=file]')
+      .setInputFiles({ name: 't.png', mimeType: 'image/png', buffer: image })
+    await expect(engineer.getByRole('img', { name: caption })).toBeVisible()
+  }
+
+  // Le client suit son projet ; il ne peut rien modifier.
+  await client.goto('/espace')
+  const chooser = client.getByLabel('Projet affiché')
+  const option = chooser.locator('option', { hasText: 'Maison à Ivato' })
+  await chooser.selectOption((await option.getAttribute('value')) ?? '')
+  await client.reload()
+  await expect(client.getByRole('heading', { name: 'Maison à Ivato' })).toBeVisible()
+  await client.goto(projectPath)
+  await expect(client.getByText('étape actuelle')).toBeVisible()
+  await client.getByRole('link', { name: 'Voir le planning complet' }).click()
+  for (const view of ['Tableau', 'Gantt', 'Calendrier', 'Kanban', 'PERT']) {
+    await client.getByRole('link', { name: view, exact: true }).click()
+    await expect(client.getByText('Fondations').first()).toBeVisible()
+    await expect(client.getByRole('button', { name: /Nouvelle (tâche|étape)/ })).toHaveCount(0)
+    expect(await client.locator('[draggable=true]').count()).toBe(0)
+  }
+  await client.getByRole('link', { name: 'Matériaux', exact: true }).click()
+  await client.getByLabel('Dépassements').check()
+  await expect(client.getByRole('cell', { name: /Ciment/ })).toBeVisible()
+  await expect(client.getByRole('cell', { name: /Sable/ })).toHaveCount(0)
+  await client.getByRole('link', { name: 'Photographies' }).click()
+  await client.getByRole('button', { name: /Agrandir : Image de test B/ }).click()
+  await client.keyboard.press('ArrowRight')
+  await expect(client.getByRole('dialog', { name: 'Image de test A' })).toBeVisible()
+  const saving = client.waitForEvent('download')
+  await client.getByRole('button', { name: 'Télécharger' }).click()
+  expect((await saving).suggestedFilename()).toMatch(/^PRJ-\d+-/)
+  await client.keyboard.press('Escape')
+  await client.getByRole('link', { name: 'Budget', exact: true }).click()
+  await expect(client.getByText('Estimation de départ')).toBeVisible()
+  await client.getByRole('link', { name: 'Historique' }).click()
+  await expect(client.getByText('Semelles coulées').first()).toBeVisible()
+  await client.goto('/notifications')
+  await expect(client.getByText(/devis/i).first()).toBeVisible()
+
+  // Recherche au clavier.
+  await client.goto('/espace')
+  await ready(client)
+  await client.keyboard.press('Control+k')
+  await client.getByRole('searchbox', { name: 'Rechercher' }).fill('antsirabe')
+  await expect(
+    client
+      .getByRole('dialog')
+      .getByRole('link', { name: /Maison à Antsirabe/ })
+      .first(),
+  ).toBeVisible()
+  await client.keyboard.press('Escape')
+
+  // Un autre client n'accède à rien, dans l'interface comme dans l'API.
+  const stranger = await (await browser.newContext()).newPage()
+  await newClient(stranger, 'espace.tiers')
+  const asStranger = await apiOf(stranger)
+  const simulationId = ((await ok(asClient('GET', '/simulations'))) as unknown as Entity[])[0]?.id ?? ''
+  for (const path of [
+    `/simulations/${simulationId}`,
+    `/demands/${demandId}`,
+    `/quotes/${quotePath.split('/').pop()}`,
+    `/projects/${projectId}`,
+    `/projects/${projectId}/history`,
+    `/projects/${projectId}/photos`,
+  ])
+    expect([403, 404], path).toContain((await asStranger('GET', path)).status)
+  await stranger.goto(projectPath)
+  await expect(stranger.getByRole('heading', { name: 'Maison à Ivato' })).toHaveCount(0)
+
+  // Six largeurs, sans débordement ; accessibilité et captures aux tailles de référence.
+  const pages: Record<string, string> = {
+    espace: '/espace',
+    simulations: '/simulations',
+    'simulation-detail': `/simulations/${simulationId}`,
+    comparaison: comparePath,
+    demandes: '/demandes',
+    'demande-detail': demandPath,
+    'demande-etude': `${demandPath}?onglet=etude`,
+    devis: '/devis',
+    'devis-accepte': quotePath,
+    projets: '/projets',
+    'projet-detail': projectPath,
+    'projet-planning': `${projectPath}/planning`,
+    'projet-budget': `${projectPath}/budget`,
+    'projet-materiaux': `${projectPath}/materiaux`,
+    'projet-photos': `${projectPath}/photos`,
+    'projet-documents': `${projectPath}/documents`,
+    'projet-historique': `${projectPath}/historique`,
+    'projet-reception': `${projectPath}/reception`,
+  }
+  await client.emulateMedia({ reducedMotion: 'reduce' })
+  for (const [name, path] of Object.entries(pages)) {
+    await client.setViewportSize({ width: 1440, height: 900 })
+    await client.goto(path)
+    for (const width of WIDTHS) {
+      await client.setViewportSize({ width, height: 900 })
+      await ready(client)
+      expect.soft(await overflow(client), `${name} à ${width} px`).toBeLessThanOrEqual(0)
+      if (SHOTS && [390, 1440].includes(width))
+        await client.screenshot({ path: `${SHOTS}/${name}-${width}.png`, fullPage: true })
+      if (width === 390 || width === 1440) {
+        const found = await violations(client)
+        expect.soft(found, `${name} à ${width} px`).toEqual([])
+      }
+    }
+  }
+  await client.setViewportSize({ width: 1440, height: 900 })
+
+  // Fin des travaux, réception et clôture.
+  for (const id of tasks) await ok(asEngineer('POST', `/tasks/${id}/progress`, { progress: 100 }))
+  await ok(asEngineer('POST', `/projects/${projectId}/transition`, { action: 'terminer' }))
+  await client.goto('/espace')
+  await client.getByRole('link', { name: 'Voir la réception' }).click()
+  await client.getByRole('button', { name: 'Valider la réception' }).click()
+  await client.getByLabel(/Réserves/).fill('Aucune réserve.')
+  await confirmDialog(client, 'Valider la réception')
+  await expect(client.getByText('Aucune réserve.')).toBeVisible()
+  await ok(asEngineer('POST', `/projects/${projectId}/close`))
+  await client.goto('/projets?statut=termines')
+  await expect(client.getByRole('link', { name: /Maison à Ivato/ })).toBeVisible()
+  await client.goto(`${projectPath}/historique`)
+  await expect(client.getByText(/clôtur/i).first()).toBeVisible()
+  expect(errors).toEqual([])
+})

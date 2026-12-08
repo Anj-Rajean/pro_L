@@ -1,65 +1,80 @@
+import { lazy, Suspense } from 'react'
 import { createBrowserRouter, Navigate, Outlet, ScrollRestoration } from 'react-router'
 
-import { AppShell } from '@/components/layout/AppShell'
-import { AppearancePage } from '@/features/account/AppearancePage'
-import { DataPage } from '@/features/account/DataPage'
-import { DevicesPage } from '@/features/account/DevicesPage'
-import { EngineerProfilePage } from '@/features/account/EngineerProfilePage'
-import { NotificationsPage } from '@/features/account/NotificationsPage'
-import { OverviewPage } from '@/features/account/OverviewPage'
-import { PersonalInfoPage } from '@/features/account/PersonalInfoPage'
-import { SecurityPage } from '@/features/account/SecurityPage'
-import { SettingsLayout } from '@/features/account/SettingsLayout'
-import { AuditPage } from '@/features/admin/AuditPage'
-import { EstimationPage } from '@/features/admin/EstimationPage'
-import { ServicesPage } from '@/features/admin/ServicesPage'
-import { InvitationsPage } from '@/features/admin/InvitationsPage'
-import { PermissionsPage } from '@/features/admin/PermissionsPage'
-import { PolicyPage } from '@/features/admin/PolicyPage'
-import { RolesPage } from '@/features/admin/RolesPage'
-import { UserDetailPage } from '@/features/admin/UserDetailPage'
-import { UsersPage } from '@/features/admin/UsersPage'
-import { AcceptInvitationPage } from '@/features/auth/AcceptInvitationPage'
-import { ConfirmEmailChangePage } from '@/features/auth/ConfirmEmailChangePage'
-import { ForgotPasswordPage } from '@/features/auth/ForgotPasswordPage'
-import { GoogleCallbackPage } from '@/features/auth/GoogleSignIn'
-import { LoginPage } from '@/features/auth/LoginPage'
-import { MfaEnrollmentPage } from '@/features/auth/MfaEnrollmentPage'
-import { MfaVerifyPage } from '@/features/auth/MfaVerifyPage'
-import { RecoveryLoginPage } from '@/features/auth/RecoveryLoginPage'
-import { RegisterPage } from '@/features/auth/RegisterPage'
-import { ResetPasswordPage } from '@/features/auth/ResetPasswordPage'
-import {
-  AccessDeniedPage,
-  AccountDeletedPage,
-  AccountSuspendedPage,
-  NotFoundPage,
-  SessionExpiredPage,
-} from '@/features/auth/StatusPages'
-import { VerifyEmailPage } from '@/features/auth/VerifyEmailPage'
-import { DemandDetailPage } from '@/features/demands/DemandDetailPage'
-import { DemandsPage } from '@/features/demands/DemandsPage'
-import { EditDemandPage } from '@/features/demands/EditDemandPage'
-import { NewDemandPage } from '@/features/demands/NewDemandPage'
-import { HomePage } from '@/features/home/HomePage'
-import { SpacePage } from '@/features/home/SpacePage'
-import { AdminLegalPage } from '@/features/legal/AdminLegalPage'
-import { AdminLegalVersionPage } from '@/features/legal/AdminLegalVersionPage'
-import { ContactPage } from '@/features/legal/ContactPage'
-import { LegalPage } from '@/features/legal/LegalPage'
-import { LegalSettingsPage } from '@/features/legal/LegalSettingsPage'
-import { InboxPage } from '@/features/notifications/InboxPage'
-import { PlanningPage } from '@/features/planning/PlanningPage'
-import { ProjectDetailPage } from '@/features/projects/ProjectDetailPage'
-import { ProjectsPage } from '@/features/projects/ProjectsPage'
-import { QuoteDetailPage } from '@/features/quotes/QuoteDetailPage'
-import { QuotesPage } from '@/features/quotes/QuotesPage'
-import { MySimulationsPage } from '@/features/simulation/MySimulationsPage'
-import { SimulationPage } from '@/features/simulation/SimulationPage'
+import { PageSkeleton } from '@/components/ui/Skeleton'
+import { LandingPage } from '@/features/landing/LandingPage'
 
-import { AdminIndex } from './AdminIndex'
 import { GuestOnly, RequireAnyPermission, RequireAuth, RequireKind, RequirePermission } from './guards'
 import { RouteErrorPage } from './RouteErrorPage'
+
+/** L'accueil ne charge pas le code de l'application : il arrive avec la première autre page. */
+const page = <K extends keyof typeof import('./pages')>(name: K) =>
+  lazy(() => import('./pages').then((pages) => ({ default: pages[name] })))
+
+const AcceptInvitationPage = page('AcceptInvitationPage')
+const AccessDeniedPage = page('AccessDeniedPage')
+const AccountDeletedPage = page('AccountDeletedPage')
+const AccountSuspendedPage = page('AccountSuspendedPage')
+const AdminIndex = page('AdminIndex')
+const AdminLegalPage = page('AdminLegalPage')
+const AdminLegalVersionPage = page('AdminLegalVersionPage')
+const AppShell = page('AppShell')
+const AppearancePage = page('AppearancePage')
+const AuditPage = page('AuditPage')
+const BudgetPage = page('BudgetPage')
+const CompareSimulationsPage = page('CompareSimulationsPage')
+const ConfirmEmailChangePage = page('ConfirmEmailChangePage')
+const ContactPage = page('ContactPage')
+const DataPage = page('DataPage')
+const DemandDetailPage = page('DemandDetailPage')
+const DemandsPage = page('DemandsPage')
+const DevicesPage = page('DevicesPage')
+const DocumentsPage = page('DocumentsPage')
+const EditDemandPage = page('EditDemandPage')
+const EngineerProfilePage = page('EngineerProfilePage')
+const EstimationPage = page('EstimationPage')
+const ForgotPasswordPage = page('ForgotPasswordPage')
+const GoogleCallbackPage = page('GoogleCallbackPage')
+const HistoryPage = page('HistoryPage')
+const InboxPage = page('InboxPage')
+const InvitationsPage = page('InvitationsPage')
+const LegalPage = page('LegalPage')
+const LegalSettingsPage = page('LegalSettingsPage')
+const LoginPage = page('LoginPage')
+const MaterialsPage = page('MaterialsPage')
+const MfaEnrollmentPage = page('MfaEnrollmentPage')
+const MfaVerifyPage = page('MfaVerifyPage')
+const MySimulationsPage = page('MySimulationsPage')
+const NewDemandPage = page('NewDemandPage')
+const NotFoundPage = page('NotFoundPage')
+const NotificationsPage = page('NotificationsPage')
+const OverviewPage = page('OverviewPage')
+const PermissionsPage = page('PermissionsPage')
+const PersonalInfoPage = page('PersonalInfoPage')
+const PhotosPage = page('PhotosPage')
+const PlanningPage = page('PlanningPage')
+const PolicyPage = page('PolicyPage')
+const ProjectLayout = page('ProjectLayout')
+const ProjectOverviewPage = page('ProjectOverviewPage')
+const ProjectsPage = page('ProjectsPage')
+const QuoteDetailPage = page('QuoteDetailPage')
+const QuotesPage = page('QuotesPage')
+const ReceptionPage = page('ReceptionPage')
+const RecoveryLoginPage = page('RecoveryLoginPage')
+const RegisterPage = page('RegisterPage')
+const ResetPasswordPage = page('ResetPasswordPage')
+const RolesPage = page('RolesPage')
+const SecurityPage = page('SecurityPage')
+const ServicesPage = page('ServicesPage')
+const SessionExpiredPage = page('SessionExpiredPage')
+const SettingsLayout = page('SettingsLayout')
+const SimulationDetailPage = page('SimulationDetailPage')
+const SimulationLayout = page('SimulationLayout')
+const SimulationPage = page('SimulationPage')
+const SpacePage = page('SpacePage')
+const UserDetailPage = page('UserDetailPage')
+const UsersPage = page('UsersPage')
+const VerifyEmailPage = page('VerifyEmailPage')
 
 const DEMAND_PERMS = ['demands.read_own', 'demands.read_assigned', 'projects.read_all']
 const QUOTE_PERMS = ['quotes.read_own', 'quotes.manage_assigned', 'projects.read_all']
@@ -69,15 +84,23 @@ export const routes = [
   {
     element: (
       <>
-        <Outlet />
+        <Suspense
+          fallback={
+            <div className="mx-auto max-w-3xl p-10">
+              <PageSkeleton />
+            </div>
+          }
+        >
+          <Outlet />
+        </Suspense>
         {/* Haut de page à chaque navigation, position retrouvée avec « Précédent ». */}
         <ScrollRestoration />
       </>
     ),
     errorElement: <RouteErrorPage />,
     children: [
-      { path: '/', element: <HomePage /> },
-      { path: '/simulation', element: <SimulationPage /> },
+      { path: '/', element: <LandingPage /> },
+      { element: <SimulationLayout />, children: [{ path: '/simulation', element: <SimulationPage /> }] },
       { path: '/legal/:code', element: <LegalPage /> },
       { path: '/legal/:code/versions/:version', element: <LegalPage /> },
       { path: '/contact', element: <ContactPage /> },
@@ -117,9 +140,14 @@ export const routes = [
                 path: '/simulations',
                 element: (
                   <RequirePermission permission="simulations.run">
-                    <MySimulationsPage />
+                    <Outlet />
                   </RequirePermission>
                 ),
+                children: [
+                  { index: true, element: <MySimulationsPage /> },
+                  { path: 'comparer', element: <CompareSimulationsPage /> },
+                  { path: ':id', element: <SimulationDetailPage /> },
+                ],
               },
               {
                 path: '/demandes',
@@ -178,20 +206,22 @@ export const routes = [
                 ),
               },
               {
-                path: '/projets/:id/planning',
-                element: (
-                  <RequireAnyPermission permissions={PROJECT_PERMS}>
-                    <PlanningPage />
-                  </RequireAnyPermission>
-                ),
-              },
-              {
                 path: '/projets/:id',
                 element: (
                   <RequireAnyPermission permissions={PROJECT_PERMS}>
-                    <ProjectDetailPage />
+                    <ProjectLayout />
                   </RequireAnyPermission>
                 ),
+                children: [
+                  { index: true, element: <ProjectOverviewPage /> },
+                  { path: 'planning', element: <PlanningPage /> },
+                  { path: 'budget', element: <BudgetPage /> },
+                  { path: 'materiaux', element: <MaterialsPage /> },
+                  { path: 'photos', element: <PhotosPage /> },
+                  { path: 'documents', element: <DocumentsPage /> },
+                  { path: 'historique', element: <HistoryPage /> },
+                  { path: 'reception', element: <ReceptionPage /> },
+                ],
               },
               {
                 element: <SettingsLayout />,

@@ -68,6 +68,30 @@ def get_simulation(simulation_id: uuid.UUID, auth: SimAuth, db: DbSession) -> Si
     return service.get_simulation(db, auth.user, simulation_id)
 
 
+@router.put(
+    "/simulations/{simulation_id}",
+    response_model=SimulationOut,
+    summary="Renommer ou modifier une simulation",
+    description="L'estimation est recalculée si les caractéristiques changent. Les demandes déjà "
+    "déposées gardent leur propre copie des caractéristiques.",
+)
+def update_simulation(
+    simulation_id: uuid.UUID, body: SimulationIn, auth: SimAuth, db: DbSession
+) -> SimulationOut:
+    rate_limit.hit(db, f"simulate:user:{auth.user.id}", limit=60, window=timedelta(hours=1))
+    return service.update_simulation(db, auth.user, simulation_id, body)
+
+
+@router.post(
+    "/simulations/{simulation_id}/estimate",
+    response_model=SimulationOut,
+    summary="Relancer l'estimation d'une simulation",
+)
+def refresh_simulation(simulation_id: uuid.UUID, auth: SimAuth, db: DbSession) -> SimulationOut:
+    rate_limit.hit(db, f"simulate:user:{auth.user.id}", limit=60, window=timedelta(hours=1))
+    return service.refresh_simulation(db, auth.user, simulation_id)
+
+
 @router.delete(
     "/simulations/{simulation_id}",
     status_code=status.HTTP_204_NO_CONTENT,

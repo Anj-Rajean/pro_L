@@ -10,11 +10,11 @@ test.describe('Parcours client', () => {
 
     await fillLogin(page, email, PASSWORD)
     await expect(page).toHaveURL(/\/espace$/)
-    await expect(page.getByRole('heading', { name: 'Bonjour Voahangy' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Bonjour, Voahangy' })).toBeVisible()
 
     // Session restaurée après rechargement (cookie HttpOnly), sans stockage local du jeton.
     await page.reload()
-    await expect(page.getByRole('heading', { name: 'Bonjour Voahangy' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Bonjour, Voahangy' })).toBeVisible()
     const stored = await page.evaluate(() =>
       [localStorage, sessionStorage]
         .flatMap((store) =>

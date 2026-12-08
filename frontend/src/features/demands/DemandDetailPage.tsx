@@ -1,25 +1,33 @@
 import { ArrowRight, FileText, HardHat } from 'lucide-react'
-import { useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { useState, type ReactNode } from 'react'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 
+import { Breadcrumb } from '@/components/ui/Breadcrumb'
 import { Button, buttonClass } from '@/components/ui/Button'
 import { Dialog } from '@/components/ui/Dialog'
+import { FactList } from '@/components/ui/FactList'
 import { Textarea } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { PageHeader, SettingsSection } from '@/components/ui/Settings'
 import { PageSkeleton } from '@/components/ui/Skeleton'
 import { Alert, ErrorState } from '@/components/ui/States'
+import { paramTabs } from '@/components/ui/paramTabs'
+import { TabNav } from '@/components/ui/TabNav'
+import { Timeline } from '@/components/ui/Timeline'
 import { useToast } from '@/components/ui/Toast'
 import { useAuth } from '@/lib/auth'
 import { AVAILABILITY_LABELS, formatDate, formatDateTime } from '@/lib/format'
 import { errorMessage } from '@/lib/forms'
 
+import { ConstructionStepper } from '../business/ConstructionStepper'
+import { journeyOf } from '../business/journey'
 import {
   constructionLabel,
   DEMAND_STATUS,
   finishLabel,
   formatAr,
   formatNumber,
+  levelsLabel,
   QUOTE_STATUS,
   roofLabel,
   statusOf,
@@ -36,35 +44,79 @@ function personName(p: Person | null): string {
   return p ? `${p.first_name} ${p.last_name}` : '—'
 }
 
-function Facts({ demand }: { demand: DemandDetail }) {
-  const rows: [string, string][] = [
-    ['Adresse', `${demand.address}, ${demand.city}`],
-    ['Région', demand.region ?? '—'],
-    ['Surface du terrain', demand.land_area ? `${formatNumber(demand.land_area)} m²` : '—'],
+const houseFacts = (demand: DemandDetail): [string, string][] => [
+  ['Surface habitable', `${formatNumber(demand.surface)} m²`],
+  ['Niveaux', levelsLabel(demand.levels)],
+  ['Pièces', String(demand.rooms)],
+  ['Structure', constructionLabel(demand.construction_type)],
+  ['Toiture', roofLabel(demand.roof_type)],
+  ['Finition', finishLabel(demand.finish_level)],
+  ['Surface du terrain', demand.land_area ? `${formatNumber(demand.land_area)} m²` : 'Non précisée'],
+  ['Adresse', `${demand.address}, ${demand.city}`],
+  ['Région', demand.region ?? 'Non précisée'],
+]
+
+const PROGRESS_TEXT: Record<string, string> = {
+  soumise: 'Votre demande attend un ingénieur responsable.',
+  affectee: 'L’ingénieur va fixer la visite du terrain.',
+  etude: 'L’étude technique est en cours.',
+  faisable: 'Projet faisable : l’ingénieur prépare le devis.',
+  devis: 'L’ingénieur a transmis un devis.',
+}
+
+function Summary({ demand, isClient }: { demand: DemandDetail; isClient: boolean }) {
+  const pending = demand.quotes.find((q) => q.status === 'envoye' && !q.is_expired)
+  const facts: [string, ReactNode][] = [
+    isClient
+      ? ['Déposée le', formatDate(demand.created_at)]
+      : ['Client', `${personName(demand.client)} · ${demand.client.email}`],
+    ['Ingénieur responsable', demand.engineer ? personName(demand.engineer) : 'En attente d’affectation'],
     ['Budget envisagé', formatAr(demand.budget)],
-    ['Début souhaité', demand.desired_start ? formatDate(demand.desired_start) : '—'],
-    ['Surface habitable', `${formatNumber(demand.surface)} m²`],
-    ['Niveaux et pièces', `${demand.levels} niveau(x), ${demand.rooms} pièces`],
-    ['Construction', constructionLabel(demand.construction_type)],
-    ['Toiture', roofLabel(demand.roof_type)],
-    ['Finition', finishLabel(demand.finish_level)],
-    ['Client', `${personName(demand.client)} · ${demand.client.email}`],
-    ['Ingénieur responsable', personName(demand.engineer)],
+    ['Début souhaité', demand.desired_start ? formatDate(demand.desired_start) : 'Non précisé'],
+    ['Dernière mise à jour', formatDateTime(demand.updated_at)],
   ]
+  if (demand.simulation_id)
+    facts.push([
+      'Simulation d’origine',
+      <Link
+        key="simulation"
+        to={`/simulations/${demand.simulation_id}`}
+        className="text-accent font-semibold hover:underline"
+      >
+        Voir la simulation
+      </Link>,
+    ])
+  const next = pending && isClient ? null : isClient ? PROGRESS_TEXT[demand.status] : null
   return (
-    <SettingsSection padded title="Détails">
-      <div className="flex flex-col gap-5">
-        <p className="text-body whitespace-pre-line">{demand.description}</p>
-        <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {rows.map(([label, value]) => (
-            <div key={label}>
-              <dt className="text-footnote text-label-2">{label}</dt>
-              <dd className="text-body">{value}</dd>
+    <>
+      <SettingsSection padded title="Avancement du dossier">
+        <div className="flex flex-col gap-5">
+          <ConstructionStepper
+            label={`Parcours de ${demand.title}`}
+            steps={journeyOf(
+              demand,
+              demand.simulation_id !== null,
+              demand.project_id ? { status: 'en_cours' } : undefined,
+            )}
+          />
+          {next ? <p className="text-body text-label-2">{next}</p> : null}
+          {pending && isClient ? (
+            <div className="rounded-control bg-warning-soft flex flex-wrap items-center justify-between gap-3 p-4">
+              <p className="text-body font-semibold">Un devis attend votre réponse.</p>
+              <Link to={`/devis/${pending.id}`} className={buttonClass('primary', 'sm')}>
+                Examiner le devis
+              </Link>
             </div>
-          ))}
-        </dl>
-      </div>
-    </SettingsSection>
+          ) : null}
+        </div>
+      </SettingsSection>
+      <SettingsSection padded title="Projet">
+        <div className="flex flex-col gap-5">
+          <p className="text-body whitespace-pre-line">{demand.description}</p>
+          <FactList facts={facts} />
+        </div>
+      </SettingsSection>
+    </>
   )
 }
 
@@ -125,7 +177,6 @@ function QuotesSection({ demand, canCreate }: { demand: DemandDetail; canCreate:
   const pending = demand.quotes.some(
     (q) => q.status === 'brouillon' || (q.status === 'envoye' && !q.is_expired),
   )
-  if (!demand.quotes.length && !canCreate) return null
   return (
     <SettingsSection padded title="Devis" description="Une seule version peut être acceptée.">
       <div className="flex flex-col gap-4">
@@ -175,25 +226,6 @@ function QuotesSection({ demand, canCreate }: { demand: DemandDetail; canCreate:
           </div>
         ) : null}
       </div>
-    </SettingsSection>
-  )
-}
-
-function Timeline({ demand }: { demand: DemandDetail }) {
-  return (
-    <SettingsSection padded title="Historique">
-      <ol className="flex flex-col gap-4">
-        {demand.events.map((e) => (
-          <li key={e.id} className="border-accent/40 border-l-2 pl-4">
-            <p className="text-body font-semibold">{statusOf(DEMAND_STATUS, e.to_status).label}</p>
-            {e.note ? <p className="text-body text-label-2">{e.note}</p> : null}
-            <p className="text-footnote text-label-3">
-              {formatDateTime(e.created_at)}
-              {e.actor_name ? ` · ${e.actor_name}` : ''}
-            </p>
-          </li>
-        ))}
-      </ol>
     </SettingsSection>
   )
 }
@@ -263,6 +295,7 @@ function CancelDialog({
 export function DemandDetailPage() {
   const { id = '' } = useParams()
   const { user, can } = useAuth()
+  const [params] = useSearchParams()
   const query = useDemand(id)
   const [cancelOpen, setCancelOpen] = useState(false)
   if (query.isPending) return <PageSkeleton />
@@ -273,15 +306,30 @@ export function DemandDetailPage() {
     isAssignedEngineer && can('studies.manage') && ['affectee', 'etude'].includes(demand.status)
   const canQuote =
     isAssignedEngineer && can('quotes.manage_assigned') && ['faisable', 'devis'].includes(demand.status)
+  const isClient = demand.client.id === user?.id
+  const { active, items } = paramTabs(params, 'onglet', [
+    { key: 'resume', label: 'Résumé' },
+    { key: 'caracteristiques', label: 'Caractéristiques' },
+    { key: 'visite', label: 'Visite' },
+    { key: 'etude', label: 'Étude' },
+    { key: 'devis', label: 'Devis', count: demand.quotes.length },
+    { key: 'historique', label: 'Historique' },
+  ])
   return (
     <div className="flex flex-col gap-6">
+      <Breadcrumb
+        items={[
+          ...(isClient ? [{ label: 'Mon espace', to: '/espace' }] : []),
+          { label: 'Demandes', to: '/demandes' },
+          { label: demand.reference },
+        ]}
+      />
       <PageHeader
-        eyebrow={demand.reference}
         title={demand.title}
         description={
           <span className="flex flex-wrap items-center gap-2">
             <StatusBadge map={DEMAND_STATUS} status={demand.status} />
-            <span>Déposée le {formatDate(demand.created_at)}</span>
+            <span>{demand.city}</span>
           </span>
         }
         actions={
@@ -316,12 +364,41 @@ export function DemandDetailPage() {
           <ArrowRight className="size-5" aria-hidden="true" />
         </Link>
       ) : null}
-      {can('demands.assign') && ASSIGNABLE.includes(demand.status) ? <AssignSection demand={demand} /> : null}
-      <Facts demand={demand} />
-      <VisitSection key={demand.visit_planned_at ?? 'none'} demand={demand} editable={studyEditable} />
-      <StudySection key={demand.study?.updated_at ?? 'new'} demand={demand} editable={studyEditable} />
-      <QuotesSection demand={demand} canCreate={canQuote} />
-      <Timeline demand={demand} />
+      <TabNav label="Détail de la demande" items={items} />
+      {active === 'resume' ? (
+        <>
+          {can('demands.assign') && ASSIGNABLE.includes(demand.status) ? (
+            <AssignSection demand={demand} />
+          ) : null}
+          <Summary demand={demand} isClient={isClient} />
+        </>
+      ) : active === 'caracteristiques' ? (
+        <SettingsSection
+          padded
+          title="Maison et terrain"
+          description="Caractéristiques enregistrées avec la demande, indépendantes de la simulation d’origine."
+        >
+          <FactList facts={houseFacts(demand)} />
+        </SettingsSection>
+      ) : active === 'visite' ? (
+        <VisitSection key={demand.visit_planned_at ?? 'none'} demand={demand} editable={studyEditable} />
+      ) : active === 'etude' ? (
+        <StudySection key={demand.study?.updated_at ?? 'new'} demand={demand} editable={studyEditable} />
+      ) : active === 'devis' ? (
+        <QuotesSection demand={demand} canCreate={canQuote} />
+      ) : (
+        <SettingsSection padded title="Historique">
+          <Timeline
+            items={demand.events.map((e) => ({
+              id: e.id,
+              title: statusOf(DEMAND_STATUS, e.to_status).label,
+              detail: e.note,
+              author: e.actor_name,
+              at: e.created_at,
+            }))}
+          />
+        </SettingsSection>
+      )}
       <CancelDialog demand={demand} open={cancelOpen} onClose={() => setCancelOpen(false)} />
     </div>
   )

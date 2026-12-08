@@ -104,7 +104,16 @@ export function StudySection({ demand, editable }: { demand: DemandDetail; edita
   })
 
   if (!editable) {
-    if (!study) return null
+    if (!study)
+      return (
+        <SettingsSection padded title="Étude technique">
+          <p className="text-body text-label-2">
+            {demand.status === 'etude'
+              ? 'L’étude est en cours. Ses conclusions s’afficheront ici dès que l’ingénieur les aura validées.'
+              : 'L’étude technique n’a pas encore commencé.'}
+          </p>
+        </SettingsSection>
+      )
     return (
       <SettingsSection padded title="Étude technique">
         <div className="flex flex-col gap-4">

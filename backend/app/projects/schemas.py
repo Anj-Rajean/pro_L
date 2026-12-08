@@ -271,11 +271,32 @@ class ProjectSummaryOut(OutputModel):
     client: PersonOut
     engineer: PersonOut
     created_at: datetime
+    request_id: uuid.UUID
+    quote_id: uuid.UUID
+    city: str
+    surface: Num
+    levels: int
+    construction_type: str
+    roof_type: str
+    # Première étape inachevée du planning ; vide si rien n'est planifié ou si tout est fini.
+    current_stage: str | None
+    late_tasks: int
+    cover_photo_id: uuid.UUID | None
+    last_activity_at: datetime
+
+
+class ProjectEventOut(OutputModel):
+    """Événement du projet communicable au client (aucune donnée technique ou de sécurité)."""
+
+    id: str
+    kind: Literal["projet", "planning", "avancement", "photo", "reception"]
+    title: str
+    detail: str | None
+    author_name: str | None
+    created_at: datetime
 
 
 class ProjectDetailOut(ProjectSummaryOut):
-    request_id: uuid.UUID
-    quote_id: uuid.UUID
     actual_start_date: date | None
     actual_end_date: date | None
     reception_validated_at: datetime | None

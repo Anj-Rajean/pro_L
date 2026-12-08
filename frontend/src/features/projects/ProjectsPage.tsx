@@ -1,66 +1,254 @@
-import { HardHat } from 'lucide-react'
-import { Link } from 'react-router'
+import { HardHat, LayoutGrid, List } from 'lucide-react'
+import { Link, useNavigate } from 'react-router'
 
+import { buttonClass } from '@/components/ui/Button'
+import { cardClass, cardHover } from '@/components/ui/card'
+import { DataTable } from '@/components/ui/DataTable'
+import { MetricCard, MetricGrid } from '@/components/ui/MetricCard'
+import { Segmented } from '@/components/ui/Segmented'
 import { PageHeader } from '@/components/ui/Settings'
 import { PageSkeleton } from '@/components/ui/Skeleton'
 import { EmptyState, ErrorState } from '@/components/ui/States'
+import { paramTabs } from '@/components/ui/paramTabs'
+import { TabNav } from '@/components/ui/TabNav'
+import { NoMatch, Toolbar, ToolbarSelect } from '@/components/ui/Toolbar'
 import { useAuth } from '@/lib/auth'
-import { formatDate } from '@/lib/format'
+import { cn } from '@/lib/cn'
+import { formatDate, formatRelative } from '@/lib/format'
+import { includesAll } from '@/lib/text'
+import { useUrlParams } from '@/lib/useUrlParams'
 
 import { formatAr, formatPercent, PROJECT_STATUS } from '../business/labels'
 import { useProjects } from '../business/queries'
 import { ProgressBar, StatusBadge } from '../business/StatusBadge'
+import type { ProjectSummary } from '../business/types'
+import { ProjectCover } from './ProjectCover'
+
+const FILTERS: Record<string, string[]> = {
+  preparation: ['planifie'],
+  en_cours: ['en_cours'],
+  suspendus: ['suspendu'],
+  termines: ['termine', 'receptionne', 'cloture'],
+}
+const SORTS: Record<string, { label: string; compare: (a: ProjectSummary, b: ProjectSummary) => number }> = {
+  '': {
+    label: 'Mis à jour récemment',
+    compare: (a, b) => b.last_activity_at.localeCompare(a.last_activity_at),
+  },
+  creation: { label: 'Plus récents', compare: (a, b) => b.created_at.localeCompare(a.created_at) },
+  avancement: { label: 'Avancement décroissant', compare: (a, b) => b.progress - a.progress },
+}
+/** Retard, suspension ou réception attendue. */
+const needsAttention = (p: ProjectSummary) => p.late_tasks > 0 || ['suspendu', 'termine'].includes(p.status)
+
+function ProjectCard({ project: p, isClient }: { project: ProjectSummary; isClient: boolean }) {
+  const person = isClient ? p.engineer : p.client
+  return (
+    <Link
+      to={`/projets/${p.id}`}
+      className={cn(cardClass, cardHover, 'flex h-full flex-col overflow-hidden')}
+    >
+      <ProjectCover project={p} className="h-44 w-full" />
+      <div className="flex flex-1 flex-col gap-3 p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-footnote text-label-2">
+            {p.reference} · {p.city}
+          </span>
+          <StatusBadge map={PROJECT_STATUS} status={p.status} />
+        </div>
+        <h2 className="text-headline font-semibold break-words">{p.name}</h2>
+        <div className="flex items-center gap-3">
+          <ProgressBar value={p.progress} label={`Avancement de ${p.name}`} />
+          <span className="font-semibold whitespace-nowrap tabular-nums">{formatPercent(p.progress)}</span>
+        </div>
+        <dl className="text-footnote grid grid-cols-2 gap-3">
+          {(
+            [
+              ['Étape actuelle', p.current_stage ?? '—'],
+              ['Fin prévue', formatDate(p.planned_end_date)],
+              ['Budget du devis', formatAr(p.budget)],
+              [isClient ? 'Ingénieur' : 'Client', `${person.first_name} ${person.last_name}`],
+            ] as const
+          ).map(([label, value]) => (
+            <div key={label} className="min-w-0">
+              <dt className="text-label-2">{label}</dt>
+              <dd className="text-body break-words">{value}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="text-footnote text-label-2 mt-auto">
+          {p.late_tasks ? (
+            <span className="text-danger font-semibold">
+              {p.late_tasks} tâche{p.late_tasks > 1 ? 's' : ''} en retard ·{' '}
+            </span>
+          ) : null}
+          Mise à jour {formatRelative(p.last_activity_at)}
+        </p>
+      </div>
+    </Link>
+  )
+}
 
 export function ProjectsPage() {
-  const { user } = useAuth()
+  const { user, can } = useAuth()
+  const navigate = useNavigate()
   const query = useProjects()
+  const [params, update] = useUrlParams()
+  const isClient = user?.role_kind === 'CLIENT'
+  const get = (key: string) => params.get(key) ?? ''
+  const set = (key: string, value: string) =>
+    update((next) => {
+      if (value) next.set(key, value)
+      else next.delete(key)
+    })
+  const all = query.data ?? []
+  const { active, items } = paramTabs(params, 'statut', [
+    { key: '', label: 'Tous' },
+    { key: 'preparation', label: 'En préparation' },
+    { key: 'en_cours', label: 'En cours' },
+    { key: 'suspendus', label: 'Suspendus' },
+    { key: 'termines', label: 'Terminés' },
+  ])
+  const count = (key: string) => all.filter((p) => FILTERS[key]?.includes(p.status)).length
+  const cities = [...new Set(all.map((p) => p.city))].sort((a, b) => a.localeCompare(b, 'fr'))
+  const person = (p: ProjectSummary) => (isClient ? p.engineer : p.client)
+  const shown = all
+    .filter(
+      (p) =>
+        (!active || FILTERS[active]?.includes(p.status)) &&
+        (!get('ville') || p.city === get('ville')) &&
+        includesAll(get('q'), p.reference, p.name, p.city, person(p).first_name, person(p).last_name),
+    )
+    .sort((SORTS[get('tri')] ?? SORTS[''])?.compare)
+  const list = get('vue') === 'liste'
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title={user?.role_kind === 'CLIENT' ? 'Mon projet' : 'Projets'}
-        description="Planning, avancement et matériaux des chantiers."
+        title={isClient ? 'Mes projets' : 'Projets'}
+        description="Suivez l’évolution de vos constructions, de la planification à la réception."
+        actions={
+          can('demands.create') ? (
+            <Link to="/demandes/nouvelle" className={buttonClass('secondary')}>
+              Soumettre une nouvelle demande
+            </Link>
+          ) : null
+        }
       />
       {query.isPending ? (
         <PageSkeleton />
       ) : query.isError ? (
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />
-      ) : query.data.length === 0 ? (
+      ) : all.length === 0 ? (
         <EmptyState
           icon={<HardHat className="size-8" aria-hidden="true" />}
           title="Aucun projet"
           description="Un projet est créé lorsque le client accepte un devis."
         />
       ) : (
-        <ul className="grid gap-4 md:grid-cols-2">
-          {query.data.map((p) => (
-            <li key={p.id}>
-              <Link
-                to={`/projets/${p.id}`}
-                className="rounded-card border-separator bg-surface shadow-card hover:border-accent/50 flex h-full flex-col gap-3 border p-5 transition-colors"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <p className="text-footnote text-label-2">{p.reference}</p>
-                    <h2 className="text-headline font-semibold">{p.name}</h2>
-                  </div>
-                  <StatusBadge map={PROJECT_STATUS} status={p.status} />
-                </div>
-                <ProgressBar value={p.progress} label={`Avancement de ${p.name}`} />
-                <p className="text-body flex justify-between">
-                  <span>Avancement {formatPercent(p.progress)}</span>
-                  <span className="tabular-nums">{formatAr(p.budget)}</span>
-                </p>
-                <p className="text-footnote text-label-2">
-                  {user?.role_kind === 'CLIENT'
-                    ? `Ingénieur : ${p.engineer.first_name} ${p.engineer.last_name}`
-                    : `Client : ${p.client.first_name} ${p.client.last_name}`}
-                  {p.start_date ? ` · début ${formatDate(p.start_date)}` : ''}
-                  {p.planned_end_date ? ` · fin prévue ${formatDate(p.planned_end_date)}` : ''}
-                </p>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <>
+          <MetricGrid label="Résumé des projets">
+            <MetricCard label="En cours" value={count('en_cours')} />
+            <MetricCard label="En préparation" value={count('preparation')} />
+            <MetricCard label="Terminés" value={count('termines')} />
+            <MetricCard
+              label="À surveiller"
+              value={all.filter(needsAttention).length}
+              detail="Retard, suspension ou réception"
+            />
+          </MetricGrid>
+          <TabNav label="Filtrer les projets" items={items} />
+          <Toolbar search={get('q')} onSearch={(v) => set('q', v)} placeholder="Rechercher un projet">
+            {cities.length > 1 ? (
+              <ToolbarSelect
+                label="Localisation"
+                value={get('ville')}
+                onChange={(v) => set('ville', v)}
+                options={[
+                  { value: '', label: 'Toutes les villes' },
+                  ...cities.map((c) => ({ value: c, label: c })),
+                ]}
+              />
+            ) : null}
+            <ToolbarSelect
+              label="Trier par"
+              value={get('tri')}
+              onChange={(v) => set('tri', v)}
+              options={Object.entries(SORTS).map(([value, { label }]) => ({ value, label }))}
+            />
+            <Segmented
+              label="Affichage"
+              value={list ? 'liste' : ''}
+              onChange={(v) => set('vue', v)}
+              options={[
+                { value: '', label: 'Grille', icon: <LayoutGrid className="size-4" aria-hidden="true" /> },
+                { value: 'liste', label: 'Liste', icon: <List className="size-4" aria-hidden="true" /> },
+              ]}
+            />
+          </Toolbar>
+          {shown.length === 0 ? (
+            <NoMatch
+              onReset={() => update((next) => ['q', 'ville', 'statut'].forEach((k) => next.delete(k)))}
+            />
+          ) : list ? (
+            <DataTable
+              caption="Projets"
+              rows={shown}
+              rowKey={(p) => p.id}
+              onRowClick={(p) => void navigate(`/projets/${p.id}`)}
+              columns={[
+                {
+                  key: 'nom',
+                  header: 'Projet',
+                  cell: (p) => (
+                    <>
+                      <Link
+                        to={`/projets/${p.id}`}
+                        className="text-accent font-semibold break-words hover:underline"
+                      >
+                        {p.name}
+                      </Link>
+                      <span className="text-footnote text-label-2 block">
+                        {p.reference} · {p.city}
+                      </span>
+                    </>
+                  ),
+                },
+                {
+                  key: 'etape',
+                  header: 'Étape actuelle',
+                  hideBelow: 'lg',
+                  cell: (p) => p.current_stage ?? '—',
+                },
+                {
+                  key: 'avancement',
+                  header: 'Avancement',
+                  hideBelow: 'sm',
+                  className: 'tabular-nums',
+                  cell: (p) => formatPercent(p.progress),
+                },
+                {
+                  key: 'fin',
+                  header: 'Fin prévue',
+                  hideBelow: 'md',
+                  cell: (p) => formatDate(p.planned_end_date),
+                },
+                {
+                  key: 'statut',
+                  header: 'Statut',
+                  cell: (p) => <StatusBadge map={PROJECT_STATUS} status={p.status} />,
+                },
+              ]}
+            />
+          ) : (
+            <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+              {shown.map((p) => (
+                <li key={p.id} className="min-w-0">
+                  <ProjectCard project={p} isClient={isClient} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
       )}
     </div>
   )

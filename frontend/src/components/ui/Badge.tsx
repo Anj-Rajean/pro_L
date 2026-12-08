@@ -2,11 +2,12 @@ import type { ReactNode } from 'react'
 
 import { cn } from '@/lib/cn'
 
-export type BadgeTone = 'neutral' | 'accent' | 'success' | 'warning' | 'danger'
+export type BadgeTone = 'neutral' | 'accent' | 'info' | 'success' | 'warning' | 'danger'
 
 const tones: Record<BadgeTone, string> = {
   neutral: 'bg-fill text-label-2',
   accent: 'bg-accent-soft text-accent-hover',
+  info: 'bg-info-soft text-info',
   success: 'bg-success-soft text-success',
   warning: 'bg-warning-soft text-warning',
   danger: 'bg-danger-soft text-danger',

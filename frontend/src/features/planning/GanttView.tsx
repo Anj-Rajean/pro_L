@@ -1,8 +1,15 @@
-import { useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+  type PointerEvent,
+} from 'react'
 
 import { cn } from '@/lib/cn'
 
-import { Segmented } from './Segmented'
+import { Segmented } from '@/components/ui/Segmented'
 import { firstOfMonth, monthLabel, shortDay, stepDay, weekday, type Row, type ViewProps } from './model'
 import { useSchedule } from './useSchedule'
 
@@ -25,7 +32,10 @@ type Line =
  * Diagramme de Gantt sur les dates du planning. Une barre se déplace à la souris ou avec les
  * flèches du clavier ; sur écran tactile, le toucher ouvre la fiche et le glissement fait défiler.
  */
-export function GanttView({ project, rows, today, onOpen }: ViewProps) {
+/** `--i` : rang de la ligne, pour les présentations qui animent le diagramme (accueil). */
+const lineStyle = (y: number) => ({ height: ROW, '--i': y }) as CSSProperties
+
+export function GanttView({ project, rows, today, onOpen, fromStart }: ViewProps) {
   const [zoom, setZoom] = useState<Zoom>('semaine')
   const [drag, setDrag] = useState<Drag | null>(null)
   const dragged = useRef(false)
@@ -53,7 +63,7 @@ export function GanttView({ project, rows, today, onOpen }: ViewProps) {
   const height = lines.length * ROW
 
   // Le début visible est aujourd'hui (travaux en cours) plutôt que le premier jour du planning.
-  const target = running ? Math.max(0, (today - first - 7) * px) : 0
+  const target = running && !fromStart ? Math.max(0, (today - first - 7) * px) : 0
   useLayoutEffect(() => {
     if (scroller.current) scroller.current.scrollLeft = target
   }, [target])
@@ -210,7 +220,11 @@ export function GanttView({ project, rows, today, onOpen }: ViewProps) {
                   />
                 ))}
             {today >= first && today <= last ? (
-              <div className="bg-accent absolute inset-y-0 w-0.5" style={{ left: x(today) + px / 2 }} />
+              <div
+                data-gantt="jour"
+                className="bg-accent absolute inset-y-0 w-0.5"
+                style={{ left: x(today) + px / 2 }}
+              />
             ) : null}
             <svg width={width} height={height} className="absolute inset-0" fill="none">
               <defs>
@@ -229,6 +243,7 @@ export function GanttView({ project, rows, today, onOpen }: ViewProps) {
               {links.map((l) => (
                 <path
                   key={l.key}
+                  data-gantt="lien"
                   d={l.path}
                   strokeWidth="1.25"
                   markerEnd="url(#gantt-fleche)"
@@ -243,7 +258,7 @@ export function GanttView({ project, rows, today, onOpen }: ViewProps) {
                 const s = line.rows.flatMap((r) => r.start ?? [])
                 const e = line.rows.flatMap((r) => r.end ?? [])
                 return (
-                  <li key={line.key} className="flex" style={{ height: ROW }}>
+                  <li key={line.key} data-gantt="ligne" className="flex" style={lineStyle(line.y)}>
                     <div className="bg-surface border-separator text-body sticky left-0 z-10 flex w-[var(--gantt-left)] shrink-0 items-center border-r px-3 font-semibold">
                       <span className="line-clamp-2 leading-tight">
                         {line.stage.position}. {line.stage.name}
@@ -281,7 +296,7 @@ export function GanttView({ project, rows, today, onOpen }: ViewProps) {
                 ? { soft: 'bg-danger-soft border-danger', full: 'bg-danger' }
                 : { soft: 'bg-accent-soft border-accent', full: 'bg-accent' }
               return (
-                <li key={line.key} className="flex" style={{ height: ROW }}>
+                <li key={line.key} data-gantt="ligne" className="flex" style={lineStyle(line.y)}>
                   <div
                     className="bg-surface border-separator text-footnote sticky left-0 z-10 flex w-[var(--gantt-left)] shrink-0 items-center border-r pr-2"
                     style={{ paddingLeft: `${1.25 + row.depth * 0.75}rem` }}
@@ -308,6 +323,7 @@ export function GanttView({ project, rows, today, onOpen }: ViewProps) {
                     ) : (
                       <button
                         type="button"
+                        data-gantt="barre"
                         aria-label={label}
                         aria-describedby={can ? 'gantt-aide' : undefined}
                         title={label}

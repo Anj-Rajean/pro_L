@@ -1,4 +1,4 @@
-import { LogOut, Settings, UserRound, Users } from 'lucide-react'
+import { LogOut, Settings, UserRound } from 'lucide-react'
 import { useNavigate } from 'react-router'
 
 import { Avatar } from '@/components/ui/Avatar'
@@ -9,7 +9,7 @@ const ic = 'size-4.5 text-label-2'
 
 /** Avatar de la barre supérieure et menu flottant du compte. */
 export function ProfileMenu() {
-  const { user, logout, can } = useAuth()
+  const { user, logout } = useAuth()
   const navigate = useNavigate()
   if (!user) return null
   const items: DropdownItem[] = [
@@ -23,21 +23,14 @@ export function ProfileMenu() {
       icon: <Settings className={ic} aria-hidden="true" />,
       onSelect: () => void navigate('/compte'),
     },
+    {
+      label: 'Se déconnecter',
+      icon: <LogOut className="size-4.5" aria-hidden="true" />,
+      destructive: true,
+      separated: true,
+      onSelect: () => void logout().then(() => navigate('/connexion', { replace: true })),
+    },
   ]
-  if (user.role_kind === 'ADMIN' && can('users.read')) {
-    items.push({
-      label: 'Gestion des utilisateurs',
-      icon: <Users className={ic} aria-hidden="true" />,
-      onSelect: () => void navigate('/admin/utilisateurs'),
-    })
-  }
-  items.push({
-    label: 'Se déconnecter',
-    icon: <LogOut className="size-4.5" aria-hidden="true" />,
-    destructive: true,
-    separated: true,
-    onSelect: () => void logout().then(() => navigate('/connexion', { replace: true })),
-  })
   return (
     <Dropdown
       label="Menu du profil"

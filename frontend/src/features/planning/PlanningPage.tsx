@@ -1,21 +1,23 @@
-import { ArrowLeft, Download, Plus, RefreshCw } from 'lucide-react'
+import { Download, Plus, RefreshCw } from 'lucide-react'
 import { useState, type ComponentType } from 'react'
-import { Link, useParams } from 'react-router'
+import { Navigate, useParams } from 'react-router'
 
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
-import { Card, PageHeader } from '@/components/ui/Settings'
+import { Card } from '@/components/ui/Settings'
 import { PageSkeleton } from '@/components/ui/Skeleton'
 import { Alert, EmptyState, ErrorState } from '@/components/ui/States'
+import { paramTabs } from '@/components/ui/paramTabs'
+import { TabNav } from '@/components/ui/TabNav'
 import { useToast } from '@/components/ui/Toast'
 import { cn } from '@/lib/cn'
+import { saveBlob } from '@/lib/download'
 import { formatDate, today as todayIso } from '@/lib/format'
 import { errorMessage } from '@/lib/forms'
+import { useUrlParams } from '@/lib/useUrlParams'
 
-import { formatNumber, formatPercent, PROJECT_STATUS } from '../business/labels'
+import { formatNumber } from '../business/labels'
 import { useCriticalPath, useProject } from '../business/queries'
-import { StatusBadge } from '../business/StatusBadge'
-import { MaterialsSection } from '../projects/MaterialsSection'
 import { PlanningDialogs, type PlanningAction } from '../projects/PlanningDialogs'
 import { useProjectAction } from '../projects/useProjectAction'
 import { CalendarView } from './CalendarView'
@@ -27,32 +29,15 @@ import { PertView } from './PertView'
 import { PlanningToolbar } from './PlanningToolbar'
 import { TableView } from './TableView'
 import { TaskSheet } from './TaskSheet'
-import { useUrlParams } from './useUrlParams'
 
-const VIEWS: { key: string; label: string; view?: ComponentType<ViewProps>; tree?: boolean }[] = [
+const VIEWS: { key: string; label: string; view: ComponentType<ViewProps>; tree?: boolean }[] = [
   { key: '', label: 'Vue d’ensemble', view: OverviewView },
   { key: 'tableau', label: 'Tableau', view: TableView, tree: true },
   { key: 'gantt', label: 'Gantt', view: GanttView, tree: true },
   { key: 'calendrier', label: 'Calendrier', view: CalendarView },
   { key: 'kanban', label: 'Kanban', view: KanbanView },
   { key: 'pert', label: 'PERT', view: PertView },
-  { key: 'materiaux', label: 'Matériaux' },
 ]
-
-/** Sur petit écran, amène l'onglet actif dans la partie visible de la barre. */
-function showTab(link: HTMLAnchorElement | null) {
-  const bar = link?.closest('nav')
-  if (link && bar) bar.scrollLeft = link.offsetLeft - (bar.clientWidth - link.offsetWidth) / 2
-}
-
-function download(name: string, content: string) {
-  const url = URL.createObjectURL(new Blob([content], { type: 'text/csv;charset=utf-8' }))
-  const link = document.createElement('a')
-  link.href = url
-  link.download = name
-  link.click()
-  URL.revokeObjectURL(url)
-}
 
 function Figure({ label, value, danger }: { label: string; value: string; danger?: boolean }) {
   return (
@@ -77,6 +62,8 @@ export function PlanningPage() {
     path: `/projects/${id}/planning/recalculate`,
     method: 'POST',
   }))
+  // Ancienne adresse des matériaux, peut-être gardée en favori.
+  if (params.get('vue') === 'materiaux') return <Navigate to={`/projets/${id}/materiaux`} replace />
   if (query.isPending) return <PageSkeleton />
   if (query.isError) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />
 
@@ -85,8 +72,9 @@ export function PlanningPage() {
   const today = dayOf(todayIso())
   const all = buildRows(project, path.data?.tasks ?? [], params.get('sous') === '0')
   const kept = all.filter((row) => matches(row, params))
-  const current = VIEWS.find((v) => v.key === (params.get('vue') ?? '')) ?? VIEWS[0]
-  const View = current?.view
+  const { active, items } = paramTabs(params, 'vue', VIEWS)
+  const current = VIEWS.find((v) => v.key === active)
+  const View = current?.view ?? OverviewView
   const rows = current?.tree ? withAncestors(all, kept) : kept
   const opened = all.find((r) => r.task.id === sheet)
   const late = all.filter((r) => !r.task.has_children && r.task.is_late).length
@@ -99,74 +87,60 @@ export function PlanningPage() {
       else next.delete(key)
     })
   const reset = () => update((next) => FILTER_KEYS.forEach((key) => next.delete(key)))
-  const linkTo = (key: string) => {
-    const next = new URLSearchParams(params)
-    if (key) next.set('vue', key)
-    else next.delete('vue')
-    return `?${next.toString()}`
-  }
 
   return (
     <div className="flex flex-col gap-6">
-      <Link
-        to={`/projets/${project.id}`}
-        className="text-accent text-body flex items-center gap-1 hover:underline max-md:min-h-11"
-      >
-        <ArrowLeft className="size-4" aria-hidden="true" />
-        {project.name}
-      </Link>
-      <PageHeader
-        eyebrow={project.reference}
-        title="Planification"
-        description={<StatusBadge map={PROJECT_STATUS} status={project.status} />}
-        actions={
-          <>
-            {manage ? (
-              <>
-                {firstStage ? (
-                  <Button
-                    icon={<Plus className="size-4" aria-hidden="true" />}
-                    onClick={() =>
-                      setPending({ kind: 'task', state: { mode: 'create', stage: firstStage, parent: null } })
-                    }
-                  >
-                    Nouvelle tâche
-                  </Button>
-                ) : null}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-title3 font-semibold">Planning des travaux</h2>
+        <div className="flex flex-wrap gap-2 print:hidden">
+          {manage ? (
+            <>
+              {firstStage ? (
                 <Button
-                  variant={firstStage ? 'secondary' : 'primary'}
                   icon={<Plus className="size-4" aria-hidden="true" />}
-                  onClick={() => setPending({ kind: 'stage', stage: null })}
+                  onClick={() =>
+                    setPending({ kind: 'task', state: { mode: 'create', stage: firstStage, parent: null } })
+                  }
                 >
-                  Nouvelle étape
+                  Nouvelle tâche
                 </Button>
-                {all.length ? (
-                  <Button
-                    variant="secondary"
-                    icon={<RefreshCw className="size-4" aria-hidden="true" />}
-                    onClick={() => setConfirming(true)}
-                  >
-                    Recalculer
-                  </Button>
-                ) : null}
-              </>
-            ) : null}
-            {kept.length ? (
+              ) : null}
               <Button
-                variant="secondary"
-                icon={<Download className="size-4" aria-hidden="true" />}
-                onClick={() => download(`planning-${project.reference}.csv`, toCsv(project, kept))}
+                variant={firstStage ? 'secondary' : 'primary'}
+                icon={<Plus className="size-4" aria-hidden="true" />}
+                onClick={() => setPending({ kind: 'stage', stage: null })}
               >
-                Exporter (CSV)
+                Nouvelle étape
               </Button>
-            ) : null}
-          </>
-        }
-      />
+              {all.length ? (
+                <Button
+                  variant="secondary"
+                  icon={<RefreshCw className="size-4" aria-hidden="true" />}
+                  onClick={() => setConfirming(true)}
+                >
+                  Recalculer
+                </Button>
+              ) : null}
+            </>
+          ) : null}
+          {kept.length ? (
+            <Button
+              variant="secondary"
+              icon={<Download className="size-4" aria-hidden="true" />}
+              onClick={() =>
+                saveBlob(
+                  new Blob([toCsv(project, kept)], { type: 'text/csv;charset=utf-8' }),
+                  `planning-${project.reference}.csv`,
+                )
+              }
+            >
+              Exporter (CSV)
+            </Button>
+          ) : null}
+        </div>
+      </div>
       <Card>
-        <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-          <Figure label="Avancement" value={formatPercent(project.progress)} />
-          <Figure label="Début" value={formatDate(project.actual_start_date ?? project.start_date)} />
+        <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">
           <Figure label="Fin prévue" value={formatDate(project.planned_end_date)} />
           <Figure
             label="Durée minimale"
@@ -179,34 +153,8 @@ export function PlanningPage() {
           <Figure label="Tâches en retard" value={String(late)} danger={late > 0} />
         </dl>
       </Card>
-      <nav
-        aria-label="Vues du planning"
-        className="relative -mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0 print:hidden"
-      >
-        <ul className="border-separator flex w-max min-w-full gap-1 border-b">
-          {VIEWS.map((v) => (
-            <li key={v.key}>
-              <Link
-                to={linkTo(v.key)}
-                preventScrollReset
-                aria-current={v === current ? 'page' : undefined}
-                ref={v === current ? showTab : undefined}
-                className={cn(
-                  'text-body -mb-px flex min-h-11 items-center border-b-2 px-3 font-medium whitespace-nowrap',
-                  v === current
-                    ? 'border-accent text-accent font-semibold'
-                    : 'text-label-2 hover:text-label border-transparent',
-                )}
-              >
-                {v.label}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
-      {!View ? (
-        <MaterialsSection project={project} />
-      ) : all.length === 0 && (current.key !== 'tableau' || !firstStage) ? (
+      <TabNav label="Vues du planning" items={items} />
+      {all.length === 0 && (active !== 'tableau' || !firstStage) ? (
         <EmptyState
           title="Aucune tâche"
           description={

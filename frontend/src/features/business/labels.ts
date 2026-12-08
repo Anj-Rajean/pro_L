@@ -40,6 +40,8 @@ function lookup(options: readonly { value: string; label: string }[], value: str
 }
 
 export const constructionLabel = (v: string) => lookup(CONSTRUCTION_TYPES, v)
+/** 1 niveau : plain-pied ; 2 niveaux : R+1… */
+export const levelsLabel = (levels: number): string => (levels === 1 ? 'Plain-pied' : `R+${levels - 1}`)
 export const roofLabel = (v: string) => lookup(ROOF_TYPES, v)
 export const finishLabel = (v: string) => lookup(FINISH_LEVELS, v)
 
@@ -56,12 +58,12 @@ export const MATERIAL_LABELS: Record<string, string> = {
 export type StatusDef = { label: string; tone: BadgeTone }
 
 export const DEMAND_STATUS: Record<string, StatusDef> = {
-  soumise: { label: 'Soumise', tone: 'neutral' },
+  soumise: { label: 'Soumise', tone: 'info' },
   affectee: { label: 'Ingénieur affecté', tone: 'accent' },
-  etude: { label: 'Étude en cours', tone: 'accent' },
+  etude: { label: 'Étude en cours', tone: 'warning' },
   faisable: { label: 'Faisable', tone: 'success' },
   non_faisable: { label: 'Non faisable', tone: 'danger' },
-  devis: { label: 'Devis', tone: 'warning' },
+  devis: { label: 'Devis transmis', tone: 'warning' },
   acceptee: { label: 'Devis accepté', tone: 'success' },
   annulee: { label: 'Annulée', tone: 'neutral' },
 }

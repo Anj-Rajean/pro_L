@@ -82,10 +82,18 @@ class CharacteristicsOut(OutputModel):
     region: str | None
 
 
+class LinkedDemandOut(OutputModel):
+    id: uuid.UUID
+    reference: str
+
+
 class SimulationOut(CharacteristicsOut):
     id: uuid.UUID
     label: str | None
     created_at: datetime
+    # Date de la dernière estimation : postérieure à la création après une modification.
+    estimated_at: datetime
+    demands: list[LinkedDemandOut]
     estimate: EstimateOut
 
 

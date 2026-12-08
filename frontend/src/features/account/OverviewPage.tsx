@@ -1,4 +1,4 @@
-import { KeyRound, ShieldCheck, Smartphone } from 'lucide-react'
+import { ShieldCheck, Smartphone } from 'lucide-react'
 
 import { Avatar } from '@/components/ui/Avatar'
 import { Badge } from '@/components/ui/Badge'
@@ -43,11 +43,6 @@ export function OverviewPage() {
           icon={<ShieldCheck className={ic} aria-hidden="true" />}
           label="Double authentification"
           value={mfa.data ? (mfa.data.enabled ? 'Activée' : 'Désactivée') : undefined}
-        />
-        <SettingsLink
-          to="/compte/securite#mot-de-passe"
-          icon={<KeyRound className={ic} aria-hidden="true" />}
-          label="Mot de passe"
         />
         <SettingsLink
           to="/compte/appareils"

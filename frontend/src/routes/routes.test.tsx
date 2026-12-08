@@ -1,7 +1,8 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 
+import { simulation } from '@/test/business'
 import { permissions, profile, roles, userDetail } from '@/test/fixtures'
 import { authenticated, renderRoutes, sessionUser, setCsrfCookie } from '@/test/render'
 import { server } from '@/test/server'
@@ -131,21 +132,26 @@ const admin = sessionUser({
   mfa_enabled: true,
 })
 
+// Les pages sont chargées à la demande : leur premier chargement ne compte pas dans les délais.
+beforeAll(() => import('@/routes/pages'), 30_000)
+
 describe('Routeur de l’application', () => {
   it('accueil public', async () => {
     renderRoutes(routes, '/')
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Votre maison, étape par étape.' }),
+      await screen.findByRole('heading', {
+        level: 1,
+        name: 'Construisez votre maison. Maîtrisez chaque étape.',
+      }),
     ).toBeInTheDocument()
     const main = within(screen.getByRole('main'))
     const header = within(screen.getByRole('banner'))
-    expect(main.getByRole('link', { name: 'Estimer mon projet' })).toHaveAttribute('href', '/simulation')
+    for (const link of main.getAllByRole('link', { name: 'Simuler mon projet' }))
+      expect(link).toHaveAttribute('href', '/simulation')
     expect(header.getByRole('link', { name: 'Connexion' })).toHaveAttribute('href', '/connexion')
+    expect(header.getByRole('link', { name: 'Commencer' })).toHaveAttribute('href', '/inscription')
     expect(main.getByRole('link', { name: 'Créer un compte' })).toHaveAttribute('href', '/inscription')
-    expect(screen.getByRole('link', { name: 'Fonctionnalités' })).toHaveAttribute('href', '/#fonctionnalites')
-    expect(screen.getByRole('progressbar', { name: /gros œuvre/ })).toHaveAttribute('aria-valuenow', '65')
-    for (const title of ['Estimation', 'Planning', 'Suivi du chantier'])
-      expect(screen.getByRole('heading', { level: 3, name: title })).toBeInTheDocument()
+    expect(header.getByRole('link', { name: 'Fonctionnalités' })).toHaveAttribute('href', '/#fonctionnalites')
   })
 
   it('pages d’état et 404', async () => {
@@ -192,7 +198,7 @@ describe('Routeur de l’application', () => {
   it('client : espace personnel, administration refusée, profil professionnel réservé', async () => {
     mockApi()
     const { router } = renderRoutes(routes, '/espace')
-    expect(await screen.findByRole('heading', { name: 'Bonjour Voahangy' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Bonjour, Voahangy' })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Utilisateurs' })).not.toBeInTheDocument()
     await router.navigate('/admin/utilisateurs')
     expect(await screen.findByRole('heading', { name: 'Accès refusé' })).toBeInTheDocument()
@@ -216,7 +222,7 @@ describe('Routeur de l’application', () => {
     expect(screen.queryByRole('dialog', { name: 'Menu' })).not.toBeInTheDocument()
   })
 
-  it('menu du profil : identité, actions d’administration et déconnexion', async () => {
+  it('menu du profil : identité, compte et déconnexion', async () => {
     mockApi(admin)
     const { user } = renderRoutes(routes, '/admin')
     await user.click(await screen.findByRole('button', { name: 'Menu du profil' }))
@@ -227,7 +233,7 @@ describe('Routeur de l’application', () => {
       within(menu)
         .getAllByRole('menuitem')
         .map((item) => item.textContent),
-    ).toEqual(['Mon profil', 'Paramètres', 'Gestion des utilisateurs', 'Se déconnecter'])
+    ).toEqual(['Mon profil', 'Paramètres', 'Se déconnecter'])
     await user.click(within(menu).getByRole('menuitem', { name: 'Paramètres' }))
     expect(await screen.findByRole('heading', { level: 1, name: 'Paramètres' })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Menu du profil' }))
@@ -235,11 +241,10 @@ describe('Routeur de l’application', () => {
     expect(await screen.findByRole('heading', { name: 'Connexion' })).toBeInTheDocument()
   })
 
-  it('menu du profil : pas de gestion des utilisateurs pour un client', async () => {
+  it('menu du profil : accès au profil', async () => {
     mockApi()
     const { user } = renderRoutes(routes, '/espace')
     await user.click(await screen.findByRole('button', { name: 'Menu du profil' }))
-    expect(screen.queryByRole('menuitem', { name: 'Gestion des utilisateurs' })).not.toBeInTheDocument()
     await user.click(screen.getByRole('menuitem', { name: 'Mon profil' }))
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Informations personnelles' }),
@@ -367,6 +372,7 @@ describe('Modules métier : accès et navigation', () => {
     server.use(http.get('/api/v1/demands', () => HttpResponse.json([])))
     renderRoutes(routes, '/demandes')
     expect(await screen.findByRole('heading', { name: 'Mes demandes' })).toBeInTheDocument()
+    expect(await screen.findByText('Aucune demande')).toBeInTheDocument()
     const [nav] = screen.getAllByRole('navigation')
     if (!nav) throw new Error('navigation absente')
     expect(within(nav).getAllByRole('link', { name: 'Demandes' })).toHaveLength(1)
@@ -374,11 +380,30 @@ describe('Modules métier : accès et navigation', () => {
     expect(within(nav).queryByRole('link', { name: 'Projets' })).not.toBeInTheDocument()
   })
 
-  it('l’espace client propose les tuiles autorisées', async () => {
+  it('l’espace client ne demande que les rubriques autorisées', async () => {
     mockApi(sessionUser({ permissions: ['profile.read', 'simulations.run', 'projects.read_own'] }))
+    const asked: string[] = []
+    const list = (name: string, rows: unknown[]) =>
+      http.get(`/api/v1/${name}`, () => {
+        asked.push(name)
+        return HttpResponse.json(rows)
+      })
+    server.use(
+      list('simulations', [simulation()]),
+      list('projects', []),
+      list('quotes', []),
+      list('demands', []),
+      http.get('/api/v1/notifications', () =>
+        HttpResponse.json({ items: [], total: 0, page: 1, page_size: 5, unread: 0 }),
+      ),
+    )
     renderRoutes(routes, '/espace')
-    expect(await screen.findByRole('link', { name: /Mon chantier/ })).toHaveAttribute('href', '/projets')
-    expect(screen.getByRole('link', { name: /Simulation/ })).toHaveAttribute('href', '/simulation')
-    expect(screen.queryByRole('link', { name: /Mes devis/ })).not.toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: /Projets en cours/ })).toHaveAttribute(
+      'href',
+      '/projets?statut=en_cours',
+    )
+    expect(screen.getByRole('link', { name: 'Nouvelle simulation' })).toHaveAttribute('href', '/simulation')
+    expect(screen.queryByRole('link', { name: /Devis à examiner/ })).not.toBeInTheDocument()
+    expect(asked.sort()).toEqual(['projects', 'simulations'])
   })
 })

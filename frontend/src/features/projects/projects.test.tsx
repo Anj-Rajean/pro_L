@@ -1,12 +1,20 @@
 import { screen, waitFor, within } from '@testing-library/react'
-import { http, HttpResponse } from 'msw'
+import { http, HttpResponse, type RequestHandler } from 'msw'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { Prediction, ProjectDetail } from '@/features/business/types'
-import { clientUser, engineerUser, project, renderAs, task } from '@/test/business'
+import type { SessionUser } from '@/lib/types'
+import { clientUser, engineerUser, project, quote, renderAs, renderRoutesAs, task } from '@/test/business'
 
-import { ProjectDetailPage } from './ProjectDetailPage'
+import { PlanningPage } from '../planning/PlanningPage'
+import { BudgetPage } from './BudgetPage'
+import { HistoryPage } from './HistoryPage'
+import { MaterialsPage } from './MaterialsPage'
+import { PhotosPage } from './PhotosPage'
+import { ProjectLayout } from './ProjectLayout'
+import { ProjectOverviewPage } from './ProjectOverviewPage'
 import { ProjectsPage } from './ProjectsPage'
+import { ReceptionPage } from './ReceptionPage'
 import { taskTree } from './taskTree'
 
 const route = (detail: () => ProjectDetail, extra: Parameters<typeof renderAs>[4] = []) => [
@@ -25,6 +33,29 @@ beforeEach(() => {
   )
 })
 afterEach(() => vi.unstubAllGlobals())
+
+/** Le projet et ses onglets, comme dans le routeur de l'application. */
+const renderProject = (user: SessionUser, tab: string, handlers: RequestHandler[]) =>
+  renderRoutesAs(
+    user,
+    `/projets/p-1${tab}`,
+    [
+      {
+        path: '/projets/:id',
+        element: <ProjectLayout />,
+        children: [
+          { index: true, element: <ProjectOverviewPage /> },
+          { path: 'planning', element: <PlanningPage /> },
+          { path: 'budget', element: <BudgetPage /> },
+          { path: 'materiaux', element: <MaterialsPage /> },
+          { path: 'photos', element: <PhotosPage /> },
+          { path: 'historique', element: <HistoryPage /> },
+          { path: 'reception', element: <ReceptionPage /> },
+        ],
+      },
+    ],
+    handlers,
+  )
 
 describe('Arbre des tâches', () => {
   it('ordonne parents puis sous-tâches avec leur profondeur', () => {
@@ -53,7 +84,22 @@ describe('Liste des projets', () => {
       'aria-valuenow',
       '42',
     )
-    expect(screen.getByText('Ingénieur : Hery Rabe', { exact: false })).toBeInTheDocument()
+    expect(screen.getByText('Hery Rabe')).toBeInTheDocument()
+  })
+
+  it('filtre par statut et signale les retards', async () => {
+    const { user } = renderAs(clientUser(), '/projets', '/projets', <ProjectsPage />, [
+      http.get('/api/v1/projects', () =>
+        HttpResponse.json([
+          project({ status: 'en_cours', late_tasks: 2 }),
+          project({ id: 'p-2', name: 'Maison à Itaosy', status: 'cloture' }),
+        ]),
+      ),
+    ])
+    expect(await screen.findByText(/2 tâches en retard/)).toBeInTheDocument()
+    await user.click(screen.getByRole('link', { name: 'Terminés' }))
+    expect(screen.queryByText('Maison à Ivato')).not.toBeInTheDocument()
+    expect(screen.getByText('Maison à Itaosy')).toBeInTheDocument()
   })
 })
 
@@ -61,11 +107,9 @@ describe('Projet — client', () => {
   it('consulte sans gérer, puis valide la réception', async () => {
     let current = project({ status: 'termine', progress: 100, can_receive: true })
     let body: Record<string, unknown> = {}
-    const { user } = renderAs(
+    const { user } = renderProject(
       clientUser(),
-      '/projets/p-1',
-      '/projets/:id',
-      <ProjectDetailPage />,
+      '',
       route(
         () => current,
         [
@@ -83,13 +127,15 @@ describe('Projet — client', () => {
       ),
     )
     expect(await screen.findByText('Travaux achevés')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Ajouter une étape' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Démarrer les travaux' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Dépendances/ })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('link', { name: 'Réceptionner les travaux' }))
     await user.click(screen.getByRole('button', { name: 'Valider la réception' }))
     const dialog = await screen.findByRole('dialog')
     await user.type(within(dialog).getByLabelText(/Réserves/), 'RAS')
     await user.click(within(dialog).getByRole('button', { name: 'Valider la réception' }))
-    expect(await screen.findByText(/Réception validée le/)).toBeInTheDocument()
+    expect(await screen.findByText('Réception validée.')).toBeInTheDocument()
+    expect(screen.getByText('Le client a validé la réception')).toHaveTextContent(': fait')
     expect(body).toEqual({ accepted: true, note: 'RAS' })
     expect(screen.queryByRole('button', { name: 'Clôturer le projet' })).not.toBeInTheDocument()
   })
@@ -97,9 +143,9 @@ describe('Projet — client', () => {
   it('voit l’historique d’avancement d’une tâche', async () => {
     const { user } = renderAs(
       clientUser(),
-      '/projets/p-1',
-      '/projets/:id',
-      <ProjectDetailPage />,
+      '/projets/p-1/planning?vue=tableau',
+      '/projets/:id/planning',
+      <PlanningPage />,
       route(
         () => project({ status: 'en_cours' }),
         [
@@ -118,22 +164,61 @@ describe('Projet — client', () => {
         ],
       ),
     )
-    await user.click(await screen.findByRole('button', { name: 'Historique de Fondations' }))
+    await user.click(await screen.findByRole('button', { name: 'Fondations' }))
+    await user.click(screen.getByRole('button', { name: 'Historique' }))
     const dialog = await screen.findByRole('dialog')
     expect(await within(dialog).findByText('Fouilles faites')).toBeInTheDocument()
     expect(within(dialog).queryByLabelText('En %')).not.toBeInTheDocument()
   })
+
+  it('sépare l’estimation, le devis et les matériaux, sans inventer de montant', async () => {
+    renderProject(
+      clientUser(),
+      '/budget',
+      route(
+        () => project(),
+        [
+          http.get('/api/v1/simulations', () => HttpResponse.json([])),
+          http.get('/api/v1/quotes/q-1', () => HttpResponse.json(quote())),
+        ],
+      ),
+    )
+    expect(await screen.findByText('Autres prestations')).toBeInTheDocument()
+    expect(screen.getAllByText('Non renseigné')).toHaveLength(2)
+    expect(screen.queryByText('Estimation de départ')).not.toBeInTheDocument()
+    expect(screen.getByText(/IOLTY n’enregistre pas les paiements/)).toBeInTheDocument()
+  })
+
+  it('filtre l’historique du projet', async () => {
+    const event = { detail: null, author_name: 'Hery Rabe', created_at: '2027-01-05T08:00:00Z' }
+    const { user } = renderProject(
+      clientUser(),
+      '/historique',
+      route(
+        () => project(),
+        [
+          http.get('/api/v1/projects/p-1/history', () =>
+            HttpResponse.json([
+              { ...event, id: 'e-1', kind: 'photo', title: 'Photo ajoutée' },
+              { ...event, id: 'e-2', kind: 'projet', title: 'Projet créé' },
+            ]),
+          ),
+        ],
+      ),
+    )
+    expect(await screen.findByText('Projet créé')).toBeInTheDocument()
+    await user.selectOptions(screen.getByLabelText('Type d’événement'), 'photo')
+    expect(screen.queryByText('Projet créé')).not.toBeInTheDocument()
+    expect(screen.getByText('Photo ajoutée')).toBeInTheDocument()
+  })
 })
 
 describe('Projet — ingénieur', () => {
-  it('démarre les travaux puis saisit un avancement borné', async () => {
+  it('démarre les travaux ; les tâches et les matériaux sont dans la planification', async () => {
     let current = project({ can_manage: true })
-    const progressBodies: unknown[] = []
-    const { user } = renderAs(
+    const { user } = renderProject(
       engineerUser(),
-      '/projets/p-1',
-      '/projets/:id',
-      <ProjectDetailPage />,
+      '',
       route(
         () => current,
         [
@@ -141,6 +226,28 @@ describe('Projet — ingénieur', () => {
             current = { ...current, status: 'en_cours' }
             return HttpResponse.json(current)
           }),
+        ],
+      ),
+    )
+    await user.click(await screen.findByRole('button', { name: 'Démarrer les travaux' }))
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Confirmer' }))
+    expect(await screen.findByText('Statut du projet mis à jour.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Planning' })).toHaveAttribute('href', '/projets/p-1/planning')
+    expect(screen.queryByRole('progressbar', { name: 'Avancement de Fondations' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Ajouter un matériau' })).not.toBeInTheDocument()
+  })
+
+  it('saisit un avancement borné', async () => {
+    let current = project({ can_manage: true, status: 'en_cours' })
+    const progressBodies: unknown[] = []
+    const { user } = renderAs(
+      engineerUser(),
+      '/projets/p-1/planning?vue=tableau',
+      '/projets/:id/planning',
+      <PlanningPage />,
+      route(
+        () => current,
+        [
           http.get('/api/v1/tasks/t-1/history', () => HttpResponse.json([])),
           http.post('/api/v1/tasks/t-1/progress', async ({ request }) => {
             progressBodies.push(await request.json())
@@ -150,10 +257,8 @@ describe('Projet — ingénieur', () => {
         ],
       ),
     )
-    await user.click(await screen.findByRole('button', { name: 'Démarrer les travaux' }))
-    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Confirmer' }))
-    expect(await screen.findByText('Statut du projet mis à jour.')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Saisir l’avancement de Fondations' }))
+    await user.click(await screen.findByRole('button', { name: 'Fondations' }))
+    await user.click(screen.getByRole('button', { name: 'Saisir l’avancement' }))
     const dialog = await screen.findByRole('dialog')
     const input = within(dialog).getByLabelText('En %')
     await user.clear(input)
@@ -168,10 +273,7 @@ describe('Projet — ingénieur', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Enregistrer' }))
     expect(await screen.findByText('Avancement enregistré.')).toBeInTheDocument()
     expect(progressBodies).toEqual([{ progress: 60, observation: 'Semelles coulées' }])
-    expect(screen.getByRole('progressbar', { name: 'Avancement global du projet' })).toHaveAttribute(
-      'aria-valuenow',
-      '60',
-    )
+    expect(screen.getByRole('row', { name: /Fondations.*60/ })).toBeInTheDocument()
   })
 
   it('affiche le refus d’une dépendance circulaire', async () => {
@@ -181,9 +283,9 @@ describe('Projet — ingénieur', () => {
     })
     const { user } = renderAs(
       engineerUser(),
-      '/projets/p-1',
-      '/projets/:id',
-      <ProjectDetailPage />,
+      '/projets/p-1/planning?vue=tableau',
+      '/projets/:id/planning',
+      <PlanningPage />,
       route(
         () => current,
         [
@@ -202,8 +304,8 @@ describe('Projet — ingénieur', () => {
         ],
       ),
     )
-    expect(await screen.findByText('Après : Fondations')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Dépendances de Fondations' }))
+    await user.click(await screen.findByRole('button', { name: 'Fondations' }))
+    await user.click(screen.getByRole('button', { name: 'Dépendances' }))
     const dialog = await screen.findByRole('dialog')
     await user.click(within(dialog).getByLabelText('Murs'))
     await user.click(within(dialog).getByRole('button', { name: 'Enregistrer' }))
@@ -215,9 +317,9 @@ describe('Projet — ingénieur', () => {
     const bodies: unknown[] = []
     const { user } = renderAs(
       engineerUser(),
-      '/projets/p-1',
-      '/projets/:id',
-      <ProjectDetailPage />,
+      '/projets/p-1/planning?vue=tableau',
+      '/projets/:id/planning',
+      <PlanningPage />,
       route(
         () => current,
         [
@@ -240,12 +342,13 @@ describe('Projet — ingénieur', () => {
         ],
       ),
     )
-    await user.click(await screen.findByRole('button', { name: 'Ajouter une étape' }))
+    await user.click(await screen.findByRole('button', { name: 'Nouvelle étape' }))
     let dialog = await screen.findByRole('dialog')
     await user.type(within(dialog).getByLabelText('Nom de l’étape'), 'Finitions')
     await user.click(within(dialog).getByRole('button', { name: 'Enregistrer' }))
-    expect(await screen.findByRole('heading', { name: /2\. Finitions/ })).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Sous-tâche de Fondations' }))
+    expect(await screen.findByRole('rowheader', { name: /2\. Finitions/ })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Fondations' }))
+    await user.click(screen.getByRole('button', { name: 'Ajouter une sous-tâche' }))
     dialog = await screen.findByRole('dialog', { name: /Sous-tâche de « Fondations »/ })
     await user.type(within(dialog).getByLabelText('Nom'), 'Semelles')
     await user.type(within(dialog).getByLabelText('Début'), '2027-02-01')
@@ -255,7 +358,7 @@ describe('Projet — ingénieur', () => {
     await user.clear(within(dialog).getByLabelText('Fin'))
     await user.click(within(dialog).getByRole('button', { name: 'Enregistrer' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-    expect(screen.getByRole('button', { name: 'Dépendances de Semelles' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Semelles' })).toBeInTheDocument()
     expect(bodies).toEqual([
       { name: 'Finitions', position: 2 },
       expect.objectContaining({
@@ -289,11 +392,9 @@ describe('Projet — ingénieur', () => {
     }
     let current = project({ can_manage: true, tasks: [], predictions: [] })
     const reviews: unknown[] = []
-    const { user } = renderAs(
+    const { user } = renderProject(
       engineerUser(),
-      '/projets/p-1',
-      '/projets/:id',
-      <ProjectDetailPage />,
+      '',
       route(
         () => current,
         [
@@ -325,11 +426,9 @@ describe('Projet — ingénieur', () => {
 
   it('ajoute un matériau et signale le dépassement', async () => {
     let current = project({ can_manage: true })
-    const { user } = renderAs(
+    const { user } = renderProject(
       engineerUser(),
-      '/projets/p-1',
-      '/projets/:id',
-      <ProjectDetailPage />,
+      '/planning?vue=materiaux',
       route(
         () => current,
         [
@@ -343,7 +442,8 @@ describe('Projet — ingénieur', () => {
             }
             current = {
               ...current,
-              warnings: ['Le coût des matériaux utilisés dépasse le budget du projet.'],
+              budget: 1_000_000,
+              materials_used_cost: b.used_quantity * b.unit_price,
               materials: [
                 {
                   id: 'm-1',
@@ -381,11 +481,9 @@ describe('Projet — ingénieur', () => {
       can_close: true,
       reception_validated_at: '2027-06-01T08:00:00Z',
     })
-    const { user } = renderAs(
+    const { user } = renderProject(
       engineerUser(),
-      '/projets/p-1',
-      '/projets/:id',
-      <ProjectDetailPage />,
+      '',
       route(
         () => current,
         [
@@ -396,19 +494,19 @@ describe('Projet — ingénieur', () => {
         ],
       ),
     )
-    await user.click(await screen.findByRole('button', { name: 'Clôturer le projet' }))
+    await user.click(await screen.findByRole('link', { name: 'Clôturer le projet' }))
+    await user.click(screen.getByRole('button', { name: 'Clôturer le projet' }))
     await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Clôturer' }))
-    expect(await screen.findByText(/Projet clôturé le/)).toBeInTheDocument()
+    expect(await screen.findByText('Projet clôturé.')).toBeInTheDocument()
+    expect(screen.getByText('L’ingénieur a clôturé le projet')).toHaveTextContent(': fait')
   })
 
   it('rouvre un chantier déclaré achevé', async () => {
     let action = ''
     let current = project({ status: 'termine', can_reopen: true })
-    const { user } = renderAs(
+    const { user } = renderProject(
       engineerUser(),
-      '/projets/p-1',
-      '/projets/:id',
-      <ProjectDetailPage />,
+      '',
       route(
         () => current,
         [
@@ -442,20 +540,20 @@ describe('Projet — ingénieur', () => {
     })
     const view = renderAs(
       clientUser(),
-      '/projets/p-1',
-      '/projets/:id',
-      <ProjectDetailPage />,
+      '/projets/p-1/planning?vue=tableau',
+      '/projets/:id/planning',
+      <PlanningPage />,
       route(() => project()),
     )
-    expect(await screen.findByText('Sans durée en jours ouvrés : Murs.')).toBeInTheDocument()
+    expect(await screen.findByText('Durée à renseigner pour 1 tâche(s) : Murs.')).toBeInTheDocument()
     view.unmount()
     renderAs(
       clientUser(),
-      '/projets/p-1',
-      '/projets/:id',
-      <ProjectDetailPage />,
+      '/projets/p-1/planning?vue=tableau',
+      '/projets/:id/planning',
+      <PlanningPage />,
       route(
-        () => project(),
+        () => project({ tasks: [task({ id: 'C', name: 'C' }), task({ id: 'D', name: 'D', position: 2 })] }),
         [
           http.get('/api/v1/projects/p-1/critical-path', () =>
             HttpResponse.json({
@@ -469,17 +567,18 @@ describe('Projet — ingénieur', () => {
         ],
       ),
     )
-    expect(await screen.findByText('19 jours ouvrés')).toBeInTheDocument()
-    const rows = within(screen.getByRole('list', { name: 'Diagramme de Gantt' })).getAllByRole('listitem')
-    expect(rows[0]).toHaveTextContent('Critique')
-    expect(rows[1]).toHaveTextContent('marge 4 j')
-    expect(rows[1]).not.toHaveTextContent('Critique')
+    expect(await screen.findByText('19 j ouvrés')).toBeInTheDocument()
+    const critique = screen.getByRole('row', { name: /^C / })
+    expect(critique).toHaveTextContent('Critique')
+    const libre = screen.getByRole('row', { name: /^D / })
+    expect(libre).toHaveTextContent('4 j')
+    expect(libre).not.toHaveTextContent('Critique')
   })
 
   it('affiche les photos protégées', async () => {
     const current = project({ can_manage: true })
     let auth: string | null = null
-    renderAs(engineerUser(), '/projets/p-1', '/projets/:id', <ProjectDetailPage />, [
+    const { user } = renderProject(engineerUser(), '/photos', [
       http.get('/api/v1/projects/p-1', () => HttpResponse.json(current)),
       http.get('/api/v1/projects/p-1/photos', () =>
         HttpResponse.json([
@@ -493,5 +592,9 @@ describe('Projet — ingénieur', () => {
     ])
     expect(await screen.findByRole('img', { name: 'Coulage' })).toHaveAttribute('src', 'blob:photo')
     expect(auth).toBe('Bearer jeton-acces')
+    await user.click(screen.getByRole('button', { name: 'Agrandir : Coulage' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Coulage' })
+    expect(within(dialog).getByRole('button', { name: 'Suivante' })).toBeDisabled()
+    expect(within(dialog).getByRole('button', { name: 'Télécharger' })).toBeEnabled()
   })
 })

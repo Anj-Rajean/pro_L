@@ -18,7 +18,10 @@ export function ProgressBar({ value, label }: { value: number; label: string }) 
       aria-valuenow={Math.round(clamped)}
       className="bg-fill h-2 w-full overflow-hidden rounded-full"
     >
-      <div className="bg-accent h-full rounded-full transition-[width]" style={{ width: `${clamped}%` }} />
+      <div
+        className="bg-accent h-full rounded-full transition-[width] duration-500"
+        style={{ width: `${clamped}%` }}
+      />
     </div>
   )
 }

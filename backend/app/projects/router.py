@@ -12,7 +12,7 @@ from fastapi.responses import FileResponse
 from app.auth import rate_limit
 from app.auth.deps import Auth, AuthContext, Client, DbSession, NotifierDep, require_permission
 from app.core.validation import clean_text
-from app.projects import service
+from app.projects import service, timeline
 from app.projects.schemas import (
     BlockIn,
     CriticalPathOut,
@@ -23,6 +23,7 @@ from app.projects.schemas import (
     ProgressIn,
     ProgressUpdateOut,
     ProjectDetailOut,
+    ProjectEventOut,
     ProjectSummaryOut,
     ProjectUpdateIn,
     ReceptionIn,
@@ -58,6 +59,16 @@ def detail(project_id: uuid.UUID, auth: Auth, db: DbSession) -> ProjectDetailOut
 )
 def critical_path(project_id: uuid.UUID, auth: Auth, db: DbSession) -> CriticalPathOut:
     return service.critical_path(db, auth, project_id)
+
+
+@router.get(
+    "/projects/{project_id}/history",
+    response_model=list[ProjectEventOut],
+    summary="Historique du projet",
+    description="Événements communicables au client, du plus récent au plus ancien.",
+)
+def project_history(project_id: uuid.UUID, auth: Auth, db: DbSession) -> list[ProjectEventOut]:
+    return timeline.project_history(db, auth, project_id)
 
 
 @router.put("/projects/{project_id}", response_model=ProjectDetailOut, summary="Modifier le projet")

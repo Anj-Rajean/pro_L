@@ -40,6 +40,7 @@ RESOURCES: dict[str, tuple[str, Any]] = {
     "DELETE /quotes/{quote_id}": ("I", None),
     "GET /projects/{project_id}": (READ, None),
     "GET /projects/{project_id}/critical-path": (READ, None),
+    "GET /projects/{project_id}/history": (READ, None),
     "GET /projects/{project_id}/photos": (READ, None),
     "GET /projects/{project_id}/photos/{photo_id}/file": (READ, None),
     "PUT /projects/{project_id}": ("I", {"name": "Maison"}),
@@ -76,6 +77,17 @@ RESOURCES: dict[str, tuple[str, Any]] = {
     "DELETE /projects/{project_id}/stages/{stage_id}": ("I", None),
     "POST /notifications/{notification_id}/read": ("C", None),
     "GET /simulations/{simulation_id}": ("C", None),
+    "PUT /simulations/{simulation_id}": (
+        "C",
+        {
+            "surface": 90,
+            "levels": 1,
+            "rooms": 4,
+            "construction_type": "bois",
+            "roof_type": "tole",
+        },
+    ),
+    "POST /simulations/{simulation_id}/estimate": ("C", None),
     "DELETE /simulations/{simulation_id}": ("C", None),
 }
 OWNED = ("/notifications/{", "/demands/{", "/quotes/{", "/projects/{", "/tasks/{", "/simulations/{")

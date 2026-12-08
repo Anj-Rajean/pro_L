@@ -101,6 +101,7 @@ class QuoteLineOut(OutputModel):
     id: uuid.UUID
     service_id: uuid.UUID | None
     position: int
+    category: str | None
     designation: str
     unit: str
     quantity: Num
