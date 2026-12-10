@@ -1,12 +1,13 @@
-"""Entrées et sorties des prédictions ML01 à ML06."""
+"""Entrées et sorties des prédictions : projet (ml_complet, ml02_v2), étapes et tâches (ML04-06)."""
 
 from __future__ import annotations
 
 from typing import Literal, cast
 
-from pydantic import Field, field_validator, model_validator
+from pydantic import Field, ValidationInfo, field_validator, model_validator
 
 from app.ai import catalog
+from app.ai import v2_catalog as v2
 from app.core.schemas import InputModel, OutputModel
 from app.estimation.schemas import CharacteristicsIn
 
@@ -23,14 +24,6 @@ BuildingType = Literal[
     "culturel",
     "industriel",
 ]
-FinishingLevel = Literal["economique", "standard", "superieure", "haut_de_gamme"]
-StructureType = Literal["beton_arme", "bois", "maconnerie"]
-FoundationType = Literal[
-    "semelles_isolees", "semelles_beton_arme", "maconnerie_moellons", "plots_beton"
-]
-WallMaterial = Literal[
-    "brique_cuite", "brique_pleine", "parpaing", "bloc_beton_cellulaire", "mixte_brique_aac", "bois"
-]
 StageCode = Literal["E02", "E03", "E04", "E05"]
 TaskType = Literal[
     "T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08", "T09", "T10", "T11", "T12"
@@ -42,41 +35,84 @@ def _region(v: str | None) -> None:
         raise ValueError("Région inconnue.")
 
 
-class ProjectAiIn(InputModel):
-    """Bloc « Projet » commun à ML01, ML02 et ML03. Les champs facultatifs vides sont complétés
-    par le code (moyenne ou valeur la plus fréquente des données d'entraînement) et signalés."""
+def _choice(field: str, v: str) -> str:
+    if v not in v2.CHOICES[field]:
+        raise ValueError(f"Valeur inconnue du modèle : {', '.join(v2.CHOICES[field])}.")
+    return v
 
-    surface_m2: float = Field(ge=20, le=3000)
-    num_floors: int = Field(ge=1, le=5)
-    building_type: BuildingType = "maison_individuelle"
-    region: str | None = None
-    start_year: int | None = Field(default=None, ge=2000, le=2035)
-    start_month: int | None = Field(default=None, ge=1, le=12)
-    finishing_level: FinishingLevel | None = None
-    structure_type: StructureType | None = None
-    foundation_type: FoundationType | None = None
-    wall_material: WallMaterial | None = None
-    roof_type: Literal["inclinee", "plate"] | None = None
-    terrain_slope: Literal["plat", "faible", "forte"] | None = None
-    site_accessibility: Literal["facile", "moyenne", "difficile"] | None = None
-    floor_height: float | None = Field(default=None, ge=2.5, le=3.5)
-    wall_thickness_m: float = Field(default=0.22, ge=0.1, le=0.5)
+
+class V2DetailsIn(InputModel):
+    """Variables de ml_complet que la simulation classique ne renseigne pas. Toutes obligatoires :
+    le formulaire les propose préremplies (maison de référence du modèle), jamais complétées ici."""
+
+    annee: int = Field(ge=2023, le=2026)
+    saison_demarrage: str
+    zone_urbaine_rurale: str
+    zone_cyclonique: bool
+    acces_chantier: str
+    nature_sol: str
+    mur_soutenement_m2: float = Field(ge=0, le=120)
+    hauteur_sous_plafond_m: float = Field(ge=2.7, le=3.5)
+    nb_chambres: int = Field(ge=1, le=20)
+    nb_sdb_wc: int = Field(ge=1, le=6)
+    installation_solaire: str
+    autonomie_eau: str
+
+    @field_validator(
+        "saison_demarrage",
+        "zone_urbaine_rurale",
+        "acces_chantier",
+        "nature_sol",
+        "installation_solaire",
+        "autonomie_eau",
+    )
+    @classmethod
+    def _choices(cls, v: str, info: ValidationInfo) -> str:
+        return _choice(str(info.field_name), v)
+
+    @field_validator("mur_soutenement_m2")
+    @classmethod
+    def _slope_needs_wall(cls, v: float, info: ValidationInfo) -> float:
+        # Même règle que predict.py : un terrain en pente demande un mur de soutènement.
+        if info.data.get("nature_sol") in v2.SLOPES and v <= 0:
+            raise ValueError("Un terrain en pente demande un mur de soutènement (plus de 0 m²).")
+        return v
+
+
+class ProjectV2In(V2DetailsIn):
+    """Les 18 variables de ml_complet (page « Estimation par IA »)."""
+
+    region: str
+    surface_habitable_m2: float = Field(ge=40, le=500)
+    nb_niveaux: int = Field(ge=1, le=4)
+    materiau_mur_principal: str
+    type_toiture: str
+    standing: str
+
+    @field_validator("materiau_mur_principal", "type_toiture", "standing")
+    @classmethod
+    def _more_choices(cls, v: str, info: ValidationInfo) -> str:
+        return _choice(str(info.field_name), v)
 
     @field_validator("region")
     @classmethod
-    def _check_region(cls, v: str | None) -> str | None:
+    def _check_region(cls, v: str) -> str:
         _region(v)
         return v
 
 
 class AiSimulationIn(CharacteristicsIn):
-    """Saisie de la simulation classique, plus des précisions facultatives propres aux modèles."""
+    """Saisie de la simulation et ses « Détails du projet » pour ml_complet. Matériau des murs et
+    toiture précisent, s'ils sont donnés, ce que le type de construction et la toiture supposent."""
 
-    start_month: int | None = Field(default=None, ge=1, le=12)
-    floor_height: float | None = Field(default=None, ge=2.5, le=3.5)
-    foundation_type: FoundationType | None = None
-    terrain_slope: Literal["plat", "faible", "forte"] | None = None
-    site_accessibility: Literal["facile", "moyenne", "difficile"] | None = None
+    details: V2DetailsIn
+    materiau_mur_principal: str | None = None
+    type_toiture: str | None = None
+
+    @field_validator("materiau_mur_principal", "type_toiture")
+    @classmethod
+    def _overrides(cls, v: str | None, info: ValidationInfo) -> str | None:
+        return None if v is None else _choice(str(info.field_name), v)
 
 
 class StageAiIn(InputModel):
@@ -124,11 +160,6 @@ class TaskAiIn(InputModel):
         return self
 
 
-class Completed(OutputModel):
-    field: str
-    value: str
-
-
 class MaterialOut(OutputModel):
     code: str
     label: str
@@ -136,14 +167,56 @@ class MaterialOut(OutputModel):
     quantity: float
 
 
+class MaterialCostsOut(OutputModel):
+    """ml02_v2 : coût des matériaux (Ar), au m² et pour toute la surface."""
+
+    structural_m2_mga: float
+    finishing_m2_mga: float
+    total_m2_mga: float
+    structural_mga: float
+    finishing_mga: float
+    total_mga: float
+
+
+class RebarOut(OutputModel):
+    diameter: str
+    usage: str
+    weight_kg: float
+    bars: int
+
+
+class PurchaseOrderOut(OutputModel):
+    """Bon de commande tiré des quantités (règles de predict.py)."""
+
+    rebars: list[RebarOut]
+    total_bars: int
+    sand_trucks: int
+    gravel_trucks: int
+    tile_glue_bags: int
+
+
+class LabourOut(OutputModel):
+    """Effectif moyen : règle main-d'œuvre du référentiel appliquée au coût et à la durée."""
+
+    workers: int
+    worker_days: int
+    basis: str
+
+
 class ProjectAiOut(OutputModel):
-    adaptations: list[str] = Field(default_factory=list)
     cost_mga: float
     cost_m2_mga: float
+    duration_structural_days: int
+    duration_finishing_days: int
+    duration_total_days: int
     duration_months: float
-    materials: list[MaterialOut]
-    completed: list[Completed]
+    quantities: list[MaterialOut]
+    purchase_order: PurchaseOrderOut
+    labour: LabourOut | None = None
+    material_costs: MaterialCostsOut | None
+    adaptations: list[str] = Field(default_factory=list)
     warnings: list[str]
+    model_version: str
     notice: str
 
 
@@ -172,8 +245,11 @@ class AiCatalogOut(OutputModel):
     models: list[ModelInfo]
     building_types: dict[str, str]
     regions: list[str]
-    trained_regions: list[str]
-    optional_choices: dict[str, dict[str, str]]
+    v2_choices: dict[str, dict[str, str]]
+    v2_bounds: dict[str, list[float]]
+    v2_defaults: dict[str, object]
+    v2_labels: dict[str, str]
+    v2_detail_fields: list[str]
     stages: dict[str, str]
     tasks: dict[str, str]
     task_units: dict[str, str]

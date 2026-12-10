@@ -1,86 +1,133 @@
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 
-import type { AiDetails } from './aiDetails'
-import { MONTHS } from './types'
+import { V2_FLAGS, V2_INTEGERS, V2_OVERRIDES, type V2Values } from './aiDetails'
+import { toOptions, type AiCatalog } from './types'
 
-const FOUNDATIONS = [
-  { value: 'semelles_isolees', label: 'Semelles isolées' },
-  { value: 'semelles_beton_arme', label: 'Semelles en béton armé' },
-  { value: 'maconnerie_moellons', label: 'Maçonnerie de moellons' },
-  { value: 'plots_beton', label: 'Plots en béton' },
+const YES_NO = [
+  { value: '0', label: 'Non' },
+  { value: '1', label: 'Oui' },
 ]
-const SLOPES = [
-  { value: 'plat', label: 'Plat' },
-  { value: 'faible', label: 'Pente faible' },
-  { value: 'forte', label: 'Pente forte' },
-]
-const ACCESS = [
-  { value: 'facile', label: 'Facile' },
-  { value: 'moyenne', label: 'Moyenne' },
-  { value: 'difficile', label: 'Difficile' },
-]
-const UNKNOWN = 'Je ne sais pas'
+// Le formulaire classique a déjà un champ « Toiture » : la précision porte un autre libellé.
+const OVERRIDE_LABELS: Record<string, string> = {
+  materiau_mur_principal: 'Matériau des murs',
+  type_toiture: 'Toiture précise',
+}
+const formatBound = (n: number) => String(n).replace('.', ',')
 
-export function AiDetailsFields({
-  value,
+/** Un champ d'une variable des modèles v2 : liste, oui / non ou nombre borné au domaine d'entraînement. */
+export function V2Field({
+  catalog,
+  field,
+  values,
   onChange,
+  placeholder,
+  label: givenLabel,
+  error,
 }: {
-  value: AiDetails
-  onChange: (next: AiDetails) => void
+  catalog: AiCatalog
+  field: string
+  values: V2Values
+  onChange: (next: V2Values) => void
+  /** Donné pour une précision facultative (valeur vide autorisée). */
+  placeholder?: string
+  label?: string
+  error?: string | undefined
 }) {
-  const set = (key: keyof AiDetails) => (e: { target: { value: string } }) =>
-    onChange({ ...value, [key]: e.target.value })
+  const label = givenLabel ?? catalog.v2_labels[field] ?? field
+  const value = values[field] ?? ''
+  const set = (e: { target: { value: string } }) => onChange({ ...values, [field]: e.target.value })
+  if (field === 'region') {
+    return (
+      <Select
+        label={label}
+        required
+        options={catalog.regions.map((r) => ({ value: r, label: r }))}
+        value={value}
+        onChange={set}
+        error={error}
+      />
+    )
+  }
+  if (V2_FLAGS.includes(field)) {
+    return <Select label={label} options={YES_NO} value={value} onChange={set} error={error} />
+  }
+  const choices = catalog.v2_choices[field]
+  if (choices) {
+    return (
+      <Select
+        label={label}
+        required={placeholder === undefined}
+        {...(placeholder === undefined ? {} : { placeholder })}
+        options={toOptions(choices)}
+        value={value}
+        onChange={set}
+        error={error}
+      />
+    )
+  }
+  const bounds = catalog.v2_bounds[field]
+  const integer = V2_INTEGERS.includes(field)
   return (
-    <fieldset className="border-separator flex flex-col gap-4 border-t pt-5">
-      <legend className="text-headline float-left w-full font-semibold">Précisions facultatives</legend>
-      <div>
-        <p className="text-footnote text-label-2">
-          Utilisées par l’estimation par IA. Si vous ne savez pas, laissez « {UNKNOWN} » : la valeur la plus
-          courante sera utilisée et indiquée dans le résultat.
-        </p>
+    <Input
+      label={label}
+      type="number"
+      inputMode={integer ? 'numeric' : 'decimal'}
+      required
+      min={bounds?.[0]}
+      max={bounds?.[1]}
+      step={field === 'hauteur_sous_plafond_m' ? '0.05' : integer ? '1' : 'any'}
+      value={value}
+      onChange={set}
+      error={error}
+      hint={bounds ? `De ${formatBound(bounds[0])} à ${formatBound(bounds[1])}.` : undefined}
+    />
+  )
+}
+
+/** « Détails du projet » de la simulation : préremplis, modifiables, jamais bloquants. */
+export function AiDetailsFields({
+  catalog,
+  values,
+  onChange,
+  errors = {},
+  open,
+  onToggle,
+}: {
+  catalog: AiCatalog
+  values: V2Values
+  onChange: (next: V2Values) => void
+  errors?: Record<string, string>
+  /** Ouverte d'office quand un détail est en erreur. */
+  open: boolean
+  onToggle: (open: boolean) => void
+}) {
+  return (
+    <details
+      className="border-separator border-t pt-5"
+      open={open}
+      onToggle={(e) => onToggle(e.currentTarget.open)}
+    >
+      <summary className="text-headline cursor-pointer font-semibold">Détails du projet</summary>
+      <p className="text-footnote text-label-2 mt-2">
+        Ils sont préremplis avec la maison de référence du modèle d’IA : modifiez ceux que vous connaissez.
+        Les valeurs laissées telles quelles sont indiquées dans le résultat.
+      </p>
+      <div className="mt-4 grid gap-5 sm:grid-cols-3">
+        {Object.keys(values).map((field) => (
+          <V2Field
+            key={field}
+            catalog={catalog}
+            field={field}
+            values={values}
+            onChange={onChange}
+            error={errors[field]}
+            {...(V2_OVERRIDES.includes(field)
+              ? { placeholder: 'Selon le type choisi', label: OVERRIDE_LABELS[field] ?? field }
+              : {})}
+          />
+        ))}
       </div>
-      <div className="grid gap-5 sm:grid-cols-3">
-        <Select
-          label="Mois de démarrage"
-          placeholder={UNKNOWN}
-          options={MONTHS}
-          value={value.start_month}
-          onChange={set('start_month')}
-        />
-        <Input
-          label="Hauteur sous plafond (m)"
-          type="number"
-          inputMode="decimal"
-          min={2.5}
-          max={3.5}
-          step={0.05}
-          placeholder="Ex. 2,8"
-          value={value.floor_height}
-          onChange={set('floor_height')}
-        />
-        <Select
-          label="Fondations"
-          placeholder={UNKNOWN}
-          options={FOUNDATIONS}
-          value={value.foundation_type}
-          onChange={set('foundation_type')}
-        />
-        <Select
-          label="Pente du terrain"
-          placeholder={UNKNOWN}
-          options={SLOPES}
-          value={value.terrain_slope}
-          onChange={set('terrain_slope')}
-        />
-        <Select
-          label="Accessibilité du chantier"
-          placeholder={UNKNOWN}
-          options={ACCESS}
-          value={value.site_accessibility}
-          onChange={set('site_accessibility')}
-        />
-      </div>
-    </fieldset>
+    </details>
   )
 }

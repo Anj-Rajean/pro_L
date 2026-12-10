@@ -1,4 +1,4 @@
-"""Routes des prédictions ML01 à ML06. Elles ne font que calculer : aucune tâche, étape ou
+"""Routes des prédictions : projet (modèles v2), étapes et tâches (ML04 à ML06). Elles ne font que calculer : aucune tâche, étape ou
 dépense n'est créée ; l'ingénieur reste seul responsable de la planification."""
 
 from __future__ import annotations
@@ -8,13 +8,14 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends
 
-from app.ai import catalog, predictor
+from app.ai import catalog, predictor, v2
+from app.ai import v2_catalog as v2c
 from app.ai.schemas import (
     AiCatalogOut,
     AiSimulationIn,
     ModelInfo,
-    ProjectAiIn,
     ProjectAiOut,
+    ProjectV2In,
     StageAiIn,
     StageAiOut,
     TaskAiIn,
@@ -23,6 +24,7 @@ from app.ai.schemas import (
 from app.auth import rate_limit
 from app.auth.deps import AuthContext, Client, DbSession, require_permission
 from app.core.errors import AppError, bad_request
+from app.estimation.service import reference_values
 
 router = APIRouter(tags=["Estimation par IA"])
 PlanningAuth = Annotated[AuthContext, Depends(require_permission("tasks.create"))]
@@ -36,13 +38,19 @@ def _unavailable(exc: predictor.ModelUnavailableError) -> AppError:
 def ai_catalog() -> AiCatalogOut:
     return AiCatalogOut(
         models=[
-            ModelInfo(code=c, name=catalog.MODEL_NAMES[c], available=predictor.available(c))
-            for c in catalog.MODEL_DIRS
+            *(ModelInfo(code=c, name=v2c.NAMES[c], available=v2.available(c)) for c in v2c.FILES),
+            *(
+                ModelInfo(code=c, name=catalog.MODEL_NAMES[c], available=predictor.available(c))
+                for c in catalog.MODEL_DIRS
+            ),
         ],
         building_types=catalog.BUILDING_TYPES,
         regions=list(catalog.REGIONS),
-        trained_regions=list(catalog.TRAINED_REGIONS),
-        optional_choices=catalog.OPTIONAL_CHOICES,
+        v2_choices=v2c.CHOICES,
+        v2_bounds={k: [lo, hi] for k, (lo, hi) in v2c.BOUNDS.items()},
+        v2_defaults=v2c.DEFAULTS,
+        v2_labels=v2c.LABELS,
+        v2_detail_fields=list(v2c.DETAIL_FIELDS),
         stages=catalog.STAGES,
         tasks=catalog.TASKS,
         task_units={t: catalog.UNIT_LABEL[u] for t, u in catalog.TASK_UNIT.items()},
@@ -56,13 +64,16 @@ def ai_catalog() -> AiCatalogOut:
 @router.post(
     "/ai/project",
     response_model=ProjectAiOut,
-    summary="Budget, durée et matériaux d'un projet (ML01, ML02, ML03)",
+    summary="Prix, durées, quantités et coût des matériaux d'un projet (ml_complet, ml02_v2)",
+    description="Les 18 variables de ml_complet sont obligatoires (aucune n'est complétée). "
+    "Le coût des matériaux (ml02_v2) est absent si une variable n'a pas d'équivalent. L'effectif "
+    "moyen applique la règle main-d'œuvre du référentiel au coût et à la durée prédits.",
     responses={429: {"description": "Trop de demandes"}, 503: {"description": "Modèle absent"}},
 )
-def ai_project(body: ProjectAiIn, db: DbSession, client: Client) -> ProjectAiOut:
+def ai_project(body: ProjectV2In, db: DbSession, client: Client) -> ProjectAiOut:
     rate_limit.hit(db, f"ai:ip:{client.ip}", limit=60, window=timedelta(hours=1))
     try:
-        return ProjectAiOut(**predictor.predict_project(body))
+        return ProjectAiOut(**v2.predict_project(body, refs=reference_values(db)))
     except predictor.ModelUnavailableError as exc:
         raise _unavailable(exc) from exc
 
@@ -97,17 +108,16 @@ def ai_task(body: TaskAiIn, auth: PlanningAuth) -> TaskAiOut:
     "/ai/simulation",
     response_model=ProjectAiOut,
     summary="Estimation IA à partir des caractéristiques de la simulation classique",
-    description="Même saisie que /simulations/estimate, plus des précisions facultatives "
-    "(mois de démarrage, hauteur sous plafond, fondations, pente, accessibilité), pour afficher "
-    "les deux estimations côte à côte. Les champs sans équivalent exact sont listés dans "
-    "« adaptations » ; les précisions absentes sont complétées et listées dans « completed ».",
+    description="Même saisie que /simulations/estimate, plus les « Détails du projet » (12 "
+    "variables de ml_complet). Les correspondances approximatives sont listées dans "
+    "« adaptations ». Hors domaine : 400 out_of_domain.",
     responses={429: {"description": "Trop de demandes"}, 503: {"description": "Modèle absent"}},
 )
 def ai_simulation(body: AiSimulationIn, db: DbSession, client: Client) -> ProjectAiOut:
     rate_limit.hit(db, f"ai:ip:{client.ip}", limit=60, window=timedelta(hours=1))
     try:
-        return ProjectAiOut(**predictor.predict_from_characteristics(body))
-    except ValueError as exc:
-        raise bad_request("surface_too_small", str(exc), "surface") from exc
+        return ProjectAiOut(**v2.predict_from_characteristics(body, reference_values(db)))
+    except v2.OutOfDomainError as exc:
+        raise bad_request("out_of_domain", str(exc), exc.field) from exc
     except predictor.ModelUnavailableError as exc:
         raise _unavailable(exc) from exc

@@ -4,7 +4,8 @@ import { beforeEach, describe, expect, it } from 'vitest'
 
 import { characteristicsFromParams } from '@/features/business/schemas'
 import { SimulationPage } from '@/features/simulation/SimulationPage'
-import { clientUser, estimate, renderAs } from '@/test/business'
+import { aiResult } from '@/test/ai'
+import { clientUser, renderAs } from '@/test/business'
 import { renderRoutes } from '@/test/render'
 import { server } from '@/test/server'
 
@@ -17,9 +18,9 @@ beforeEach(() => {
   calls.length = 0
   server.use(
     http.post('/api/v1/auth/refresh', () => new HttpResponse(null, { status: 401 })),
-    http.post('/api/v1/simulations/estimate', async ({ request }) => {
+    http.post('/api/v1/ai/simulation', async ({ request }) => {
       calls.push(JSON.stringify(await request.json()))
-      return HttpResponse.json(estimate())
+      return HttpResponse.json(aiResult())
     }),
   )
 })
@@ -89,7 +90,7 @@ describe('Accueil', () => {
     await user.selectOptions(form.getByLabelText('Finition'), 'haut_standing')
     await user.click(form.getByRole('button', { name: 'Simuler mon projet' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/simulation'))
-    expect(await screen.findByRole('heading', { name: 'Estimation' })).toBeInTheDocument()
+    expect(await screen.findByRole('region', { name: 'Résultat de l’estimation' })).toBeInTheDocument()
     expect(screen.getByLabelText(/Nombre de niveaux/)).toHaveValue(3)
     expect(calls).toHaveLength(1)
     expect(JSON.parse(calls[0] ?? '')).toMatchObject({

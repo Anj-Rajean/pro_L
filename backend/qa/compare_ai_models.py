@@ -1,6 +1,7 @@
-"""Compare, sur les jeux de test de l'entraînement, les prédictions des modèles ML01 à ML06 faites par
-le code de l'application (app/ai), les valeurs observées, les métriques enregistrées à l'entraînement
-(models/*/metriques.json) et, pour ML01 et ML02, le calcul classique de l'application (règles).
+"""Compare, sur les jeux de test de l'entraînement, les prédictions des modèles ML04 à ML06 faites par
+le code de l'application (app/ai), les valeurs observées et les métriques enregistrées à
+l'entraînement (models/*/metriques.json). ML01 à ML03 (v1) ont été remplacés par les modèles v2 le
+11/12/2026 : leur parité avec le script officiel est vérifiée par tests/test_ai_v2.py.
 
 Usage (depuis backend/) :
     .venv/bin/python -m qa.compare_ai_models /chemin/vers/processed /dossier/de/sortie
@@ -18,7 +19,6 @@ import json
 import math
 import shutil
 import sys
-from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -27,16 +27,10 @@ import pandas as pd
 from pydantic import ValidationError
 
 from app.ai import catalog, predictor
-from app.ai.schemas import ProjectAiIn, StageAiIn, TaskAiIn
-from app.estimation import engine
-from app.estimation.defaults import REFERENCES
+from app.ai.schemas import StageAiIn, TaskAiIn
 
-# Ligne où commence, dans chaque script, la première section qui entraîne un modèle (ou complète
-# les valeurs manquantes, pour ML01/ML02 : cette complétion est refaite ici par le code de l'app).
+# Ligne où commence, dans chaque script, la première section qui entraîne un modèle.
 STOP_AT = {
-    "ML01": "# ## 3. Complétion des valeurs manquantes",
-    "ML02": "# ## 3. Complétion des valeurs manquantes",
-    "ML03": "# ## 5. Comparaison des algorithmes",
     "ML04": "# ## 5. Comparaison des algorithmes",
     "ML05": "# ## 5. Comparaison des algorithmes",
     "ML06": "# ## 5. Comparaison des algorithmes",
@@ -109,120 +103,7 @@ def _row(r: pd.Series, cols: list[str]) -> dict[str, Any]:
     return {c: (None if _nan(r[c]) else r[c]) for c in cols}
 
 
-# --- ML01 / ML02 -------------------------------------------------------------------------------
-
-
-def _app_project_input(r: pd.Series) -> ProjectAiIn | None:
-    """Ligne de test exprimable dans le formulaire de l'application (Madagascar, types connus)."""
-    if r["country"] != "Madagascar" or _nan(r.get("start_year")):
-        return None
-    floors = int(r["num_floors"]) if not _nan(r["num_floors"]) else 0
-    building = r["building_type"]
-    if building == f"maison individuelle (R+{floors - 1})":
-        building = "maison_individuelle"
-    values: dict[str, Any] = {
-        "surface_m2": r["surface_m2"],
-        "num_floors": floors,
-        "building_type": building,
-        "region": None if r["region"] in ("inconnu", None) or _nan(r["region"]) else r["region"],
-        "start_year": int(r["start_year"]),
-        "start_month": None if _nan(r.get("start_month")) else int(r["start_month"]),
-        "floor_height": None if _nan(r.get("floor_height")) else float(r["floor_height"]),
-    }
-    for field in catalog.OPTIONAL_CHOICES:
-        v = r[field]
-        values[field] = None if _nan(v) or v == catalog.UNKNOWN else v
-    try:
-        return ProjectAiIn(**values)
-    except ValidationError:
-        return None
-
-
-_REFS = {ref.code: ref.value for ref in REFERENCES}
-_CLASSIC_TYPE = {"beton_arme": "beton_arme", "bois": "bois"}
-_CLASSIC_ROOF = {"plate": "dalle"}
-_CLASSIC_FINISH = {
-    "economique": "economique",
-    "superieure": "haut_standing",
-    "haut_de_gamme": "haut_standing",
-}
-
-
-def classic(r: pd.Series) -> engine.Estimate | None:
-    """Calcul classique (règles, référentiel par défaut) pour une ligne malgache de test."""
-    if r["country"] != "Madagascar" or _nan(r["surface_m2"]) or not 9 <= r["surface_m2"] <= 2000:
-        return None
-    surface = Decimal(str(round(float(r["surface_m2"]), 2)))
-    levels = min(5, max(1, int(r["num_floors"]) if not _nan(r["num_floors"]) else 1))
-    c = engine.Characteristics(
-        surface=surface,
-        levels=levels,
-        # Pièces : nombre « neutre » pour les règles (pas de majoration), inconnu dans les données.
-        rooms=max(1, min(40, int(surface / 15))),
-        construction_type=_CLASSIC_TYPE.get(r["structure_type"], "maconnerie_briques"),
-        roof_type=_CLASSIC_ROOF.get(r["roof_type"], "tole"),
-        finish_level=_CLASSIC_FINISH.get(r["finishing_level"], "standard"),
-    )
-    return engine.estimate_rules(c, _REFS)
-
-
-def project_model(code: str, ns: dict[str, Any]) -> tuple[dict[str, Any], pd.DataFrame]:
-    test = ns["test"].reset_index(drop=True)
-    art = predictor.load(code)
-    target = art["cible"]
-    cols = art["entrees_numeriques"] + art["entrees_categorielles"]
-    base_cols = [c for c in test.columns if c in set(cols) | {"start_month", "country"}]
-    rows = [
-        predictor._complete(r[base_cols].to_dict(), art["completion"])[0]
-        for _, r in test.iterrows()
-    ]
-    frame = pd.DataFrame(rows)
-    per_unit = np.clip(art["modele"].predict(frame[cols]), 0, None)
-    if code == "ML01":
-        par_m2 = test["cible_par_m2"].fillna(False).astype(bool).to_numpy()
-        scale = np.where(par_m2, 1.0, test["surface_m2"].to_numpy())
-    else:
-        scale = np.ones(len(test))
-    pred = per_unit * scale
-    out = pd.DataFrame(
-        {
-            "id": test["project_id"],
-            "pays": test["country"],
-            "provenance": test["provenance"],
-            "reel": test["reel"].astype(bool),
-            "observe": test[target],
-            "prediction_app": pred,
-        }
-    )
-    out["ecart_pct"] = (out["prediction_app"] - out["observe"]) / out["observe"] * 100
-
-    # Même ligne passée par le formulaire de l'application (predict_project), quand c'est possible.
-    via_api, done = [], 0
-    for i, r in test.iterrows():
-        body = _app_project_input(r) if not (code == "ML01" and scale[i] == 1.0) else None
-        if body is None:
-            via_api.append(math.nan)
-            continue
-        res = predictor.predict_project(body)
-        via_api.append(res["cost_mga"] if code == "ML01" else res["duration_months"])
-        done += 1
-    out["prediction_formulaire"] = via_api
-
-    # Calcul classique (règles) sur les lignes malgaches.
-    key = "cost" if code == "ML01" else "duration_months"
-    out["calcul_classique"] = [
-        float(getattr(est, key)) if (est := classic(r)) is not None else math.nan
-        for _, r in test.iterrows()
-    ]
-    summary = {
-        "app": metrics(out["observe"], out["prediction_app"], out["reel"]),
-        "parite_formulaire": _parity(out, code),
-        "classique_vs_ia_malgache_reel": _versus(out[(out["pays"] == "Madagascar") & out["reel"]]),
-        "classique_vs_ia_malgache_synthetique": _versus(
-            out[(out["pays"] == "Madagascar") & ~out["reel"]]
-        ),
-    }
-    return summary, out
+# --- Outils communs -----------------------------------------------------------------------------
 
 
 def _parity(out: pd.DataFrame, code: str) -> dict[str, Any]:
@@ -232,37 +113,6 @@ def _parity(out: pd.DataFrame, code: str) -> dict[str, Any]:
     diff = (a - b).abs()
     return {"n": int(m.sum()), "ecart_max": float(diff.max()) if m.any() else math.nan,
             "identiques": int((diff <= tol).sum())}  # fmt: skip
-
-
-def _versus(d: pd.DataFrame) -> dict[str, Any]:
-    d = d[d["calcul_classique"].notna()]
-    return {
-        "ia": metrics(d["observe"], d["prediction_app"], np.ones(len(d), bool))["tout"],
-        "classique": metrics(d["observe"], d["calcul_classique"], np.ones(len(d), bool))["tout"],
-    }
-
-
-# --- ML03 --------------------------------------------------------------------------------------
-
-
-def ml03(ns: dict[str, Any]) -> tuple[dict[str, Any], pd.DataFrame]:
-    test = ns["test"].reset_index(drop=True)
-    art = predictor.load("ML03")
-    cols = art["entrees_numeriques"] + art["entrees_categorielles"]
-    par_m2 = test["cible_par_m2"].fillna(False).astype(bool) if "cible_par_m2" in test else False
-    scale = np.where(par_m2, 1.0, test["surface_m2"].to_numpy())
-    summary, frames = {}, []
-    for target in art["cibles"]:
-        m = test[target].notna().to_numpy()
-        te = test[m]
-        pred = np.clip(art["modeles"][target].predict(te[cols]), 0, None) * scale[m]
-        summary[target] = metrics(te[target], pred, te["reel"])
-        frames.append(pd.DataFrame({"id": te["project_id"], "materiau": target, "reel": te["reel"].astype(bool),
-                                    "observe": te[target], "prediction_app": pred}))  # fmt: skip
-    return {"app": summary}, pd.concat(frames, ignore_index=True)
-
-
-# --- ML04 --------------------------------------------------------------------------------------
 
 
 def ml04(ns: dict[str, Any]) -> tuple[dict[str, Any], pd.DataFrame]:
@@ -367,20 +217,18 @@ def ml06(ns: dict[str, Any]) -> tuple[dict[str, Any], pd.DataFrame]:
 
 def _recorded_test(code: str) -> Any:
     rec = recorded(code)
-    if code in ("ML03", "ML06"):
+    if code == "ML06":
         return rec["test"]
     return rec["test"][rec["modele_retenu"]]
 
 
 def main(processed: Path, out: Path) -> dict[str, Any]:
     out.mkdir(parents=True, exist_ok=True)
-    runners = {"ML01": project_model, "ML02": project_model, "ML03": ml03,
-               "ML04": ml04, "ML05": ml05, "ML06": ml06}  # fmt: skip
+    runners = {"ML04": ml04, "ML05": ml05, "ML06": ml06}
     report: dict[str, Any] = {}
     for code, run in runners.items():
         ns = replay(processed, out, code)
-        summary = run(code, ns) if run is project_model else run(ns)  # type: ignore[operator]
-        result, rows = summary
+        result, rows = run(ns)
         result["enregistre_a_l_entrainement"] = _recorded_test(code)
         rows.to_csv(out / f"{code}_test_lignes.csv", index=False)
         report[code] = result

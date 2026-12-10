@@ -2,7 +2,8 @@ import { screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 
-import { clientUser, engineerUser, estimate, renderAs, simulation } from '@/test/business'
+import { aiResult } from '@/test/ai'
+import { clientUser, engineerUser, renderAs, simulation } from '@/test/business'
 import { authenticated, renderPage, renderRoutes, setCsrfCookie } from '@/test/render'
 import { server } from '@/test/server'
 import type { SessionUser } from '@/lib/types'
@@ -19,10 +20,10 @@ describe('Simulation publique', () => {
     let authorization: string | null = 'non lu'
     server.use(
       http.post('/api/v1/auth/refresh', () => new HttpResponse(null, { status: 401 })),
-      http.post('/api/v1/simulations/estimate', async ({ request }) => {
+      http.post('/api/v1/ai/simulation', async ({ request }) => {
         body = (await request.json()) as Record<string, unknown>
         authorization = request.headers.get('Authorization')
-        return HttpResponse.json(estimate({ warnings: ['Vérifiez la surface.'] }))
+        return HttpResponse.json(aiResult({ warnings: ['Vérifiez la surface.'] }))
       }),
     )
     const { user } = renderPage(<SimulationPage />, '/simulation')
@@ -30,7 +31,7 @@ describe('Simulation publique', () => {
     await user.type(screen.getByLabelText(/Surface habitable/), '120')
     await user.selectOptions(screen.getByLabelText('Région'), 'Analamanga')
     await user.click(screen.getByRole('button', { name: 'Estimer' }))
-    expect(await screen.findByText('108 000 000 Ar', { exact: false })).toBeInTheDocument()
+    expect(await screen.findByText('245 700 000 Ar', { exact: false })).toBeInTheDocument()
     expect(body).toMatchObject({
       surface: 120,
       levels: 1,
@@ -46,9 +47,9 @@ describe('Simulation publique', () => {
     let calls = 0
     server.use(
       http.post('/api/v1/auth/refresh', () => new HttpResponse(null, { status: 401 })),
-      http.post('/api/v1/simulations/estimate', () => {
+      http.post('/api/v1/ai/simulation', () => {
         calls++
-        return HttpResponse.json(estimate())
+        return HttpResponse.json(aiResult())
       }),
     )
     const { user } = renderPage(<SimulationPage />, '/simulation')
@@ -64,7 +65,7 @@ describe('Simulation publique', () => {
   it('reporte les erreurs du serveur sur les champs', async () => {
     server.use(
       http.post('/api/v1/auth/refresh', () => new HttpResponse(null, { status: 401 })),
-      http.post('/api/v1/simulations/estimate', () =>
+      http.post('/api/v1/ai/simulation', () =>
         HttpResponse.json(
           {
             error: {
@@ -90,9 +91,7 @@ describe('Simulation publique', () => {
       '/simulation',
       <SimulationPage />,
       [
-        http.post('/api/v1/simulations/estimate', () =>
-          HttpResponse.json(estimate({ method: 'modele', model_version: 3 })),
-        ),
+        http.post('/api/v1/ai/simulation', () => HttpResponse.json(aiResult())),
         http.post('/api/v1/simulations', async ({ request }) => {
           saved = (await request.json()) as Record<string, unknown>
           return HttpResponse.json(simulation({ id: 'sim-9' }), { status: 201 })
@@ -101,7 +100,7 @@ describe('Simulation publique', () => {
       [{ path: '/simulations', element: <h1>Liste</h1> }],
     )
     await user.click(await screen.findByRole('button', { name: 'Estimer' }))
-    expect(await screen.findByText('Modèle de prédiction v3')).toBeInTheDocument()
+    expect(await screen.findByText('245 700 000 Ar', { exact: false })).toBeInTheDocument()
     await user.type(screen.getByLabelText(/Nom de la simulation/), '  Villa  ')
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/simulations'))
@@ -116,7 +115,7 @@ describe('Page de simulation selon la session', () => {
       http.post('/api/v1/auth/refresh', () =>
         account ? HttpResponse.json(authenticated(account)) : new HttpResponse(null, { status: 401 }),
       ),
-      http.post('/api/v1/simulations/estimate', () => HttpResponse.json(estimate())),
+      http.post('/api/v1/ai/simulation', () => HttpResponse.json(aiResult())),
       http.post('/api/v1/simulations', () => HttpResponse.json(simulation({ id: 'sim-9' }), { status: 201 })),
     )
     return renderRoutes(
@@ -152,7 +151,7 @@ describe('Page de simulation selon la session', () => {
   it('ingénieur : estimation sans enregistrement', async () => {
     const { user } = open(engineerUser())
     await user.click(await screen.findByRole('button', { name: 'Estimer' }))
-    expect(await screen.findByRole('heading', { name: 'Estimation' })).toBeInTheDocument()
+    expect(await screen.findByRole('region', { name: 'Résultat de l’estimation' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Enregistrer/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Créez un compte' })).not.toBeInTheDocument()
   })

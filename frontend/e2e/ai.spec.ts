@@ -4,60 +4,76 @@ import { expect, test } from '@playwright/test'
 
 import { fillLogin, typeOtp } from './support/fixtures'
 
-/** Estimation par IA (modèles ML01 à ML06 du dossier models/) contre l'API réelle. */
+/** Estimation par IA (modèles v2 et ML04 à ML06 du dossier models/) contre l'API réelle. */
 test.describe('Estimation par IA', () => {
-  test('page publique : champs vides complétés et signalés, résultat cohérent', async ({ page }) => {
+  test('page publique : champs préremplis, prix, durées et coût des matériaux', async ({ page }) => {
     await page.goto('/simulation')
-    await page.getByRole('link', { name: 'Essayez l’estimation par intelligence artificielle' }).click()
+    await page.getByRole('link', { name: 'Saisir toutes les variables du modèle' }).click()
     await expect(page).toHaveURL(/\/simulation\/ia$/)
     await expect(
       page.getByRole('heading', { name: 'Estimation par intelligence artificielle' }),
     ).toBeVisible()
     await expect(page.getByText('Fonction expérimentale')).toBeVisible()
+    await expect(page.getByLabel(/Nature du sol/)).toHaveValue('laterite_ferme')
 
-    await page.getByLabel(/Surface bâtie totale/).fill('150')
-    await page.getByLabel(/Nombre de niveaux/).fill('2')
-    await page.getByLabel('Niveau de finition').selectOption('standard')
+    // Maison de référence du modèle, inchangée : mêmes valeurs que le script officiel predict.py.
     const response = page.waitForResponse((r) => r.url().endsWith('/api/v1/ai/project'))
     await page.getByRole('button', { name: 'Estimer' }).click()
-    const body = (await (await response).json()) as { cost_mga: number; duration_months: number }
     expect((await response).status()).toBe(200)
-    expect(body.cost_mga).toBeGreaterThan(0)
-
     const results = page.getByRole('region', { name: 'Résultat de l’estimation' })
-    await expect(results.getByText('Coût estimé')).toBeVisible()
-    await expect(results.getByText(/ Ar \/ m²/)).toBeVisible()
-    await expect(page.getByRole('table')).toContainText('Ciment')
-    await expect(page.getByRole('heading', { name: 'Valeurs complétées automatiquement' })).toBeVisible()
-    await expect(page.getByText(/^Toiture : /)).toBeVisible()
-    await expect(page.getByText(/^Niveau de finition : /)).toHaveCount(0)
+    await expect(results).toContainText('245 700 000')
+    await expect(results).toContainText('212 jours : gros œuvre 106 j, second œuvre 106 j')
+    await expect(results).toContainText(/\d+ ouvriers/)
+    await expect(page.getByRole('table', { name: 'Quantités de matériaux estimées' })).toContainText(
+      '671 sacs de 50 kg',
+    )
+    await expect(page.getByRole('table', { name: 'Bon de commande' })).toContainText('935 barres')
+    await expect(page.getByRole('table', { name: 'Coût des matériaux estimé' })).toContainText('Ar')
+    await expect(page.getByText('Valeurs proposées non modifiées')).toHaveCount(0)
     await expect(page.getByText(/ne remplace pas l'expertise d'un professionnel/)).toBeVisible()
+
+    // Sol rocheux : absent du modèle des matériaux, le coût n'est pas inventé.
+    await page.getByLabel(/Nature du sol/).selectOption('rocheux')
+    await page.getByRole('button', { name: 'Estimer' }).click()
+    await expect(page.getByText(/Coût des matériaux non estimé/)).toBeVisible()
   })
 
-  test('simulation classique : estimation classique et estimation IA côte à côte', async ({ page }) => {
+  test('simulation : seule l’estimation par IA est affichée, région proposée', async ({ page }) => {
+    let classic = 0
+    page.on('request', (r) => {
+      if (r.url().endsWith('/simulations/estimate')) classic++
+    })
     await page.goto('/simulation')
-    await page.getByLabel(/Surface habitable/).fill('150')
+    await expect(page.getByLabel('Région')).toHaveValue('Analamanga')
+    await page.getByLabel(/Surface habitable/).fill('120')
+    await page.getByLabel(/Nombre de niveaux/).fill('2')
+    await page.getByText('Détails du projet', { exact: true }).click()
+    await page.getByLabel(/Saison de démarrage/).selectOption('pluies')
     await page.getByRole('button', { name: 'Estimer' }).click()
-    const table = page.getByRole('table', { name: 'Estimation classique et estimation par IA' })
-    await expect(table).toBeVisible()
-    for (const row of ['Coût total', 'Coût au m²', 'Durée']) {
-      await expect(table.getByRole('row', { name: new RegExp(row) })).toContainText(/%/)
-    }
-    await page.getByText('Détail de l’estimation par IA').click()
+    const results = page.getByRole('region', { name: 'Résultat de l’estimation' })
+    await expect(results).toContainText(/\d[\d\s ]* Ar/)
+    await expect(page.getByRole('table', { name: 'Coût des matériaux estimé' })).toBeVisible()
     await expect(page.getByText(/nombre de pièces n'est pas utilisé/)).toBeVisible()
+    await expect(page.getByRole('table', { name: 'Bon de commande' })).toBeVisible()
+    await expect(results).toContainText(/\d+ ouvriers/)
+    await expect(page.getByRole('table', { name: 'Estimation classique et estimation par IA' })).toHaveCount(
+      0,
+    )
+    expect(classic).toBe(0)
   })
 
-  test('page publique : région hors entraînement signalée, surface trop petite bloquée', async ({ page }) => {
-    await page.goto('/simulation/ia')
-    await page.getByLabel('Région').selectOption('Sava')
+  test('simulation : sans région ou hors domaine, l’IA l’explique', async ({ page }) => {
+    await page.goto('/simulation')
+    await page.getByLabel('Région').selectOption('')
     await page.getByRole('button', { name: 'Estimer' }).click()
-    await expect(page.getByText(/La région Sava n'apparaît pas/)).toBeVisible()
+    await expect(page.getByText('Indiquez la région : le modèle en a besoin.')).toBeVisible()
 
+    await page.goto('/simulation/ia')
     let calls = 0
     page.on('request', (r) => {
       if (r.url().endsWith('/ai/project')) calls++
     })
-    await page.getByLabel(/Surface bâtie totale/).fill('5')
+    await page.getByLabel(/Surface habitable/).fill('30')
     await page.getByRole('button', { name: 'Estimer' }).click()
     await expect(page.locator('input:invalid')).toHaveCount(1)
     expect(calls).toBe(0)

@@ -1,21 +1,16 @@
-"""Valeurs acceptées par les modèles ML01 à ML06 (relevées dans leurs encodeurs)."""
+"""Valeurs acceptées par les modèles ML04 à ML06 (relevées dans leurs encodeurs). Les modèles v2
+du projet ont leur propre catalogue : app.ai.v2_catalog."""
 
 from __future__ import annotations
 
 from app.core.validation import MADAGASCAR_REGIONS
 
 MODEL_DIRS = {
-    "ML01": "ml01_budget",
-    "ML02": "ml02_project_duration",
-    "ML03": "ml03_project_materials",
     "ML04": "ml04_stage_duration",
     "ML05": "ml05_task_duration",
     "ML06": "ml06_task_materials",
 }
 MODEL_NAMES = {
-    "ML01": "Budget du projet",
-    "ML02": "Durée du projet",
-    "ML03": "Matériaux du projet",
     "ML04": "Durée d'une étape",
     "ML05": "Heures de main-d'œuvre d'une tâche",
     "ML06": "Matériaux d'une tâche",
@@ -36,48 +31,8 @@ BUILDING_TYPES = {
     "culturel": "Culturel",
     "industriel": "Industriel",
 }
-OPTIONAL_CHOICES: dict[str, dict[str, str]] = {
-    "finishing_level": {
-        "economique": "Économique",
-        "standard": "Standard",
-        "superieure": "Supérieure",
-        "haut_de_gamme": "Haut de gamme",
-    },
-    "structure_type": {"beton_arme": "Béton armé", "bois": "Bois", "maconnerie": "Maçonnerie"},
-    "foundation_type": {
-        "semelles_isolees": "Semelles isolées",
-        "semelles_beton_arme": "Semelles en béton armé",
-        "maconnerie_moellons": "Maçonnerie de moellons",
-        "plots_beton": "Plots en béton",
-    },
-    "wall_material": {
-        "brique_cuite": "Brique cuite",
-        "brique_pleine": "Brique pleine",
-        "parpaing": "Parpaing",
-        "bloc_beton_cellulaire": "Bloc de béton cellulaire",
-        "mixte_brique_aac": "Mixte brique / béton cellulaire",
-        "bois": "Bois",
-    },
-    "roof_type": {"inclinee": "Inclinée", "plate": "Plate (dalle)"},
-    "terrain_slope": {"plat": "Plat", "faible": "Pente faible", "forte": "Pente forte"},
-    "site_accessibility": {"facile": "Facile", "moyenne": "Moyenne", "difficile": "Difficile"},
-}
-FIELD_LABELS = {
-    "start_year": "Année de démarrage",
-    "start_month": "Mois de démarrage",
-    "floor_height": "Hauteur sous plafond (m)",
-    "building_type": "Type de bâtiment",
-    "region": "Région",
-    "finishing_level": "Niveau de finition",
-    "structure_type": "Structure",
-    "foundation_type": "Fondations",
-    "wall_material": "Matériau des murs",
-    "roof_type": "Toiture",
-    "terrain_slope": "Pente du terrain",
-    "site_accessibility": "Accessibilité du chantier",
-}
 REGIONS = MADAGASCAR_REGIONS
-# Régions vues à l'entraînement de ML01 ; les autres sont traitées comme inconnues.
+# Régions et surfaces des données de projet v1 (avertissements de ML04).
 TRAINED_REGIONS = (
     "Amoron'i Mania",
     "Analamanga",

@@ -14,11 +14,20 @@ import { api } from '@/lib/api'
 import { homePathFor, useAuth } from '@/lib/auth'
 import { applyApiErrors, errorMessage } from '@/lib/forms'
 
-import { AiComparison } from '../ai/AiComparison'
-import { AI_DETAILS_EMPTY, aiDetailsPayload } from '../ai/aiDetails'
+import {
+  AI_DEFAULT_REGION,
+  V2_OVERRIDES,
+  v2Errors,
+  v2Initial,
+  v2Payload,
+  type V2Values,
+} from '../ai/aiDetails'
+import { ApiError } from '@/lib/api'
 import { AiDetailsFields } from '../ai/AiDetailsFields'
+import { AiEstimateView } from '../ai/AiResultParts'
+import { useAiCatalog } from '../ai/queries'
+import type { AiProjectResult } from '../ai/types'
 import { CharacteristicsFields } from '../business/CharacteristicsFields'
-import { EstimateResult } from '../business/EstimateResult'
 import { LiveHouse } from '../business/LiveHouse'
 import { keys, useApiMutation } from '../business/queries'
 import {
@@ -29,24 +38,35 @@ import {
   characteristicsSchema,
   type CharacteristicsForm,
 } from '../business/schemas'
-import type { Characteristics, Estimate, Simulation } from '../business/types'
+import type { Simulation } from '../business/types'
 
 /** Simulation (RG02), publique ou dans l'espace de l'utilisateur connecté (cf. SimulationLayout). Rien n'est enregistré sans action explicite. */
 export function SimulationPage() {
   const { user, can } = useAuth()
   const navigate = useNavigate()
   const { notify } = useToast()
-  const [estimate, setEstimate] = useState<Estimate | null>(null)
-  const [estimated, setEstimated] = useState<Characteristics | null>(null)
-  const [details, setDetails] = useState(AI_DETAILS_EMPTY)
-  const [estimatedDetails, setEstimatedDetails] = useState<Record<string, string | number>>({})
+  const [result, setResult] = useState<AiProjectResult | null>(null)
+  const aiCatalog = useAiCatalog()
+  // « Détails du projet » pour l'IA : préremplis dès que le catalogue est chargé, puis modifiés.
+  const [editedDetails, setDetails] = useState<V2Values | null>(null)
+  const details =
+    editedDetails ??
+    (aiCatalog.data
+      ? v2Initial(aiCatalog.data, [...aiCatalog.data.v2_detail_fields, ...V2_OVERRIDES], V2_OVERRIDES)
+      : null)
+  const [detailErrors, setDetailErrors] = useState<Record<string, string>>({})
+  const [detailsOpen, setDetailsOpen] = useState(false)
   const [general, setGeneral] = useState<string | null>(null)
   const [label, setLabel] = useState('')
   const [params] = useSearchParams()
   const [given] = useState(() => characteristicsFromParams(params))
   const { register, handleSubmit, setError, getValues, formState, control } = useForm<CharacteristicsForm>({
     resolver: zodResolver(characteristicsSchema),
-    defaultValues: given ?? CHARACTERISTICS_DEFAULTS,
+    // Le modèle d'IA exige une région : celle de la maison de référence est proposée, modifiable.
+    defaultValues: {
+      ...(given ?? CHARACTERISTICS_DEFAULTS),
+      region: (given ?? CHARACTERISTICS_DEFAULTS).region || AI_DEFAULT_REGION,
+    },
   })
   const save = useApiMutation<Simulation>(
     () => ({
@@ -58,32 +78,60 @@ export function SimulationPage() {
   )
   const canSave = can('simulations.run') && user?.role_kind === 'CLIENT'
 
+  // Estimation par les modèles v2 seulement : caractéristiques + « Détails du projet ».
   const onSubmit = handleSubmit(async (values) => {
     setGeneral(null)
+    if (!aiCatalog.data || !details) {
+      setResult(null)
+      setGeneral('L’estimation est indisponible pour le moment. Réessayez dans un instant.')
+      return
+    }
+    const errors = v2Errors(aiCatalog.data, details)
+    setDetailErrors(errors)
+    if (Object.keys(errors).length > 0) {
+      setResult(null)
+      setDetailsOpen(true)
+      setGeneral('Corrigez les champs signalés dans « Détails du projet ».')
+      return
+    }
+    const overrides: Record<string, string | number | boolean> = {}
+    const rest: Record<string, string | number | boolean> = {}
+    for (const [k, v] of Object.entries(v2Payload(aiCatalog.data, details))) {
+      ;(V2_OVERRIDES.includes(k) ? overrides : rest)[k] = v
+    }
     try {
-      const payload = characteristicsPayload(values)
-      setEstimate(
-        await api<Estimate>('/simulations/estimate', {
+      setResult(
+        await api<AiProjectResult>('/ai/simulation', {
           method: 'POST',
-          body: payload,
+          body: { ...characteristicsPayload(values), ...overrides, details: rest },
           auth: false,
         }),
       )
-      setEstimated(payload)
-      setEstimatedDetails(aiDetailsPayload(details))
     } catch (error) {
-      setEstimate(null)
-      setGeneral(applyApiErrors(error, setError, CHARACTERISTIC_FIELDS))
+      setResult(null)
+      // Erreur sur un détail (details.x) ou une précision : rattachée à son champ, section ouverte.
+      const onDetails =
+        error instanceof ApiError
+          ? error.fields.filter((f) => f.field.startsWith('details.') || V2_OVERRIDES.includes(f.field))
+          : []
+      if (onDetails.length > 0) {
+        setDetailErrors(
+          Object.fromEntries(onDetails.map((f) => [f.field.replace('details.', ''), f.message])),
+        )
+        setDetailsOpen(true)
+        setGeneral('Corrigez les champs signalés dans « Détails du projet ».')
+      } else setGeneral(applyApiErrors(error, setError, CHARACTERISTIC_FIELDS))
     }
   })
 
-  // Arrivée depuis l'accueil avec des valeurs déjà saisies : l'estimation est lancée tout de suite.
+  // Arrivée depuis l'accueil avec des valeurs déjà saisies : estimation lancée dès que le catalogue est là.
   const started = useRef(false)
+  const catalogReady = aiCatalog.data !== undefined
   useEffect(() => {
-    if (!given || started.current) return
+    if (!given || started.current || !catalogReady) return
     started.current = true
     void onSubmit()
-  }, [given, onSubmit])
+  }, [given, onSubmit, catalogReady])
 
   const onSave = async (next: 'list' | 'request') => {
     try {
@@ -126,11 +174,10 @@ export function SimulationPage() {
         </div>
       )}
       <p className="text-body text-label-2">
-        Envie d’un autre avis ?{' '}
+        L’estimation est calculée par intelligence artificielle (expérimentale).{' '}
         <Link to="/simulation/ia" className="text-accent font-semibold hover:underline">
-          Essayez l’estimation par intelligence artificielle
-        </Link>{' '}
-        (expérimentale).
+          Saisir toutes les variables du modèle
+        </Link>
       </p>
       <Card>
         <form onSubmit={(e) => void onSubmit(e)} noValidate className="flex flex-col gap-6">
@@ -139,7 +186,16 @@ export function SimulationPage() {
             <CharacteristicsFields register={register} errors={formState.errors} />
             <LiveHouse control={control} />
           </div>
-          <AiDetailsFields value={details} onChange={setDetails} />
+          {aiCatalog.data && details ? (
+            <AiDetailsFields
+              catalog={aiCatalog.data}
+              values={details}
+              onChange={setDetails}
+              errors={detailErrors}
+              open={detailsOpen}
+              onToggle={setDetailsOpen}
+            />
+          ) : null}
           <div>
             <Button type="submit" loading={formState.isSubmitting}>
               Estimer
@@ -147,9 +203,9 @@ export function SimulationPage() {
           </div>
         </form>
       </Card>
-      {estimate ? (
+      {result ? (
         <Card>
-          <EstimateResult estimate={estimate} />
+          <AiEstimateView result={result} />
           {canSave ? (
             <div className="border-separator mt-6 border-t pt-6">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
@@ -180,11 +236,6 @@ export function SimulationPage() {
               </p>
             </div>
           ) : null}
-        </Card>
-      ) : null}
-      {estimate && estimated ? (
-        <Card>
-          <AiComparison characteristics={estimated} estimate={estimate} details={estimatedDetails} />
         </Card>
       ) : null}
     </div>

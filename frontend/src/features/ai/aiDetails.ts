@@ -1,28 +1,74 @@
-/** Précisions facultatives propres aux modèles d'IA ; vides, elles sont complétées et signalées. */
-export interface AiDetails {
-  start_month: string
-  floor_height: string
-  foundation_type: string
-  terrain_slope: string
-  site_accessibility: string
+import { formatNumber } from '../business/labels'
+import type { AiCatalog, AiProjectResult } from './types'
+
+/** Valeurs des variables v2 telles que saisies (texte), indexées par nom de variable. */
+export type V2Values = Record<string, string>
+
+/** Région de la maison de référence du modèle (EXEMPLE de predict.py), proposée dans la simulation. */
+export const AI_DEFAULT_REGION = 'Analamanga'
+
+/** Variables oui / non (0 ou 1 dans le modèle). */
+export const V2_FLAGS = ['zone_cyclonique']
+
+/** Précisions facultatives de la simulation classique : vides, le type de construction et la toiture décident. */
+export const V2_OVERRIDES = ['materiau_mur_principal', 'type_toiture']
+
+/** Pré-remplissage : maison de référence du modèle, visible et modifiable (précisions facultatives : vides). */
+export function v2Initial(catalog: AiCatalog, fields: string[], optional: string[] = []): V2Values {
+  return Object.fromEntries(
+    fields.map((f) => [f, optional.includes(f) ? '' : String(catalog.v2_defaults[f] ?? '')]),
+  )
 }
 
-export const AI_DETAILS_EMPTY: AiDetails = {
-  start_month: '',
-  floor_height: '',
-  foundation_type: '',
-  terrain_slope: '',
-  site_accessibility: '',
-}
-
-/** Valeurs envoyées à l'API : un champ vide n'est pas transmis. */
-export function aiDetailsPayload(d: AiDetails): Record<string, string | number> {
-  const out: Record<string, string | number> = {}
-  if (d.start_month) out.start_month = Number(d.start_month)
-  const height = Number(d.floor_height.replace(',', '.'))
-  if (d.floor_height.trim() && !Number.isNaN(height)) out.floor_height = height
-  for (const key of ['foundation_type', 'terrain_slope', 'site_accessibility'] as const) {
-    if (d[key]) out[key] = d[key]
+/** Valeurs envoyées à l'API ; une précision facultative vide n'est pas transmise. */
+export function v2Payload(catalog: AiCatalog, values: V2Values): Record<string, string | number | boolean> {
+  const out: Record<string, string | number | boolean> = {}
+  for (const [field, raw] of Object.entries(values)) {
+    if (V2_FLAGS.includes(field)) out[field] = raw === '1'
+    else if (field in catalog.v2_choices || field === 'region') {
+      if (raw) out[field] = raw
+    } else out[field] = Number(raw.replace(',', '.'))
   }
   return out
+}
+
+/** Variables entières du modèle. */
+export const V2_INTEGERS = ['annee', 'nb_niveaux', 'nb_chambres', 'nb_sdb_wc']
+
+const bound = (n: number) => String(n).replace('.', ',')
+
+/**
+ * Vérifie les nombres avant l'envoi (vide, entier, bornes du domaine d'entraînement) : chaque
+ * erreur est rattachée à son champ, au lieu d'un message du serveur sans nom de champ.
+ */
+export function v2Errors(catalog: AiCatalog, values: V2Values): Record<string, string> {
+  const errors: Record<string, string> = {}
+  for (const [field, raw] of Object.entries(values)) {
+    const bounds = catalog.v2_bounds[field]
+    if (!bounds || V2_FLAGS.includes(field)) continue
+    const [min, max] = bounds
+    const n = Number(raw.trim().replace(',', '.'))
+    if (raw.trim() === '') errors[field] = 'Saisissez une valeur.'
+    else if (Number.isNaN(n)) errors[field] = 'Saisissez un nombre.'
+    else if (V2_INTEGERS.includes(field) && !Number.isInteger(n))
+      errors[field] = 'Saisissez un nombre entier.'
+    else if (n < min || n > max) errors[field] = `Le modèle accepte de ${bound(min)} à ${bound(max)}.`
+  }
+  // Même règle que le modèle : un terrain en pente demande un mur de soutènement.
+  const slope = ['pente_moyenne', 'pente_forte'].includes(values.nature_sol ?? '')
+  if (
+    slope &&
+    !errors.mur_soutenement_m2 &&
+    Number((values.mur_soutenement_m2 ?? '').replace(',', '.')) <= 0
+  ) {
+    errors.mur_soutenement_m2 = 'Un terrain en pente demande un mur de soutènement (plus de 0 m²).'
+  }
+  return errors
+}
+
+/** Durées partielles en jours (gros œuvre et second œuvre sommés sur la durée totale). */
+export function aiDurationDetail(r: AiProjectResult): string {
+  return `${formatNumber(r.duration_total_days)} jours : gros œuvre ${formatNumber(
+    r.duration_structural_days,
+  )} j, second œuvre ${formatNumber(r.duration_finishing_days)} j`
 }

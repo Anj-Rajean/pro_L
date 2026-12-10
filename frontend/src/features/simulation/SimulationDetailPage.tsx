@@ -24,7 +24,6 @@ import {
   MATERIAL_LABELS,
   roofLabel,
 } from '../business/labels'
-import { AiComparison } from '../ai/AiComparison'
 import { useSimulation } from '../business/queries'
 import { simulationName } from './compare'
 import { SimulationActions } from './SimulationActions'
@@ -190,9 +189,6 @@ export function SimulationDetailPage() {
           {panels[tab.key]}
         </Card>
       ))}
-      <Card className="print:hidden">
-        <AiComparison characteristics={sim} estimate={estimate} />
-      </Card>
       {estimate.warnings.length ? (
         <Alert tone="warning" title="Points à vérifier">
           <ul className="list-disc pl-5">
