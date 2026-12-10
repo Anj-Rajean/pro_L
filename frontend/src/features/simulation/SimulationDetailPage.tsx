@@ -13,8 +13,8 @@ import { paramTabs } from '@/components/ui/paramTabs'
 import { TabNav } from '@/components/ui/TabNav'
 import { useAuth } from '@/lib/auth'
 import { formatDate, formatDateTime } from '@/lib/format'
+import { HouseIllustration, specOf } from '@/components/house-illustration'
 
-import { HouseThumb } from '../business/HouseThumb'
 import {
   constructionLabel,
   finishLabel,
@@ -24,6 +24,7 @@ import {
   MATERIAL_LABELS,
   roofLabel,
 } from '../business/labels'
+import { AiComparison } from '../ai/AiComparison'
 import { useSimulation } from '../business/queries'
 import { simulationName } from './compare'
 import { SimulationActions } from './SimulationActions'
@@ -55,7 +56,7 @@ export function SimulationDetailPage() {
   const panels: Record<(typeof TABS)[number]['key'], ReactNode> = {
     resume: (
       <div className="grid gap-6 md:grid-cols-2">
-        <HouseThumb house={sim} className="h-64 w-full rounded-xl" />
+        <HouseIllustration {...specOf(sim)} className="bg-surface-2 h-64 w-full rounded-xl" />
         <div className="flex flex-col gap-5">
           <div>
             <p className="text-footnote text-label-2">Budget estimé</p>
@@ -189,6 +190,9 @@ export function SimulationDetailPage() {
           {panels[tab.key]}
         </Card>
       ))}
+      <Card className="print:hidden">
+        <AiComparison characteristics={sim} estimate={estimate} />
+      </Card>
       {estimate.warnings.length ? (
         <Alert tone="warning" title="Points à vérifier">
           <ul className="list-disc pl-5">

@@ -9,7 +9,9 @@ from pathlib import Path
 import pandas as pd
 
 from features.catalog import STAGES, TASK_CATALOG, map_items, unmapped_items
-from features.datasets import MODEL_FOLDERS, VARIABLES, build_model_tables, cap_rows
+from features.datasets import MODEL_FOLDERS, VARIABLES, assign_split, build_model_tables, cap_rows, drop_redundant_synthetic
+from features.external import external_synthetic, external_synthetic_ml01, online_theses_ml02
+from features.ml01_columns import derive_features, extend_ml01, extend_ml02, extend_ml03
 from features.mada import CPI_INFLATION, MADA_EXCLUSIONS, MADA_ITEMS, MADA_PROJECTS, WORLD_BANK_CPI, mada_items, mada_projects
 from features.synthetic import HYPOTHESES, attach_durations, calibrate_crew_scale, crew_scales, donor_pool, generate
 from features.derive import SEQUENCE, derive_stages, derive_tasks, task_materials
@@ -55,8 +57,8 @@ SOURCES = pd.DataFrame(
         ("CPWD DAR (E&M) 2016 (web)", "Retenue : main-d'œuvre d'un point électrique", "Lu via l'index de recherche, le PDF officiel répond 404 : à confirmer"),
         ("IS 10262:2019, tableau 4 (web)", "Retenue : eau de gâchage du béton", "Lu dans des sources secondaires : à confirmer dans la norme"),
         ("BFM et RBI/FBIL (web)", "Retenue : taux INR→MGA croisé par l'USD", "La BFM ne publie pas la roupie"),
-        ("Mémoires de fin d'études malgaches (ESPA, mcours.net)", "Retenus : 5 projets réels (coût TTC en Ariary, surface, niveaux) dont 3 avec DQE détaillé et 1 avec planning", "Seules données malgaches réelles trouvées ; feuilles Mémoires malgaches et DQE malgaches"),
-        ("Banque mondiale, inflation Madagascar (FP.CPI.TOTL.ZG)", "Retenue : indexation des prix des mémoires (2010–2016) à l'année du projet", WORLD_BANK_CPI),
+        ("Mémoires de fin d'études malgaches (ESPA ; mcours.net et bibliothèque de l'Université d'Antananarivo)", "Retenus : 11 projets réels de 10 mémoires (coût TTC en Ariary, surface, niveaux) dont 7 avec DQE détaillé et 2 avec une durée ; MG-WEB1 et MG-WEB2 repris d'une fiche fournie par l'utilisateur, sans relecture des PDF", "Seules données malgaches réelles trouvées ; feuilles Mémoires malgaches et DQE malgaches"),
+        ("Banque mondiale, inflation Madagascar (FP.CPI.TOTL.ZG)", "Retenue : indexation des prix des mémoires (2006–2023) à l'année du projet", WORLD_BANK_CPI),
         ("Newsmada, « Faire construire une maison économique : à partir de 800 000 Ar le m² » (https://newsmada.com/?p=54545)", "Contrôle de vraisemblance du coût au m² synthétique", "Article de presse, non daté avec précision : non utilisé dans les calculs"),
         ("Données synthétiques", "Complètent chaque modèle jusqu'au nombre de lignes demandé", "Marquées donnee_synthetique = vrai et provenance = synthetique ; méthode : feuille Hypothèses synthétiques"),
         ("Mémoires étrangers téléchargés (OpenAlex, Équateur, Pérou, Brésil…)", "Non exploités", "Lecture et extraction manuelles non faites ; MLdata/memoires/"),
@@ -72,8 +74,8 @@ SOURCES = pd.DataFrame(
 )
 
 NOTES = {
-    "ML01": ["Lignes réelles : maisons indiennes corrigées et 5 mémoires malgaches (coût TTC en Ariary de l'année du mémoire, 2010–2016). Le reste est synthétique (donnee_synthetique = vrai) : coût = quantités × prix des DQE malgaches indexés par l'inflation, niveau calé sur le coût au m² médian des mémoires.", "Évaluer un modèle sur les lignes réelles seulement : les métriques sur données synthétiques mesurent la reproduction du générateur.", "Projets sans ligne chiffrée exclus (coût inconnu, jamais 0).", "Coûts indiens convertis au taux du jour : la conversion ne corrige pas les écarts de prix entre l'Inde et Madagascar.", "Indice des prix et caractéristiques du terrain absents des sources."],
-    "ML02": ["Une seule durée malgache réelle (Ankerana, 27 semaines). Les durées synthétiques sont le chemin critique des tâches, avec des équipes calibrées sur Ankerana et proportionnelles à la racine de la surface : hypothèse, à remplacer par des plannings réels.", "Durées indiennes : cible non apprenable (cible_apprenable = faux) : dans la source, la durée n'a aucun lien avec la surface (corrélation 0,04) ni les niveaux (0,12).", "Un projet sans durée est exclu (C06)."],
+    "ML01": ["Lignes réelles : maisons indiennes corrigées et 11 projets de mémoires malgaches (coût TTC en Ariary de l'année du mémoire, 2006–2023). Le reste est synthétique (donnee_synthetique = vrai) : coût = quantités × prix des DQE malgaches indexés par l'inflation, niveau calé sur le coût au m² médian des mémoires.", "Évaluer un modèle sur les lignes réelles seulement : les métriques sur données synthétiques mesurent la reproduction du générateur.", "Projets sans ligne chiffrée exclus (coût inconnu, jamais 0).", "Coûts indiens convertis au taux du jour : la conversion ne corrige pas les écarts de prix entre l'Inde et Madagascar.", "Indice des prix et caractéristiques du terrain absents des sources.", "En plus des 5 000 lignes : lignes synthétiques externes fournies par l'utilisateur (MLdata/dataset_complet.csv, provenance synthetique_externe:…), simulations calées sur une page commerciale (polymur.mg), générateur non documenté ; à exclure pour comparer au générateur IOLTY."],
+    "ML02": ["Deux durées malgaches réelles : Ankerana (planning de 27 semaines) et l'immeuble R+3 d'Ivandry (délai estimé à 15 mois par le mémoire). Les durées synthétiques sont le chemin critique des tâches, avec des équipes calibrées sur Ankerana et proportionnelles à la racine de la surface : hypothèse, à remplacer par des plannings réels.", "Durées indiennes : cible non apprenable (cible_apprenable = faux) : dans la source, la durée n'a aucun lien avec la surface (corrélation 0,04) ni les niveaux (0,12).", "Un projet sans durée est exclu (C06)."],
     "ML03": ["Quantités dérivées : métrés (indiens, malgaches ou synthétiques) × consommations APSR 2021.", "Lignes synthétiques : ratios par m² d'un projet réel donneur (mémoire malgache dans 50 % des cas) × bruit de 15 %.", "Cible vide (et non 0) quand aucune ligne du métré ne produit ce matériau : par exemple une maison sans poste de toiture. Exclure ces lignes pour cette cible.", "Pas de surface de toiture en entrée : la couverture en est le produit exact (fuite de cible).", "Volumes de béton de la source élevés (~0,75 m³/m², usuel 0,25–0,40) : ciment et gravier gonflés, non corrigés faute de norme sourcée.", "Eau des mortiers non comptée (APSR ne la donne pas) ; seule l'eau du béton l'est."],
     "ML04": ["Toutes les durées d'étape dépendent de l'hypothèse d'équipe (calibrée sur Ankerana) : provenance synthetique même pour les projets réels.", "Durée d'étape = enveloppe CPM des tâches : dépend de l'hypothèse de taille d'équipe (provenance synthetique).", "Gros œuvre (E03) très long : coffrage dérivé des volumes de dalles de la source, eux-mêmes élevés.", "E01 (étude) et E06 (réception) n'ont aucune tâche dans les sources : absentes."],
     "ML05": ["Lignes mada_these : quantités lues dans les DQE malgaches ; heures de main-d'œuvre du barème APSR (pas de rendement malgache extrait).", "Cible : labour_hours, sourcée (APSR 2021, DAR E&M 2016). duration_hours et la taille d'équipe (hypothèse) sont dans la feuille Tâches, hors des fichiers d'entraînement : duration_hours = labour_hours ÷ équipe.", "La cible est une consultation du barème APSR par type de tâche : un modèle peut l'apprendre exactement, ses métriques ne mesurent rien de réel.", "Productivités indiennes en main-d'œuvre manuelle.", "Coffrage (T06) dérivé du volume de dalles : gonflé comme ce volume."],
@@ -143,10 +145,50 @@ def main(argv: list[str] | None = None) -> int:
     projects = attach_durations(projects, tasks, seed=args.seed)
     stages = derive_stages(tasks)
     mats = task_materials(tasks)
-    tables = cap_rows(build_model_tables(projects, tasks, stages, mats, args.inr_mga), args.rows)
+    tables, redundant = drop_redundant_synthetic(build_model_tables(projects, tasks, stages, mats, args.inr_mga))
+    tables = cap_rows(tables, args.rows)
     short = {k: len(v) for k, v in tables.items() if len(v) < args.rows}
     if short:
         raise SystemExit(f"Lignes insuffisantes : {short}")
+    # ML01 : lignes synthétiques externes fournies par l'utilisateur, ajoutées en plus (marquées synthétiques).
+    external = external_synthetic_ml01(args.mldata)
+    if not external.empty:
+        clash = set(external.project_id) & set(tables["ML01"].project_id)
+        if clash:
+            raise SystemExit(f"Identifiants externes déjà utilisés : {sorted(clash)[:5]}")
+        merged, extra = drop_redundant_synthetic({"ML01": pd.concat([tables["ML01"], external[tables["ML01"].columns]], ignore_index=True)})
+        tables["ML01"] = merged["ML01"]
+        redundant["ML01"] += extra["ML01"]
+    # ML01 : colonnes étendues (format de MLdata/dataset_complet.csv), remplies seulement si documentées.
+    derived = derive_features(mapped)
+    tables["ML01"] = extend_ml01(tables["ML01"], external, derived)
+    # ML02 : simulations externes (synthétiques) et durées de mémoires en ligne fournies par l'utilisateur.
+    external2 = external_synthetic(args.mldata, "ML02")
+    if not external2.empty:
+        clash = set(external2.project_id) & set(tables["ML02"].project_id)
+        if clash:
+            raise SystemExit(f"Identifiants externes ML02 déjà utilisés : {sorted(clash)[:5]}")
+        merged, extra = drop_redundant_synthetic({"ML02": pd.concat([tables["ML02"], external2[tables["ML02"].columns]], ignore_index=True)})
+        tables["ML02"] = merged["ML02"]
+        redundant["ML02"] += extra["ML02"]
+    online = online_theses_ml02(args.mldata)
+    known = pd.concat([external2, online], ignore_index=True)
+    ml02_review = extend_ml02(online[online.split == "a_verifier"], known) if not online.empty else pd.DataFrame()
+    usable = online[online.split != "a_verifier"]
+    if not usable.empty:
+        usable = usable.assign(split=usable.project_id.map(assign_split(usable.project_id)))
+        tables["ML02"] = pd.concat([tables["ML02"], usable[tables["ML02"].columns]], ignore_index=True)
+    tables["ML02"] = extend_ml02(tables["ML02"], known, derived)
+    # ML03 : simulations externes (synthétiques) fournies par l'utilisateur ; colonnes de leur format.
+    external3 = external_synthetic(args.mldata, "ML03")
+    if not external3.empty:
+        clash = set(external3.project_id) & set(tables["ML03"].project_id)
+        if clash:
+            raise SystemExit(f"Identifiants externes ML03 déjà utilisés : {sorted(clash)[:5]}")
+        merged, extra = drop_redundant_synthetic({"ML03": pd.concat([tables["ML03"], external3[tables["ML03"].columns]], ignore_index=True)})
+        tables["ML03"] = merged["ML03"]
+        redundant["ML03"] += extra["ML03"]
+    tables["ML03"] = extend_ml03(tables["ML03"], external3, derived)
     kept = set().union(*(set(t.project_id) for t in tables.values()))
     used_tasks = set(tables["ML05"].id) | set(tables["ML06"].id)
     used_stages = set(tables["ML04"].id)
@@ -192,8 +234,11 @@ def main(argv: list[str] | None = None) -> int:
     write_csv(tasks_out, out / "construction_tasks.csv")
     for model, name in MODEL_FOLDERS.items():
         write_model_folder(name, model, tables[model], VARIABLES, corrections, NOTES[model], out)
+    if not ml02_review.empty:
+        # Durées réelles sans surface : hors entraînement et test, à compléter.
+        write_csv(ml02_review, out / MODEL_FOLDERS["ML02"] / "a_verifier.csv")
     counts = ", ".join(f"{k} {len(v)} ({int((~v.donnee_synthetique).sum())} réelles)" for k, v in tables.items())
-    print(f"Facteur d'équipe {crew_scale} ; {counts} ; sorties dans {out}")
+    print(f"Facteur d'équipe {crew_scale} ; {counts} ; synthétiques redondantes retirées : {redundant} ; sorties dans {out}")
     return 0
 
 

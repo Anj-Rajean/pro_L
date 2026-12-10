@@ -238,6 +238,8 @@ export interface ProjectSummary {
   levels: number
   construction_type: string
   roof_type: string
+  finish_level: string
+  land_area: number | null
   current_stage: string | null
   late_tasks: number
   cover_photo_id: string | null

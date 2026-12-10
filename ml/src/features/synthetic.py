@@ -59,7 +59,7 @@ HYPOTHESES = pd.DataFrame(
         ("Prix", f"médiane des PU des DQE malgaches datés, indexés par l'inflation (Banque mondiale) ; bruit σ {PRICE_SIGMA}", "PU absents des mémoires : médiane des PU indiens × taux INR→MGA"),
         ("Postes manquants", "catégorie absente du métré du donneur : coût médian au m² de cette catégorie dans les mémoires datés", "Évite un coût sous-estimé quand le donneur n'a pas de ligne de toiture, d'enduit…"),
         ("Postes non modélisés", "coût des postes rattachés ÷ part qu'ils représentent dans les DQE malgaches (médiane)", "Menuiseries, plomberie, électricité hors points… ne sont pas des tâches T01–T12"),
-        ("Niveau des coûts", "coûts synthétiques multipliés par un facteur unique pour que leur coût au m² médian (prix 2025) égale celui des 4 mémoires datés", "Les quantités des métrés indiens × prix malgaches surestimaient le coût (≈ ×1,6)"),
+        ("Niveau des coûts", "coûts synthétiques multipliés par un facteur unique pour que leur coût au m² médian (prix 2025) égale celui des projets malgaches datés", "Les quantités des métrés indiens × prix malgaches surestimaient le coût (≈ ×1,6)"),
         ("Taille des équipes", f"facteur d'Ankerana × (surface ÷ 800 m²)^{CREW_SURFACE_EXPONENT}", "Hypothèse : une petite maison mobilise moins d'ouvriers ; un seul planning réel ne permet pas d'estimer l'exposant"),
         ("Durée", f"chemin critique ÷ {WORKING_DAYS_PER_MONTH:.2f} jours ouvrés par mois ; équipes calibrées sur Ankerana (27 semaines = {ANKERANA_WORKING_DAYS} jours ouvrés) ; bruit σ {DURATION_SIGMA}", "Semaine de 5 jours : hypothèse ; le planning d'Ankerana inclut des postes non modélisés"),
     ],

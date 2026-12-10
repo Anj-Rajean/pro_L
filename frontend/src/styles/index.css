@@ -422,3 +422,13 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Illustrations de maisons : couleurs et proportions suivent la saisie, un niveau ajouté apparaît. */
+.house-ill path {
+  transition:
+    d 320ms var(--ease-out-soft),
+    fill 280ms var(--ease-out-soft);
+}
+.house-ill .hi-level {
+  animation: land-rise 300ms var(--ease-out-soft) both;
+}

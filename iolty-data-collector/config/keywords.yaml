@@ -1,0 +1,24 @@
+# Mots-clés de recherche. Les requêtes Madagascar passent toujours en premier.
+madagascar:
+  - Mémoire BTP Madagascar
+  - Mémoire génie civil ESPA
+  - Mémoire construction bâtiment Madagascar
+  - Construction maison individuelle Madagascar
+  - Construction bâtiment R+1 Madagascar
+  - Construction bâtiment R+2 Madagascar
+  - Construction bâtiment R+3 Madagascar
+  - Étude technique et financière bâtiment Madagascar
+  - Devis quantitatif estimatif Madagascar
+  - Métré bâtiment Madagascar
+  - Sous-détail des prix BTP Madagascar
+  - Planning travaux bâtiment Madagascar
+  - Construction villa Madagascar
+  - Étude de fondation bâtiment Madagascar
+  - Construction béton armé Madagascar
+# Modèles appliqués à chaque pays africain (« {pays} » est remplacé).
+africa_templates:
+  - Mémoire génie civil bâtiment {pays}
+  - Devis quantitatif estimatif bâtiment {pays}
+  - Construction maison individuelle {pays}
+  - Étude technique et financière bâtiment {pays}
+  - Planning travaux bâtiment {pays}

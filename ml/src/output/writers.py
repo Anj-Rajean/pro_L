@@ -23,7 +23,7 @@ FILLS = {
     "source_publique_secondaire": "EDEDED",
 }
 WARNING = (
-    "Données réelles en petit nombre (métrés indiens corrigés, 5 mémoires malgaches) complétées par des données synthétiques "
+    "Données réelles en petit nombre (métrés indiens corrigés, 11 projets de mémoires malgaches) complétées par des données synthétiques "
     "marquées comme telles ; quantités dérivées et durées fondées sur des hypothèses. "
     "Un modèle entraîné sur ces données ne doit pas être déployé comme opérationnel (cahier des charges, §35)."
 )

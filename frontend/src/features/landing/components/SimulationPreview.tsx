@@ -1,6 +1,7 @@
 import { useState, type SyntheticEvent } from 'react'
 import { useNavigate } from 'react-router'
 
+import { HouseIllustration, specOf } from '@/components/house-illustration'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { MADAGASCAR_REGIONS } from '@/lib/regions'
@@ -13,8 +14,6 @@ import {
   ROOF_TYPES,
   roofLabel,
 } from '../../business/labels'
-import { simulatedHouse, type Roof } from '../data/house'
-import { House } from './House'
 import { ctaClass, panelClass } from './styles'
 import { Arrow, Section } from './ui'
 
@@ -98,13 +97,9 @@ export function SimulationPreview() {
         <div className="bg-background border-separator flex flex-col p-5 max-lg:border-t sm:p-8 lg:border-l">
           <h3 className="text-title3 font-semibold">Aperçu du projet</h3>
           <div className="flex min-h-64 flex-1 items-center justify-center py-4">
-            <House
-              model={simulatedHouse({
-                levels,
-                size: clamp(Math.sqrt(surface / levels / 60), 0.7, 1.25),
-                roof: values.roof_type as Roof,
-                structure: values.construction_type,
-              })}
+            <HouseIllustration
+              {...specOf({ ...values, surface, levels })}
+              size="large"
               className="h-64 sm:h-80"
             />
           </div>

@@ -1,0 +1,17 @@
+# Pays, ordre de priorité et termes servant à reconnaître le pays dans un texte.
+madagascar:
+  name: Madagascar
+  folder: madagascar
+  currency: MGA
+  terms: [Madagascar, malgache, Antananarivo, Tananarive, Fianarantsoa, Toamasina, Mahajanga,
+          Toliara, Tuléar, Antsiranana, Diego-Suarez, Antsirabe, Ambositra, Morondava, Vatomandry,
+          Analamanga, Vakinankaratra, Atsinanana, "Haute Matsiatra", Ariary, ESPA, "Vontovorona"]
+africa:
+  - {name: Sénégal, terms: [Sénégal, Senegal, Dakar, Thiès, "Saint-Louis du Sénégal"], currency: XOF}
+  - {name: Cameroun, terms: [Cameroun, Cameroon, Yaoundé, Douala], currency: XAF}
+  - {name: Côte d'Ivoire, terms: ["Côte d'Ivoire", "Cote d'Ivoire", Abidjan, Yamoussoukro], currency: XOF}
+  - {name: Maroc, terms: [Maroc, Morocco, Casablanca, Rabat, Marrakech, dirhams], currency: MAD}
+  - {name: Burkina Faso, terms: [Burkina, Ouagadougou, Bobo-Dioulasso, 2iE], currency: XOF}
+  - {name: Bénin, terms: [Bénin, Benin, Cotonou, Porto-Novo], currency: XOF}
+  - {name: Togo, terms: [Togo, Lomé], currency: XOF}
+  - {name: Tunisie, terms: [Tunisie, Tunisia, Tunis, Sfax, dinars], currency: TND}

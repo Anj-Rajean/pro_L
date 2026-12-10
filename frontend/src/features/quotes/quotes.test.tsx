@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it, vi } from 'vitest'
 
-import { clientUser, engineerUser, quote, renderAs } from '@/test/business'
+import { clientUser, demand, engineerUser, quote, renderAs } from '@/test/business'
 
 import { lineAmount } from './amounts'
 import { QuoteDetailPage } from './QuoteDetailPage'
@@ -108,6 +108,8 @@ describe('Réponse du client (RG09, RG10)', () => {
       <QuoteDetailPage />,
       [
         http.get('/api/v1/quotes/q-1', () => HttpResponse.json(sentQuote)),
+        // Illustration de la maison décrite par la demande, à côté du total.
+        http.get('/api/v1/demands/dem-1', () => HttpResponse.json(demand())),
         http.post('/api/v1/quotes/q-1/respond', async ({ request }) => {
           decision = ((await request.json()) as { decision: string }).decision
           return HttpResponse.json({ ...sentQuote, status: 'accepte', can_respond: false, project_id: 'p-1' })
@@ -116,6 +118,7 @@ describe('Réponse du client (RG09, RG10)', () => {
       [{ path: '/projets/:id', element: <h1>Projet</h1> }],
     )
     expect(await screen.findAllByText('16 282 500 Ar')).toHaveLength(3) // ligne, lot et total
+    expect(await screen.findByText('Illustration indicative')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Accepter le devis' }))
     const dialog = await screen.findByRole('dialog')
     const confirm = within(dialog).getByRole('button', { name: 'Accepter le devis' })

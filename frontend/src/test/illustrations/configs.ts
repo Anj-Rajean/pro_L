@@ -1,0 +1,97 @@
+import type { HouseSpec } from '../../components/house-illustration/types'
+
+/**
+ * Configurations de la mission. L'application ne connaît que trois finitions : « Supérieure »
+ * y est représentée par le haut standing. La forme de toiture est forcée quand la mission la précise.
+ */
+export const CONFIGS: (HouseSpec & { id: string })[] = [
+  {
+    id: 'A',
+    surface: 45,
+    floorCount: 1,
+    finishingLevel: 'economique',
+    roofType: 'tuiles',
+    roofShape: 'gable',
+    wallMaterial: 'maconnerie_briques',
+  },
+  {
+    id: 'B',
+    surface: 80,
+    floorCount: 1,
+    finishingLevel: 'standard',
+    roofType: 'tuiles',
+    roofShape: 'hip',
+    wallMaterial: 'maconnerie_briques',
+  },
+  {
+    id: 'C',
+    surface: 120,
+    floorCount: 2,
+    finishingLevel: 'standard',
+    roofType: 'tuiles',
+    roofShape: 'gable',
+    wallMaterial: 'mixte',
+  },
+  {
+    id: 'D',
+    surface: 150,
+    floorCount: 3,
+    finishingLevel: 'haut_standing',
+    roofType: 'dalle',
+    roofShape: 'flat',
+    wallMaterial: 'beton_arme',
+  },
+  {
+    id: 'E',
+    surface: 200,
+    floorCount: 5,
+    finishingLevel: 'haut_standing',
+    roofType: 'dalle',
+    roofShape: 'flat',
+    wallMaterial: 'beton_arme',
+  },
+  {
+    id: 'F',
+    surface: 350,
+    floorCount: 2,
+    finishingLevel: 'haut_standing',
+    roofType: 'dalle',
+    roofShape: 'terrace',
+    wallMaterial: 'mixte',
+  },
+  {
+    id: 'G',
+    surface: 90,
+    floorCount: 1,
+    finishingLevel: 'economique',
+    roofType: 'tole',
+    roofShape: 'shed',
+    wallMaterial: 'bois',
+  },
+  {
+    id: 'H',
+    surface: 250,
+    floorCount: 4,
+    finishingLevel: 'haut_standing',
+    roofType: 'tuiles',
+    roofShape: 'hip',
+    wallMaterial: 'maconnerie_briques',
+  },
+  {
+    id: 'I',
+    surface: 180,
+    floorCount: 3,
+    finishingLevel: 'standard',
+    roofType: 'tole',
+    wallMaterial: 'maconnerie_briques',
+  },
+  {
+    id: 'J',
+    surface: 500,
+    floorCount: 5,
+    finishingLevel: 'haut_standing',
+    roofType: 'dalle',
+    roofShape: 'flat',
+    wallMaterial: 'beton_arme',
+  },
+]

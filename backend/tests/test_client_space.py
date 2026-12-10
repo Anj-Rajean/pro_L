@@ -154,6 +154,8 @@ class TestProject:
         p = summary()
         assert (p["current_stage"], p["late_tasks"], p["cover_photo_id"]) == ("Fondations", 1, None)
         assert p["city"] and p["surface"] > 0 and p["levels"] >= 1
+        # Caractéristiques de la demande, pour l'illustration indicative du projet.
+        assert p["finish_level"] in ("economique", "standard", "haut_standing") and "land_area" in p
         s.start_date()
         ok(s.go("demarrer"))
         ok(s.progress(done, 100))

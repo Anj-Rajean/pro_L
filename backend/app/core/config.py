@@ -56,6 +56,9 @@ class Settings(BaseSettings):
     upload_dir: str = "uploads"
     avatar_max_bytes: int = Field(default=2 * 1024 * 1024, ge=10_000, le=10 * 1024 * 1024)
 
+    # Modèles ML01 à ML06 (.joblib). Vide : dossier models/ à la racine du dépôt.
+    ml_models_dir: str | None = None
+
     # Rate limiting
     rate_limit_enabled: bool = True
 

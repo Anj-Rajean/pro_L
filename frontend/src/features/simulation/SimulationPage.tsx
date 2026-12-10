@@ -14,8 +14,12 @@ import { api } from '@/lib/api'
 import { homePathFor, useAuth } from '@/lib/auth'
 import { applyApiErrors, errorMessage } from '@/lib/forms'
 
+import { AiComparison } from '../ai/AiComparison'
+import { AI_DETAILS_EMPTY, aiDetailsPayload } from '../ai/aiDetails'
+import { AiDetailsFields } from '../ai/AiDetailsFields'
 import { CharacteristicsFields } from '../business/CharacteristicsFields'
 import { EstimateResult } from '../business/EstimateResult'
+import { LiveHouse } from '../business/LiveHouse'
 import { keys, useApiMutation } from '../business/queries'
 import {
   CHARACTERISTIC_FIELDS,
@@ -25,7 +29,7 @@ import {
   characteristicsSchema,
   type CharacteristicsForm,
 } from '../business/schemas'
-import type { Estimate, Simulation } from '../business/types'
+import type { Characteristics, Estimate, Simulation } from '../business/types'
 
 /** Simulation (RG02), publique ou dans l'espace de l'utilisateur connecté (cf. SimulationLayout). Rien n'est enregistré sans action explicite. */
 export function SimulationPage() {
@@ -33,11 +37,14 @@ export function SimulationPage() {
   const navigate = useNavigate()
   const { notify } = useToast()
   const [estimate, setEstimate] = useState<Estimate | null>(null)
+  const [estimated, setEstimated] = useState<Characteristics | null>(null)
+  const [details, setDetails] = useState(AI_DETAILS_EMPTY)
+  const [estimatedDetails, setEstimatedDetails] = useState<Record<string, string | number>>({})
   const [general, setGeneral] = useState<string | null>(null)
   const [label, setLabel] = useState('')
   const [params] = useSearchParams()
   const [given] = useState(() => characteristicsFromParams(params))
-  const { register, handleSubmit, setError, getValues, formState } = useForm<CharacteristicsForm>({
+  const { register, handleSubmit, setError, getValues, formState, control } = useForm<CharacteristicsForm>({
     resolver: zodResolver(characteristicsSchema),
     defaultValues: given ?? CHARACTERISTICS_DEFAULTS,
   })
@@ -54,13 +61,16 @@ export function SimulationPage() {
   const onSubmit = handleSubmit(async (values) => {
     setGeneral(null)
     try {
+      const payload = characteristicsPayload(values)
       setEstimate(
         await api<Estimate>('/simulations/estimate', {
           method: 'POST',
-          body: characteristicsPayload(values),
+          body: payload,
           auth: false,
         }),
       )
+      setEstimated(payload)
+      setEstimatedDetails(aiDetailsPayload(details))
     } catch (error) {
       setEstimate(null)
       setGeneral(applyApiErrors(error, setError, CHARACTERISTIC_FIELDS))
@@ -115,10 +125,21 @@ export function SimulationPage() {
           </p>
         </div>
       )}
+      <p className="text-body text-label-2">
+        Envie d’un autre avis ?{' '}
+        <Link to="/simulation/ia" className="text-accent font-semibold hover:underline">
+          Essayez l’estimation par intelligence artificielle
+        </Link>{' '}
+        (expérimentale).
+      </p>
       <Card>
         <form onSubmit={(e) => void onSubmit(e)} noValidate className="flex flex-col gap-6">
           {general ? <Alert>{general}</Alert> : null}
-          <CharacteristicsFields register={register} errors={formState.errors} />
+          <div className="grid gap-6 lg:grid-cols-[1fr_22rem] lg:items-start">
+            <CharacteristicsFields register={register} errors={formState.errors} />
+            <LiveHouse control={control} />
+          </div>
+          <AiDetailsFields value={details} onChange={setDetails} />
           <div>
             <Button type="submit" loading={formState.isSubmitting}>
               Estimer
@@ -159,6 +180,11 @@ export function SimulationPage() {
               </p>
             </div>
           ) : null}
+        </Card>
+      ) : null}
+      {estimate && estimated ? (
+        <Card>
+          <AiComparison characteristics={estimated} estimate={estimate} details={estimatedDetails} />
         </Card>
       ) : null}
     </div>

@@ -17,8 +17,8 @@ import { cn } from '@/lib/cn'
 import { formatDate } from '@/lib/format'
 import { includesAll } from '@/lib/text'
 import { useUrlParams } from '@/lib/useUrlParams'
+import { HouseIllustration, specOf } from '@/components/house-illustration'
 
-import { HouseThumb } from '../business/HouseThumb'
 import {
   CONSTRUCTION_TYPES,
   constructionLabel,
@@ -55,7 +55,7 @@ function SimulationCard({
 }) {
   return (
     <article className={cn(cardClass, cardHover, 'flex h-full flex-col', compared && 'border-accent')}>
-      <HouseThumb house={sim} className="h-44 w-full rounded-t-[inherit]" />
+      <HouseIllustration {...specOf(sim)} className="bg-surface-2 h-44 w-full rounded-t-[inherit]" />
       <div className="flex flex-1 flex-col gap-4 p-5">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">

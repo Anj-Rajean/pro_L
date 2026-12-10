@@ -265,6 +265,8 @@ def _summaries(db: Session, projects: list[Project]) -> list[dict[str, object]]:
                 "levels": req.levels,
                 "construction_type": req.construction_type,
                 "roof_type": req.roof_type,
+                "finish_level": req.finish_level,
+                "land_area": req.land_area,
                 "current_stage": current.get(project.id),
                 "late_tasks": late.get(project.id, 0),
                 "cover_photo_id": cover[0] if cover else None,

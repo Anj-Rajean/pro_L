@@ -1,0 +1,31 @@
+user_agent: "IOLTY-data-collector/0.1 (collecte academique, memoire de licence)"
+request_delay_s: 2.0        # pause minimale entre deux requêtes vers un même hôte
+max_retries: 3
+timeout_s: 60
+max_pdf_mb: 80
+min_text_chars_per_page: 80  # en dessous : pas de couche texte exploitable -> OCR si disponible
+priority_score: 60
+objectives:
+  memoires_mada: 300
+  devis_mada: 300
+  projets_residentiels: 200
+  africa: 200
+max_target: 5000
+pilot_batches: [20, 100, 500, 1000]
+vat_rates: [0.20, 0.18]       # TVA Madagascar : 20 % (18 % dans certains mémoires anciens)
+split:
+  seed: 2026
+  train: 0.70
+  validation: 0.15
+  test: 0.15
+  madagascar_test_share: 0.5  # part des projets malgaches indépendants réservée au test
+# Conversions monétaires : seules les parités fixes officielles sont renseignées.
+# Les autres taux doivent être ajoutés avec leur date et leur source ; sinon cost_mga reste vide.
+currency:
+  FMG_per_MGA: 5            # 1 Ariary = 5 francs malgaches (parité officielle)
+  XOF_per_EUR: 655.957      # parité fixe officielle
+  XAF_per_EUR: 655.957
+  MGA_per_EUR: null         # à renseigner : {rate, date, source}
+units:
+  cement_bag_kg: 50         # un sac de ciment = 50 kg (hypothèse signalée dans la colonne conversion)
+existing_iolty_ml01: ../ml/data/processed/ml01_budget

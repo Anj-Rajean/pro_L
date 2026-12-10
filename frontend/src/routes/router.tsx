@@ -53,6 +53,8 @@ const PermissionsPage = page('PermissionsPage')
 const PersonalInfoPage = page('PersonalInfoPage')
 const PhotosPage = page('PhotosPage')
 const PlanningPage = page('PlanningPage')
+const AiPlanningToolsPage = page('AiPlanningToolsPage')
+const AiProjectPage = page('AiProjectPage')
 const PolicyPage = page('PolicyPage')
 const ProjectLayout = page('ProjectLayout')
 const ProjectOverviewPage = page('ProjectOverviewPage')
@@ -100,7 +102,13 @@ export const routes = [
     errorElement: <RouteErrorPage />,
     children: [
       { path: '/', element: <LandingPage /> },
-      { element: <SimulationLayout />, children: [{ path: '/simulation', element: <SimulationPage /> }] },
+      {
+        element: <SimulationLayout />,
+        children: [
+          { path: '/simulation', element: <SimulationPage /> },
+          { path: '/simulation/ia', element: <AiProjectPage /> },
+        ],
+      },
       { path: '/legal/:code', element: <LegalPage /> },
       { path: '/legal/:code/versions/:version', element: <LegalPage /> },
       { path: '/contact', element: <ContactPage /> },
@@ -136,6 +144,14 @@ export const routes = [
                 children: [{ path: '/espace', element: <SpacePage /> }],
               },
               { path: '/notifications', element: <InboxPage /> },
+              {
+                path: '/outils-ia',
+                element: (
+                  <RequirePermission permission="tasks.create">
+                    <AiPlanningToolsPage />
+                  </RequirePermission>
+                ),
+              },
               {
                 path: '/simulations',
                 element: (

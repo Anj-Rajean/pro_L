@@ -2,7 +2,7 @@
 
 Ce dossier prépare les données d'entraînement des six modèles du cahier des charges (Partie II, §18–§27). Il couvre les phases IA01 à IA05 : recherche, compatibilité, constitution, analyse et prétraitement. `src/evaluate_models.py` compare aussi les algorithmes candidats sur les jeux de test ML01 et ML02. **Aucun modèle n'est enregistré ni chargé dans l'application.**
 
-> Chaque modèle a **5 000 lignes**. Toutes les lignes réelles sont gardées : métrés indiens corrigés (vraisemblablement synthétiques à la source) et 5 projets lus dans des mémoires malgaches. Le reste est **synthétique**, marqué `donnee_synthetique = vrai` et `provenance = synthetique`. Un modèle entraîné sur ces données ne doit pas être déployé comme opérationnel (§35), et il doit être évalué sur les lignes réelles.
+> Chaque modèle a **5 000 lignes**. Toutes les lignes réelles sont gardées : métrés indiens corrigés (vraisemblablement synthétiques à la source) et 11 projets lus dans 10 mémoires malgaches. Le reste est **synthétique**, marqué `donnee_synthetique = vrai` et `provenance = synthetique`. ML01 reçoit en plus les lignes synthétiques externes de `MLdata/dataset_complet.csv` (`provenance = synthetique_externe:…`). Un modèle entraîné sur ces données ne doit pas être déployé comme opérationnel (§35), et il doit être évalué sur les lignes réelles.
 
 ## Régénérer
 

@@ -14,9 +14,9 @@ import { useNotifications } from '@/features/notifications/queries'
 import { useAuth } from '@/lib/auth'
 import { cn } from '@/lib/cn'
 import { formatDate, formatRelative, today as todayIso } from '@/lib/format'
+import { HouseIllustration, specOf } from '@/components/house-illustration'
 
 import { ConstructionStepper } from '../business/ConstructionStepper'
-import { HouseThumb } from '../business/HouseThumb'
 import {
   ACTIVE_PROJECTS,
   awaitsAnswer,
@@ -303,7 +303,7 @@ function Dashboard({ records, access }: { records: Records; access: Record<keyof
           {last ? (
             <SettingsSection title="Dernière simulation" className="max-lg:hidden">
               <Link to={`/simulations/${last.id}`} className={cn('block', cardHover)}>
-                <HouseThumb house={last} className="h-36 w-full" />
+                <HouseIllustration {...specOf(last)} className="bg-surface-2 h-36 w-full" />
                 <span className="flex items-center justify-between gap-3 p-4 sm:px-5">
                   <span className="min-w-0">
                     <span className="text-body block font-semibold break-words">

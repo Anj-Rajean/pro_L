@@ -10,6 +10,8 @@ const browsers = (process.env.E2E_BROWSERS ?? 'chromium').split(',')
 
 export default defineConfig({
   testDir: './e2e',
+  // Banc d'essai sans API : voir playwright.illustrations.config.ts.
+  testIgnore: 'illustrations/**',
   globalSetup: './e2e/global-setup.ts',
   fullyParallel: false,
   workers: 1,

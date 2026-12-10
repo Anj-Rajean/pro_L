@@ -278,6 +278,8 @@ class ProjectSummaryOut(OutputModel):
     levels: int
     construction_type: str
     roof_type: str
+    finish_level: str
+    land_area: Num | None
     # Première étape inachevée du planning ; vide si rien n'est planifié ou si tout est fini.
     current_stage: str | None
     late_tasks: int

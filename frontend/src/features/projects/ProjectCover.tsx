@@ -1,4 +1,5 @@
-import { HouseThumb } from '../business/HouseThumb'
+import { HouseIllustration, specOf } from '@/components/house-illustration'
+
 import type { ProjectSummary } from '../business/types'
 import { ProtectedImage } from './ProtectedImage'
 
@@ -15,9 +16,9 @@ export function ProjectCover({ project, className }: { project: ProjectSummary; 
         />
       ) : (
         <>
-          <HouseThumb house={project} className={className} />
+          <HouseIllustration {...specOf(project)} className={`bg-surface-2 ${className}`} />
           <span className="bg-surface/90 text-caption text-label-2 absolute top-3 left-3 rounded-full px-2 py-0.5">
-            Illustration
+            Illustration indicative
           </span>
         </>
       )}

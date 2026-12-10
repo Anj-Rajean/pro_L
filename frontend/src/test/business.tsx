@@ -274,6 +274,8 @@ export const project = (overrides: Partial<ProjectDetail> = {}): ProjectDetail =
   levels: 1,
   construction_type: 'maconnerie_briques',
   roof_type: 'tole',
+  finish_level: 'standard',
+  land_area: 300,
   current_stage: 'Gros œuvre',
   late_tasks: 0,
   cover_photo_id: null,

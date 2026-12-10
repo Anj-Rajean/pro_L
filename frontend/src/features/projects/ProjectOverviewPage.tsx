@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 
+import { HouseIllustration, specOf } from '@/components/house-illustration'
 import { Avatar } from '@/components/ui/Avatar'
 import { MetricCard, MetricGrid } from '@/components/ui/MetricCard'
 import { SettingsSection } from '@/components/ui/Settings'
@@ -101,6 +102,9 @@ export function ProjectOverviewPage() {
           </SettingsSection>
         </div>
         <div className="flex min-w-0 flex-col gap-8">
+          <SettingsSection padded title="La maison">
+            <HouseIllustration {...specOf(project)} size="large" note className="h-64" />
+          </SettingsSection>
           <SettingsSection title="Prochains jalons">
             {milestones.length ? (
               <ul className="divide-separator divide-y">

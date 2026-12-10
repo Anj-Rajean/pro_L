@@ -84,7 +84,7 @@ describe('Accueil', () => {
     const form = within(await screen.findByRole('form', { name: 'Commencer une simulation' }))
     await user.clear(form.getByLabelText(/Niveaux/))
     await user.type(form.getByLabelText(/Niveaux/), '3')
-    expect(container.querySelector('#simulation svg[data-volumes]')).toHaveAttribute('data-volumes', '3')
+    expect(container.querySelector('#simulation svg[data-floors]')).toHaveAttribute('data-floors', '3')
     expect(calls).toHaveLength(0)
     await user.selectOptions(form.getByLabelText('Finition'), 'haut_standing')
     await user.click(form.getByRole('button', { name: 'Simuler mon projet' }))

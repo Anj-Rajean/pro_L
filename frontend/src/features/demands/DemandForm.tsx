@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 
 import { Button } from '@/components/ui/Button'
 import { Input, Textarea } from '@/components/ui/Input'
@@ -8,6 +8,7 @@ import { Alert } from '@/components/ui/States'
 import { applyApiErrors } from '@/lib/forms'
 
 import { CharacteristicsFields } from '../business/CharacteristicsFields'
+import { LiveHouse } from '../business/LiveHouse'
 import { characteristicsPayload } from '../business/schemas'
 import { DEMAND_FIELDS, demandSchema, type DemandFormInput, type DemandFormOutput } from './demandSchema'
 
@@ -21,13 +22,16 @@ export function DemandForm({
   onSubmit: (payload: Record<string, unknown>) => Promise<void>
 }) {
   const [general, setGeneral] = useState<string | null>(null)
-  const { register, handleSubmit, setError, formState } = useForm<DemandFormInput, unknown, DemandFormOutput>(
-    {
-      resolver: zodResolver(demandSchema),
-      defaultValues: defaults,
-    },
-  )
+  const { register, handleSubmit, setError, formState, control } = useForm<
+    DemandFormInput,
+    unknown,
+    DemandFormOutput
+  >({
+    resolver: zodResolver(demandSchema),
+    defaultValues: defaults,
+  })
   const { errors } = formState
+  const landArea = useWatch({ control, name: 'land_area' })
   const submit = handleSubmit(async (values) => {
     setGeneral(null)
     try {
@@ -88,7 +92,10 @@ export function DemandForm({
       </fieldset>
       <fieldset className="flex flex-col gap-5">
         <legend className="text-headline mb-4 font-semibold">Caractéristiques de la maison</legend>
-        <CharacteristicsFields register={register} errors={errors} />
+        <div className="grid gap-6 lg:grid-cols-[1fr_22rem] lg:items-start">
+          <CharacteristicsFields register={register} errors={errors} />
+          <LiveHouse control={control} landArea={typeof landArea === 'number' ? landArea : null} />
+        </div>
       </fieldset>
       <div>
         <Button type="submit" size="lg" loading={formState.isSubmitting}>

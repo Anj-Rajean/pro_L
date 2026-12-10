@@ -18,6 +18,7 @@ import { useToast } from '@/components/ui/Toast'
 import { useAuth } from '@/lib/auth'
 import { AVAILABILITY_LABELS, formatDate, formatDateTime } from '@/lib/format'
 import { errorMessage } from '@/lib/forms'
+import { HouseIllustration, specOf } from '@/components/house-illustration'
 
 import { ConstructionStepper } from '../business/ConstructionStepper'
 import { journeyOf } from '../business/journey'
@@ -378,7 +379,15 @@ export function DemandDetailPage() {
           title="Maison et terrain"
           description="Caractéristiques enregistrées avec la demande, indépendantes de la simulation d’origine."
         >
-          <FactList facts={houseFacts(demand)} />
+          <div className="grid gap-6 md:grid-cols-[1fr_20rem] md:items-start">
+            <FactList facts={houseFacts(demand)} />
+            <HouseIllustration
+              {...specOf(demand)}
+              size="large"
+              note
+              className="bg-surface-2 h-64 rounded-xl p-2"
+            />
+          </div>
         </SettingsSection>
       ) : active === 'visite' ? (
         <VisitSection key={demand.visit_planned_at ?? 'none'} demand={demand} editable={studyEditable} />

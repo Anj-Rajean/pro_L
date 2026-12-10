@@ -15,9 +15,10 @@ import { useToast } from '@/components/ui/Toast'
 import { useAuth } from '@/lib/auth'
 import { formatDate, formatDateTime } from '@/lib/format'
 import { errorMessage } from '@/lib/forms'
+import { HouseIllustration, specOf } from '@/components/house-illustration'
 
 import { formatAr, QUOTE_STATUS } from '../business/labels'
-import { keys, useApiMutation, useQuote, useQuotes } from '../business/queries'
+import { keys, useApiMutation, useDemand, useQuote, useQuotes } from '../business/queries'
 import { StatusBadge } from '../business/StatusBadge'
 import type { Quote } from '../business/types'
 import { PdfButton } from './PdfButton'
@@ -261,6 +262,7 @@ export function QuoteDetailPage() {
           </div>
           <aside aria-label="Récapitulatif" className="max-lg:order-first lg:sticky lg:top-28">
             <Card className="flex flex-col gap-5">
+              <QuoteHouse requestId={quote.request_id} />
               <div>
                 <p className="text-footnote text-label-2">Montant total</p>
                 <p className="text-title2 font-semibold tabular-nums">{formatAr(quote.total)}</p>
@@ -339,5 +341,19 @@ export function QuoteDetailPage() {
         }}
       />
     </div>
+  )
+}
+
+/** Maison décrite par la demande : un devis reprend ses caractéristiques, quelle que soit la version. */
+function QuoteHouse({ requestId }: { requestId: string }) {
+  const demand = useDemand(requestId)
+  if (!demand.data) return null
+  return (
+    <HouseIllustration
+      {...specOf(demand.data)}
+      size="medium"
+      note
+      className="bg-surface-2 -mx-1 h-44 rounded-xl p-2"
+    />
   )
 }

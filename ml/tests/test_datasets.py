@@ -128,3 +128,36 @@ def test_cap_rows_keeps_all_real_rows(mixed):
         real = (~mixed[name].donnee_synthetique).sum()
         assert len(t) == max(real, min(40, len(mixed[name]))), name  # le plafond n'invente pas de lignes
         assert (~t.donnee_synthetique).sum() == real, name
+
+
+def test_synthetiques_redondantes_retirees_reelles_gardees():
+    import pandas as pd
+
+    from features.datasets import drop_redundant_synthetic
+
+    t = pd.DataFrame({
+        "id": ["R1", "R2", "S1", "S2", "S3"], "project_id": ["R1", "R2", "S1", "S2", "S3"],
+        "x": [1.0, 1.0, 1.0, 2.0, 2.0], "y": [5, 5, 5, 6, 6],
+        "provenance": ["corrige", "corrige", "synthetique", "synthetique", "synthetique"],
+        "donnee_synthetique": [False, False, True, True, True], "split": ["train"] * 5,
+    })
+    out, removed = drop_redundant_synthetic({"M": t})
+    assert removed == {"M": 2}  # S1 copie une ligne réelle, S3 copie S2
+    assert sorted(out["M"].id) == ["R1", "R2", "S2"]  # deux lignes réelles identiques sont gardées
+
+
+def test_colonnes_etendues_ml01_sans_valeur_inventee():
+    import pandas as pd
+
+    from features.ml01_columns import COLUMNS, extend_ml01
+
+    t = pd.DataFrame({
+        "id": ["PRJ0001", "MG-FID", "SY-00001"], "project_id": ["PRJ0001", "MG-FID", "SY-00001"],
+        "provenance": ["corrige", "mada_these", "synthetique"], "donnee_synthetique": [False, False, True],
+    })
+    out = extend_ml01(t, pd.DataFrame())
+    assert list(out.columns) == COLUMNS
+    inde, fid, syn = out.iloc[0], out.iloc[1], out.iloc[2]
+    assert inde.structure_type == "inconnu" and pd.isna(inde.price_index) and pd.isna(inde.floor_height)
+    assert fid.structure_type == "beton_arme" and fid.price_year == 2017 and 0 < fid.price_index < 1
+    assert syn.price_index == 1.0 and pd.isna(syn.floor_height)

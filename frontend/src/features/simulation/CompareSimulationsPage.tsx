@@ -10,8 +10,8 @@ import { PageSkeleton } from '@/components/ui/Skeleton'
 import { EmptyState, ErrorState } from '@/components/ui/States'
 import { useAuth } from '@/lib/auth'
 import { cn } from '@/lib/cn'
+import { HouseIllustration, specOf } from '@/components/house-illustration'
 
-import { HouseThumb } from '../business/HouseThumb'
 import { useSimulations } from '../business/queries'
 import { compareSimulations, MAX_COMPARED, simulationName } from './compare'
 
@@ -67,7 +67,10 @@ export function CompareSimulationsPage() {
                   <td className="w-32 sm:w-56" />
                   {sims.map((s) => (
                     <th key={s.id} scope="col" className="p-4 text-left">
-                      <HouseThumb house={s} className="mb-3 h-28 w-full rounded-xl max-sm:hidden" />
+                      <HouseIllustration
+                        {...specOf(s)}
+                        className="bg-surface-2 mb-3 h-28 w-full rounded-xl max-sm:hidden"
+                      />
                       <Link
                         to={`/simulations/${s.id}`}
                         className="text-accent font-semibold break-words hover:underline"

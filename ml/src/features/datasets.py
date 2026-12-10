@@ -142,6 +142,23 @@ def build_model_tables(
     return out
 
 
+_NOT_FEATURES = ("id", "project_id", "split", "provenance", "donnee_synthetique")
+
+
+def drop_redundant_synthetic(tables: dict[str, pd.DataFrame]) -> tuple[dict[str, pd.DataFrame], dict[str, int]]:
+    """Retire les lignes synthétiques identiques (entrées et cible) à une ligne réelle ou à une ligne synthétique
+    déjà gardée : le générateur recopie parfois une ligne de métré, ce qui doublonne et fuit entre partitions.
+    Les lignes réelles ne sont jamais retirées (deux projets réels peuvent avoir les mêmes quantités)."""
+    out, removed = {}, {}
+    for name, t in tables.items():
+        feat = [c for c in t.columns if c not in _NOT_FEATURES]
+        ordered = pd.concat([t[~t.donnee_synthetique], t[t.donnee_synthetique].sort_values(["project_id", "id"])])
+        dup = ordered.duplicated(subset=feat, keep="first") & ordered.donnee_synthetique
+        removed[name] = int(dup.sum())
+        out[name] = ordered[~dup].sort_values("id").reset_index(drop=True)
+    return out, removed
+
+
 def cap_rows(tables: dict[str, pd.DataFrame], n: int) -> dict[str, pd.DataFrame]:
     """Toutes les lignes réelles, complétées par des lignes synthétiques (dans l'ordre des projets) jusqu'à `n` lignes."""
     out = {}

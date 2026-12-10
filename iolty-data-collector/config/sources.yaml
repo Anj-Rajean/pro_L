@@ -1,0 +1,36 @@
+# Sources documentaires, par ordre de priorité.
+# enabled: false => la source est documentée mais pas interrogée automatiquement.
+scribd:
+  enabled: true
+  mode: manuel   # connexion manuelle + import des fichiers téléchargés par l'utilisateur
+  note: >-
+    Le robots.txt de Scribd interdit /search? et /document_downloads/ aux robots.
+    L'outil ne fait donc ni recherche ni téléchargement automatique sur Scribd :
+    il ouvre une session manuelle et importe les PDF téléchargés via le bouton officiel.
+universite_antananarivo:
+  enabled: true
+  base_url: https://biblio.univ-antananarivo.mg
+  note: Vérification d'accès seulement ; aucun point d'accès de recherche documenté connu.
+universites_malgaches_oai:
+  enabled: true
+  # Points OAI-PMH (protocole prévu pour la collecte automatique). Ajouter ici les dépôts vérifiés.
+  endpoints: []
+google_scholar:
+  enabled: false
+  note: Pas d'API ; les conditions de Google interdisent l'interrogation automatique. Recherche manuelle uniquement.
+depots_africains_oai:
+  enabled: true
+  endpoints: []
+openalex:
+  enabled: true
+  base_url: https://api.openalex.org
+core:
+  enabled: true
+  base_url: https://api.core.ac.uk/v3
+  api_key_env: CORE_API_KEY   # clé lue dans l'environnement, jamais dans le code
+entreprises_malgaches:
+  enabled: false
+  note: Aucun site d'entreprise publiant des devis téléchargeables n'a été vérifié ; import manuel possible.
+archive_locale:
+  enabled: true
+  note: Import de PDF déjà présents sur le disque (avec leur manifeste documents.csv s'il existe).

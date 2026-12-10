@@ -20,6 +20,7 @@ const WORK: NavEntry[] = [
   { to: '/devis', label: 'Devis', permission: 'quotes.manage_assigned' },
   { to: '/projets', label: 'Projets', permission: 'projects.read_own' },
   { to: '/projets', label: 'Projets', permission: 'projects.read_assigned' },
+  { to: '/outils-ia', label: 'Outils IA', permission: 'tasks.create' },
 ].map(direct)
 
 const ADMIN: NavEntry[] = [
