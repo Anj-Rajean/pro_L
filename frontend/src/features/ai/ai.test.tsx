@@ -14,7 +14,7 @@ import { AiProjectPage } from './AiProjectPage'
 const catalog = aiCatalog()
 
 describe('Estimation par IA', () => {
-  it('projet : les 18 variables préremplies partent typées ; quantités, commande et ouvriers affichés', async () => {
+  it('projet : les 20 variables préremplies partent typées ; quantités, commande et ouvriers affichés', async () => {
     let body: Record<string, unknown> = {}
     let authorization: string | null = 'non lu'
     server.use(
@@ -33,12 +33,14 @@ describe('Estimation par IA', () => {
     await user.selectOptions(screen.getByLabelText(/^Zone cyclonique/), '1')
     await user.click(screen.getByRole('button', { name: 'Estimer' }))
     expect(await screen.findByText('245 700 000 Ar', { exact: false })).toBeInTheDocument()
-    expect(Object.keys(body)).toHaveLength(18)
+    expect(Object.keys(body)).toHaveLength(20)
     expect(body).toMatchObject({
       nature_sol: 'rocheux',
       zone_cyclonique: true,
       surface_habitable_m2: 150,
       hauteur_sous_plafond_m: 3,
+      mois_demarrage: 5,
+      distance_depot_materiaux_km: 8,
       region: 'Analamanga',
       materiau_mur_principal: 'brique_cuite',
     })
@@ -139,7 +141,9 @@ describe('Estimation par IA', () => {
     const { user } = renderPage(<SimulationPage />, '/simulation')
     await user.click(await screen.findByText('Détails du projet'))
     expect(screen.getByLabelText('Région')).toHaveValue('Analamanga')
-    await user.selectOptions(screen.getByLabelText(/Saison de démarrage/), 'pluies')
+    await user.selectOptions(screen.getByLabelText(/Mois de démarrage/), '1')
+    await user.clear(screen.getByLabelText(/Distance au dépôt/))
+    await user.type(screen.getByLabelText(/Distance au dépôt/), '40')
     await user.selectOptions(screen.getByLabelText(/Toiture précise/), 'tole_galva')
     await user.clear(screen.getByLabelText(/Surface habitable/))
     await user.type(screen.getByLabelText(/Surface habitable/), '120')
@@ -152,10 +156,16 @@ describe('Estimation par IA', () => {
       roof_type: 'tole',
       region: 'Analamanga',
       type_toiture: 'tole_galva',
-      details: { saison_demarrage: 'pluies', nature_sol: 'laterite_ferme', zone_cyclonique: false },
+      details: {
+        mois_demarrage: 1,
+        distance_route_carrossable_m: 0,
+        distance_depot_materiaux_km: 40,
+        nature_sol: 'laterite_ferme',
+        zone_cyclonique: false,
+      },
     })
     expect(aiBody).not.toHaveProperty('materiau_mur_principal')
-    expect(Object.keys(aiBody.details as object)).toHaveLength(12)
+    expect(Object.keys(aiBody.details as object)).toHaveLength(14)
     // Plus de calcul classique ni de comparaison.
     expect(classicCalls).toBe(0)
     expect(screen.queryByRole('table', { name: 'Estimation classique et estimation par IA' })).toBeNull()
@@ -164,6 +174,14 @@ describe('Estimation par IA', () => {
     expect(screen.getByRole('table', { name: 'Quantités de matériaux estimées' })).toBeInTheDocument()
     expect(screen.getByRole('table', { name: 'Bon de commande' })).toBeInTheDocument()
     expect(screen.getByText('23 ouvriers')).toBeInTheDocument()
+    // Modèle relationnel : coûts par poste, 14 étapes, matériaux par étape.
+    const posts = screen.getByRole('table', { name: 'Coûts par poste' })
+    expect(posts).toHaveTextContent('Gros œuvre')
+    expect(posts).toHaveTextContent('258 584 000 Ar')
+    const stages = screen.getByRole('table', { name: 'Planning par étape' })
+    expect(within(stages).getAllByRole('row')).toHaveLength(16)
+    expect(stages).toHaveTextContent('190 j (6,3 mois)')
+    expect(screen.getByText(/^Matériaux par étape ·/)).toHaveTextContent('92 044 000 Ar')
   })
 
   it('simulation : hors du domaine de l’IA, l’erreur est affichée sur le champ', async () => {

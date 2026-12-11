@@ -89,7 +89,8 @@ def test_regles_du_script_sur_les_quantites() -> None:
     assert all(q["quantity"] > 0 for q in eco["quantities"])
 
 
-@pytest.mark.parametrize("field", list(cat.CHOICES))
+# La saison n'est pas saisie : elle est déduite du mois de démarrage.
+@pytest.mark.parametrize("field", [f for f in cat.CHOICES if f != "saison_demarrage"])
 def test_toutes_les_valeurs_de_chaque_variable(field: str) -> None:
     for value in cat.CHOICES[field]:
         extra = {"mur_soutenement_m2": 30} if value in cat.SLOPES else {}
@@ -98,6 +99,15 @@ def test_toutes_les_valeurs_de_chaque_variable(field: str) -> None:
         assert 0 < out["duration_total_days"] < 2000
         assert out["labour"]["workers"] >= 2
         assert qty(out, "total_ciment_sacs_50kg") > 0
+
+
+def test_saison_deduite_du_mois() -> None:
+    assert [cat.season(m) for m in range(1, 13)] == ["pluies"] * 3 + ["seche"] * 7 + ["pluies"] * 2
+    for month in range(1, 13):
+        assert predict(mois_demarrage=month)["cost_mga"] > 0
+    # Saison des pluies : gros œuvre plus long (même règle que les données du modèle).
+    rainy, dry = predict(mois_demarrage=1), predict(mois_demarrage=5)
+    assert rainy["duration_structural_days"] > dry["duration_structural_days"]
 
 
 def test_toutes_les_regions_de_l_application() -> None:

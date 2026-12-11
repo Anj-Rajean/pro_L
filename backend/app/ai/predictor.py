@@ -32,7 +32,7 @@ def models_dir() -> Path:
     configured = get_settings().ml_models_dir
     if configured:
         return Path(configured)
-    return Path(__file__).resolve().parents[3] / "models"
+    return Path(__file__).resolve().parents[3] / "models" / "ml_complet"
 
 
 def model_path(code: str) -> Path:

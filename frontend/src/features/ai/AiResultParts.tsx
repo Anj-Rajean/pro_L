@@ -3,7 +3,7 @@ import { Alert } from '@/components/ui/States'
 
 import { formatAr, formatNumber } from '../business/labels'
 import { aiDurationDetail } from './aiDetails'
-import type { AiMaterial, AiMaterialCosts, AiProjectResult, AiPurchaseOrder } from './types'
+import type { AiMaterial, AiMaterialCosts, AiProjectResult, AiPurchaseOrder, AiRelational } from './types'
 
 /** Avertissements et rappel : l'estimation est indicative. */
 export function AiNotices({ warnings, notice }: { warnings: string[]; notice: string }) {
@@ -124,6 +124,145 @@ export function AiPurchaseOrderTable({ order }: { order: AiPurchaseOrder }) {
   )
 }
 
+const TH = 'py-2 font-medium'
+const ROW = 'border-separator border-b last:border-0'
+
+/** Modèle relationnel : coûts par poste, avec le total propre à ce modèle. */
+export function AiCostItemsTable({ relational }: { relational: AiRelational }) {
+  return (
+    <div>
+      <table className="text-body w-full">
+        <caption className="text-headline mb-2 text-left font-semibold">Coûts par poste</caption>
+        <thead>
+          <tr className="text-footnote text-label-2 border-separator border-b text-left">
+            <th scope="col" className={TH}>
+              Poste
+            </th>
+            <th scope="col" className={`${TH} text-right`}>
+              Montant
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {relational.costs.map((c) => (
+            <tr key={c.code} className={ROW}>
+              <th scope="row" className="py-2 text-left font-normal">
+                {c.label}
+              </th>
+              <td className="py-2 text-right tabular-nums">{formatAr(c.amount_mga)}</td>
+            </tr>
+          ))}
+          <tr className={ROW}>
+            <th scope="row" className="py-2 text-left font-semibold">
+              Total ({formatAr(relational.cost_m2_mga)} / m²)
+            </th>
+            <td className="py-2 text-right font-semibold tabular-nums">{formatAr(relational.total_mga)}</td>
+          </tr>
+        </tbody>
+      </table>
+      <p className="text-footnote text-label-2 mt-1">
+        Calculés par un second modèle (relationnel) : son total peut différer du coût estimé plus haut.
+      </p>
+    </div>
+  )
+}
+
+/** Modèle relationnel : durée des 14 étapes, puis durée calendaire des travaux (étapes en partie simultanées). */
+export function AiStagesTable({ relational }: { relational: AiRelational }) {
+  return (
+    <div>
+      <table className="text-body w-full">
+        <caption className="text-headline mb-2 text-left font-semibold">Planning par étape</caption>
+        <thead>
+          <tr className="text-footnote text-label-2 border-separator border-b text-left">
+            <th scope="col" className={TH}>
+              Étape
+            </th>
+            <th scope="col" className={`${TH} text-right`}>
+              Durée
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {relational.stages.map((s) => (
+            <tr key={s.code} className={ROW}>
+              <th scope="row" className="py-2 text-left font-normal">
+                {s.code} · {s.label}
+              </th>
+              <td className="py-2 text-right tabular-nums">
+                {s.days === 0 ? 'Aucune' : `${formatNumber(s.days)} j`}
+              </td>
+            </tr>
+          ))}
+          <tr className={ROW}>
+            <th scope="row" className="py-2 text-left font-semibold">
+              Durée calendaire des travaux (E02 à E14)
+            </th>
+            <td className="py-2 text-right font-semibold tabular-nums">
+              {formatNumber(relational.calendar_days)} j ({formatNumber(relational.calendar_months)} mois)
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <p className="text-footnote text-label-2 mt-1">
+        Les étapes se chevauchent sur le chantier : les {formatNumber(relational.works_days)} jours de travaux
+        tiennent en {formatNumber(relational.calendar_days)} jours calendaires, après{' '}
+        {formatNumber(relational.admin_days)} jours d’études et de permis (E01).
+      </p>
+    </div>
+  )
+}
+
+/** Modèle relationnel : matériaux de chaque étape avec le prix unitaire de la région. */
+export function AiStageMaterialsTable({ relational }: { relational: AiRelational }) {
+  return (
+    <details className="border-separator border-t pt-5">
+      <summary className="text-headline cursor-pointer font-semibold">
+        Matériaux par étape · {formatAr(relational.materials_cost_mga)}
+      </summary>
+      <div className="mt-3 overflow-x-auto">
+        <table className="text-body w-full min-w-[36rem]">
+          <caption className="sr-only">Matériaux par étape, prix unitaires de la région</caption>
+          <thead>
+            <tr className="text-footnote text-label-2 border-separator border-b text-left">
+              <th scope="col" className={TH}>
+                Étape
+              </th>
+              <th scope="col" className={TH}>
+                Matériau
+              </th>
+              <th scope="col" className={`${TH} text-right`}>
+                Quantité
+              </th>
+              <th scope="col" className={`${TH} text-right`}>
+                Prix unitaire
+              </th>
+              <th scope="col" className={`${TH} text-right`}>
+                Coût
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {relational.materials.map((m) => (
+              <tr key={`${m.stage_code}-${m.code}`} className={ROW}>
+                <td className="py-2" title={m.stage_label}>
+                  {m.stage_code}
+                </td>
+                <td className="py-2">{m.name}</td>
+                <td className="py-2 text-right tabular-nums">
+                  {formatNumber(m.quantity)} {m.unit}
+                </td>
+                <td className="py-2 text-right tabular-nums">{formatAr(m.unit_price_mga)}</td>
+                <td className="py-2 text-right tabular-nums">{formatAr(m.cost_mga)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </details>
+  )
+}
+
 /** Résultat des modèles : coût, durées, ouvriers, quantités, bon de commande, coût des matériaux, saisie traduite. */
 export function AiEstimateView({ result }: { result: AiProjectResult }) {
   return (
@@ -151,6 +290,13 @@ export function AiEstimateView({ result }: { result: AiProjectResult }) {
       <AiMaterialsTable materials={result.quantities} caption="Quantités de matériaux estimées" />
       <AiPurchaseOrderTable order={result.purchase_order} />
       {result.material_costs ? <AiMaterialCostsTable costs={result.material_costs} /> : null}
+      {result.relational ? (
+        <>
+          <AiCostItemsTable relational={result.relational} />
+          <AiStagesTable relational={result.relational} />
+          <AiStageMaterialsTable relational={result.relational} />
+        </>
+      ) : null}
       {result.adaptations.length > 0 ? (
         <div>
           <h3 className="text-headline font-semibold">Comment votre saisie a été traduite</h3>
@@ -161,7 +307,10 @@ export function AiEstimateView({ result }: { result: AiProjectResult }) {
           </ul>
         </div>
       ) : null}
-      <AiNotices warnings={result.warnings} notice={result.notice} />
+      <AiNotices
+        warnings={[...result.warnings, ...(result.relational?.warnings ?? [])]}
+        notice={result.notice}
+      />
     </div>
   )
 }

@@ -4,6 +4,10 @@ ml_complet (models/ml_complet) : un seul fichier, trois modèles entraînés sur
 variables (toutes obligatoires, aucune complétion automatique) :
   ML1 prix au m², ML2 durées du gros et du second œuvre, ML3 quantités de matériaux.
 ml02_v2_materiaux : coût des matériaux au m² (gros œuvre, second œuvre, total).
+relationnel : coûts par poste, durée des 14 étapes et matériaux par étape (voir relational.py).
+
+La saison de démarrage de ml_complet est déduite du mois de démarrage (pluies de novembre à mars),
+comme dans les scripts de génération des données.
 
 Les catégories sont vérifiées contre celles enregistrées dans les modèles au chargement : un
 écart rend le modèle indisponible plutôt que de produire une prédiction faussée.
@@ -18,7 +22,7 @@ LIGHTGBM_VERSION = "4.7.0"
 PROJECT = "ml_complet"
 MATERIAL_COSTS = "ml02_v2"
 FILES = {
-    PROJECT: ("ml_complet", "modeles_complets.joblib"),
+    PROJECT: ("complet", "modeles_complets.joblib"),
     MATERIAL_COSTS: ("ml02_v2_materiaux", "materiaux_lightgbm.joblib"),
 }
 NAMES = {
@@ -73,9 +77,19 @@ CHOICES: dict[str, dict[str, str]] = {
 # Terrain en pente : predict.py exige un mur de soutènement.
 SLOPES = ("pente_moyenne", "pente_forte")
 
-# Bornes du domaine d'entraînement (models/ml_complet/predict.py, BORNES).
+RAINY_MONTHS = frozenset({11, 12, 1, 2, 3})
+
+
+def season(month: int) -> str:
+    return "pluies" if month in RAINY_MONTHS else "seche"
+
+
+# Bornes du domaine d'entraînement (complet/predict.py, BORNES ; distances : relationnel).
 BOUNDS: dict[str, tuple[float, float]] = {
     "annee": (2023, 2026),
+    "mois_demarrage": (1, 12),
+    "distance_route_carrossable_m": (0, 600),
+    "distance_depot_materiaux_km": (2, 150),
     "zone_cyclonique": (0, 1),
     "mur_soutenement_m2": (0, 120),
     "surface_habitable_m2": (40, 500),
@@ -85,11 +99,13 @@ BOUNDS: dict[str, tuple[float, float]] = {
     "nb_sdb_wc": (1, 6),
 }
 
-# Maison de référence du modèle (TANA dans predict.py) : valeurs proposées dans les formulaires,
-# visibles et modifiables.
+# Maison de référence des modèles (TANA de complet/predict.py ; mois et distances : exemple de
+# relationnel/predict.py) : valeurs proposées dans les formulaires, visibles et modifiables.
 DEFAULTS: dict[str, object] = {
     "annee": 2026,
-    "saison_demarrage": "seche",
+    "mois_demarrage": 5,
+    "distance_route_carrossable_m": 0,
+    "distance_depot_materiaux_km": 8,
     "region": "Analamanga",
     "zone_urbaine_rurale": "peripherie",
     "zone_cyclonique": 0,
@@ -110,7 +126,9 @@ DEFAULTS: dict[str, object] = {
 
 LABELS = {
     "annee": "Année de démarrage",
-    "saison_demarrage": "Saison de démarrage",
+    "mois_demarrage": "Mois de démarrage",
+    "distance_route_carrossable_m": "Distance à la route carrossable (m)",
+    "distance_depot_materiaux_km": "Distance au dépôt de matériaux (km)",
     "region": "Région",
     "zone_urbaine_rurale": "Situation du terrain",
     "zone_cyclonique": "Zone cyclonique",
@@ -132,10 +150,12 @@ LABELS = {
 # Variables que la simulation classique ne renseigne pas : la section « Détails du projet ».
 DETAIL_FIELDS = (
     "annee",
-    "saison_demarrage",
+    "mois_demarrage",
     "zone_urbaine_rurale",
     "zone_cyclonique",
     "acces_chantier",
+    "distance_route_carrossable_m",
+    "distance_depot_materiaux_km",
     "nature_sol",
     "mur_soutenement_m2",
     "hauteur_sous_plafond_m",

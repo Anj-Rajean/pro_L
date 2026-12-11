@@ -35,10 +35,12 @@ const SECTIONS: { title: string; fields: string[] }[] = [
       'zone_urbaine_rurale',
       'zone_cyclonique',
       'acces_chantier',
+      'distance_route_carrossable_m',
+      'distance_depot_materiaux_km',
       'nature_sol',
       'mur_soutenement_m2',
       'annee',
-      'saison_demarrage',
+      'mois_demarrage',
     ],
   },
   {

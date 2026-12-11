@@ -53,6 +53,9 @@ const v2 = {
   },
   v2_bounds: {
     annee: [2023, 2026],
+    mois_demarrage: [1, 12],
+    distance_route_carrossable_m: [0, 600],
+    distance_depot_materiaux_km: [2, 150],
     zone_cyclonique: [0, 1],
     mur_soutenement_m2: [0, 120],
     surface_habitable_m2: [40, 500],
@@ -63,7 +66,9 @@ const v2 = {
   },
   v2_defaults: {
     annee: 2026,
-    saison_demarrage: 'seche',
+    mois_demarrage: 5,
+    distance_route_carrossable_m: 0,
+    distance_depot_materiaux_km: 8,
     region: 'Analamanga',
     zone_urbaine_rurale: 'peripherie',
     zone_cyclonique: 0,
@@ -83,7 +88,9 @@ const v2 = {
   },
   v2_labels: {
     annee: 'Année de démarrage',
-    saison_demarrage: 'Saison de démarrage',
+    mois_demarrage: 'Mois de démarrage',
+    distance_route_carrossable_m: 'Distance à la route carrossable (m)',
+    distance_depot_materiaux_km: 'Distance au dépôt de matériaux (km)',
     region: 'Région',
     zone_urbaine_rurale: 'Situation du terrain',
     zone_cyclonique: 'Zone cyclonique',
@@ -103,10 +110,12 @@ const v2 = {
   },
   v2_detail_fields: [
     'annee',
-    'saison_demarrage',
+    'mois_demarrage',
     'zone_urbaine_rurale',
     'zone_cyclonique',
     'acces_chantier',
+    'distance_route_carrossable_m',
+    'distance_depot_materiaux_km',
     'nature_sol',
     'mur_soutenement_m2',
     'hauteur_sous_plafond_m',
@@ -144,7 +153,7 @@ const v2 = {
 
 export function aiCatalog(): AiCatalog {
   return {
-    models: ['ml_complet', 'ml02_v2', 'ML04', 'ML05', 'ML06'].map((code) => ({
+    models: ['ml_complet', 'ml02_v2', 'relationnel', 'ML04', 'ML05', 'ML06'].map((code) => ({
       code,
       name: code,
       available: true,
@@ -166,7 +175,7 @@ export function aiCatalog(): AiCatalog {
   }
 }
 
-/** Réponse de POST /ai/project ou /ai/simulation : maison de référence (sorties de predict.py). */
+/** Réponse de POST /ai/project ou /ai/simulation : maison de référence (sorties de complet/predict.py et relationnel/predict.py). */
 export function aiResult(over: Partial<AiProjectResult> = {}): AiProjectResult {
   return {
     cost_mga: 245_700_000,
@@ -205,6 +214,133 @@ export function aiResult(over: Partial<AiProjectResult> = {}): AiProjectResult {
       structural_mga: 63_855_000,
       finishing_mga: 50_115_000,
       total_mga: 114_085_000,
+    },
+    relational: {
+      costs: [
+        {
+          code: 'total_civil_cost_mga',
+          label: 'Gros œuvre',
+          amount_mga: 164308000,
+        },
+        {
+          code: 'total_electrical_cost_mga',
+          label: 'Électricité',
+          amount_mga: 31542000,
+        },
+        {
+          code: 'total_plumbing_cost_mga',
+          label: 'Plomberie',
+          amount_mga: 25613000,
+        },
+        {
+          code: 'total_finishing_cost_mga',
+          label: 'Finitions',
+          amount_mga: 37122000,
+        },
+      ],
+      total_mga: 258584000,
+      cost_m2_mga: 1724000,
+      admin_days: 28,
+      works_days: 237,
+      calendar_days: 190,
+      calendar_months: 6.3,
+      stages: [
+        {
+          code: 'E01',
+          label: 'Études et permis',
+          days: 28,
+        },
+        {
+          code: 'E02',
+          label: 'Préparation et implantation',
+          days: 5,
+        },
+        {
+          code: 'E03',
+          label: 'Terrassement et fouilles',
+          days: 8,
+        },
+        {
+          code: 'E04',
+          label: 'Fondations et soutènement',
+          days: 12,
+        },
+        {
+          code: 'E05',
+          label: 'Soubassement et dallage RDC',
+          days: 10,
+        },
+        {
+          code: 'E06',
+          label: "Élévation gros œuvre et dalles d'étage",
+          days: 76,
+        },
+        {
+          code: 'E07',
+          label: 'Charpente et couverture',
+          days: 9,
+        },
+        {
+          code: 'E08',
+          label: 'Menuiseries extérieures et ferronnerie',
+          days: 9,
+        },
+        {
+          code: 'E09',
+          label: 'Réseaux encastrés électricité et plomberie',
+          days: 19,
+        },
+        {
+          code: 'E10',
+          label: 'Enduits intérieurs et extérieurs',
+          days: 22,
+        },
+        {
+          code: 'E11',
+          label: 'Faux plafonds et isolation',
+          days: 13,
+        },
+        {
+          code: 'E12',
+          label: 'Revêtements de sols et faïence',
+          days: 19,
+        },
+        {
+          code: 'E13',
+          label: 'Peinture, menuiserie intérieure et équipements',
+          days: 22,
+        },
+        {
+          code: 'E14',
+          label: 'VRD, clôture et aménagements extérieurs',
+          days: 13,
+        },
+      ],
+      materials: [
+        {
+          stage_code: 'E06',
+          stage_label: "Élévation gros œuvre et dalles d'étage",
+          code: 'MAT_CIM',
+          name: 'Ciment 50 kg',
+          unit: 'sacs',
+          quantity: 284.74,
+          unit_price_mga: 41000,
+          cost_mga: 11674400,
+        },
+        {
+          stage_code: 'E07',
+          stage_label: 'Charpente et couverture',
+          code: 'MAT_TOL',
+          name: 'Tôle bac ou galvanisée',
+          unit: 'm²',
+          quantity: 98.4,
+          unit_price_mga: 36000,
+          cost_mga: 3542400,
+        },
+      ],
+      materials_cost_mga: 92044000,
+      warnings: [],
+      model_version: 'mada_relationnel_v1',
     },
     adaptations: [],
     warnings: [],

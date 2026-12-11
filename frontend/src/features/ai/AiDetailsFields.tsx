@@ -2,7 +2,7 @@ import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 
 import { V2_FLAGS, V2_INTEGERS, V2_OVERRIDES, type V2Values } from './aiDetails'
-import { toOptions, type AiCatalog } from './types'
+import { MONTHS, toOptions, type AiCatalog } from './types'
 
 const YES_NO = [
   { value: '0', label: 'Non' },
@@ -48,6 +48,9 @@ export function V2Field({
         error={error}
       />
     )
+  }
+  if (field === 'mois_demarrage') {
+    return <Select label={label} required options={MONTHS} value={value} onChange={set} error={error} />
   }
   if (V2_FLAGS.includes(field)) {
     return <Select label={label} options={YES_NO} value={value} onChange={set} error={error} />
@@ -111,7 +114,6 @@ export function AiDetailsFields({
       <summary className="text-headline cursor-pointer font-semibold">Détails du projet</summary>
       <p className="text-footnote text-label-2 mt-2">
         Ils sont préremplis avec la maison de référence du modèle d’IA : modifiez ceux que vous connaissez.
-        Les valeurs laissées telles quelles sont indiquées dans le résultat.
       </p>
       <div className="mt-4 grid gap-5 sm:grid-cols-3">
         {Object.keys(values).map((field) => (

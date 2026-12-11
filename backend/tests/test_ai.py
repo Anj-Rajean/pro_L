@@ -36,11 +36,14 @@ CLASSIC = {
 
 def test_catalogue_public(client: TestClient) -> None:
     body = client.get(f"{API}/ai/catalog").json()
-    assert [m["code"] for m in body["models"]] == [*cat.FILES, *catalog.MODEL_DIRS]
+    codes = [m["code"] for m in body["models"]]
+    assert codes == [*cat.FILES, "relationnel", *catalog.MODEL_DIRS]
     assert all(m["available"] for m in body["models"])
     assert body["v2_defaults"]["nature_sol"] == "laterite_ferme"
     assert body["v2_bounds"]["annee"] == [2023, 2026]
-    assert len(body["v2_detail_fields"]) == 12
+    assert len(body["v2_detail_fields"]) == 14
+    assert "saison_demarrage" not in body["v2_detail_fields"]
+    assert body["v2_bounds"]["mois_demarrage"] == [1, 12]
     assert body["task_units"]["T03"] == "m³"
 
 
@@ -57,6 +60,10 @@ def test_projet_visiteur_prix_durees_quantites_ouvriers(client: TestClient) -> N
     assert body["labour"]["workers"] >= 2  # selon le référentiel de la base de test
     assert "0000" not in body["labour"]["basis"]
     assert body["material_costs"]["total_mga"] > 0
+    # Modèle relationnel : mêmes valeurs que relationnel/predict.py pour cette maison.
+    assert body["relational"]["total_mga"] == 258_584_000
+    assert body["relational"]["calendar_days"] == 190
+    assert len(body["relational"]["stages"]) == 14
     assert body["model_version"] == "ml_complet_v1"
     assert "defaults_used" not in body
     assert "synthétiques" in body["notice"]

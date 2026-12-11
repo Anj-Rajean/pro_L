@@ -8,7 +8,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends
 
-from app.ai import catalog, predictor, v2
+from app.ai import catalog, predictor, relational, v2
 from app.ai import v2_catalog as v2c
 from app.ai.schemas import (
     AiCatalogOut,
@@ -39,6 +39,7 @@ def ai_catalog() -> AiCatalogOut:
     return AiCatalogOut(
         models=[
             *(ModelInfo(code=c, name=v2c.NAMES[c], available=v2.available(c)) for c in v2c.FILES),
+            ModelInfo(code="relationnel", name=relational.NAME, available=relational.available()),
             *(
                 ModelInfo(code=c, name=catalog.MODEL_NAMES[c], available=predictor.available(c))
                 for c in catalog.MODEL_DIRS

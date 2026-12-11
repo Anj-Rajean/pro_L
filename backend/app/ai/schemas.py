@@ -42,14 +42,17 @@ def _choice(field: str, v: str) -> str:
 
 
 class V2DetailsIn(InputModel):
-    """Variables de ml_complet que la simulation classique ne renseigne pas. Toutes obligatoires :
-    le formulaire les propose préremplies (maison de référence du modèle), jamais complétées ici."""
+    """Variables des modèles que la simulation classique ne renseigne pas. Toutes obligatoires :
+    le formulaire les propose préremplies (maison de référence du modèle), jamais complétées ici.
+    La saison de ml_complet est déduite du mois de démarrage."""
 
     annee: int = Field(ge=2023, le=2026)
-    saison_demarrage: str
+    mois_demarrage: int = Field(ge=1, le=12)
     zone_urbaine_rurale: str
     zone_cyclonique: bool
     acces_chantier: str
+    distance_route_carrossable_m: float = Field(ge=0, le=600)
+    distance_depot_materiaux_km: float = Field(ge=2, le=150)
     nature_sol: str
     mur_soutenement_m2: float = Field(ge=0, le=120)
     hauteur_sous_plafond_m: float = Field(ge=2.7, le=3.5)
@@ -59,7 +62,6 @@ class V2DetailsIn(InputModel):
     autonomie_eau: str
 
     @field_validator(
-        "saison_demarrage",
         "zone_urbaine_rurale",
         "acces_chantier",
         "nature_sol",
@@ -203,6 +205,46 @@ class LabourOut(OutputModel):
     basis: str
 
 
+class CostItemOut(OutputModel):
+    code: str
+    label: str
+    amount_mga: float
+
+
+class StageDurationOut(OutputModel):
+    code: str
+    label: str
+    days: int
+
+
+class StageMaterialOut(OutputModel):
+    stage_code: str
+    stage_label: str
+    code: str
+    name: str
+    unit: str
+    quantity: float
+    unit_price_mga: float
+    cost_mga: float
+
+
+class RelationalOut(OutputModel):
+    """Modèle relationnel : coûts par poste, 14 étapes (E01 à part), matériaux par étape."""
+
+    costs: list[CostItemOut]
+    total_mga: float
+    cost_m2_mga: float
+    admin_days: int
+    works_days: int
+    calendar_days: int
+    calendar_months: float
+    stages: list[StageDurationOut]
+    materials: list[StageMaterialOut]
+    materials_cost_mga: float
+    warnings: list[str]
+    model_version: str
+
+
 class ProjectAiOut(OutputModel):
     cost_mga: float
     cost_m2_mga: float
@@ -214,6 +256,7 @@ class ProjectAiOut(OutputModel):
     purchase_order: PurchaseOrderOut
     labour: LabourOut | None = None
     material_costs: MaterialCostsOut | None
+    relational: RelationalOut | None = None
     adaptations: list[str] = Field(default_factory=list)
     warnings: list[str]
     model_version: str

@@ -33,7 +33,7 @@ export function v2Payload(catalog: AiCatalog, values: V2Values): Record<string, 
 }
 
 /** Variables entières du modèle. */
-export const V2_INTEGERS = ['annee', 'nb_niveaux', 'nb_chambres', 'nb_sdb_wc']
+export const V2_INTEGERS = ['annee', 'mois_demarrage', 'nb_niveaux', 'nb_chambres', 'nb_sdb_wc']
 
 const bound = (n: number) => String(n).replace('.', ',')
 

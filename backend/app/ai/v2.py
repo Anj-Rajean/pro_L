@@ -1,5 +1,6 @@
 """Prédictions du projet : prix, durées et quantités (ml_complet), coût des matériaux (ml02_v2),
-effectif moyen (règle main-d'œuvre du référentiel de la plateforme).
+coûts par poste, 14 étapes et matériaux par étape (relationnel), effectif moyen (règle
+main-d'œuvre du référentiel de la plateforme).
 
 Reproduit models/ml_complet/predict.py (validation, arrondis, briques ou parpaings selon le mur,
 pas de faux plafond en économique, bon de commande) sans exécuter de code du dossier models/ :
@@ -17,7 +18,7 @@ from decimal import Decimal
 from functools import cache
 from typing import Any
 
-from app.ai import predictor
+from app.ai import predictor, relational
 from app.ai import v2_catalog as v2
 from app.ai.predictor import ModelUnavailableError
 from app.ai.schemas import AiSimulationIn, ProjectV2In
@@ -105,6 +106,7 @@ def _row(body: ProjectV2In) -> dict[str, Any]:
     row: dict[str, Any] = body.model_dump()
     row["region"] = v2.model_region(body.region)
     row["zone_cyclonique"] = int(row["zone_cyclonique"])
+    row["saison_demarrage"] = v2.season(body.mois_demarrage)
     return row
 
 
@@ -178,6 +180,20 @@ def _material_costs(row: dict[str, Any], surface: float) -> tuple[dict[str, floa
     return out, ""
 
 
+def _relational(row: dict[str, Any]) -> tuple[dict[str, Any] | None, str]:
+    """Modèle relationnel ; None (avec la raison) hors de son domaine ou s'il n'est pas installé."""
+    surface = float(row["surface_habitable_m2"])
+    if not relational.MIN_SURFACE <= surface <= relational.MAX_SURFACE:
+        return None, (
+            "Coûts par poste et planning par étape non estimés : le modèle relationnel couvre "
+            f"{relational.MIN_SURFACE} à {relational.MAX_SURFACE} m²."
+        )
+    try:
+        return relational.predict(row), ""
+    except ModelUnavailableError as exc:
+        return None, f"Coûts par poste et planning par étape indisponibles : {exc}"
+
+
 def _plain(d: Decimal) -> str:
     """35.0000 → « 35 », 22.5 → « 22,5 » (les valeurs du référentiel ont 4 décimales en base)."""
     return format(d.normalize(), "f").replace(".", ",")
@@ -222,6 +238,7 @@ def predict_project(
         raise ModelUnavailableError("Prédiction invalide.")
     q = _quantities(a, frame, row)
     costs, note = _material_costs(row, surface)
+    detail, detail_note = _relational(row)
     cost = int(price_m2 * surface)
     total = structural + finishing
     return {
@@ -239,8 +256,9 @@ def predict_project(
         "purchase_order": _purchase_order(q),
         "labour": labour(cost, total, refs) if refs is not None else None,
         "material_costs": costs,
+        "relational": detail,
         "adaptations": adaptations or [],
-        "warnings": [note] if note else [],
+        "warnings": [n for n in (note, detail_note) if n],
         "model_version": str(a.get("version", v2.PROJECT)),
         "notice": NOTICE,
     }

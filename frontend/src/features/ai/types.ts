@@ -49,10 +49,37 @@ export interface AiProjectResult {
   labour: { workers: number; worker_days: number; basis: string } | null
   /** Absent si une valeur saisie n'existe pas dans le modèle des coûts. */
   material_costs: AiMaterialCosts | null
+  /** Modèle relationnel ; absent hors de son domaine (45 à 500 m²) ou s'il n'est pas installé. */
+  relational?: AiRelational | null
   adaptations: string[]
   warnings: string[]
   model_version: string
   notice: string
+}
+
+/** Modèle relationnel : coûts par poste, 14 étapes (E01 études et permis à part), matériaux par étape. */
+export interface AiRelational {
+  costs: { code: string; label: string; amount_mga: number }[]
+  total_mga: number
+  cost_m2_mga: number
+  admin_days: number
+  works_days: number
+  calendar_days: number
+  calendar_months: number
+  stages: { code: string; label: string; days: number }[]
+  materials: {
+    stage_code: string
+    stage_label: string
+    code: string
+    name: string
+    unit: string
+    quantity: number
+    unit_price_mga: number
+    cost_mga: number
+  }[]
+  materials_cost_mga: number
+  warnings: string[]
+  model_version: string
 }
 
 export interface AiPurchaseOrder {
