@@ -1,0 +1,361 @@
+{
+  "poids_reel": 10.0,
+  "cibles": {
+    "prix_m2_ar": {
+      "n_arbres": 1489,
+      "lignes_reelles_apprentissage": 32,
+      "test_synthetique": {
+        "n": 600,
+        "mae": 184297.31884199893,
+        "mape_pct": 5.859722733368336,
+        "r2": 0.937619756030157
+      },
+      "reel_hors_pli_avec_reels": {
+        "n": 39,
+        "mae": 392526.8070423328,
+        "mape_pct": 20.58401268261344,
+        "r2": 0.016359385714277197
+      },
+      "reel_hors_pli_regles_seules": {
+        "n": 39,
+        "mae": 1090566.1140471916,
+        "mape_pct": 69.05148242145526,
+        "r2": -0.8168601134697453
+      },
+      "reel_detail": [
+        {
+          "id": "MG-ANK",
+          "reel": 1296000.0,
+          "predit_avec_reels": 1212001.0,
+          "predit_regles_seules": 2483499.0
+        },
+        {
+          "id": "MG-ANR",
+          "reel": 1636000.0,
+          "predit_avec_reels": 1389283.0,
+          "predit_regles_seules": 2449277.0
+        },
+        {
+          "id": "MG-FID",
+          "reel": 1910000.0,
+          "predit_avec_reels": 1672798.0,
+          "predit_regles_seules": 2590539.0
+        },
+        {
+          "id": "MG-WEB1",
+          "reel": 989000.0,
+          "predit_avec_reels": 1573479.0,
+          "predit_regles_seules": 2478027.0
+        },
+        {
+          "id": "MG-WEB2",
+          "reel": 1400000.0,
+          "predit_avec_reels": 1416553.0,
+          "predit_regles_seules": 2438677.0
+        },
+        {
+          "id": "MG-AMB",
+          "reel": 1153000.0,
+          "predit_avec_reels": 826188.0,
+          "predit_regles_seules": 2099904.0
+        },
+        {
+          "id": "MG-IVA",
+          "reel": 2237000.0,
+          "predit_avec_reels": 1622150.0,
+          "predit_regles_seules": 2442820.0
+        },
+        {
+          "id": "DOC-MEM_ALASORA_R2",
+          "reel": 1472000.0,
+          "predit_avec_reels": 1722340.0,
+          "predit_regles_seules": 2436060.0
+        },
+        {
+          "id": "DOC-MEM_ANALAMAHITSY_2022",
+          "reel": 1978000.0,
+          "predit_avec_reels": 2067906.0,
+          "predit_regles_seules": 2567670.0
+        },
+        {
+          "id": "DOC-MEM_ANDRONONOBE_VILLA",
+          "reel": 7182000.0,
+          "predit_avec_reels": 1677835.0,
+          "predit_regles_seules": 2568646.0
+        },
+        {
+          "id": "DOC-NEW_BATIREVE_HANJA",
+          "reel": 1333000.0,
+          "predit_avec_reels": 1540111.0,
+          "predit_regles_seules": 2861512.0
+        },
+        {
+          "id": "DOC-NEW_BATIREVE_MAEVA",
+          "reel": 1408000.0,
+          "predit_avec_reels": 1438692.0,
+          "predit_regles_seules": 2871003.0
+        },
+        {
+          "id": "DOC-NEW_BATIREVE_SAMBATRA",
+          "reel": 1535000.0,
+          "predit_avec_reels": 1781447.0,
+          "predit_regles_seules": 2870129.0
+        },
+        {
+          "id": "DOC-NEW_HAZOVY_BASIC_rooftop",
+          "reel": 1744000.0,
+          "predit_avec_reels": 1661810.0,
+          "predit_regles_seules": 2895481.0
+        },
+        {
+          "id": "DOC-NEW_HAZOVY_BASIC_sans_rooftop",
+          "reel": 1512000.0,
+          "predit_avec_reels": 1716320.0,
+          "predit_regles_seules": 2895481.0
+        },
+        {
+          "id": "DOC-NEW_HAZOVY_CLE_EN_MAIN_rooftop",
+          "reel": 2372000.0,
+          "predit_avec_reels": 1718626.0,
+          "predit_regles_seules": 2895481.0
+        },
+        {
+          "id": "DOC-NEW_HAZOVY_CLE_EN_MAIN_sans_rooftop",
+          "reel": 2070000.0,
+          "predit_avec_reels": 1718626.0,
+          "predit_regles_seules": 2895481.0
+        },
+        {
+          "id": "DOC-NEW_HAZOVY_CONFORT_rooftop",
+          "reel": 1953000.0,
+          "predit_avec_reels": 1716320.0,
+          "predit_regles_seules": 2895481.0
+        },
+        {
+          "id": "DOC-NEW_HAZOVY_CONFORT_sans_rooftop",
+          "reel": 1721000.0,
+          "predit_avec_reels": 1678473.0,
+          "predit_regles_seules": 2895481.0
+        },
+        {
+          "id": "DOC-NEW_MEM_BETSIZARAINA_R1_HAB",
+          "reel": 1614000.0,
+          "predit_avec_reels": 1515317.0,
+          "predit_regles_seules": 2567819.0
+        },
+        {
+          "id": "DOC-NEW_ROYAL_ALTHEA",
+          "reel": 1500000.0,
+          "predit_avec_reels": 1948739.0,
+          "predit_regles_seules": 2824923.0
+        },
+        {
+          "id": "DOC-NEW_ROYAL_ARIA",
+          "reel": 2100000.0,
+          "predit_avec_reels": 1742032.0,
+          "predit_regles_seules": 2753894.0
+        },
+        {
+          "id": "DOC-NEW_ROYAL_AURORA",
+          "reel": 2100000.0,
+          "predit_avec_reels": 2074065.0,
+          "predit_regles_seules": 2842082.0
+        },
+        {
+          "id": "DOC-NEW_ROYAL_AZURA",
+          "reel": 1500000.0,
+          "predit_avec_reels": 1805744.0,
+          "predit_regles_seules": 2778637.0
+        },
+        {
+          "id": "DOC-NEW_ROYAL_EPURE",
+          "reel": 1500000.0,
+          "predit_avec_reels": 1849112.0,
+          "predit_regles_seules": 2782475.0
+        },
+        {
+          "id": "DOC-NEW_ROYAL_ETERNA",
+          "reel": 2076000.0,
+          "predit_avec_reels": 2035900.0,
+          "predit_regles_seules": 2860403.0
+        },
+        {
+          "id": "DOC-NEW_ROYAL_KAIA",
+          "reel": 2105000.0,
+          "predit_avec_reels": 2076683.0,
+          "predit_regles_seules": 2737457.0
+        },
+        {
+          "id": "DOC-NEW_ROYAL_KASA",
+          "reel": 2100000.0,
+          "predit_avec_reels": 2074246.0,
+          "predit_regles_seules": 2736344.0
+        },
+        {
+          "id": "DOC-NEW_ROYAL_LIGNIA",
+          "reel": 2100000.0,
+          "predit_avec_reels": 1891321.0,
+          "predit_regles_seules": 2712108.0
+        },
+        {
+          "id": "DOC-NEW_ROYAL_LUMINA",
+          "reel": 2095000.0,
+          "predit_avec_reels": 1975258.0,
+          "predit_regles_seules": 2715316.0
+        },
+        {
+          "id": "DOC-NEW_ROYAL_MAREVA",
+          "reel": 2102000.0,
+          "predit_avec_reels": 2046723.0,
+          "predit_regles_seules": 2834502.0
+        },
+        {
+          "id": "DOC-NEW_ROYAL_NEO",
+          "reel": 2057000.0,
+          "predit_avec_reels": 2083737.0,
+          "predit_regles_seules": 2834763.0
+        },
+        {
+          "id": "DOC-NEW_ROYAL_OPALIA",
+          "reel": 1600000.0,
+          "predit_avec_reels": 1528474.0,
+          "predit_regles_seules": 2785893.0
+        },
+        {
+          "id": "DOC-NEW_ROYAL_SERENA",
+          "reel": 2115000.0,
+          "predit_avec_reels": 1910067.0,
+          "predit_regles_seules": 2751167.0
+        },
+        {
+          "id": "DOC-NEW_TSILA_42M2",
+          "reel": 952000.0,
+          "predit_avec_reels": 1694887.0,
+          "predit_regles_seules": 2900917.0
+        },
+        {
+          "id": "DOC-WEB_NEW_FIANARANTSOA_AVANTMETRE_R1",
+          "reel": 638000.0,
+          "predit_avec_reels": 1527913.0,
+          "predit_regles_seules": 2273843.0
+        },
+        {
+          "id": "DOC-WEB_NEW_IAVOLOHA_R2",
+          "reel": 1643000.0,
+          "predit_avec_reels": 1472980.0,
+          "predit_regles_seules": 2442754.0
+        },
+        {
+          "id": "MEM-ANTSAHALOVANA-2019",
+          "reel": 1326000.0,
+          "predit_avec_reels": 1892815.0,
+          "predit_regles_seules": 2497631.0
+        },
+        {
+          "id": "MG-BIT-TSY",
+          "reel": 1537000.0,
+          "predit_avec_reels": 2098930.0,
+          "predit_regles_seules": 2802796.0
+        }
+      ]
+    },
+    "duree_gros_oeuvre_jours": {
+      "n_arbres": 2994,
+      "lignes_reelles_apprentissage": 0,
+      "test_synthetique": {
+        "n": 600,
+        "mae": 5.108507934890946,
+        "mape_pct": 3.6584377187424724,
+        "r2": 0.9779070173473116
+      }
+    },
+    "duree_second_oeuvre_jours": {
+      "n_arbres": 958,
+      "lignes_reelles_apprentissage": 0,
+      "test_synthetique": {
+        "n": 600,
+        "mae": 3.546062053802805,
+        "mape_pct": 2.899195991818903,
+        "r2": 0.9895084128742728
+      }
+    },
+    "duree_totale_jours": {
+      "n_arbres": 2999,
+      "lignes_reelles_apprentissage": 8,
+      "test_synthetique": {
+        "n": 600,
+        "mae": 8.110402661069507,
+        "mape_pct": 3.002332980451534,
+        "r2": 0.9823268272675355
+      },
+      "reel_hors_pli_avec_reels": {
+        "n": 9,
+        "mae": 93.41601664845062,
+        "mape_pct": 56.063462403649176,
+        "r2": 0.08883879786587501
+      },
+      "reel_hors_pli_regles_seules": {
+        "n": 9,
+        "mae": 191.53988672692333,
+        "mape_pct": 133.04469704501503,
+        "r2": -2.9379691298960875
+      },
+      "reel_detail": [
+        {
+          "id": "MG-ANR",
+          "reel": 186.0,
+          "predit_avec_reels": 348.0,
+          "predit_regles_seules": 530.0
+        },
+        {
+          "id": "MG-FID",
+          "reel": 450.0,
+          "predit_avec_reels": 261.0,
+          "predit_regles_seules": 558.0
+        },
+        {
+          "id": "MG-IVA",
+          "reel": 331.0,
+          "predit_avec_reels": 233.0,
+          "predit_regles_seules": 528.0
+        },
+        {
+          "id": "MEM-ANTSAHALOVANA-2019",
+          "reel": 210.0,
+          "predit_avec_reels": 289.0,
+          "predit_regles_seules": 524.0
+        },
+        {
+          "id": "MG-MIONJO-FTD",
+          "reel": 89.0,
+          "predit_avec_reels": 231.0,
+          "predit_regles_seules": 464.0
+        },
+        {
+          "id": "MG-MIONJO-BLH",
+          "reel": 148.0,
+          "predit_avec_reels": 142.0,
+          "predit_regles_seules": 307.0
+        },
+        {
+          "id": "MG-MIONJO-MRB",
+          "reel": 89.0,
+          "predit_avec_reels": 165.0,
+          "predit_regles_seules": 283.0
+        },
+        {
+          "id": "MG-GERP-ATM",
+          "reel": 177.0,
+          "predit_avec_reels": 105.0,
+          "predit_regles_seules": 171.0
+        },
+        {
+          "id": "MG-UEPLM-FIH",
+          "reel": 90.0,
+          "predit_avec_reels": 73.0,
+          "predit_regles_seules": 116.0
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,98 @@
+IOLTY — SOURCES DOCUMENTAIRES BTP INTERNATIONALES
+
+A. MADAGASCAR — références reprises de la recherche précédente, non revérifiées ici
+Maison R+2 Ankadikely Ilafy : https://www.mcours.net/fra8/fra8hamrp1718.pdf
+Villa R+2 Iavoloha : https://fr.scribd.com/document/814372286/Conception-Et-Etude-d-Une-Villa-de-Haut-Standing-r-2-Sis-a-Iavoloha
+Maison R+1 Ambohidrapeto : https://fr.scribd.com/document/710871240/Boky-Rajo-13-PDF
+Maison R+1 Analamahitsy : https://fr.scribd.com/document/885771715/Version-Final-Avec-Plan-250630-110554
+Maison traditionnelle Ambohidratrimo : https://fr.scribd.com/document/863514647/nbhjg
+Maison R+1 Antsirabe : https://fr.scribd.com/document/990251117/mems21-01-26
+Prototypes bois et parpaings : https://biblio.univ-antananarivo.mg/pdfs/rafenomanjatoheritiana_espa_ing_07.pdf
+Habitation R+6 Andoharanofotsy : https://biblio.univ-antananarivo.mg/theses/these/25720/
+Habitation R+5 Ivandry : https://www.biblio.univ-antananarivo.mg/pdfs/andriamoraniainaNyAL_ESPA_MAST_19.pdf
+Mémoire BTP Ratsimbazafy : https://biblio.univ-antananarivo.mg/pdfs/ratsimbazafyLanjaniainaMA_ESPA_ING_15.pdf
+Bâtiment commercial Tsaralalana (complément) : https://biblio.univ-antananarivo.mg/theses/these/18364/
+
+B. ÉQUATEUR — espagnol — notices identifiées dans la recherche actuelle
+1. García Tigua (2025), maison de plain-pied : prix unitaires, budget et planning. ML01, ML02, ML04–06.
+https://repositorio.uleam.edu.ec/handle/123456789/9471
+2. Campoverde (2022), maison individuelle Jipijapa : métrés, budget, CPM. ML01–06 à examiner.
+https://repositorio.unesum.edu.ec/handle/53000/3608
+3. Ortiz Agila (2015), maison trois niveaux : budget et spécifications.
+https://repositorio.utmachala.edu.ec/items/760045dc-b34c-480e-b4de-80091f4c7d9c
+4. Herrera Nole (2015), maison deux niveaux : 91 postes de travaux.
+https://repositorio.utmachala.edu.ec/items/67c1a84a-ede0-41ad-9ed1-1544a7b39c32
+5. Illapa Morocho (2015), maison La Providencia : métrés et budget.
+https://repositorio.utmachala.edu.ec/items/53a2ee83-5854-4004-8fb9-d82d935df76b
+6. Yacelga Valarezo (2015), maison Santa Rosa : prix unitaires et quantités.
+https://repositorio.utmachala.edu.ec/handle/48000/5490
+7. Pachala Ortiz (2020), maison Blanca García : budget par activité.
+https://repositorio.utmachala.edu.ec/items/7127febf-8272-4eeb-aceb-2f9447b206f6
+8. Hernandez Sánchez (2025), comparaison de six systèmes constructifs.
+https://repositorio.upse.edu.ec/items/a52b5585-7fe7-4670-add1-aa6f9577d9f6
+9. Rea Patín (2025), bâtiment Martina : quantités et budget, sans planning.
+https://repositorio.usfq.edu.ec/jspui/handle/23000/15162
+
+C. PÉROU — espagnol
+10. Prototype de maison durable Sihuas : métrés et budget, PDF.
+https://repositorio.uns.edu.pe/bitstream/handle/20.500.14278/3583/50115.pdf?isAllowed=y&sequence=1
+11. Vergara Chacaltana, BIM maison Pueblo Libre : quantités et coûts, PDF.
+https://repositorio.upn.edu.pe/bitstream/handle/11537/39691/11.Informe-Suficiencia.Profesional-VERGARA%20CHACALTANA%20ANDY%20BRUNO.pdf?isAllowed=y&sequence=1
+12. Assistance technique, résidence trois niveaux Lima 2024 : métrés et coûts, PDF.
+https://repositorio.upn.edu.pe/bitstream/handle/11537/44080/D-4-N00060271-4B6514B943.pdf?isAllowed=y&sequence=1
+13. Chavez Alvarez (2026), projet de 77 logements sociaux : rendements, planning, suivi des coûts.
+https://tesis.pucp.edu.pe/items/d9a58e22-4727-4c18-ba34-55685acd99f4
+14. Calderon Cordova et Giraldo Chávez (2024), bâtiment six niveaux : structure et budget.
+https://tesis.pucp.edu.pe/items/0e82107f-e28c-4ea5-9c02-ffc7a9d943c7
+15. Espíritu Perez (2025), bâtiment résidentiel Cádiz : béton, acier, coffrage.
+https://repositorio.upeu.edu.pe/items/27242aca-aacb-4420-99b7-88098976deb6
+16. Calderon Huayhualla (2025), logements ruraux Ayacucho : coûts, matériaux et planning.
+https://tesis.pucp.edu.pe/items/28cf36b4-dc78-48ba-af56-7a0922d67360
+17. Ccallo et Ccoyllulle (2025), bâtiment huit niveaux : BIM, planning et coûts (complément).
+https://repositorio.unsaac.edu.pe/items/e63ea478-7a19-47b5-8647-6624954f23c8
+18. Sotelo Asurza (2023), viabilité et planification de logements collectifs.
+https://tesis.pucp.edu.pe/items/8615e676-293f-49d5-9b47-eb519ab22bf3
+
+D. BRÉSIL — portugais
+19. Soares (2021), maison deux niveaux : métrés BIM et budget.
+https://repositorio.ufu.br/handle/123456789/32945
+20. Costa (2024), maison individuelle : architecture, structure, plomberie, métrés et budget.
+https://repositorio.ufu.br/handle/123456789/43130
+21. Nobre, comparaison du budget d'une maison entre États brésiliens.
+https://www.repositorio.ufal.br/handle/123456789/18166
+22. Vedove et al. (2021), article complémentaire : maison 100 m², durées, Gantt, coûts.
+https://oficial.unimar.br/wp-content/uploads/2021/12/VOLUME-4-CIENCIAS-EXATAS-E-TECNOLOGICAS.pdf#page=16
+
+E. RECHERCHES COMPLÉMENTAIRES — liens de recherche, pas des mémoires vérifiés
+Algérie (français) : https://www.google.com/search?q=site%3Adz+memoire+villa+habitation+devis+quantitatif+filetype%3Apdf
+Maroc (français) : https://www.google.com/search?q=Maroc+PFE+genie+civil+villa+metre+planning+filetype%3Apdf
+Sénégal (français) : https://www.google.com/search?q=Senegal+memoire+batiment+habitation+devis+filetype%3Apdf
+France (français) : https://www.google.com/search?q=site%3Adumas.ccsd.cnrs.fr+maison+individuelle+cout+construction
+Inde (anglais) : https://www.google.com/search?q=India+residential+building+estimation+costing+project+report+filetype%3Apdf
+Philippines (anglais) : https://www.google.com/search?q=Philippines+residential+building+bill+of+quantities+thesis+filetype%3Apdf
+Indonésie (indonésien) : https://www.google.com/search?q=site%3Aac.id+rumah+tinggal+rencana+anggaran+biaya+durasi+skripsi
+Turquie (turc) : https://www.google.com/search?q=konut+insaat+maliyet+metraj+tez+filetype%3Apdf
+Chine (chinois) : https://www.google.com/search?q=住宅+工程量清单+施工进度+毕业设计+pdf
+Portugal (portugais) : https://www.google.com/search?q=site%3Apt+moradia+unifamiliar+orçamento+planeamento+dissertação
+
+F. PRÉCAUTIONS
+Les 22 références internationales sont identifiées via les notices ou extraits indexés ; les PDF n'ont pas tous été lus intégralement. Les 11 références malgaches sont reprises de la liste précédente. Vérifier accès, licence, pages, unités et nature des cibles. Distinguer coûts/durées estimés et réels. Conserver pays, devise, année des prix, source, page et identifiant projet. Ne pas assimiler une comparaison de variantes à plusieurs chantiers indépendants. Adapter les prix et rendements au contexte malgache.
+
+G. NOUVELLES NOTICES — repérées dans la recherche actuelle, PDF non intégralement vérifiés
+34. Équateur — Torres Salazar (2021), comparaison budget et coût réel d’un projet résidentiel à Puembo (106 pages).
+https://repositorio.usfq.edu.ec/handle/23000/11505
+35. Équateur — Cuadrado Ordoñez (2015), contrôle des coûts de logements populaires de 42 m², rendements et matériaux réels.
+https://dspace.ucuenca.edu.ec/items/ccc72971-43cd-46e7-8312-de2b1efadd17
+36. Équateur — étude technico-économique des fondations d’un bâtiment résidentiel, métrés et planning.
+https://repositorio.uleam.edu.ec/bitstream/123456789/9465/1/ULEAM-CONST-SISMORR-03.pdf
+37. Indonésie — Jap et Tjowasi (2008), estimation du coût des maisons simples.
+https://surabaya-memory.petra.ac.id/digital/view/46359
+38. Indonésie — Bernadus (2021), estimation des coûts de maisons résidentielles, BOQ 2017–2021 ; extrait.
+https://repository.unpar.ac.id/bitstream/handle/123456789/14931/Cover%20-%20Bab1%20-%202017410063sc-p.pdf?isAllowed=y&sequence=1
+39. Indonésie — Widyadana (2024), métrés BIM d’un bâtiment résidentiel collectif.
+https://etd.umy.ac.id/id/eprint/46877/
+40. Indonésie — Putri (2024), coûts et planning de structure d’un immeuble résidentiel ; accès intégral à vérifier.
+https://repository.its.ac.id/110494/
+
+H. OBJECTIF 500
+40 références documentaires recensées (dont les 33 anciennes non revérifiées intégralement). Il manque 460 références pour atteindre 500. Le script collecte_500_memoires.py permet de rechercher jusqu’à 500 notices candidates distinctes via OpenAlex, sur un ordinateur connecté à Internet. Il ne garantit ni 500 résultats ni leur pertinence ni l’accès au PDF. Ne pas compter les notices dupliquées, les liens de recherche ou les articles comme des mémoires distincts. Vérifier chaque document et dédupliquer avec la liste existante.

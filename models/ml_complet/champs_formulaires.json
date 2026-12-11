@@ -1,0 +1,1028 @@
+{
+  "ML01": {
+    "nom": "Budget du projet",
+    "sortie": "coût au m² (Ar) → × surface_m2 = coût total",
+    "champs": [
+      {
+        "champ": "surface_m2",
+        "label": "Surface bâtie totale (tous niveaux)",
+        "type": "nombre",
+        "unite": "m²",
+        "requis": true,
+        "min": 20,
+        "max": 3000,
+        "aide": "domaine d'entraînement : 30 à 2 800 m²"
+      },
+      {
+        "champ": "num_floors",
+        "label": "Nombre de niveaux (RDC compris)",
+        "type": "entier",
+        "requis": true,
+        "min": 1,
+        "max": 5
+      },
+      {
+        "champ": "building_type",
+        "label": "Type de bâtiment",
+        "type": "liste",
+        "requis": true,
+        "options": [
+          "maison_individuelle",
+          "villa",
+          "immeuble_residentiel",
+          "logement_de_fonction",
+          "administratif",
+          "ecole",
+          "hopital",
+          "commercial",
+          "batiment_mixte",
+          "culturel",
+          "industriel"
+        ],
+        "aide": "pour une maison, envoyer « maison individuelle (R+n) » avec n = niveaux − 1 (c'est la forme vue à l'entraînement)"
+      },
+      {
+        "champ": "country",
+        "label": "Pays",
+        "type": "liste",
+        "requis": true,
+        "options": [
+          "Madagascar"
+        ],
+        "defaut": "Madagascar"
+      },
+      {
+        "champ": "region",
+        "label": "Région",
+        "type": "liste",
+        "requis": true,
+        "options": [
+          "Alaotra-Mangoro",
+          "Amoron'i Mania",
+          "Analamanga",
+          "Analanjirofo",
+          "Androy",
+          "Anosy",
+          "Atsimo-Andrefana",
+          "Atsimo-Atsinanana",
+          "Atsinanana",
+          "Betsiboka",
+          "Boeny",
+          "Bongolava",
+          "Diana",
+          "Haute Matsiatra",
+          "Ihorombe",
+          "Itasy",
+          "Melaky",
+          "Menabe",
+          "Sava",
+          "Sofia",
+          "Vakinankaratra",
+          "Vatovavy",
+          "Fitovinany"
+        ],
+        "aide": "régions vues à l'entraînement : Amoron'i Mania, Analamanga, Androy, Anosy, Atsimo-Andrefana, Atsinanana, Boeny, Diana, Haute Matsiatra, Vakinankaratra ; les autres sont acceptées mais traitées comme « inconnues »"
+      },
+      {
+        "champ": "start_year",
+        "label": "Année de démarrage",
+        "type": "entier",
+        "requis": false,
+        "min": 2000,
+        "max": 2035,
+        "defaut": "année en cours"
+      },
+      {
+        "champ": "finishing_level",
+        "label": "Niveau de finition",
+        "type": "liste",
+        "requis": false,
+        "options": [
+          "economique",
+          "standard",
+          "superieure",
+          "haut_de_gamme"
+        ],
+        "si_vide": "inconnu → complété (mode)"
+      },
+      {
+        "champ": "structure_type",
+        "label": "Structure",
+        "type": "liste",
+        "requis": false,
+        "options": [
+          "beton_arme",
+          "bois",
+          "maconnerie"
+        ]
+      },
+      {
+        "champ": "foundation_type",
+        "label": "Fondations",
+        "type": "liste",
+        "requis": false,
+        "options": [
+          "semelles_isolees",
+          "semelles_beton_arme",
+          "maconnerie_moellons",
+          "plots_beton"
+        ]
+      },
+      {
+        "champ": "wall_material",
+        "label": "Matériau des murs",
+        "type": "liste",
+        "requis": false,
+        "options": [
+          "brique_cuite",
+          "brique_pleine",
+          "parpaing",
+          "bloc_beton_cellulaire",
+          "mixte_brique_aac",
+          "bois"
+        ]
+      },
+      {
+        "champ": "roof_type",
+        "label": "Toiture",
+        "type": "liste",
+        "requis": false,
+        "options": [
+          "inclinee",
+          "plate"
+        ]
+      },
+      {
+        "champ": "terrain_slope",
+        "label": "Pente du terrain",
+        "type": "liste",
+        "requis": false,
+        "options": [
+          "plat",
+          "faible",
+          "forte"
+        ]
+      },
+      {
+        "champ": "site_accessibility",
+        "label": "Accessibilité du chantier",
+        "type": "liste",
+        "requis": false,
+        "options": [
+          "facile",
+          "moyenne",
+          "difficile"
+        ]
+      },
+      {
+        "champ": "floor_height",
+        "label": "Hauteur sous plafond",
+        "type": "nombre",
+        "unite": "m",
+        "requis": false,
+        "min": 2.5,
+        "max": 3.5,
+        "si_vide": "moyenne"
+      }
+    ],
+    "calcules": [
+      {
+        "champ": "nb_valeurs_completees",
+        "calcul": "nombre de champs facultatifs laissés vides (fonction completer du script)"
+      },
+      {
+        "champ": "log_surface",
+        "calcul": "ln(surface_m2)"
+      },
+      {
+        "champ": "emprise_m2",
+        "calcul": "surface_m2 / num_floors"
+      }
+    ]
+  },
+  "ML02": {
+    "nom": "Durée du projet",
+    "sortie": "durée en mois",
+    "champs": [
+      {
+        "champ": "surface_m2",
+        "label": "Surface bâtie totale (tous niveaux)",
+        "type": "nombre",
+        "unite": "m²",
+        "requis": true,
+        "min": 20,
+        "max": 3000,
+        "aide": "domaine d'entraînement : 30 à 2 800 m²"
+      },
+      {
+        "champ": "num_floors",
+        "label": "Nombre de niveaux (RDC compris)",
+        "type": "entier",
+        "requis": true,
+        "min": 1,
+        "max": 5
+      },
+      {
+        "champ": "building_type",
+        "label": "Type de bâtiment",
+        "type": "liste",
+        "requis": true,
+        "options": [
+          "maison_individuelle",
+          "villa",
+          "immeuble_residentiel",
+          "logement_de_fonction",
+          "administratif",
+          "ecole",
+          "hopital",
+          "commercial",
+          "batiment_mixte",
+          "culturel",
+          "industriel"
+        ],
+        "aide": "pour une maison, envoyer « maison individuelle (R+n) » avec n = niveaux − 1 (c'est la forme vue à l'entraînement)"
+      },
+      {
+        "champ": "country",
+        "label": "Pays",
+        "type": "liste",
+        "requis": true,
+        "options": [
+          "Madagascar"
+        ],
+        "defaut": "Madagascar"
+      },
+      {
+        "champ": "region",
+        "label": "Région",
+        "type": "liste",
+        "requis": true,
+        "options": [
+          "Alaotra-Mangoro",
+          "Amoron'i Mania",
+          "Analamanga",
+          "Analanjirofo",
+          "Androy",
+          "Anosy",
+          "Atsimo-Andrefana",
+          "Atsimo-Atsinanana",
+          "Atsinanana",
+          "Betsiboka",
+          "Boeny",
+          "Bongolava",
+          "Diana",
+          "Haute Matsiatra",
+          "Ihorombe",
+          "Itasy",
+          "Melaky",
+          "Menabe",
+          "Sava",
+          "Sofia",
+          "Vakinankaratra",
+          "Vatovavy",
+          "Fitovinany"
+        ],
+        "aide": "régions vues à l'entraînement : Amoron'i Mania, Analamanga, Androy, Anosy, Atsimo-Andrefana, Atsinanana, Boeny, Diana, Haute Matsiatra, Vakinankaratra ; les autres sont acceptées mais traitées comme « inconnues »"
+      },
+      {
+        "champ": "start_year",
+        "label": "Année de démarrage",
+        "type": "entier",
+        "requis": false,
+        "min": 2000,
+        "max": 2035,
+        "defaut": "année en cours"
+      },
+      {
+        "champ": "start_month",
+        "label": "Mois de démarrage",
+        "type": "entier",
+        "requis": false,
+        "min": 1,
+        "max": 12
+      },
+      {
+        "champ": "finishing_level",
+        "label": "Niveau de finition",
+        "type": "liste",
+        "requis": false,
+        "options": [
+          "economique",
+          "standard",
+          "superieure",
+          "haut_de_gamme"
+        ],
+        "si_vide": "inconnu → complété (mode)"
+      },
+      {
+        "champ": "structure_type",
+        "label": "Structure",
+        "type": "liste",
+        "requis": false,
+        "options": [
+          "beton_arme",
+          "bois",
+          "maconnerie"
+        ]
+      },
+      {
+        "champ": "foundation_type",
+        "label": "Fondations",
+        "type": "liste",
+        "requis": false,
+        "options": [
+          "semelles_isolees",
+          "semelles_beton_arme",
+          "maconnerie_moellons",
+          "plots_beton"
+        ]
+      },
+      {
+        "champ": "wall_material",
+        "label": "Matériau des murs",
+        "type": "liste",
+        "requis": false,
+        "options": [
+          "brique_cuite",
+          "brique_pleine",
+          "parpaing",
+          "bloc_beton_cellulaire",
+          "mixte_brique_aac",
+          "bois"
+        ]
+      },
+      {
+        "champ": "roof_type",
+        "label": "Toiture",
+        "type": "liste",
+        "requis": false,
+        "options": [
+          "inclinee",
+          "plate"
+        ]
+      },
+      {
+        "champ": "terrain_slope",
+        "label": "Pente du terrain",
+        "type": "liste",
+        "requis": false,
+        "options": [
+          "plat",
+          "faible",
+          "forte"
+        ]
+      },
+      {
+        "champ": "site_accessibility",
+        "label": "Accessibilité du chantier",
+        "type": "liste",
+        "requis": false,
+        "options": [
+          "facile",
+          "moyenne",
+          "difficile"
+        ]
+      },
+      {
+        "champ": "floor_height",
+        "label": "Hauteur sous plafond",
+        "type": "nombre",
+        "unite": "m",
+        "requis": false,
+        "min": 2.5,
+        "max": 3.5,
+        "si_vide": "moyenne"
+      }
+    ],
+    "calcules": [
+      {
+        "champ": "nb_valeurs_completees",
+        "calcul": "nombre de champs facultatifs laissés vides (fonction completer du script)"
+      },
+      {
+        "champ": "log_surface",
+        "calcul": "ln(surface_m2)"
+      },
+      {
+        "champ": "emprise_m2",
+        "calcul": "surface_m2 / num_floors"
+      }
+    ]
+  },
+  "ML03": {
+    "nom": "Matériaux du projet",
+    "sortie": "10 quantités au m² (ciment_kg, sable_m3, gravier_m3, acier_kg, briques_u, bois_m3, carrelage_m2, peinture_L, couverture_m2, eau_L) → × surface_m2",
+    "champs": [
+      {
+        "champ": "surface_m2",
+        "label": "Surface bâtie totale (tous niveaux)",
+        "type": "nombre",
+        "unite": "m²",
+        "requis": true,
+        "min": 20,
+        "max": 3000,
+        "aide": "domaine d'entraînement : 30 à 2 800 m²"
+      },
+      {
+        "champ": "num_floors",
+        "label": "Nombre de niveaux (RDC compris)",
+        "type": "entier",
+        "requis": true,
+        "min": 1,
+        "max": 5
+      },
+      {
+        "champ": "building_type",
+        "label": "Type de bâtiment",
+        "type": "liste",
+        "requis": true,
+        "options": [
+          "maison_individuelle",
+          "villa",
+          "immeuble_residentiel",
+          "logement_de_fonction",
+          "administratif",
+          "ecole",
+          "hopital",
+          "commercial",
+          "batiment_mixte",
+          "culturel",
+          "industriel"
+        ],
+        "aide": "pour une maison, envoyer « maison individuelle (R+n) » avec n = niveaux − 1 (c'est la forme vue à l'entraînement)"
+      },
+      {
+        "champ": "country",
+        "label": "Pays",
+        "type": "liste",
+        "requis": true,
+        "options": [
+          "Madagascar"
+        ],
+        "defaut": "Madagascar"
+      },
+      {
+        "champ": "region",
+        "label": "Région",
+        "type": "liste",
+        "requis": true,
+        "options": [
+          "Alaotra-Mangoro",
+          "Amoron'i Mania",
+          "Analamanga",
+          "Analanjirofo",
+          "Androy",
+          "Anosy",
+          "Atsimo-Andrefana",
+          "Atsimo-Atsinanana",
+          "Atsinanana",
+          "Betsiboka",
+          "Boeny",
+          "Bongolava",
+          "Diana",
+          "Haute Matsiatra",
+          "Ihorombe",
+          "Itasy",
+          "Melaky",
+          "Menabe",
+          "Sava",
+          "Sofia",
+          "Vakinankaratra",
+          "Vatovavy",
+          "Fitovinany"
+        ],
+        "aide": "régions vues à l'entraînement : Amoron'i Mania, Analamanga, Androy, Anosy, Atsimo-Andrefana, Atsinanana, Boeny, Diana, Haute Matsiatra, Vakinankaratra ; les autres sont acceptées mais traitées comme « inconnues »"
+      },
+      {
+        "champ": "start_year",
+        "label": "Année de démarrage",
+        "type": "entier",
+        "requis": false,
+        "min": 2000,
+        "max": 2035,
+        "defaut": "année en cours"
+      },
+      {
+        "champ": "finishing_level",
+        "label": "Niveau de finition",
+        "type": "liste",
+        "requis": false,
+        "options": [
+          "economique",
+          "standard",
+          "superieure",
+          "haut_de_gamme"
+        ],
+        "si_vide": "inconnu → complété (mode)"
+      },
+      {
+        "champ": "structure_type",
+        "label": "Structure",
+        "type": "liste",
+        "requis": false,
+        "options": [
+          "beton_arme",
+          "bois",
+          "maconnerie"
+        ]
+      },
+      {
+        "champ": "foundation_type",
+        "label": "Fondations",
+        "type": "liste",
+        "requis": false,
+        "options": [
+          "semelles_isolees",
+          "semelles_beton_arme",
+          "maconnerie_moellons",
+          "plots_beton"
+        ]
+      },
+      {
+        "champ": "wall_material",
+        "label": "Matériau des murs",
+        "type": "liste",
+        "requis": false,
+        "options": [
+          "brique_cuite",
+          "brique_pleine",
+          "parpaing",
+          "bloc_beton_cellulaire",
+          "mixte_brique_aac",
+          "bois"
+        ]
+      },
+      {
+        "champ": "roof_type",
+        "label": "Toiture",
+        "type": "liste",
+        "requis": false,
+        "options": [
+          "inclinee",
+          "plate"
+        ]
+      },
+      {
+        "champ": "terrain_slope",
+        "label": "Pente du terrain",
+        "type": "liste",
+        "requis": false,
+        "options": [
+          "plat",
+          "faible",
+          "forte"
+        ]
+      },
+      {
+        "champ": "site_accessibility",
+        "label": "Accessibilité du chantier",
+        "type": "liste",
+        "requis": false,
+        "options": [
+          "facile",
+          "moyenne",
+          "difficile"
+        ]
+      },
+      {
+        "champ": "floor_height",
+        "label": "Hauteur sous plafond",
+        "type": "nombre",
+        "unite": "m",
+        "requis": false,
+        "min": 2.5,
+        "max": 3.5,
+        "si_vide": "moyenne"
+      },
+      {
+        "champ": "wall_thickness_m",
+        "label": "Épaisseur des murs",
+        "type": "nombre",
+        "unite": "m",
+        "requis": false,
+        "min": 0.15,
+        "max": 0.3,
+        "defaut": 0.22
+      }
+    ],
+    "calcules": [
+      {
+        "champ": "footprint_m2",
+        "calcul": "surface_m2 / num_floors"
+      },
+      {
+        "champ": "side_m_estimated",
+        "calcul": "√footprint_m2"
+      }
+    ]
+  },
+  "ML04": {
+    "nom": "Durée d'une étape",
+    "sortie": "durée de l'étape en jours",
+    "champs": [
+      {
+        "champ": "stage_code",
+        "label": "Étape",
+        "type": "liste",
+        "requis": true,
+        "options": {
+          "E02": "Fondations / infrastructure",
+          "E03": "Gros œuvre",
+          "E04": "Second œuvre (enduits, électricité, plomberie)",
+          "E05": "Finitions (carrelage, peinture)"
+        }
+      },
+      {
+        "champ": "tasks",
+        "label": "Nombre de tâches de l'étape",
+        "type": "entier",
+        "requis": true,
+        "min": 1,
+        "max": 5
+      },
+      {
+        "champ": "quantity_m3",
+        "label": "Quantités de l'étape en m³",
+        "type": "nombre",
+        "unite": "m³",
+        "requis": true,
+        "defaut": 0
+      },
+      {
+        "champ": "quantity_m2",
+        "label": "… en m²",
+        "type": "nombre",
+        "unite": "m²",
+        "requis": true,
+        "defaut": 0
+      },
+      {
+        "champ": "quantity_kg",
+        "label": "… en kg",
+        "type": "nombre",
+        "unite": "kg",
+        "requis": true,
+        "defaut": 0
+      },
+      {
+        "champ": "quantity_m",
+        "label": "… en mètres linéaires",
+        "type": "nombre",
+        "unite": "m",
+        "requis": true,
+        "defaut": 0
+      },
+      {
+        "champ": "quantity_point",
+        "label": "… en points électriques",
+        "type": "nombre",
+        "unite": "points",
+        "requis": true,
+        "defaut": 0
+      },
+      {
+        "champ": "surface_m2",
+        "label": "Surface bâtie totale (tous niveaux)",
+        "type": "nombre",
+        "unite": "m²",
+        "requis": true,
+        "min": 20,
+        "max": 3000,
+        "aide": "domaine d'entraînement : 30 à 2 800 m²"
+      },
+      {
+        "champ": "num_floors",
+        "label": "Nombre de niveaux (RDC compris)",
+        "type": "entier",
+        "requis": true,
+        "min": 1,
+        "max": 5
+      },
+      {
+        "champ": "building_type",
+        "label": "Type de bâtiment",
+        "type": "liste",
+        "requis": true,
+        "options": [
+          "maison_individuelle",
+          "villa",
+          "immeuble_residentiel",
+          "logement_de_fonction",
+          "administratif",
+          "ecole",
+          "hopital",
+          "commercial",
+          "batiment_mixte",
+          "culturel",
+          "industriel"
+        ],
+        "aide": "pour une maison, envoyer « maison individuelle (R+n) » avec n = niveaux − 1 (c'est la forme vue à l'entraînement)"
+      },
+      {
+        "champ": "country",
+        "label": "Pays",
+        "type": "liste",
+        "requis": true,
+        "options": [
+          "Madagascar"
+        ],
+        "defaut": "Madagascar"
+      },
+      {
+        "champ": "region",
+        "label": "Région",
+        "type": "liste",
+        "requis": true,
+        "options": [
+          "Alaotra-Mangoro",
+          "Amoron'i Mania",
+          "Analamanga",
+          "Analanjirofo",
+          "Androy",
+          "Anosy",
+          "Atsimo-Andrefana",
+          "Atsimo-Atsinanana",
+          "Atsinanana",
+          "Betsiboka",
+          "Boeny",
+          "Bongolava",
+          "Diana",
+          "Haute Matsiatra",
+          "Ihorombe",
+          "Itasy",
+          "Melaky",
+          "Menabe",
+          "Sava",
+          "Sofia",
+          "Vakinankaratra",
+          "Vatovavy",
+          "Fitovinany"
+        ],
+        "aide": "régions vues à l'entraînement : Amoron'i Mania, Analamanga, Androy, Anosy, Atsimo-Andrefana, Atsinanana, Boeny, Diana, Haute Matsiatra, Vakinankaratra ; les autres sont acceptées mais traitées comme « inconnues »"
+      },
+      {
+        "champ": "start_year",
+        "label": "Année de démarrage",
+        "type": "entier",
+        "requis": false,
+        "min": 2000,
+        "max": 2035,
+        "defaut": "année en cours"
+      },
+      {
+        "champ": "start_month",
+        "label": "Mois de démarrage",
+        "type": "entier",
+        "requis": false,
+        "min": 1,
+        "max": 12
+      }
+    ],
+    "calcules": [],
+    "remarque": "les quantités par unité sont la somme des work_quantity des tâches de l'étape (idéalement remplies automatiquement depuis la liste des tâches, pas saisies)"
+  },
+  "ML05": {
+    "nom": "Heures de main-d'œuvre d'une tâche",
+    "sortie": "heures par unité → × work_quantity = heures ; durée = heures ÷ (ouvriers × heures/jour)",
+    "champs": [
+      {
+        "champ": "task_type",
+        "label": "Type de tâche",
+        "type": "liste",
+        "requis": true,
+        "options": {
+          "T01": "Terrassement (remblai)",
+          "T02": "Excavation",
+          "T03": "Bétonnage",
+          "T04": "Maçonnerie",
+          "T05": "Ferraillage",
+          "T06": "Coffrage",
+          "T07": "Carrelage",
+          "T08": "Peinture",
+          "T09": "Enduit",
+          "T10": "Installation électrique",
+          "T11": "Plomberie",
+          "T12": "Toiture"
+        }
+      },
+      {
+        "champ": "stage_code",
+        "label": "Étape",
+        "type": "liste",
+        "requis": true,
+        "options": {
+          "E02": "Fondations / infrastructure",
+          "E03": "Gros œuvre",
+          "E04": "Second œuvre (enduits, électricité, plomberie)",
+          "E05": "Finitions (carrelage, peinture)"
+        },
+        "aide": "déduite du type de tâche (colonne etape_par_tache)"
+      },
+      {
+        "champ": "material_type",
+        "label": "Matériau / ouvrage",
+        "type": "liste",
+        "requis": true,
+        "options_par_tache": {
+          "T01": [
+            "terre"
+          ],
+          "T02": [
+            "terre"
+          ],
+          "T03": [
+            "béton 1:4:8",
+            "béton armé M25",
+            "béton 1:4:8 + béton armé M25"
+          ],
+          "T04": [
+            "brique",
+            "bloc AAC",
+            "bloc AAC + brique"
+          ],
+          "T05": [
+            "acier Fe 500"
+          ],
+          "T06": [
+            "coffrage bois"
+          ],
+          "T07": [
+            "grès cérame",
+            "granit",
+            "granit + grès cérame"
+          ],
+          "T08": [
+            "peinture extérieure",
+            "émulsion intérieure",
+            "peinture extérieure + émulsion intérieure"
+          ],
+          "T09": [
+            "mortier 1:6"
+          ],
+          "T10": [
+            "point électrique",
+            "point lumineux",
+            "point lumineux + point électrique"
+          ],
+          "T11": [
+            "PVC",
+            "CPVC",
+            "CPVC + PVC"
+          ],
+          "T12": [
+            "tôle",
+            "dalle étanchée"
+          ]
+        }
+      },
+      {
+        "champ": "work_quantity",
+        "label": "Quantité de travaux",
+        "type": "nombre",
+        "requis": true,
+        "min": 0,
+        "unite": "selon la tâche (unite_par_tache)"
+      }
+    ],
+    "calcules": [
+      {
+        "champ": "work_unit",
+        "calcul": "unité de la tâche : cum (m³), sqm (m²), kg, meter (m), nos (points)"
+      },
+      {
+        "champ": "work_area",
+        "calcul": "= work_quantity si l'unité est sqm, sinon vide"
+      },
+      {
+        "champ": "work_volume",
+        "calcul": "= work_quantity si l'unité est cum, sinon vide"
+      }
+    ]
+  },
+  "ML06": {
+    "nom": "Matériaux d'une tâche",
+    "sortie": "10 consommations par unité de travaux → × work_quantity",
+    "champs": [
+      {
+        "champ": "task_type",
+        "label": "Type de tâche",
+        "type": "liste",
+        "requis": true,
+        "options": {
+          "T03": "Bétonnage",
+          "T04": "Maçonnerie",
+          "T05": "Ferraillage",
+          "T06": "Coffrage",
+          "T07": "Carrelage",
+          "T08": "Peinture",
+          "T09": "Enduit",
+          "T12": "Toiture"
+        }
+      },
+      {
+        "champ": "stage_code",
+        "label": "Étape",
+        "type": "liste",
+        "requis": true,
+        "options": {
+          "E02": "Fondations / infrastructure",
+          "E03": "Gros œuvre",
+          "E04": "Second œuvre (enduits, électricité, plomberie)",
+          "E05": "Finitions (carrelage, peinture)"
+        },
+        "aide": "déduite du type de tâche (colonne etape_par_tache)"
+      },
+      {
+        "champ": "material_type",
+        "label": "Matériau / ouvrage",
+        "type": "liste",
+        "requis": true,
+        "options_par_tache": {
+          "T03": [
+            "béton 1:4:8",
+            "béton armé M25",
+            "béton 1:4:8 + béton armé M25"
+          ],
+          "T04": [
+            "brique",
+            "bloc AAC",
+            "bloc AAC + brique"
+          ],
+          "T05": [
+            "acier Fe 500"
+          ],
+          "T06": [
+            "coffrage bois"
+          ],
+          "T07": [
+            "grès cérame",
+            "granit",
+            "granit + grès cérame"
+          ],
+          "T08": [
+            "peinture extérieure",
+            "émulsion intérieure",
+            "peinture extérieure + émulsion intérieure"
+          ],
+          "T09": [
+            "mortier 1:6"
+          ],
+          "T12": [
+            "tôle",
+            "dalle étanchée"
+          ]
+        }
+      },
+      {
+        "champ": "work_quantity",
+        "label": "Quantité de travaux",
+        "type": "nombre",
+        "requis": true,
+        "min": 0,
+        "unite": "selon la tâche (unite_par_tache)"
+      }
+    ],
+    "calcules": [
+      {
+        "champ": "work_unit",
+        "calcul": "unité de la tâche : cum (m³), sqm (m²), kg, meter (m), nos (points)"
+      },
+      {
+        "champ": "work_area",
+        "calcul": "= work_quantity si l'unité est sqm, sinon vide"
+      },
+      {
+        "champ": "work_volume",
+        "calcul": "= work_quantity si l'unité est cum, sinon vide"
+      }
+    ]
+  },
+  "unite_par_tache": {
+    "T01": "cum",
+    "T02": "cum",
+    "T03": "cum",
+    "T04": "sqm",
+    "T05": "kg",
+    "T06": "sqm",
+    "T07": "sqm",
+    "T08": "sqm",
+    "T09": "sqm",
+    "T10": "nos",
+    "T11": "meter",
+    "T12": "sqm"
+  },
+  "etape_par_tache": {
+    "T01": "E02",
+    "T02": "E02",
+    "T03": "E02 ou E03",
+    "T04": "E03",
+    "T05": "E03",
+    "T06": "E03",
+    "T07": "E05",
+    "T08": "E05",
+    "T09": "E04",
+    "T10": "E04",
+    "T11": "E04",
+    "T12": "E03"
+  }
+}

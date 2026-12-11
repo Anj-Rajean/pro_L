@@ -1,0 +1,21 @@
+{
+  "ml04": {
+    "mae_jours_par_etape": 1.0228371736167667,
+    "ecart_calendaire_pct": 2.8684970041099103
+  },
+  "ml06": {
+    "mape_quantite_par_ligne_pct": 4.703842860440242,
+    "mape_cout_materiaux_par_projet_pct": 1.4371218027962354
+  },
+  "cout": {
+    "mape_cout_m2_pct": 4.3138503822515935,
+    "mae_cout_m2_ar": 87669.4344781148
+  },
+  "projets_declares": {
+    "mape_cout_m2_pct": 11.299999999999999,
+    "biais_cout_pct": -7.5200000000000005,
+    "mape_duree_pct": 11.180000000000001,
+    "biais_duree_pct": -10.98,
+    "mae_duree_mois": 0.9000000000000004
+  }
+}

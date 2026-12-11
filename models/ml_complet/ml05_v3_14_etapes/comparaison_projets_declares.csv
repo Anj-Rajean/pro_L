@@ -1,0 +1,7 @@
+projet,lieu,surface,niveaux,calendaire_declare,calendaire_predit_IA,ecart_IA_pct,calendaire_formules,E01_declare,E01_predit
+REAL001,Ambohidratrimo,75,1,105,89,-15,89,20,20
+REAL002,Antananarivo (Ivandry),160,2,210,197,-6,197,30,29
+REAL003,Alasora (By-Pass),180,2,315,262,-17,263,35,29
+REAL004,Antananarivo (Andohalo),130,2,285,214,-25,205,30,27
+REAL005,Toamasina,115,1,135,138,2,136,25,23
+REAL006,Nosy Be,240,2,360,331,-8,325,40,35

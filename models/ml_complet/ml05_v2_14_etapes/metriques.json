@@ -1,0 +1,35 @@
+{
+  "hyperparametres": {
+    "num_leaves": 31,
+    "learning_rate": 0.03,
+    "min_child_samples": 10,
+    "n_estimators": 4000
+  },
+  "mae_val_jours": 0.9075048232192097,
+  "test_synthetique": {
+    "mae_jours_par_etape": 0.7053636602912909,
+    "mae_jours_par_projet": 4.547251951925419,
+    "mape_par_projet_pct": 1.4852632024724104
+  },
+  "test_projets_declares": {
+    "mae_jours_par_etape_repartition_estimee": 3.3780150480221045,
+    "mae_jours_par_projet": 34.60633878057548,
+    "mape_par_projet_pct": 17.312871991981122
+  },
+  "mae_par_etape_synthetique": {
+    "E01": 0.65,
+    "E02": 0.28,
+    "E03": 0.45,
+    "E04": 0.6,
+    "E05": 0.35,
+    "E06": 3.76,
+    "E07": 0.52,
+    "E08": 0.42,
+    "E09": 0.41,
+    "E10": 0.8,
+    "E11": 0.23,
+    "E12": 0.51,
+    "E13": 0.52,
+    "E14": 0.38
+  }
+}

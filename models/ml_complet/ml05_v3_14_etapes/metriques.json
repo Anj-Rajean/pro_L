@@ -1,0 +1,85 @@
+{
+  "hyperparametres": {
+    "num_leaves": 15,
+    "learning_rate": 0.08,
+    "min_child_samples": 10,
+    "n_estimators": 5992
+  },
+  "mae_val_jours_par_etape": 0.8851522825603113,
+  "mae_test_synthetique_jours_par_etape": 0.8650972905504783,
+  "ecart_calendaire_test_synthetique_pct": 1.8824433726459884,
+  "projets_declares": [
+    {
+      "projet": "REAL001",
+      "lieu": "Ambohidratrimo",
+      "surface": 75,
+      "niveaux": 1,
+      "calendaire_declare": 105,
+      "calendaire_predit_IA": 89,
+      "ecart_IA_pct": -15,
+      "calendaire_formules": 89,
+      "E01_declare": 20,
+      "E01_predit": 20
+    },
+    {
+      "projet": "REAL002",
+      "lieu": "Antananarivo (Ivandry)",
+      "surface": 160,
+      "niveaux": 2,
+      "calendaire_declare": 210,
+      "calendaire_predit_IA": 197,
+      "ecart_IA_pct": -6,
+      "calendaire_formules": 197,
+      "E01_declare": 30,
+      "E01_predit": 29
+    },
+    {
+      "projet": "REAL003",
+      "lieu": "Alasora (By-Pass)",
+      "surface": 180,
+      "niveaux": 2,
+      "calendaire_declare": 315,
+      "calendaire_predit_IA": 262,
+      "ecart_IA_pct": -17,
+      "calendaire_formules": 263,
+      "E01_declare": 35,
+      "E01_predit": 29
+    },
+    {
+      "projet": "REAL004",
+      "lieu": "Antananarivo (Andohalo)",
+      "surface": 130,
+      "niveaux": 2,
+      "calendaire_declare": 285,
+      "calendaire_predit_IA": 214,
+      "ecart_IA_pct": -25,
+      "calendaire_formules": 205,
+      "E01_declare": 30,
+      "E01_predit": 27
+    },
+    {
+      "projet": "REAL005",
+      "lieu": "Toamasina",
+      "surface": 115,
+      "niveaux": 1,
+      "calendaire_declare": 135,
+      "calendaire_predit_IA": 138,
+      "ecart_IA_pct": 2,
+      "calendaire_formules": 136,
+      "E01_declare": 25,
+      "E01_predit": 23
+    },
+    {
+      "projet": "REAL006",
+      "lieu": "Nosy Be",
+      "surface": 240,
+      "niveaux": 2,
+      "calendaire_declare": 360,
+      "calendaire_predit_IA": 331,
+      "ecart_IA_pct": -8,
+      "calendaire_formules": 325,
+      "E01_declare": 40,
+      "E01_predit": 35
+    }
+  ]
+}
