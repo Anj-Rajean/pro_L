@@ -4,7 +4,7 @@ import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { MADAGASCAR_REGIONS } from '@/lib/validation'
 
-import { CONSTRUCTION_TYPES, FINISH_LEVELS, ROOF_TYPES } from './labels'
+import { CONSTRUCTION_TYPES, HISTORICAL_CONSTRUCTION_TYPES, FINISH_LEVELS, ROOF_TYPES } from './labels'
 import type { CharacteristicsForm } from './schemas'
 
 const REGIONS = MADAGASCAR_REGIONS.map((r) => ({ value: r, label: r }))
@@ -13,7 +13,9 @@ const REGIONS = MADAGASCAR_REGIONS.map((r) => ({ value: r, label: r }))
 export function CharacteristicsFields<T extends CharacteristicsForm>({
   register,
   errors,
+  legacyMixed = false,
 }: {
+  legacyMixed?: boolean
   register: UseFormRegister<T>
   errors: FieldErrors<CharacteristicsForm>
 }) {
@@ -54,7 +56,7 @@ export function CharacteristicsFields<T extends CharacteristicsForm>({
       />
       <Select
         label="Type de construction"
-        options={CONSTRUCTION_TYPES}
+        options={legacyMixed ? HISTORICAL_CONSTRUCTION_TYPES : CONSTRUCTION_TYPES}
         required
         error={errors.construction_type?.message}
         {...reg('construction_type')}

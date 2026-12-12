@@ -10,11 +10,15 @@ const stone = 0xb9afa0,
   lawn = 0x819361,
   zinc = 0x586366,
   concrete = 0x908d86,
+  block = 0xb6b5ae,
   paving = 0xd8d3c8
 
 // Identifiants des matériaux utilisés par le fragment shader.
 const materials = new Map(
-  [glass, wood, brick, zinc, tile, lawn, concrete, stone, paving, steel].map((color, i) => [color, i + 1]),
+  [glass, wood, brick, zinc, tile, lawn, concrete, stone, paving, steel, block].map((color, i) => [
+    color,
+    i + 1,
+  ]),
 )
 export function mesh(o: Design) {
   const vertices: number[] = []
@@ -47,7 +51,7 @@ export function mesh(o: Design) {
   }
   const { plan, form, height: H } = o
   const wings = layout(plan, form.surface, form.levels, o.ratio)
-  const wall = { bois: wood, beton_arme: white, mixte: 0xd8cbbb, maconnerie_briques: brick }[
+  const wall = { bois: wood, beton_arme: block, mixte: 0xd8cbbb, maconnerie_briques: brick }[
     form.construction_type
   ]
   const size = Math.max(...wings.map((a) => Math.max(Math.abs(a.x) * 2 + a.w, Math.abs(a.z) * 2 + a.d)))

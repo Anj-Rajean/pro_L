@@ -85,7 +85,7 @@ const PREVIEWS: Record<JourneyId, () => ReactNode> = {
         items={[
           ['Surface', '100 m²'],
           ['Niveaux', '1'],
-          ['Construction', 'Maçonnerie de briques'],
+          ['Construction', 'Briques cuites'],
           ['Finition', 'Standard'],
         ]}
       />

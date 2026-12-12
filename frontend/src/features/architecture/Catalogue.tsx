@@ -187,7 +187,9 @@ export function Catalogue() {
                 Personnaliser <span className="sr-only">{p.style}</span>
                 <ArrowUpRight size={17} aria-hidden="true" />
               </Link>
-              {prices[p.name] !== undefined ? (
+              {p.construction_type === 'bois' ? (
+                <span className="text-label-2 text-footnote">Murs à préciser</span>
+              ) : prices[p.name] !== undefined ? (
                 <strong role="status" className="tabular-nums">
                   {formatAr(prices[p.name])}
                 </strong>

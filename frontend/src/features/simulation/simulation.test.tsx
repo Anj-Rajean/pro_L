@@ -15,6 +15,43 @@ import { SimulationDetailPage } from './SimulationDetailPage'
 import { SimulationPage } from './SimulationPage'
 
 describe('Simulation publique', () => {
+  it('propose trois types et écarte les prix régionaux de briques pour un mur en parpaings', async () => {
+    const result = aiResult()
+    result.quantities = [{ code: 'total_parpaings_pcs', label: 'Parpaings', unit: 'pièces', quantity: 800 }]
+    result.relational?.materials.push({
+      code: 'MAT_BRI',
+      name: 'Briques régionales',
+      unit: 'pièces',
+      quantity: 4000,
+      stage_code: 'E06',
+      stage_label: 'Murs',
+      unit_price_mga: 110,
+      cost_mga: 440000,
+    })
+    let type = ''
+    server.use(
+      http.post('/api/v1/auth/refresh', () => new HttpResponse(null, { status: 401 })),
+      http.post('/api/v1/ai/simulation', async ({ request }) => {
+        type = ((await request.json()) as { construction_type: string }).construction_type
+        return HttpResponse.json(result)
+      }),
+    )
+    const { user } = renderPage(<SimulationPage />, '/simulation')
+    const select = screen.getByLabelText(/Type de construction/)
+    expect(
+      within(select)
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual(['Briques cuites', 'Parpaings', 'Ossature bois'])
+    await user.selectOptions(select, 'Parpaings')
+    await user.click(screen.getByRole('button', { name: 'Estimer' }))
+    const summary = await screen.findByRole('region', { name: 'Résultat de l’estimation' })
+    expect(type).toBe('beton_arme')
+    expect(summary).toHaveTextContent('800 pièces')
+    expect(summary).not.toHaveTextContent('Briques régionales')
+    expect(summary).toHaveTextContent('Ciment 50 kg')
+  })
+
   it('affiche l’estimation sans compte et sans jeton', async () => {
     let body: Record<string, unknown> = {}
     let authorization: string | null = 'non lu'

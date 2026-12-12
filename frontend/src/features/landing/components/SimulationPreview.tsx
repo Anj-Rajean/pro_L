@@ -85,7 +85,11 @@ export function SimulationPreview() {
               required
               {...field('rooms')}
             />
-            <Select label="Structure" options={CONSTRUCTION_TYPES} {...field('construction_type')} />
+            <Select
+              label="Type de construction"
+              options={CONSTRUCTION_TYPES}
+              {...field('construction_type')}
+            />
             <Select label="Toiture" options={ROOF_TYPES} {...field('roof_type')} />
             <Select label="Finition" options={FINISH_LEVELS} {...field('finish_level')} />
             <Select label="Localisation" options={REGIONS} placeholder="Non précisée" {...field('region')} />

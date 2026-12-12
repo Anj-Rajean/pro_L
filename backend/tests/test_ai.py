@@ -142,6 +142,17 @@ def test_simulation_estimee_par_l_ia(client: TestClient) -> None:
     assert any("Tôle" in a for a in body["adaptations"])
 
 
+def test_simulation_parpaings(client: TestClient) -> None:
+    response = client.post(
+        f"{API}/ai/simulation", json={**CLASSIC, "construction_type": "beton_arme"}
+    )
+    assert response.status_code == 200
+    body = response.json()
+    codes = {m["code"] for m in body["quantities"]}
+    assert "total_parpaings_pcs" in codes and "total_briques_cuites_pcs" not in codes
+    assert not any("brique cuite" in note for note in body["adaptations"])
+
+
 def test_simulation_precisions_prioritaires(client: TestClient) -> None:
     body = client.post(
         f"{API}/ai/simulation",

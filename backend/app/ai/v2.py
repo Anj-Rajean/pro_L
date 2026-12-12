@@ -284,10 +284,14 @@ def from_characteristics(c: AiSimulationIn) -> tuple[ProjectV2In, list[str]]:
     notes = ["Le nombre de pièces n'est pas utilisé : le modèle compte chambres et salles d'eau."]
     wall = c.materiau_mur_principal or v2.WALL_FROM_CLASSIC[c.construction_type]
     roof = c.type_toiture or v2.ROOF_FROM_CLASSIC[c.roof_type]
-    if c.materiau_mur_principal is None and c.construction_type in ("beton_arme", "mixte"):
+    if c.materiau_mur_principal is None and c.construction_type == "mixte":
         notes.append("Murs : brique cuite (remplissage de l'ossature ; précisez-le si besoin).")
     if c.type_toiture is None and c.roof_type == "tole":
         notes.append("Tôle : tôle bac prélaquée (précisez-la dans les détails si besoin).")
+    if c.construction_type == "bois":
+        notes.append(
+            "Le calcul utilise le matériau des murs choisi et ne modélise pas l’ossature bois."
+        )
     body = ProjectV2In(
         **c.details.model_dump(),
         region=c.region,

@@ -89,12 +89,13 @@ void main(){
     float vein=noise(vec2(87.*u.x+3.*wave,u.y*2.));
     base*=.93+.23*(hash(vec2(floor(plank),1.))-.5)+.20*(vein-.5)+.1*fleck;
     base*=1.-.52*seam(plank,.028);
-  }else if(K==3.){
-    float row=u.y*9.;
-    vec2 b=vec2(u.x*3.6+.5*mod(floor(row),2.),row);
+  }else if(K==3. || K==11.){
+    bool block=K==11.;
+    float row=u.y*(block ? 5. : 9.);
+    vec2 b=vec2(u.x*(block ? 2. : 3.6)+.5*mod(floor(row),2.),row);
     float mortar=max(seam(b.x,.025),seam(row,.055));
-    base*=.95+.37*(hash(floor(b))-.5)+.16*grit+.14*fleck;
-    base=mix(base,vec3(.77,.7,.6),.78*mortar);
+    base*=.95+(block ? .14 : .37)*(hash(floor(b))-.5)+.16*grit+.14*fleck;
+    base=mix(base,block ? vec3(.48,.47,.44) : vec3(.77,.7,.6),.78*mortar);
   }else if(K==4. && abs(n.y)>.25){
     float ridge=P.z*4.;
     float ripple=cos(6.283*ridge)*(1.-smoothstep(.24,.7,fwidth(ridge)));

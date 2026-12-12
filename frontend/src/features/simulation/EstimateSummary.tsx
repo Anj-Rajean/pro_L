@@ -18,10 +18,23 @@ function purchases(items: AiRelational['materials']) {
 
 export function EstimateSummary({ result, surface }: { result: AiProjectResult; surface: number }) {
   const { labour, relational, material_costs: costs } = result
-  const priced = purchases(relational?.materials ?? [])
-  const materials = priced.length
-    ? priced
-    : result.quantities.map((m) => ({ ...m, name: m.label, unit_price_mga: null, cost_mga: null }))
+  // Le modèle de prix par étape suppose un mur selon la région. Ne jamais
+  // associer son tarif à une quantité issue d'un autre matériau ou modèle.
+  const quantities = result.quantities.map((m) => ({
+    ...m,
+    name: m.label,
+    unit_price_mga: null,
+    cost_mga: null,
+  }))
+  const wall = quantities.find(
+    (m) => m.code === 'total_parpaings_pcs' || m.code === 'total_briques_cuites_pcs',
+  )
+  const wallCode = wall?.code === 'total_parpaings_pcs' ? 'MAT_PAR' : 'MAT_BRI'
+  const priced = purchases(relational?.materials ?? []).filter(
+    (m) => (m.code !== 'MAT_BRI' && m.code !== 'MAT_PAR') || (wall && m.code === wallCode),
+  )
+  const unpricedWall = wall && !priced.some((m) => m.code === wallCode)
+  const materials = priced.length ? (unpricedWall ? [wall, ...priced] : priced) : quantities
   const metrics = [
     [
       'Durée totale',
@@ -89,6 +102,9 @@ export function EstimateSummary({ result, surface }: { result: AiProjectResult; 
             ? 'Le détail des achats est estimé séparément et peut différer du budget matériaux.'
             : 'Prix unitaires indisponibles pour ce projet.'}
         </p>
+        {priced.length > 0 && unpricedWall && (
+          <p className="text-label-2 text-footnote">Prix unitaire indisponible pour les murs choisis.</p>
+        )}
         {materials.length ? <ul>{rows(materials.slice(0, 5))}</ul> : <p>Quantités indisponibles.</p>}
         {materials.length > 5 && (
           <details>

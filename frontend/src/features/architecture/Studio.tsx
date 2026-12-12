@@ -105,6 +105,11 @@ export function Studio({
           <p>
             {beds} ch. · {baths} salles d’eau · {height} m sous plafond
           </p>
+          {form.construction_type === 'bois' && (
+            <p className="text-warning">
+              Précisez les murs dans « Détails du projet ». L’estimation ne couvre pas l’ossature bois.
+            </p>
+          )}
           {result ? (
             <p role="status" className="text-accent font-semibold">
               {formatNumber(result.cost_mga / 1000000)} M Ar · {result.duration_total_days} jours

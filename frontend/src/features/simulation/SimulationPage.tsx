@@ -105,6 +105,10 @@ export function SimulationPage() {
       return
     }
     const errors = v2Errors(aiCatalog.data, details)
+    if (values.construction_type === 'bois' && !details.materiau_mur_principal) {
+      errors.materiau_mur_principal =
+        'Choisissez un matériau de remplissage. L’IA ne chiffre pas l’ossature bois.'
+    }
     setDetailErrors(errors)
     if (Object.keys(errors).length > 0) {
       setResult(null)
@@ -211,7 +215,13 @@ export function SimulationPage() {
         <form
           ref={form}
           onChange={(e) => {
-            if (e.target.getAttribute('name')) invalidate()
+            const field = e.target.getAttribute('name')
+            if (field) invalidate()
+            if (field === 'construction_type') {
+              if (details?.materiau_mur_principal) setDetails({ ...details, materiau_mur_principal: '' })
+              setDetailErrors((old) => ({ ...old, materiau_mur_principal: '' }))
+              setGeneral(null)
+            }
           }}
           onSubmit={(e) => void onSubmit(e)}
           noValidate

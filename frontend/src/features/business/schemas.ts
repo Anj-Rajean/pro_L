@@ -47,6 +47,8 @@ export function characteristicsPayload(values: CharacteristicsForm) {
 export function characteristicsFromParams(params: URLSearchParams): CharacteristicsForm | null {
   if (!params.has('surface')) return null
   const given = Object.fromEntries(params)
+  // Les anciens liens mixtes utilisaient la brique cuite pour le calcul IA.
+  if (given.construction_type === 'mixte') given.construction_type = 'maconnerie_briques'
   const parsed = characteristicsSchema.safeParse({
     ...CHARACTERISTICS_DEFAULTS,
     ...given,

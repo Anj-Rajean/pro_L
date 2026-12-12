@@ -92,7 +92,11 @@ function EditDialog({ sim, onClose }: { sim: Simulation; onClose: () => void }) 
           error={formState.errors.label?.message}
           {...register('label')}
         />
-        <CharacteristicsFields register={register} errors={formState.errors} />
+        <CharacteristicsFields
+          legacyMixed={sim.construction_type === 'mixte'}
+          register={register}
+          errors={formState.errors}
+        />
       </form>
     </Dialog>
   )

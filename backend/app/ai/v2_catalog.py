@@ -236,7 +236,7 @@ MATERIAL_TARGETS = {
 # Le bois n'a pas d'équivalent : il faut alors préciser le matériau des murs.
 WALL_FROM_CLASSIC = {
     "maconnerie_briques": "brique_cuite",
-    "beton_arme": "brique_cuite",
+    "beton_arme": "parpaing_creux",
     "mixte": "brique_cuite",
 }
 ROOF_FROM_CLASSIC = {"tole": "tole_bac_prelaquee", "tuiles": "tuile", "dalle": "dalle_beton"}

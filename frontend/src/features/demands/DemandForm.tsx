@@ -93,7 +93,11 @@ export function DemandForm({
       <fieldset className="flex flex-col gap-5">
         <legend className="text-headline mb-4 font-semibold">Caractéristiques de la maison</legend>
         <div className="grid gap-6 lg:grid-cols-[1fr_22rem] lg:items-start">
-          <CharacteristicsFields register={register} errors={errors} />
+          <CharacteristicsFields
+            legacyMixed={defaults.construction_type === 'mixte'}
+            register={register}
+            errors={errors}
+          />
           <LiveHouse control={control} landArea={typeof landArea === 'number' ? landArea : null} />
         </div>
       </fieldset>

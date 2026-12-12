@@ -17,10 +17,15 @@ export function formatPercent(value: number): string {
 }
 
 export const CONSTRUCTION_TYPES = [
-  { value: 'maconnerie_briques', label: 'Maçonnerie de briques' },
-  { value: 'beton_arme', label: 'Béton armé' },
+  { value: 'maconnerie_briques', label: 'Briques cuites' },
+  { value: 'beton_arme', label: 'Parpaings' },
   { value: 'bois', label: 'Ossature bois' },
-  { value: 'mixte', label: 'Mixte briques et béton' },
+] as const
+
+// Seuls les dossiers historiques peuvent conserver le type mixte.
+export const HISTORICAL_CONSTRUCTION_TYPES = [
+  ...CONSTRUCTION_TYPES,
+  { value: 'mixte', label: 'Mixte briques et béton (ancien)' },
 ] as const
 
 export const ROOF_TYPES = [
@@ -39,7 +44,7 @@ function lookup(options: readonly { value: string; label: string }[], value: str
   return options.find((o) => o.value === value)?.label ?? value
 }
 
-export const constructionLabel = (v: string) => lookup(CONSTRUCTION_TYPES, v)
+export const constructionLabel = (v: string) => lookup(HISTORICAL_CONSTRUCTION_TYPES, v)
 /** 1 niveau : plain-pied ; 2 niveaux : R+1… */
 export const levelsLabel = (levels: number): string => (levels === 1 ? 'Plain-pied' : `R+${levels - 1}`)
 export const roofLabel = (v: string) => lookup(ROOF_TYPES, v)
