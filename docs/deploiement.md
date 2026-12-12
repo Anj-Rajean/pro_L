@@ -20,6 +20,21 @@ Les deux images sont construites depuis le dépôt :
 | API | `backend/Dockerfile` | Python 3.12 slim, dépendances figées (`requirements.prod.lock`, sans outils de développement), utilisateur `iolty`, contrôle de santé `/api/v1/health`. Au démarrage : `alembic upgrade head`, puis le seed idempotent, puis uvicorn |
 | Interface | `frontend/Dockerfile` | Build Vite (Node 22), puis Caddy 2 qui sert `dist/`, relaie `/api` et applique la CSP (`frontend/deploy/Caddyfile`) |
 
+## E-mails de production avec Mailjet
+
+Le fichier `docker-compose.prod.yml` configure le relais [SMTP de Mailjet](https://dev.mailjet.com/docs/smtp-relay/configuration) sur `in-v3.mailjet.com`, port 587 avec STARTTLS. Le profil local `full` conserve Mailpit.
+
+1. Dans le compte Mailjet, [valider l’adresse ou le domaine d’envoi](https://documentation.mailjet.com/hc/en-us/articles/37251169295003--Quick-Start-with-Mailjet) puis récupérer la paire de clés dans les [paramètres SMTP et API](https://documentation.mailjet.com/hc/en-us/articles/360043229473-How-can-I-configure-my-SMTP-parameters).
+2. Dans les secrets du déploiement ou le fichier `.env` à la racine du serveur, définir `MAILJET_API_KEY`, `MAILJET_SECRET_KEY` et `EMAIL_FROM` avec l'adresse vérifiée, par exemple `IOLTY <notifications@example.org>`. Les anciennes variables `SMTP_USER` et `SMTP_PASSWORD` du serveur sont remplacées par les deux clés. Vérifier aussi que `PUBLIC_URL` correspond à l’adresse HTTPS publique utilisée pour les liens de confirmation.
+3. Depuis la racine du déploiement, valider la configuration sans afficher les secrets, puis recréer uniquement le service API avec PostgreSQL déjà démarré.
+
+```bash
+docker compose -f docker-compose.prod.yml config --quiet
+docker compose -f docker-compose.prod.yml up -d --no-deps --wait api
+```
+
+Pour confirmer la livraison, utiliser « Mot de passe oublié » avec un compte de test maîtrisé. Vérifier la réception du message, son expéditeur et le domaine du lien. En cas d’échec, consulter les événements Mailjet et les journaux du service `api`. La réponse HTTP seule ne confirme pas la livraison, car l’envoi est effectué en arrière-plan.
+
 ## Prédiction IA dans l’image API
 
 Construire l’image depuis la racine du dépôt avec `docker compose --profile full build api` ou `docker build -f backend/Dockerfile -t iolty-api:local .`.
