@@ -1,0 +1,818 @@
+id,project_id,stage_code,task_type,work_quantity,work_unit,work_area,work_volume,material_type,provenance,ciment_kg,sable_m3,gravier_m3,acier_kg,briques_u,bois_m3,carrelage_m2,peinture_L,couverture_m2,eau_L,donnee_synthetique,split
+MG-AMB-E02-T03,MG-AMB,E02,T03,13.6,cum,,13.6,béton armé M25,mada_these,5440.0,5.848,11.56,0.0,0.0,0.0,0.0,0.0,0.0,2529.6,False,validation
+MG-AMB-E03-T03,MG-AMB,E03,T03,32.6,cum,,32.6,béton armé M25,mada_these,13040.0,14.018,27.71,0.0,0.0,0.0,0.0,0.0,0.0,6063.6,False,validation
+MG-AMB-E03-T04,MG-AMB,E03,T04,343.4,sqm,343.4,,brique,mada_these,4344.01,18.592,0.0,0.0,38464.234,0.0,0.0,0.0,0.0,0.0,False,validation
+MG-AMB-E03-T05,MG-AMB,E03,T05,2007.7,kg,,,acier Fe 500,mada_these,0.0,0.0,0.0,2108.085,0.0,0.0,0.0,0.0,0.0,0.0,False,validation
+MG-AMB-E03-T06,MG-AMB,E03,T06,414.1,sqm,414.1,,coffrage bois,mada_these,0.0,0.0,0.0,0.0,0.0,2.613,0.0,0.0,0.0,0.0,False,validation
+MG-AMB-E03-T12,MG-AMB,E03,T12,88.0,sqm,88.0,,tôle,mada_these,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,96.8,0.0,False,validation
+MG-AMB-E05-T07,MG-AMB,E05,T07,228.0,sqm,228.0,,grès cérame,mada_these,2831.76,5.855,0.0,0.0,0.0,0.0,233.7,0.0,0.0,0.0,False,validation
+MG-RBJ-E02-T03,MG-RBJ,E02,T03,83.08,cum,,83.08,béton 1:4:8 + béton armé M25,mada_these,29529.0,36.368,71.262,0.0,0.0,0.0,0.0,0.0,0.0,15114.78,False,validation
+MG-RBJ-E03-T03,MG-RBJ,E03,T03,739.76,cum,,739.76,béton armé M25,mada_these,295904.0,318.097,628.796,0.0,0.0,0.0,0.0,0.0,0.0,137595.36,False,validation
+MG-RBJ-E03-T05,MG-RBJ,E03,T05,56471.9,kg,,,acier Fe 500,mada_these,0.0,0.0,0.0,59295.495,0.0,0.0,0.0,0.0,0.0,0.0,False,validation
+MG-RBJ-E03-T06,MG-RBJ,E03,T06,4335.17,sqm,4335.17,,coffrage bois,mada_these,0.0,0.0,0.0,0.0,0.0,27.36,0.0,0.0,0.0,0.0,False,validation
+MG-RBJ-E03-T12,MG-RBJ,E03,T12,914.0,sqm,914.0,,dalle étanchée,mada_these,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,1005.4,0.0,False,validation
+MG-RBJ-E04-T09,MG-RBJ,E04,T09,5038.92,sqm,5038.92,,mortier 1:6,mada_these,18140.112,77.64,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,False,validation
+MG-RBJ-E05-T07,MG-RBJ,E05,T07,138.27,sqm,138.27,,grès cérame,mada_these,1717.313,3.551,0.0,0.0,0.0,0.0,141.727,0.0,0.0,0.0,False,validation
+MG-RBJ-E05-T08,MG-RBJ,E05,T08,7797.0,sqm,7797.0,,peinture extérieure + émulsion intérieure,mada_these,0.0,0.0,0.0,0.0,0.0,0.0,0.0,943.437,0.0,0.0,False,validation
+MG-VTB-E02-T03,MG-VTB,E02,T03,1.64,cum,,1.64,béton 1:4:8,mada_these,278.8,0.771,1.46,0.0,0.0,0.0,0.0,0.0,0.0,270.6,False,validation
+PRJ0086-E02-T03,PRJ0086,E02,T03,27.69,cum,,27.69,béton armé M25,derive,11076.0,11.907,23.536,0.0,0.0,0.0,0.0,0.0,0.0,5150.34,False,validation
+PRJ0086-E03-T04,PRJ0086,E03,T04,37.444,sqm,37.444,,brique,derive,473.663,2.027,0.0,0.0,4194.066,0.0,0.0,0.0,0.0,0.0,False,validation
+PRJ0086-E03-T12,PRJ0086,E03,T12,107.598,sqm,107.598,,dalle étanchée,derive,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,118.357,0.0,False,validation
+PRJ0086-E04-T09,PRJ0086,E04,T09,102.716,sqm,102.716,,mortier 1:6,derive,616.293,2.638,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,False,validation
+PRJ0086-E05-T07,PRJ0086,E05,T07,100.923,sqm,100.923,,grès cérame,derive,1253.458,2.592,0.0,0.0,0.0,0.0,103.446,0.0,0.0,0.0,False,validation
+PRJ0086-E05-T08,PRJ0086,E05,T08,319.987,sqm,319.987,,peinture extérieure + émulsion intérieure,derive,0.0,0.0,0.0,0.0,0.0,0.0,0.0,38.718,0.0,0.0,False,validation
+PRJ0263-E02-T03,PRJ0263,E02,T03,16.91,cum,,16.91,béton 1:4:8,derive,2874.7,7.948,15.05,0.0,0.0,0.0,0.0,0.0,0.0,2790.15,False,validation
+PRJ0263-E03-T03,PRJ0263,E03,T03,64.67,cum,,64.67,béton armé M25,derive,25868.0,27.808,54.97,0.0,0.0,0.0,0.0,0.0,0.0,12028.62,False,validation
+PRJ0263-E03-T06,PRJ0263,E03,T06,560.689,sqm,560.689,,coffrage bois,derive,0.0,0.0,0.0,0.0,0.0,3.539,0.0,0.0,0.0,0.0,False,validation
+PRJ0263-E03-T12,PRJ0263,E03,T12,111.272,sqm,111.272,,dalle étanchée,derive,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,122.399,0.0,False,validation
+PRJ0263-E04-T09,PRJ0263,E04,T09,579.743,sqm,579.743,,mortier 1:6,derive,2550.336,10.915,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,False,validation
+PRJ0263-E05-T07,PRJ0263,E05,T07,211.143,sqm,211.143,,granit + grès cérame,derive,2622.394,5.422,0.0,0.0,0.0,0.0,216.421,0.0,0.0,0.0,False,validation
+PRJ0263-E05-T08,PRJ0263,E05,T08,516.807,sqm,516.807,,émulsion intérieure,derive,0.0,0.0,0.0,0.0,0.0,0.0,0.0,62.534,0.0,0.0,False,validation
+PRJ0478-E02-T03,PRJ0478,E02,T03,63.91,cum,,63.91,béton 1:4:8 + béton armé M25,derive,21014.6,28.272,55.115,0.0,0.0,0.0,0.0,0.0,0.0,11471.88,False,validation
+PRJ0478-E03-T03,PRJ0478,E03,T03,63.14,cum,,63.14,béton armé M25,derive,25256.0,27.15,53.669,0.0,0.0,0.0,0.0,0.0,0.0,11744.04,False,validation
+PRJ0478-E03-T04,PRJ0478,E03,T04,44.287,sqm,44.287,,bloc AAC,derive,487.156,2.085,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,False,validation
+PRJ0478-E03-T05,PRJ0478,E03,T05,5669.22,kg,,,acier Fe 500,derive,0.0,0.0,0.0,5952.681,0.0,0.0,0.0,0.0,0.0,0.0,False,validation
+PRJ0478-E03-T06,PRJ0478,E03,T06,547.424,sqm,547.424,,coffrage bois,derive,0.0,0.0,0.0,0.0,0.0,3.455,0.0,0.0,0.0,0.0,False,validation
+PRJ0478-E03-T12,PRJ0478,E03,T12,74.627,sqm,74.627,,dalle étanchée,derive,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,82.089,0.0,False,validation
+PRJ0478-E05-T07,PRJ0478,E05,T07,24.984,sqm,24.984,,granit,derive,310.295,0.642,0.0,0.0,0.0,0.0,25.608,0.0,0.0,0.0,False,validation
+PRJ0478-E05-T08,PRJ0478,E05,T08,154.18,sqm,154.18,,peinture extérieure,derive,0.0,0.0,0.0,0.0,0.0,0.0,0.0,18.656,0.0,0.0,False,validation
+PRJ0558-E02-T03,PRJ0558,E02,T03,156.46,cum,,156.46,béton 1:4:8 + béton armé M25,derive,52742.3,68.989,134.703,0.0,0.0,0.0,0.0,0.0,0.0,28202.97,False,validation
+PRJ0558-E03-T03,PRJ0558,E03,T03,139.9,cum,,139.9,béton armé M25,derive,55960.0,60.157,118.915,0.0,0.0,0.0,0.0,0.0,0.0,26021.4,False,validation
+PRJ0558-E03-T04,PRJ0558,E03,T04,265.904,sqm,265.904,,bloc AAC + brique,derive,3176.981,13.597,0.0,0.0,17109.78,0.0,0.0,0.0,0.0,0.0,False,validation
+PRJ0558-E03-T05,PRJ0558,E03,T05,12952.56,kg,,,acier Fe 500,derive,0.0,0.0,0.0,13600.188,0.0,0.0,0.0,0.0,0.0,0.0,False,validation
+PRJ0558-E03-T06,PRJ0558,E03,T06,1212.933,sqm,1212.933,,coffrage bois,derive,0.0,0.0,0.0,0.0,0.0,7.655,0.0,0.0,0.0,0.0,False,validation
+PRJ0558-E03-T12,PRJ0558,E03,T12,119.766,sqm,119.766,,dalle étanchée,derive,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,131.742,0.0,False,validation
+PRJ0558-E04-T09,PRJ0558,E04,T09,1128.102,sqm,1128.102,,mortier 1:6,derive,4975.977,21.297,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,False,validation
+PRJ0558-E05-T07,PRJ0558,E05,T07,375.615,sqm,375.615,,granit + grès cérame,derive,4665.136,9.646,0.0,0.0,0.0,0.0,385.005,0.0,0.0,0.0,False,validation
+PRJ0558-E05-T08,PRJ0558,E05,T08,890.948,sqm,890.948,,peinture extérieure + émulsion intérieure,derive,0.0,0.0,0.0,0.0,0.0,0.0,0.0,107.805,0.0,0.0,False,validation
+PRJ0627-E02-T03,PRJ0627,E02,T03,148.89,cum,,148.89,béton 1:4:8 + béton armé M25,derive,50705.6,65.562,128.096,0.0,0.0,0.0,0.0,0.0,0.0,26885.46,False,validation
+PRJ0627-E03-T03,PRJ0627,E03,T03,100.65,cum,,100.65,béton armé M25,derive,40260.0,43.28,85.553,0.0,0.0,0.0,0.0,0.0,0.0,18720.9,False,validation
+PRJ0627-E03-T04,PRJ0627,E03,T04,211.925,sqm,211.925,,bloc AAC + brique,derive,2531.33,10.834,0.0,0.0,13587.426,0.0,0.0,0.0,0.0,0.0,False,validation
+PRJ0627-E03-T05,PRJ0627,E03,T05,11380.52,kg,,,acier Fe 500,derive,0.0,0.0,0.0,11949.546,0.0,0.0,0.0,0.0,0.0,0.0,False,validation
+PRJ0627-E03-T06,PRJ0627,E03,T06,872.636,sqm,872.636,,coffrage bois,derive,0.0,0.0,0.0,0.0,0.0,5.507,0.0,0.0,0.0,0.0,False,validation
+PRJ0627-E03-T12,PRJ0627,E03,T12,140.439,sqm,140.439,,dalle étanchée,derive,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,154.483,0.0,False,validation
+PRJ0627-E04-T09,PRJ0627,E04,T09,683.083,sqm,683.083,,mortier 1:6,derive,3050.84,13.058,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,False,validation
+PRJ0627-E05-T07,PRJ0627,E05,T07,250.536,sqm,250.536,,granit + grès cérame,derive,3111.652,6.434,0.0,0.0,0.0,0.0,256.799,0.0,0.0,0.0,False,validation
+PRJ0627-E05-T08,PRJ0627,E05,T08,839.587,sqm,839.587,,peinture extérieure + émulsion intérieure,derive,0.0,0.0,0.0,0.0,0.0,0.0,0.0,101.59,0.0,0.0,False,validation
+PRJ0788-E02-T03,PRJ0788,E02,T03,108.98,cum,,108.98,béton 1:4:8 + béton armé M25,derive,34162.0,48.501,94.273,0.0,0.0,0.0,0.0,0.0,0.0,19409.28,False,validation
+PRJ0788-E03-T04,PRJ0788,E03,T04,94.243,sqm,94.243,,bloc AAC,derive,1036.671,4.437,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,False,validation
+PRJ0788-E03-T12,PRJ0788,E03,T12,64.274,sqm,64.274,,dalle étanchée,derive,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,70.701,0.0,False,validation
+PRJ0788-E04-T09,PRJ0788,E04,T09,729.319,sqm,729.319,,mortier 1:6,derive,3290.236,14.082,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,False,validation
+PRJ0788-E05-T07,PRJ0788,E05,T07,373.892,sqm,373.892,,granit + grès cérame,derive,4643.743,9.602,0.0,0.0,0.0,0.0,383.24,0.0,0.0,0.0,False,validation
+PRJ0788-E05-T08,PRJ0788,E05,T08,237.043,sqm,237.043,,peinture extérieure,derive,0.0,0.0,0.0,0.0,0.0,0.0,0.0,28.682,0.0,0.0,False,validation
+SY-00004-E02-T03,SY-00004,E02,T03,11.481,cum,,11.481,béton 1:4:8,synthetique,1951.77,5.396,10.218,0.0,0.0,0.0,0.0,0.0,0.0,1894.365,True,validation
+SY-00007-E02-T03,SY-00007,E02,T03,164.524,cum,,164.524,béton 1:4:8 + béton armé M25,synthetique,54823.19,72.656,141.756,0.0,0.0,0.0,0.0,0.0,0.0,29598.357,True,validation
+SY-00007-E03-T03,SY-00007,E03,T03,131.598,cum,,131.598,béton armé M25,synthetique,52639.2,56.587,111.858,0.0,0.0,0.0,0.0,0.0,0.0,24477.228,True,validation
+SY-00007-E03-T04,SY-00007,E03,T04,233.271,sqm,233.271,,bloc AAC + brique,synthetique,2782.002,11.907,0.0,0.0,14664.573,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00007-E03-T05,SY-00007,E03,T05,21617.219,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,22698.08,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00007-E03-T06,SY-00007,E03,T06,1140.955,sqm,1140.955,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,7.201,0.0,0.0,0.0,0.0,True,validation
+SY-00007-E03-T12,SY-00007,E03,T12,90.17,sqm,90.17,,dalle étanchée,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,99.187,0.0,True,validation
+SY-00007-E04-T09,SY-00007,E04,T09,981.07,sqm,981.07,,mortier 1:6,synthetique,4363.442,18.676,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00007-E05-T07,SY-00007,E05,T07,406.098,sqm,406.098,,granit + grès cérame,synthetique,5043.737,10.429,0.0,0.0,0.0,0.0,416.25,0.0,0.0,0.0,True,validation
+SY-00007-E05-T08,SY-00007,E05,T08,860.355,sqm,860.355,,peinture extérieure + émulsion intérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,104.103,0.0,0.0,True,validation
+SY-00008-E02-T03,SY-00008,E02,T03,7.021,cum,,7.021,béton armé M25,synthetique,2808.4,3.019,5.968,0.0,0.0,0.0,0.0,0.0,0.0,1305.906,True,validation
+SY-00008-E03-T03,SY-00008,E03,T03,20.028,cum,,20.028,béton armé M25,synthetique,8011.2,8.612,17.024,0.0,0.0,0.0,0.0,0.0,0.0,3725.208,True,validation
+SY-00008-E03-T04,SY-00008,E03,T04,194.703,sqm,194.703,,brique,synthetique,2462.993,10.542,0.0,0.0,21808.683,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00008-E03-T05,SY-00008,E03,T05,1047.287,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,1099.651,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00008-E03-T06,SY-00008,E03,T06,221.228,sqm,221.228,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,1.396,0.0,0.0,0.0,0.0,True,validation
+SY-00008-E03-T12,SY-00008,E03,T12,139.064,sqm,139.064,,tôle,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,152.97,0.0,True,validation
+SY-00008-E05-T07,SY-00008,E05,T07,127.604,sqm,127.604,,grès cérame,synthetique,1584.842,3.277,0.0,0.0,0.0,0.0,130.794,0.0,0.0,0.0,True,validation
+SY-00010-E02-T03,SY-00010,E02,T03,28.681,cum,,28.681,béton 1:4:8 + béton armé M25,synthetique,8032.52,12.931,24.977,0.0,0.0,0.0,0.0,0.0,0.0,5020.59,True,validation
+SY-00010-E03-T03,SY-00010,E03,T03,30.771,cum,,30.771,béton armé M25,synthetique,12308.4,13.232,26.155,0.0,0.0,0.0,0.0,0.0,0.0,5723.406,True,validation
+SY-00010-E03-T04,SY-00010,E03,T04,58.305,sqm,58.305,,bloc AAC + brique,synthetique,688.893,2.948,0.0,0.0,3227.12,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00010-E03-T05,SY-00010,E03,T05,3219.241,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,3380.203,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00010-E03-T06,SY-00010,E03,T06,266.785,sqm,266.785,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,1.684,0.0,0.0,0.0,0.0,True,validation
+SY-00010-E03-T12,SY-00010,E03,T12,84.605,sqm,84.605,,dalle étanchée,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,93.066,0.0,True,validation
+SY-00010-E04-T09,SY-00010,E04,T09,286.345,sqm,286.345,,mortier 1:6,synthetique,1225.645,5.246,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00010-E05-T07,SY-00010,E05,T07,91.047,sqm,91.047,,granit + grès cérame,synthetique,1130.804,2.338,0.0,0.0,0.0,0.0,93.323,0.0,0.0,0.0,True,validation
+SY-00010-E05-T08,SY-00010,E05,T08,312.228,sqm,312.228,,peinture extérieure + émulsion intérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,37.78,0.0,0.0,True,validation
+SY-00015-E02-T03,SY-00015,E02,T03,5.641,cum,,5.641,béton 1:4:8 + béton armé M25,synthetique,2048.48,2.462,4.831,0.0,0.0,0.0,0.0,0.0,0.0,1030.242,True,validation
+SY-00015-E03-T03,SY-00015,E03,T03,34.196,cum,,34.196,béton armé M25,synthetique,13678.4,14.704,29.067,0.0,0.0,0.0,0.0,0.0,0.0,6360.456,True,validation
+SY-00015-E03-T05,SY-00015,E03,T05,2885.287,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,3029.551,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00015-E03-T06,SY-00015,E03,T06,256.385,sqm,256.385,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,1.618,0.0,0.0,0.0,0.0,True,validation
+SY-00015-E03-T12,SY-00015,E03,T12,78.658,sqm,78.658,,dalle étanchée,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,86.524,0.0,True,validation
+SY-00015-E04-T09,SY-00015,E04,T09,228.898,sqm,228.898,,mortier 1:6,synthetique,824.033,3.527,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00015-E05-T07,SY-00015,E05,T07,7.858,sqm,7.858,,grès cérame,synthetique,97.596,0.202,0.0,0.0,0.0,0.0,8.054,0.0,0.0,0.0,True,validation
+SY-00015-E05-T08,SY-00015,E05,T08,461.319,sqm,461.319,,peinture extérieure + émulsion intérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,55.82,0.0,0.0,True,validation
+SY-00042-E02-T03,SY-00042,E02,T03,20.915,cum,,20.915,béton 1:4:8 + béton armé M25,synthetique,6680.79,9.287,18.071,0.0,0.0,0.0,0.0,0.0,0.0,3736.323,True,validation
+SY-00042-E03-T04,SY-00042,E03,T04,16.44,sqm,16.44,,bloc AAC,synthetique,180.84,0.774,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00042-E03-T12,SY-00042,E03,T12,85.137,sqm,85.137,,dalle étanchée,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,93.651,0.0,True,validation
+SY-00042-E04-T09,SY-00042,E04,T09,137.836,sqm,137.836,,mortier 1:6,synthetique,620.978,2.658,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00042-E05-T07,SY-00042,E05,T07,62.868,sqm,62.868,,granit + grès cérame,synthetique,780.821,1.614,0.0,0.0,0.0,0.0,64.44,0.0,0.0,0.0,True,validation
+SY-00042-E05-T08,SY-00042,E05,T08,49.823,sqm,49.823,,peinture extérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,6.029,0.0,0.0,True,validation
+SY-00045-E02-T03,SY-00045,E02,T03,17.405,cum,,17.405,béton 1:4:8 + béton armé M25,synthetique,6114.45,7.632,14.942,0.0,0.0,0.0,0.0,0.0,0.0,3159.945,True,validation
+SY-00045-E03-T03,SY-00045,E03,T03,59.869,cum,,59.869,béton armé M25,synthetique,23947.6,25.744,50.889,0.0,0.0,0.0,0.0,0.0,0.0,11135.634,True,validation
+SY-00045-E03-T04,SY-00045,E03,T04,95.99,sqm,95.99,,brique,synthetique,1214.274,5.197,0.0,0.0,10751.84,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00045-E03-T05,SY-00045,E03,T05,928.335,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,974.752,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00045-E03-T06,SY-00045,E03,T06,309.314,sqm,309.314,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,1.952,0.0,0.0,0.0,0.0,True,validation
+SY-00045-E03-T12,SY-00045,E03,T12,125.881,sqm,125.881,,tôle,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,138.469,0.0,True,validation
+SY-00045-E04-T09,SY-00045,E04,T09,230.228,sqm,230.228,,mortier 1:6,synthetique,828.821,3.547,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00045-E05-T07,SY-00045,E05,T07,68.224,sqm,68.224,,grès cérame,synthetique,847.342,1.752,0.0,0.0,0.0,0.0,69.93,0.0,0.0,0.0,True,validation
+SY-00048-E02-T03,SY-00048,E02,T03,53.5,cum,,53.5,béton 1:4:8 + béton armé M25,synthetique,19279.4,23.374,45.844,0.0,0.0,0.0,0.0,0.0,0.0,9757.38,True,validation
+SY-00048-E03-T04,SY-00048,E03,T04,74.967,sqm,74.967,,bloc AAC + brique,synthetique,897.696,3.842,0.0,0.0,4959.579,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00048-E04-T09,SY-00048,E04,T09,226.404,sqm,226.404,,mortier 1:6,synthetique,815.054,3.488,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00048-E05-T07,SY-00048,E05,T07,110.277,sqm,110.277,,granit + grès cérame,synthetique,1369.64,2.832,0.0,0.0,0.0,0.0,113.034,0.0,0.0,0.0,True,validation
+SY-00048-E05-T08,SY-00048,E05,T08,181.347,sqm,181.347,,émulsion intérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,21.943,0.0,0.0,True,validation
+SY-00056-E03-T04,SY-00056,E03,T04,39.689,sqm,39.689,,brique,synthetique,502.066,2.149,0.0,0.0,4445.565,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00056-E03-T05,SY-00056,E03,T05,6169.665,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,6478.148,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00056-E03-T12,SY-00056,E03,T12,52.756,sqm,52.756,,dalle étanchée,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,58.032,0.0,True,validation
+SY-00056-E04-T09,SY-00056,E04,T09,476.275,sqm,476.275,,mortier 1:6,synthetique,2043.244,8.745,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00056-E05-T07,SY-00056,E05,T07,176.943,sqm,176.943,,granit + grès cérame,synthetique,2197.632,4.544,0.0,0.0,0.0,0.0,181.367,0.0,0.0,0.0,True,validation
+SY-00056-E05-T08,SY-00056,E05,T08,408.634,sqm,408.634,,peinture extérieure + émulsion intérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,49.445,0.0,0.0,True,validation
+SY-00060-E02-T03,SY-00060,E02,T03,12.727,cum,,12.727,béton 1:4:8 + béton armé M25,synthetique,3695.62,5.715,11.061,0.0,0.0,0.0,0.0,0.0,0.0,2239.836,True,validation
+SY-00060-E03-T03,SY-00060,E03,T03,38.223,cum,,38.223,béton armé M25,synthetique,15289.2,16.436,32.49,0.0,0.0,0.0,0.0,0.0,0.0,7109.478,True,validation
+SY-00060-E03-T04,SY-00060,E03,T04,316.275,sqm,316.275,,brique,synthetique,4000.879,17.124,0.0,0.0,35425.963,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00060-E03-T05,SY-00060,E03,T05,6080.695,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,6384.73,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00060-E03-T06,SY-00060,E03,T06,467.365,sqm,467.365,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,2.95,0.0,0.0,0.0,0.0,True,validation
+SY-00060-E03-T12,SY-00060,E03,T12,94.353,sqm,94.353,,tôle,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,103.788,0.0,True,validation
+SY-00060-E04-T09,SY-00060,E04,T09,541.236,sqm,541.236,,mortier 1:6,synthetique,1948.45,8.339,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00060-E05-T07,SY-00060,E05,T07,105.309,sqm,105.309,,grès cérame,synthetique,1307.938,2.704,0.0,0.0,0.0,0.0,107.942,0.0,0.0,0.0,True,validation
+SY-00060-E05-T08,SY-00060,E05,T08,1168.727,sqm,1168.727,,peinture extérieure + émulsion intérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,141.416,0.0,0.0,True,validation
+SY-00079-E02-T03,SY-00079,E02,T03,5.222,cum,,5.222,béton armé M25,synthetique,2088.8,2.245,4.439,0.0,0.0,0.0,0.0,0.0,0.0,971.292,True,validation
+SY-00079-E03-T03,SY-00079,E03,T03,10.64,cum,,10.64,béton armé M25,synthetique,4256.0,4.575,9.044,0.0,0.0,0.0,0.0,0.0,0.0,1979.04,True,validation
+SY-00079-E03-T04,SY-00079,E03,T04,110.454,sqm,110.454,,brique,synthetique,1397.243,5.98,0.0,0.0,12371.953,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00079-E03-T05,SY-00079,E03,T05,634.04,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,665.742,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00079-E03-T06,SY-00079,E03,T06,148.138,sqm,148.138,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,0.935,0.0,0.0,0.0,0.0,True,validation
+SY-00079-E03-T12,SY-00079,E03,T12,75.818,sqm,75.818,,tôle,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,83.4,0.0,True,validation
+SY-00079-E05-T07,SY-00079,E05,T07,59.445,sqm,59.445,,grès cérame,synthetique,738.307,1.527,0.0,0.0,0.0,0.0,60.931,0.0,0.0,0.0,True,validation
+SY-00084-E02-T03,SY-00084,E02,T03,7.989,cum,,7.989,béton 1:4:8 + béton armé M25,synthetique,2336.78,3.585,6.94,0.0,0.0,0.0,0.0,0.0,0.0,1407.54,True,validation
+SY-00084-E03-T03,SY-00084,E03,T03,29.913,cum,,29.913,béton armé M25,synthetique,11965.2,12.863,25.426,0.0,0.0,0.0,0.0,0.0,0.0,5563.818,True,validation
+SY-00084-E03-T04,SY-00084,E03,T04,167.053,sqm,167.053,,brique,synthetique,2113.22,9.045,0.0,0.0,18711.607,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00084-E03-T05,SY-00084,E03,T05,3546.918,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,3724.264,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00084-E03-T06,SY-00084,E03,T06,246.216,sqm,246.216,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,1.554,0.0,0.0,0.0,0.0,True,validation
+SY-00084-E03-T12,SY-00084,E03,T12,128.799,sqm,128.799,,tôle,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,141.679,0.0,True,validation
+SY-00084-E04-T09,SY-00084,E04,T09,377.889,sqm,377.889,,mortier 1:6,synthetique,1360.4,5.823,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00084-E05-T07,SY-00084,E05,T07,95.586,sqm,95.586,,grès cérame,synthetique,1187.178,2.455,0.0,0.0,0.0,0.0,97.976,0.0,0.0,0.0,True,validation
+SY-00084-E05-T08,SY-00084,E05,T08,692.815,sqm,692.815,,peinture extérieure + émulsion intérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,83.831,0.0,0.0,True,validation
+SY-00085-E02-T03,SY-00085,E02,T03,6.802,cum,,6.802,béton 1:4:8 + béton armé M25,synthetique,2018.84,3.047,5.904,0.0,0.0,0.0,0.0,0.0,0.0,1201.08,True,validation
+SY-00085-E03-T03,SY-00085,E03,T03,23.407,cum,,23.407,béton armé M25,synthetique,9362.8,10.065,19.896,0.0,0.0,0.0,0.0,0.0,0.0,4353.702,True,validation
+SY-00085-E03-T04,SY-00085,E03,T04,141.795,sqm,141.795,,brique,synthetique,1793.707,7.677,0.0,0.0,15882.458,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00085-E03-T05,SY-00085,E03,T05,2764.638,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,2902.87,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00085-E03-T06,SY-00085,E03,T06,181.308,sqm,181.308,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,1.144,0.0,0.0,0.0,0.0,True,validation
+SY-00085-E03-T12,SY-00085,E03,T12,137.317,sqm,137.317,,tôle,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,151.049,0.0,True,validation
+SY-00085-E04-T09,SY-00085,E04,T09,342.475,sqm,342.475,,mortier 1:6,synthetique,1232.91,5.277,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00085-E05-T07,SY-00085,E05,T07,70.975,sqm,70.975,,grès cérame,synthetique,881.51,1.823,0.0,0.0,0.0,0.0,72.749,0.0,0.0,0.0,True,validation
+SY-00085-E05-T08,SY-00085,E05,T08,542.532,sqm,542.532,,peinture extérieure + émulsion intérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,65.646,0.0,0.0,True,validation
+SY-00099-E02-T03,SY-00099,E02,T03,9.418,cum,,9.418,béton 1:4:8,synthetique,1601.06,4.426,8.382,0.0,0.0,0.0,0.0,0.0,0.0,1553.97,True,validation
+SY-00099-E03-T04,SY-00099,E03,T04,77.451,sqm,77.451,,bloc AAC + brique,synthetique,924.809,3.958,0.0,0.0,4945.242,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00099-E03-T05,SY-00099,E03,T05,4500.636,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,4725.668,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00099-E03-T12,SY-00099,E03,T12,114.823,sqm,114.823,,dalle étanchée,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,126.305,0.0,True,validation
+SY-00099-E04-T09,SY-00099,E04,T09,290.263,sqm,290.263,,mortier 1:6,synthetique,1241.588,5.314,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00099-E05-T07,SY-00099,E05,T07,92.235,sqm,92.235,,grès cérame,synthetique,1145.559,2.369,0.0,0.0,0.0,0.0,94.541,0.0,0.0,0.0,True,validation
+SY-00099-E05-T08,SY-00099,E05,T08,347.955,sqm,347.955,,peinture extérieure + émulsion intérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,42.103,0.0,0.0,True,validation
+SY-00117-E02-T03,SY-00117,E02,T03,3.688,cum,,3.688,béton 1:4:8,synthetique,626.96,1.733,3.282,0.0,0.0,0.0,0.0,0.0,0.0,608.52,True,validation
+SY-00117-E03-T12,SY-00117,E03,T12,61.889,sqm,61.889,,tôle,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,68.078,0.0,True,validation
+SY-00117-E04-T09,SY-00117,E04,T09,213.388,sqm,213.388,,mortier 1:6,synthetique,768.197,3.288,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00117-E05-T08,SY-00117,E05,T08,159.573,sqm,159.573,,émulsion intérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,19.308,0.0,0.0,True,validation
+SY-00120-E02-T03,SY-00120,E02,T03,38.574,cum,,38.574,béton 1:4:8 + béton armé M25,synthetique,12792.19,17.046,33.247,0.0,0.0,0.0,0.0,0.0,0.0,6933.957,True,validation
+SY-00120-E03-T03,SY-00120,E03,T03,59.534,cum,,59.534,béton armé M25,synthetique,23813.6,25.6,50.604,0.0,0.0,0.0,0.0,0.0,0.0,11073.324,True,validation
+SY-00120-E03-T04,SY-00120,E03,T04,60.096,sqm,60.096,,bloc AAC + brique,synthetique,709.779,3.038,0.0,0.0,3307.543,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00120-E03-T05,SY-00120,E03,T05,6801.751,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,7141.839,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00120-E03-T06,SY-00120,E03,T06,516.16,sqm,516.16,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,3.258,0.0,0.0,0.0,0.0,True,validation
+SY-00120-E03-T12,SY-00120,E03,T12,73.795,sqm,73.795,,dalle étanchée,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,81.175,0.0,True,validation
+SY-00120-E04-T09,SY-00120,E04,T09,485.298,sqm,485.298,,mortier 1:6,synthetique,1986.948,8.504,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00120-E05-T07,SY-00120,E05,T07,170.365,sqm,170.365,,granit + grès cérame,synthetique,2115.933,4.375,0.0,0.0,0.0,0.0,174.624,0.0,0.0,0.0,True,validation
+SY-00120-E05-T08,SY-00120,E05,T08,463.343,sqm,463.343,,peinture extérieure + émulsion intérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,56.065,0.0,0.0,True,validation
+SY-00124-E02-T03,SY-00124,E02,T03,11.386,cum,,11.386,béton 1:4:8,synthetique,1935.62,5.351,10.134,0.0,0.0,0.0,0.0,0.0,0.0,1878.69,True,validation
+SY-00124-E03-T03,SY-00124,E03,T03,32.965,cum,,32.965,béton armé M25,synthetique,13186.0,14.175,28.02,0.0,0.0,0.0,0.0,0.0,0.0,6131.49,True,validation
+SY-00124-E03-T04,SY-00124,E03,T04,31.714,sqm,31.714,,bloc AAC,synthetique,348.854,1.493,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00124-E03-T06,SY-00124,E03,T06,285.807,sqm,285.807,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,1.804,0.0,0.0,0.0,0.0,True,validation
+SY-00124-E03-T12,SY-00124,E03,T12,88.341,sqm,88.341,,dalle étanchée,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,97.175,0.0,True,validation
+SY-00124-E04-T09,SY-00124,E04,T09,87.816,sqm,87.816,,mortier 1:6,synthetique,526.896,2.255,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00124-E05-T07,SY-00124,E05,T07,69.599,sqm,69.599,,grès cérame,synthetique,864.42,1.787,0.0,0.0,0.0,0.0,71.339,0.0,0.0,0.0,True,validation
+SY-00124-E05-T08,SY-00124,E05,T08,233.434,sqm,233.434,,peinture extérieure + émulsion intérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,28.246,0.0,0.0,True,validation
+SY-00126-E02-T03,SY-00126,E02,T03,10.755,cum,,10.755,béton 1:4:8,synthetique,1828.35,5.055,9.572,0.0,0.0,0.0,0.0,0.0,0.0,1774.575,True,validation
+SY-00126-E03-T03,SY-00126,E03,T03,39.213,cum,,39.213,béton armé M25,synthetique,15685.2,16.862,33.331,0.0,0.0,0.0,0.0,0.0,0.0,7293.618,True,validation
+SY-00126-E03-T04,SY-00126,E03,T04,71.206,sqm,71.206,,bloc AAC + brique,synthetique,850.616,3.641,0.0,0.0,4572.024,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00126-E03-T05,SY-00126,E03,T05,3627.771,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,3809.16,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00126-E03-T06,SY-00126,E03,T06,339.977,sqm,339.977,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,2.146,0.0,0.0,0.0,0.0,True,validation
+SY-00126-E03-T12,SY-00126,E03,T12,98.014,sqm,98.014,,dalle étanchée,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,107.815,0.0,True,validation
+SY-00126-E04-T09,SY-00126,E04,T09,127.143,sqm,127.143,,mortier 1:6,synthetique,762.858,3.265,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00126-E05-T07,SY-00126,E05,T07,81.614,sqm,81.614,,grès cérame,synthetique,1013.646,2.096,0.0,0.0,0.0,0.0,83.654,0.0,0.0,0.0,True,validation
+SY-00126-E05-T08,SY-00126,E05,T08,438.296,sqm,438.296,,peinture extérieure + émulsion intérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,53.034,0.0,0.0,True,validation
+SY-00128-E02-T03,SY-00128,E02,T03,84.828,cum,,84.828,béton armé M25,synthetique,33931.2,36.476,72.104,0.0,0.0,0.0,0.0,0.0,0.0,15778.008,True,validation
+SY-00128-E03-T04,SY-00128,E03,T04,158.074,sqm,158.074,,bloc AAC,synthetique,1738.814,7.442,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00128-E03-T05,SY-00128,E03,T05,16423.058,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,17244.211,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00128-E04-T09,SY-00128,E04,T09,600.068,sqm,600.068,,mortier 1:6,synthetique,2160.245,9.246,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00128-E05-T07,SY-00128,E05,T07,356.586,sqm,356.586,,granit + grès cérame,synthetique,4428.798,9.157,0.0,0.0,0.0,0.0,365.501,0.0,0.0,0.0,True,validation
+SY-00128-E05-T08,SY-00128,E05,T08,304.693,sqm,304.693,,peinture extérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,36.868,0.0,0.0,True,validation
+SY-00134-E02-T03,SY-00134,E02,T03,14.353,cum,,14.353,béton 1:4:8,synthetique,2440.01,6.746,12.774,0.0,0.0,0.0,0.0,0.0,0.0,2368.245,True,validation
+SY-00140-E02-T03,SY-00140,E02,T03,14.988,cum,,14.988,béton 1:4:8,synthetique,2547.96,7.044,13.339,0.0,0.0,0.0,0.0,0.0,0.0,2473.02,True,validation
+SY-00140-E03-T12,SY-00140,E03,T12,59.895,sqm,59.895,,tôle,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,65.884,0.0,True,validation
+SY-00140-E04-T09,SY-00140,E04,T09,862.484,sqm,862.484,,mortier 1:6,synthetique,3104.942,13.289,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00140-E05-T08,SY-00140,E05,T08,660.658,sqm,660.658,,émulsion intérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,79.94,0.0,0.0,True,validation
+SY-00149-E02-T03,SY-00149,E02,T03,0.704,cum,,0.704,béton 1:4:8,synthetique,119.68,0.331,0.627,0.0,0.0,0.0,0.0,0.0,0.0,116.16,True,validation
+SY-00149-E03-T03,SY-00149,E03,T03,8.462,cum,,8.462,béton armé M25,synthetique,3384.8,3.639,7.193,0.0,0.0,0.0,0.0,0.0,0.0,1573.932,True,validation
+SY-00149-E03-T05,SY-00149,E03,T05,1771.052,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,1859.605,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00149-E03-T06,SY-00149,E03,T06,49.031,sqm,49.031,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,0.309,0.0,0.0,0.0,0.0,True,validation
+SY-00149-E03-T12,SY-00149,E03,T12,185.259,sqm,185.259,,dalle étanchée,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,203.785,0.0,True,validation
+SY-00149-E04-T09,SY-00149,E04,T09,1256.252,sqm,1256.252,,mortier 1:6,synthetique,4522.507,19.356,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00149-E05-T07,SY-00149,E05,T07,277.608,sqm,277.608,,grès cérame,synthetique,3447.891,7.129,0.0,0.0,0.0,0.0,284.548,0.0,0.0,0.0,True,validation
+SY-00149-E05-T08,SY-00149,E05,T08,928.223,sqm,928.223,,peinture extérieure + émulsion intérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,112.315,0.0,0.0,True,validation
+SY-00150-E02-T03,SY-00150,E02,T03,6.253,cum,,6.253,béton 1:4:8 + béton armé M25,synthetique,1787.74,2.813,5.439,0.0,0.0,0.0,0.0,0.0,0.0,1097.916,True,validation
+SY-00150-E03-T03,SY-00150,E03,T03,17.657,cum,,17.657,béton armé M25,synthetique,7062.8,7.593,15.008,0.0,0.0,0.0,0.0,0.0,0.0,3284.202,True,validation
+SY-00150-E03-T04,SY-00150,E03,T04,114.357,sqm,114.357,,brique,synthetique,1446.616,6.192,0.0,0.0,12809.128,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00150-E03-T05,SY-00150,E03,T05,2844.577,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,2986.806,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00150-E03-T06,SY-00150,E03,T06,152.129,sqm,152.129,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,0.96,0.0,0.0,0.0,0.0,True,validation
+SY-00150-E03-T12,SY-00150,E03,T12,120.265,sqm,120.265,,tôle,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,132.292,0.0,True,validation
+SY-00150-E04-T09,SY-00150,E04,T09,248.641,sqm,248.641,,mortier 1:6,synthetique,895.108,3.831,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00150-E05-T07,SY-00150,E05,T07,59.066,sqm,59.066,,grès cérame,synthetique,733.6,1.517,0.0,0.0,0.0,0.0,60.543,0.0,0.0,0.0,True,validation
+SY-00150-E05-T08,SY-00150,E05,T08,472.096,sqm,472.096,,peinture extérieure + émulsion intérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,57.124,0.0,0.0,True,validation
+SY-00154-E02-T03,SY-00154,E02,T03,3.255,cum,,3.255,béton armé M25,synthetique,1302.0,1.4,2.767,0.0,0.0,0.0,0.0,0.0,0.0,605.43,True,validation
+SY-00154-E03-T03,SY-00154,E03,T03,6.214,cum,,6.214,béton armé M25,synthetique,2485.6,2.672,5.282,0.0,0.0,0.0,0.0,0.0,0.0,1155.804,True,validation
+SY-00154-E03-T04,SY-00154,E03,T04,69.801,sqm,69.801,,brique,synthetique,882.983,3.779,0.0,0.0,7818.41,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00154-E03-T05,SY-00154,E03,T05,461.076,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,484.13,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00154-E03-T06,SY-00154,E03,T06,127.053,sqm,127.053,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,0.802,0.0,0.0,0.0,0.0,True,validation
+SY-00154-E03-T12,SY-00154,E03,T12,61.509,sqm,61.509,,tôle,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,67.66,0.0,True,validation
+SY-00154-E05-T07,SY-00154,E05,T07,48.57,sqm,48.57,,grès cérame,synthetique,603.239,1.247,0.0,0.0,0.0,0.0,49.784,0.0,0.0,0.0,True,validation
+SY-00180-E02-T03,SY-00180,E02,T03,12.264,cum,,12.264,béton 1:4:8 + béton armé M25,synthetique,4211.69,5.394,10.545,0.0,0.0,0.0,0.0,0.0,0.0,2217.747,True,validation
+SY-00180-E03-T03,SY-00180,E03,T03,16.259,cum,,16.259,béton armé M25,synthetique,6503.6,6.991,13.82,0.0,0.0,0.0,0.0,0.0,0.0,3024.174,True,validation
+SY-00180-E03-T04,SY-00180,E03,T04,28.657,sqm,28.657,,bloc AAC + brique,synthetique,338.416,1.448,0.0,0.0,1574.189,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00180-E03-T05,SY-00180,E03,T05,2632.47,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,2764.094,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00180-E03-T06,SY-00180,E03,T06,140.966,sqm,140.966,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,0.89,0.0,0.0,0.0,0.0,True,validation
+SY-00180-E03-T12,SY-00180,E03,T12,45.882,sqm,45.882,,dalle étanchée,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,50.47,0.0,True,validation
+SY-00180-E04-T09,SY-00180,E04,T09,133.64,sqm,133.64,,mortier 1:6,synthetique,481.104,2.059,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00180-E05-T07,SY-00180,E05,T07,38.48,sqm,38.48,,grès cérame,synthetique,477.922,0.988,0.0,0.0,0.0,0.0,39.442,0.0,0.0,0.0,True,validation
+SY-00180-E05-T08,SY-00180,E05,T08,186.271,sqm,186.271,,peinture extérieure + émulsion intérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,22.539,0.0,0.0,True,validation
+SY-00181-E02-T03,SY-00181,E02,T03,19.931,cum,,19.931,béton 1:4:8 + béton armé M25,synthetique,5925.86,8.926,17.297,0.0,0.0,0.0,0.0,0.0,0.0,3520.308,True,validation
+SY-00181-E03-T03,SY-00181,E03,T03,61.895,cum,,61.895,béton armé M25,synthetique,24758.0,26.615,52.611,0.0,0.0,0.0,0.0,0.0,0.0,11512.47,True,validation
+SY-00181-E03-T04,SY-00181,E03,T04,350.925,sqm,350.925,,brique,synthetique,4439.201,19.0,0.0,0.0,39307.109,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00181-E03-T05,SY-00181,E03,T05,6422.07,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,6743.174,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00181-E03-T06,SY-00181,E03,T06,588.711,sqm,588.711,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,3.715,0.0,0.0,0.0,0.0,True,validation
+SY-00181-E03-T12,SY-00181,E03,T12,97.175,sqm,97.175,,tôle,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,106.893,0.0,True,validation
+SY-00181-E04-T09,SY-00181,E04,T09,802.608,sqm,802.608,,mortier 1:6,synthetique,2889.389,12.367,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00181-E05-T07,SY-00181,E05,T07,138.709,sqm,138.709,,grès cérame,synthetique,1722.766,3.562,0.0,0.0,0.0,0.0,142.177,0.0,0.0,0.0,True,validation
+SY-00181-E05-T08,SY-00181,E05,T08,1677.642,sqm,1677.642,,peinture extérieure + émulsion intérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,202.995,0.0,0.0,True,validation
+SY-00193-E02-T03,SY-00193,E02,T03,64.108,cum,,64.108,béton 1:4:8 + béton armé M25,synthetique,22189.98,28.167,55.092,0.0,0.0,0.0,0.0,0.0,0.0,11608.794,True,validation
+SY-00193-E03-T04,SY-00193,E03,T04,141.899,sqm,141.899,,bloc AAC + brique,synthetique,1706.836,7.305,0.0,0.0,9907.621,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00193-E03-T12,SY-00193,E03,T12,91.07,sqm,91.07,,dalle étanchée,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,100.177,0.0,True,validation
+SY-00193-E04-T09,SY-00193,E04,T09,470.051,sqm,470.051,,mortier 1:6,synthetique,1994.384,8.536,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00193-E05-T07,SY-00193,E05,T07,22.293,sqm,22.293,,granit,synthetique,276.879,0.572,0.0,0.0,0.0,0.0,22.85,0.0,0.0,0.0,True,validation
+SY-00193-E05-T08,SY-00193,E05,T08,186.126,sqm,186.126,,peinture extérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,22.521,0.0,0.0,True,validation
+SY-00200-E02-T03,SY-00200,E02,T03,1.0,cum,,1.0,béton 1:4:8,synthetique,170.0,0.47,0.89,0.0,0.0,0.0,0.0,0.0,0.0,165.0,True,validation
+SY-00200-E03-T03,SY-00200,E03,T03,9.382,cum,,9.382,béton armé M25,synthetique,3752.8,4.034,7.975,0.0,0.0,0.0,0.0,0.0,0.0,1745.052,True,validation
+SY-00200-E03-T05,SY-00200,E03,T05,2100.773,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,2205.812,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00200-E03-T06,SY-00200,E03,T06,61.721,sqm,61.721,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,0.39,0.0,0.0,0.0,0.0,True,validation
+SY-00200-E03-T12,SY-00200,E03,T12,130.231,sqm,130.231,,dalle étanchée,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,143.254,0.0,True,validation
+SY-00200-E04-T09,SY-00200,E04,T09,1076.447,sqm,1076.447,,mortier 1:6,synthetique,3875.209,16.586,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00200-E05-T07,SY-00200,E05,T07,346.933,sqm,346.933,,grès cérame,synthetique,4308.908,8.909,0.0,0.0,0.0,0.0,355.606,0.0,0.0,0.0,True,validation
+SY-00200-E05-T08,SY-00200,E05,T08,1270.178,sqm,1270.178,,peinture extérieure + émulsion intérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,153.692,0.0,0.0,True,validation
+SY-00204-E02-T03,SY-00204,E02,T03,5.184,cum,,5.184,béton 1:4:8 + béton armé M25,synthetique,1816.0,2.274,4.451,0.0,0.0,0.0,0.0,0.0,0.0,940.704,True,validation
+SY-00204-E03-T03,SY-00204,E03,T03,40.148,cum,,40.148,béton armé M25,synthetique,16059.2,17.264,34.126,0.0,0.0,0.0,0.0,0.0,0.0,7467.528,True,validation
+SY-00204-E03-T05,SY-00204,E03,T05,3848.107,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,4040.512,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00204-E03-T06,SY-00204,E03,T06,304.075,sqm,304.075,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,1.919,0.0,0.0,0.0,0.0,True,validation
+SY-00204-E03-T12,SY-00204,E03,T12,54.518,sqm,54.518,,dalle étanchée,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,59.97,0.0,True,validation
+SY-00204-E04-T09,SY-00204,E04,T09,397.484,sqm,397.484,,mortier 1:6,synthetique,1430.942,6.124,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00204-E05-T07,SY-00204,E05,T07,9.928,sqm,9.928,,grès cérame,synthetique,123.306,0.255,0.0,0.0,0.0,0.0,10.176,0.0,0.0,0.0,True,validation
+SY-00204-E05-T08,SY-00204,E05,T08,608.192,sqm,608.192,,peinture extérieure + émulsion intérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,73.591,0.0,0.0,True,validation
+SY-00216-E02-T03,SY-00216,E02,T03,24.284,cum,,24.284,béton armé M25,synthetique,9713.6,10.442,20.641,0.0,0.0,0.0,0.0,0.0,0.0,4516.824,True,validation
+SY-00216-E03-T03,SY-00216,E03,T03,30.028,cum,,30.028,béton armé M25,synthetique,12011.2,12.912,25.524,0.0,0.0,0.0,0.0,0.0,0.0,5585.208,True,validation
+SY-00216-E03-T04,SY-00216,E03,T04,48.416,sqm,48.416,,bloc AAC + brique,synthetique,578.471,2.476,0.0,0.0,3115.558,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00216-E03-T06,SY-00216,E03,T06,260.343,sqm,260.343,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,1.643,0.0,0.0,0.0,0.0,True,validation
+SY-00216-E04-T09,SY-00216,E04,T09,69.717,sqm,69.717,,mortier 1:6,synthetique,418.302,1.79,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00216-E05-T07,SY-00216,E05,T07,20.06,sqm,20.06,,granit,synthetique,249.145,0.515,0.0,0.0,0.0,0.0,20.561,0.0,0.0,0.0,True,validation
+SY-00216-E05-T08,SY-00216,E05,T08,256.894,sqm,256.894,,peinture extérieure + émulsion intérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,31.084,0.0,0.0,True,validation
+SY-00218-E02-T03,SY-00218,E02,T03,145.118,cum,,145.118,béton 1:4:8 + béton armé M25,synthetique,51071.53,63.614,124.563,0.0,0.0,0.0,0.0,0.0,0.0,26355.039,True,validation
+SY-00218-E03-T03,SY-00218,E03,T03,103.473,cum,,103.473,béton armé M25,synthetique,41389.2,44.493,87.952,0.0,0.0,0.0,0.0,0.0,0.0,19245.978,True,validation
+SY-00218-E03-T04,SY-00218,E03,T04,243.369,sqm,243.369,,bloc AAC + brique,synthetique,2880.225,12.327,0.0,0.0,13791.903,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00218-E03-T05,SY-00218,E03,T05,5447.081,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,5719.435,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00218-E03-T06,SY-00218,E03,T06,897.111,sqm,897.111,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,5.662,0.0,0.0,0.0,0.0,True,validation
+SY-00218-E03-T12,SY-00218,E03,T12,60.711,sqm,60.711,,dalle étanchée,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,66.782,0.0,True,validation
+SY-00218-E04-T09,SY-00218,E04,T09,452.398,sqm,452.398,,mortier 1:6,synthetique,2714.388,11.618,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00218-E05-T07,SY-00218,E05,T07,345.897,sqm,345.897,,granit + grès cérame,synthetique,4296.041,8.883,0.0,0.0,0.0,0.0,354.544,0.0,0.0,0.0,True,validation
+SY-00218-E05-T08,SY-00218,E05,T08,853.264,sqm,853.264,,peinture extérieure + émulsion intérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,103.245,0.0,0.0,True,validation
+SY-00224-E02-T03,SY-00224,E02,T03,20.805,cum,,20.805,béton 1:4:8 + béton armé M25,synthetique,6294.32,9.299,18.037,0.0,0.0,0.0,0.0,0.0,0.0,3684.594,True,validation
+SY-00224-E03-T03,SY-00224,E03,T03,71.909,cum,,71.909,béton armé M25,synthetique,28763.6,30.921,61.123,0.0,0.0,0.0,0.0,0.0,0.0,13375.074,True,validation
+SY-00224-E03-T04,SY-00224,E03,T04,398.19,sqm,398.19,,brique,synthetique,5037.104,21.559,0.0,0.0,44601.262,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00224-E03-T05,SY-00224,E03,T05,11848.963,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,12441.411,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00224-E03-T06,SY-00224,E03,T06,710.893,sqm,710.893,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,4.487,0.0,0.0,0.0,0.0,True,validation
+SY-00224-E03-T12,SY-00224,E03,T12,244.129,sqm,244.129,,tôle,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,268.542,0.0,True,validation
+SY-00224-E04-T09,SY-00224,E04,T09,1342.355,sqm,1342.355,,mortier 1:6,synthetique,4832.478,20.683,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00224-E05-T07,SY-00224,E05,T07,255.41,sqm,255.41,,grès cérame,synthetique,3172.192,6.559,0.0,0.0,0.0,0.0,261.795,0.0,0.0,0.0,True,validation
+SY-00224-E05-T08,SY-00224,E05,T08,1977.78,sqm,1977.78,,peinture extérieure + émulsion intérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,239.311,0.0,0.0,True,validation
+SY-00243-E02-T03,SY-00243,E02,T03,226.626,cum,,226.626,béton 1:4:8 + béton armé M25,synthetique,79890.54,99.32,194.503,0.0,0.0,0.0,0.0,0.0,0.0,41170.014,True,validation
+SY-00243-E03-T03,SY-00243,E03,T03,165.378,cum,,165.378,béton armé M25,synthetique,66151.2,71.113,140.571,0.0,0.0,0.0,0.0,0.0,0.0,30760.308,True,validation
+SY-00243-E03-T04,SY-00243,E03,T04,243.13,sqm,243.13,,brique,synthetique,3075.594,13.164,0.0,0.0,27232.991,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00243-E03-T05,SY-00243,E03,T05,13904.451,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,14599.674,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00243-E03-T06,SY-00243,E03,T06,1433.827,sqm,1433.827,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,9.049,0.0,0.0,0.0,0.0,True,validation
+SY-00243-E03-T12,SY-00243,E03,T12,76.327,sqm,76.327,,dalle étanchée,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,83.96,0.0,True,validation
+SY-00243-E04-T09,SY-00243,E04,T09,1071.786,sqm,1071.786,,mortier 1:6,synthetique,4984.298,21.333,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00243-E05-T07,SY-00243,E05,T07,522.699,sqm,522.699,,granit + grès cérame,synthetique,6491.922,13.423,0.0,0.0,0.0,0.0,535.766,0.0,0.0,0.0,True,validation
+SY-00243-E05-T08,SY-00243,E05,T08,1317.161,sqm,1317.161,,peinture extérieure + émulsion intérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,159.376,0.0,0.0,True,validation
+SY-00252-E02-T03,SY-00252,E02,T03,5.638,cum,,5.638,béton 1:4:8 + béton armé M25,synthetique,1625.46,2.534,4.902,0.0,0.0,0.0,0.0,0.0,0.0,991.17,True,validation
+SY-00252-E03-T03,SY-00252,E03,T03,18.375,cum,,18.375,béton armé M25,synthetique,7350.0,7.901,15.619,0.0,0.0,0.0,0.0,0.0,0.0,3417.75,True,validation
+SY-00252-E03-T04,SY-00252,E03,T04,140.999,sqm,140.999,,brique,synthetique,1783.637,7.634,0.0,0.0,15793.298,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00252-E03-T05,SY-00252,E03,T05,2219.39,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,2330.36,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00252-E03-T06,SY-00252,E03,T06,200.369,sqm,200.369,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,1.265,0.0,0.0,0.0,0.0,True,validation
+SY-00252-E03-T12,SY-00252,E03,T12,121.645,sqm,121.645,,tôle,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,133.81,0.0,True,validation
+SY-00252-E04-T09,SY-00252,E04,T09,410.008,sqm,410.008,,mortier 1:6,synthetique,1476.029,6.317,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00252-E05-T07,SY-00252,E05,T07,54.995,sqm,54.995,,grès cérame,synthetique,683.038,1.412,0.0,0.0,0.0,0.0,56.37,0.0,0.0,0.0,True,validation
+SY-00252-E05-T08,SY-00252,E05,T08,547.868,sqm,547.868,,peinture extérieure + émulsion intérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,66.292,0.0,0.0,True,validation
+SY-00257-E02-T03,SY-00257,E02,T03,16.172,cum,,16.172,béton 1:4:8,synthetique,2749.24,7.601,14.393,0.0,0.0,0.0,0.0,0.0,0.0,2668.38,True,validation
+SY-00257-E03-T03,SY-00257,E03,T03,56.185,cum,,56.185,béton armé M25,synthetique,22474.0,24.16,47.757,0.0,0.0,0.0,0.0,0.0,0.0,10450.41,True,validation
+SY-00257-E03-T06,SY-00257,E03,T06,487.124,sqm,487.124,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,3.074,0.0,0.0,0.0,0.0,True,validation
+SY-00257-E03-T12,SY-00257,E03,T12,122.554,sqm,122.554,,dalle étanchée,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,134.809,0.0,True,validation
+SY-00257-E04-T09,SY-00257,E04,T09,520.099,sqm,520.099,,mortier 1:6,synthetique,2229.229,9.541,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00257-E05-T07,SY-00257,E05,T07,181.105,sqm,181.105,,granit + grès cérame,synthetique,2249.324,4.651,0.0,0.0,0.0,0.0,185.633,0.0,0.0,0.0,True,validation
+SY-00257-E05-T08,SY-00257,E05,T08,454.4,sqm,454.4,,émulsion intérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,54.982,0.0,0.0,True,validation
+SY-00258-E02-T03,SY-00258,E02,T03,322.385,cum,,322.385,béton 1:4:8 + béton armé M25,synthetique,107027.41,142.439,277.841,0.0,0.0,0.0,0.0,0.0,0.0,57961.617,True,validation
+SY-00258-E03-T03,SY-00258,E03,T03,250.471,cum,,250.471,béton armé M25,synthetique,100188.4,107.703,212.9,0.0,0.0,0.0,0.0,0.0,0.0,46587.606,True,validation
+SY-00258-E03-T04,SY-00258,E03,T04,435.488,sqm,435.488,,bloc AAC + brique,synthetique,5160.935,22.089,0.0,0.0,25155.878,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00258-E03-T05,SY-00258,E03,T05,29966.761,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,31465.099,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00258-E03-T06,SY-00258,E03,T06,2171.584,sqm,2171.584,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,13.705,0.0,0.0,0.0,0.0,True,validation
+SY-00258-E03-T12,SY-00258,E03,T12,194.035,sqm,194.035,,dalle étanchée,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,213.438,0.0,True,validation
+SY-00258-E04-T09,SY-00258,E04,T09,1566.909,sqm,1566.909,,mortier 1:6,synthetique,6938.764,29.698,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00258-E05-T07,SY-00258,E05,T07,603.408,sqm,603.408,,granit + grès cérame,synthetique,7494.327,15.496,0.0,0.0,0.0,0.0,618.493,0.0,0.0,0.0,True,validation
+SY-00258-E05-T08,SY-00258,E05,T08,2156.812,sqm,2156.812,,peinture extérieure + émulsion intérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,260.974,0.0,0.0,True,validation
+SY-00274-E02-T03,SY-00274,E02,T03,14.895,cum,,14.895,béton 1:4:8,synthetique,2532.15,7.001,13.257,0.0,0.0,0.0,0.0,0.0,0.0,2457.675,True,validation
+SY-00274-E03-T12,SY-00274,E03,T12,103.034,sqm,103.034,,tôle,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,113.337,0.0,True,validation
+SY-00274-E04-T09,SY-00274,E04,T09,1112.697,sqm,1112.697,,mortier 1:6,synthetique,4005.709,17.144,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00274-E05-T08,SY-00274,E05,T08,1065.36,sqm,1065.36,,émulsion intérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,128.909,0.0,0.0,True,validation
+SY-00277-E02-T03,SY-00277,E02,T03,28.473,cum,,28.473,béton armé M25,synthetique,11389.2,12.243,24.202,0.0,0.0,0.0,0.0,0.0,0.0,5295.978,True,validation
+SY-00277-E03-T03,SY-00277,E03,T03,32.638,cum,,32.638,béton armé M25,synthetique,13055.2,14.034,27.742,0.0,0.0,0.0,0.0,0.0,0.0,6070.668,True,validation
+SY-00277-E03-T04,SY-00277,E03,T04,22.471,sqm,22.471,,bloc AAC,synthetique,247.181,1.058,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00277-E03-T06,SY-00277,E03,T06,282.971,sqm,282.971,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,1.786,0.0,0.0,0.0,0.0,True,validation
+SY-00277-E03-T12,SY-00277,E03,T12,66.076,sqm,66.076,,dalle étanchée,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,72.684,0.0,True,validation
+SY-00277-E04-T09,SY-00277,E04,T09,122.823,sqm,122.823,,mortier 1:6,synthetique,442.163,1.892,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00277-E05-T07,SY-00277,E05,T07,82.456,sqm,82.456,,granit + grès cérame,synthetique,1024.104,2.117,0.0,0.0,0.0,0.0,84.517,0.0,0.0,0.0,True,validation
+SY-00277-E05-T08,SY-00277,E05,T08,55.877,sqm,55.877,,peinture extérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,6.761,0.0,0.0,True,validation
+SY-00279-E02-T03,SY-00279,E02,T03,6.525,cum,,6.525,béton armé M25,synthetique,2610.0,2.806,5.546,0.0,0.0,0.0,0.0,0.0,0.0,1213.65,True,validation
+SY-00279-E03-T03,SY-00279,E03,T03,16.863,cum,,16.863,béton armé M25,synthetique,6745.2,7.251,14.334,0.0,0.0,0.0,0.0,0.0,0.0,3136.518,True,validation
+SY-00279-E03-T04,SY-00279,E03,T04,206.475,sqm,206.475,,brique,synthetique,2611.909,11.179,0.0,0.0,23127.265,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00279-E03-T05,SY-00279,E03,T05,1153.11,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,1210.766,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00279-E03-T06,SY-00279,E03,T06,231.359,sqm,231.359,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,1.46,0.0,0.0,0.0,0.0,True,validation
+SY-00279-E03-T12,SY-00279,E03,T12,142.911,sqm,142.911,,tôle,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,157.202,0.0,True,validation
+SY-00279-E05-T07,SY-00279,E05,T07,92.036,sqm,92.036,,grès cérame,synthetique,1143.087,2.363,0.0,0.0,0.0,0.0,94.337,0.0,0.0,0.0,True,validation
+SY-00281-E02-T03,SY-00281,E02,T03,164.63,cum,,164.63,béton 1:4:8 + béton armé M25,synthetique,58273.5,72.109,141.254,0.0,0.0,0.0,0.0,0.0,0.0,29929.23,True,validation
+SY-00281-E03-T03,SY-00281,E03,T03,169.597,cum,,169.597,béton armé M25,synthetique,67838.8,72.927,144.157,0.0,0.0,0.0,0.0,0.0,0.0,31545.042,True,validation
+SY-00281-E03-T04,SY-00281,E03,T04,362.213,sqm,362.213,,bloc AAC + brique,synthetique,4348.592,18.612,0.0,0.0,24726.992,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00281-E03-T05,SY-00281,E03,T05,19437.168,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,20409.026,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00281-E03-T06,SY-00281,E03,T06,1470.406,sqm,1470.406,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,9.28,0.0,0.0,0.0,0.0,True,validation
+SY-00281-E03-T12,SY-00281,E03,T12,176.973,sqm,176.973,,dalle étanchée,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,194.67,0.0,True,validation
+SY-00281-E04-T09,SY-00281,E04,T09,1323.501,sqm,1323.501,,mortier 1:6,synthetique,5850.781,25.041,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00281-E05-T07,SY-00281,E05,T07,365.165,sqm,365.165,,grès cérame,synthetique,4535.349,9.377,0.0,0.0,0.0,0.0,374.294,0.0,0.0,0.0,True,validation
+SY-00281-E05-T08,SY-00281,E05,T08,773.793,sqm,773.793,,émulsion intérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,93.629,0.0,0.0,True,validation
+SY-00282-E02-T03,SY-00282,E02,T03,3.431,cum,,3.431,béton 1:4:8 + béton armé M25,synthetique,1254.18,1.496,2.937,0.0,0.0,0.0,0.0,0.0,0.0,627.372,True,validation
+SY-00282-E03-T03,SY-00282,E03,T03,28.877,cum,,28.877,béton armé M25,synthetique,11550.8,12.417,24.545,0.0,0.0,0.0,0.0,0.0,0.0,5371.122,True,validation
+SY-00282-E03-T05,SY-00282,E03,T05,1804.524,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,1894.75,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00282-E03-T06,SY-00282,E03,T06,120.876,sqm,120.876,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,0.763,0.0,0.0,0.0,0.0,True,validation
+SY-00282-E03-T12,SY-00282,E03,T12,95.058,sqm,95.058,,dalle étanchée,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,104.564,0.0,True,validation
+SY-00282-E04-T09,SY-00282,E04,T09,156.96,sqm,156.96,,mortier 1:6,synthetique,565.056,2.418,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00282-E05-T07,SY-00282,E05,T07,4.798,sqm,4.798,,grès cérame,synthetique,59.591,0.123,0.0,0.0,0.0,0.0,4.918,0.0,0.0,0.0,True,validation
+SY-00282-E05-T08,SY-00282,E05,T08,243.131,sqm,243.131,,peinture extérieure + émulsion intérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,29.419,0.0,0.0,True,validation
+SY-00284-E02-T03,SY-00284,E02,T03,30.316,cum,,30.316,béton 1:4:8 + béton armé M25,synthetique,10462.35,13.325,26.058,0.0,0.0,0.0,0.0,0.0,0.0,5486.841,True,validation
+SY-00284-E03-T03,SY-00284,E03,T03,108.858,cum,,108.858,béton armé M25,synthetique,43543.2,46.809,92.529,0.0,0.0,0.0,0.0,0.0,0.0,20247.588,True,validation
+SY-00284-E03-T04,SY-00284,E03,T04,221.342,sqm,221.342,,brique,synthetique,2799.976,11.984,0.0,0.0,24792.517,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00284-E03-T05,SY-00284,E03,T05,1543.989,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,1621.188,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00284-E03-T06,SY-00284,E03,T06,486.552,sqm,486.552,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,3.071,0.0,0.0,0.0,0.0,True,validation
+SY-00284-E03-T12,SY-00284,E03,T12,59.876,sqm,59.876,,tôle,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,65.864,0.0,True,validation
+SY-00284-E04-T09,SY-00284,E04,T09,483.596,sqm,483.596,,mortier 1:6,synthetique,1740.946,7.451,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00284-E05-T07,SY-00284,E05,T07,134.867,sqm,134.867,,grès cérame,synthetique,1675.048,3.463,0.0,0.0,0.0,0.0,138.239,0.0,0.0,0.0,True,validation
+SY-00292-E02-T03,SY-00292,E02,T03,24.237,cum,,24.237,béton 1:4:8 + béton armé M25,synthetique,8247.18,10.674,20.853,0.0,0.0,0.0,0.0,0.0,0.0,4375.908,True,validation
+SY-00292-E03-T03,SY-00292,E03,T03,90.586,cum,,90.586,béton armé M25,synthetique,36234.4,38.952,76.998,0.0,0.0,0.0,0.0,0.0,0.0,16848.996,True,validation
+SY-00292-E03-T04,SY-00292,E03,T04,143.321,sqm,143.321,,brique,synthetique,1813.011,7.76,0.0,0.0,16053.385,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00292-E03-T05,SY-00292,E03,T05,1080.347,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,1134.364,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00292-E03-T06,SY-00292,E03,T06,628.241,sqm,628.241,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,3.965,0.0,0.0,0.0,0.0,True,validation
+SY-00292-E03-T12,SY-00292,E03,T12,83.608,sqm,83.608,,tôle,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,91.969,0.0,True,validation
+SY-00292-E04-T09,SY-00292,E04,T09,416.228,sqm,416.228,,mortier 1:6,synthetique,1498.421,6.413,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00292-E05-T07,SY-00292,E05,T07,139.804,sqm,139.804,,grès cérame,synthetique,1736.366,3.59,0.0,0.0,0.0,0.0,143.299,0.0,0.0,0.0,True,validation
+SY-00295-E02-T03,SY-00295,E02,T03,69.07,cum,,69.07,béton armé M25,synthetique,27628.0,29.7,58.709,0.0,0.0,0.0,0.0,0.0,0.0,12847.02,True,validation
+SY-00295-E03-T03,SY-00295,E03,T03,72.709,cum,,72.709,béton armé M25,synthetique,29083.6,31.265,61.803,0.0,0.0,0.0,0.0,0.0,0.0,13523.874,True,validation
+SY-00295-E03-T04,SY-00295,E03,T04,43.543,sqm,43.543,,bloc AAC,synthetique,478.973,2.05,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00295-E03-T06,SY-00295,E03,T06,630.387,sqm,630.387,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,3.978,0.0,0.0,0.0,0.0,True,validation
+SY-00295-E03-T12,SY-00295,E03,T12,57.163,sqm,57.163,,dalle étanchée,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,62.879,0.0,True,validation
+SY-00295-E04-T09,SY-00295,E04,T09,294.166,sqm,294.166,,mortier 1:6,synthetique,1058.998,4.533,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00295-E05-T07,SY-00295,E05,T07,165.615,sqm,165.615,,granit + grès cérame,synthetique,2056.938,4.253,0.0,0.0,0.0,0.0,169.755,0.0,0.0,0.0,True,validation
+SY-00295-E05-T08,SY-00295,E05,T08,172.166,sqm,172.166,,peinture extérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,20.832,0.0,0.0,True,validation
+SY-00298-E02-T03,SY-00298,E02,T03,12.843,cum,,12.843,béton 1:4:8 + béton armé M25,synthetique,4475.72,5.638,11.032,0.0,0.0,0.0,0.0,0.0,0.0,2328.402,True,validation
+SY-00298-E03-T03,SY-00298,E03,T03,51.097,cum,,51.097,béton armé M25,synthetique,20438.8,21.972,43.432,0.0,0.0,0.0,0.0,0.0,0.0,9504.042,True,validation
+SY-00298-E03-T04,SY-00298,E03,T04,106.209,sqm,106.209,,brique,synthetique,1343.544,5.75,0.0,0.0,11896.47,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00298-E03-T05,SY-00298,E03,T05,762.453,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,800.576,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00298-E03-T06,SY-00298,E03,T06,307.716,sqm,307.716,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,1.942,0.0,0.0,0.0,0.0,True,validation
+SY-00298-E03-T12,SY-00298,E03,T12,98.42,sqm,98.42,,tôle,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,108.262,0.0,True,validation
+SY-00298-E04-T09,SY-00298,E04,T09,198.768,sqm,198.768,,mortier 1:6,synthetique,715.565,3.063,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00298-E05-T07,SY-00298,E05,T07,55.606,sqm,55.606,,grès cérame,synthetique,690.627,1.428,0.0,0.0,0.0,0.0,56.996,0.0,0.0,0.0,True,validation
+SY-00305-E02-T03,SY-00305,E02,T03,59.059,cum,,59.059,béton 1:4:8 + béton armé M25,synthetique,17061.93,26.537,51.341,0.0,0.0,0.0,0.0,0.0,0.0,10385.865,True,validation
+SY-00305-E03-T03,SY-00305,E03,T03,54.583,cum,,54.583,béton armé M25,synthetique,21833.2,23.471,46.396,0.0,0.0,0.0,0.0,0.0,0.0,10152.438,True,validation
+SY-00305-E03-T04,SY-00305,E03,T04,107.826,sqm,107.826,,bloc AAC + brique,synthetique,1293.757,5.537,0.0,0.0,7309.213,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00305-E03-T05,SY-00305,E03,T05,6286.708,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,6601.043,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00305-E03-T06,SY-00305,E03,T06,473.235,sqm,473.235,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,2.987,0.0,0.0,0.0,0.0,True,validation
+SY-00305-E03-T12,SY-00305,E03,T12,162.124,sqm,162.124,,dalle étanchée,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,178.336,0.0,True,validation
+SY-00305-E04-T09,SY-00305,E04,T09,540.308,sqm,540.308,,mortier 1:6,synthetique,2340.115,10.016,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00305-E05-T07,SY-00305,E05,T07,151.384,sqm,151.384,,granit + grès cérame,synthetique,1880.189,3.888,0.0,0.0,0.0,0.0,155.169,0.0,0.0,0.0,True,validation
+SY-00305-E05-T08,SY-00305,E05,T08,432.324,sqm,432.324,,peinture extérieure + émulsion intérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,52.311,0.0,0.0,True,validation
+SY-00311-E02-T03,SY-00311,E02,T03,17.23,cum,,17.23,béton armé M25,synthetique,6892.0,7.409,14.646,0.0,0.0,0.0,0.0,0.0,0.0,3204.78,True,validation
+SY-00311-E03-T03,SY-00311,E03,T03,29.428,cum,,29.428,béton armé M25,synthetique,11771.2,12.654,25.014,0.0,0.0,0.0,0.0,0.0,0.0,5473.608,True,validation
+SY-00311-E03-T04,SY-00311,E03,T04,17.805,sqm,17.805,,bloc AAC,synthetique,195.855,0.838,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00311-E03-T06,SY-00311,E03,T06,255.141,sqm,255.141,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,1.61,0.0,0.0,0.0,0.0,True,validation
+SY-00311-E03-T12,SY-00311,E03,T12,49.378,sqm,49.378,,dalle étanchée,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,54.316,0.0,True,validation
+SY-00311-E04-T09,SY-00311,E04,T09,157.574,sqm,157.574,,mortier 1:6,synthetique,691.646,2.96,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00311-E05-T07,SY-00311,E05,T07,73.19,sqm,73.19,,granit + grès cérame,synthetique,909.02,1.88,0.0,0.0,0.0,0.0,75.02,0.0,0.0,0.0,True,validation
+SY-00311-E05-T08,SY-00311,E05,T08,221.759,sqm,221.759,,peinture extérieure + émulsion intérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,26.833,0.0,0.0,True,validation
+SY-00320-E02-T03,SY-00320,E02,T03,56.649,cum,,56.649,béton 1:4:8 + béton armé M25,synthetique,17908.95,25.185,48.978,0.0,0.0,0.0,0.0,0.0,0.0,10102.959,True,validation
+SY-00320-E03-T03,SY-00320,E03,T03,49.732,cum,,49.732,béton armé M25,synthetique,19892.8,21.385,42.272,0.0,0.0,0.0,0.0,0.0,0.0,9250.152,True,validation
+SY-00320-E03-T04,SY-00320,E03,T04,82.828,sqm,82.828,,bloc AAC + brique,synthetique,994.987,4.259,0.0,0.0,5694.14,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00320-E03-T05,SY-00320,E03,T05,4596.008,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,4825.808,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00320-E03-T06,SY-00320,E03,T06,431.176,sqm,431.176,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,2.721,0.0,0.0,0.0,0.0,True,validation
+SY-00320-E03-T12,SY-00320,E03,T12,156.521,sqm,156.521,,dalle étanchée,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,172.173,0.0,True,validation
+SY-00320-E04-T09,SY-00320,E04,T09,408.932,sqm,408.932,,mortier 1:6,synthetique,1740.797,7.451,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00320-E05-T07,SY-00320,E05,T07,128.357,sqm,128.357,,granit + grès cérame,synthetique,1594.194,3.296,0.0,0.0,0.0,0.0,131.566,0.0,0.0,0.0,True,validation
+SY-00320-E05-T08,SY-00320,E05,T08,413.497,sqm,413.497,,peinture extérieure + émulsion intérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,50.033,0.0,0.0,True,validation
+SY-00339-E02-T03,SY-00339,E02,T03,141.063,cum,,141.063,béton 1:4:8 + béton armé M25,synthetique,49479.89,61.865,121.111,0.0,0.0,0.0,0.0,0.0,0.0,25603.581,True,validation
+SY-00339-E03-T03,SY-00339,E03,T03,123.751,cum,,123.751,béton armé M25,synthetique,49500.4,53.213,105.188,0.0,0.0,0.0,0.0,0.0,0.0,23017.686,True,validation
+SY-00339-E03-T04,SY-00339,E03,T04,383.345,sqm,383.345,,bloc AAC + brique,synthetique,4654.73,19.922,0.0,0.0,29729.134,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00339-E03-T05,SY-00339,E03,T05,20519.669,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,21545.652,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00339-E03-T06,SY-00339,E03,T06,1072.921,sqm,1072.921,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,6.771,0.0,0.0,0.0,0.0,True,validation
+SY-00339-E04-T09,SY-00339,E04,T09,346.447,sqm,346.447,,mortier 1:6,synthetique,2078.682,8.897,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00339-E05-T07,SY-00339,E05,T07,413.61,sqm,413.61,,granit + grès cérame,synthetique,5137.036,10.622,0.0,0.0,0.0,0.0,423.95,0.0,0.0,0.0,True,validation
+SY-00339-E05-T08,SY-00339,E05,T08,1068.781,sqm,1068.781,,peinture extérieure + émulsion intérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,129.323,0.0,0.0,True,validation
+SY-00340-E02-T03,SY-00340,E02,T03,1.805,cum,,1.805,béton 1:4:8,synthetique,306.85,0.848,1.606,0.0,0.0,0.0,0.0,0.0,0.0,297.825,True,validation
+SY-00340-E03-T03,SY-00340,E03,T03,18.948,cum,,18.948,béton armé M25,synthetique,7579.2,8.148,16.106,0.0,0.0,0.0,0.0,0.0,0.0,3524.328,True,validation
+SY-00340-E03-T05,SY-00340,E03,T05,4239.543,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,4451.52,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00340-E03-T06,SY-00340,E03,T06,131.053,sqm,131.053,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,0.827,0.0,0.0,0.0,0.0,True,validation
+SY-00340-E03-T12,SY-00340,E03,T12,143.168,sqm,143.168,,dalle étanchée,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,157.485,0.0,True,validation
+SY-00340-E04-T09,SY-00340,E04,T09,2650.415,sqm,2650.415,,mortier 1:6,synthetique,9541.494,40.838,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00340-E05-T07,SY-00340,E05,T07,718.479,sqm,718.479,,grès cérame,synthetique,8923.509,18.451,0.0,0.0,0.0,0.0,736.441,0.0,0.0,0.0,True,validation
+SY-00340-E05-T08,SY-00340,E05,T08,3217.084,sqm,3217.084,,peinture extérieure + émulsion intérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,389.267,0.0,0.0,True,validation
+SY-00344-E02-T03,SY-00344,E02,T03,7.529,cum,,7.529,béton 1:4:8 + béton armé M25,synthetique,2740.66,3.285,6.447,0.0,0.0,0.0,0.0,0.0,0.0,1375.656,True,validation
+SY-00344-E03-T03,SY-00344,E03,T03,77.095,cum,,77.095,béton armé M25,synthetique,30838.0,33.151,65.531,0.0,0.0,0.0,0.0,0.0,0.0,14339.67,True,validation
+SY-00344-E03-T05,SY-00344,E03,T05,4673.365,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,4907.033,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00344-E03-T06,SY-00344,E03,T06,352.272,sqm,352.272,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,2.223,0.0,0.0,0.0,0.0,True,validation
+SY-00344-E03-T12,SY-00344,E03,T12,117.699,sqm,117.699,,dalle étanchée,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,129.469,0.0,True,validation
+SY-00344-E04-T09,SY-00344,E04,T09,475.163,sqm,475.163,,mortier 1:6,synthetique,1710.587,7.321,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00344-E05-T07,SY-00344,E05,T07,10.365,sqm,10.365,,grès cérame,synthetique,128.733,0.266,0.0,0.0,0.0,0.0,10.624,0.0,0.0,0.0,True,validation
+SY-00344-E05-T08,SY-00344,E05,T08,565.451,sqm,565.451,,peinture extérieure + émulsion intérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,68.42,0.0,0.0,True,validation
+SY-00347-E02-T03,SY-00347,E02,T03,9.699,cum,,9.699,béton 1:4:8,synthetique,1648.83,4.559,8.632,0.0,0.0,0.0,0.0,0.0,0.0,1600.335,True,validation
+SY-00347-E03-T12,SY-00347,E03,T12,73.529,sqm,73.529,,tôle,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,80.882,0.0,True,validation
+SY-00347-E04-T09,SY-00347,E04,T09,598.602,sqm,598.602,,mortier 1:6,synthetique,2154.967,9.223,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00347-E05-T08,SY-00347,E05,T08,500.406,sqm,500.406,,émulsion intérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,60.549,0.0,0.0,True,validation
+SY-00355-E02-T03,SY-00355,E02,T03,57.392,cum,,57.392,béton 1:4:8 + béton armé M25,synthetique,17889.21,25.56,49.665,0.0,0.0,0.0,0.0,0.0,0.0,10212.219,True,validation
+SY-00355-E03-T04,SY-00355,E03,T04,47.099,sqm,47.099,,bloc AAC,synthetique,518.089,2.217,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00355-E03-T12,SY-00355,E03,T12,149.921,sqm,149.921,,dalle étanchée,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,164.913,0.0,True,validation
+SY-00355-E04-T09,SY-00355,E04,T09,393.861,sqm,393.861,,mortier 1:6,synthetique,1749.704,7.489,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00355-E05-T07,SY-00355,E05,T07,164.516,sqm,164.516,,granit + grès cérame,synthetique,2043.289,4.225,0.0,0.0,0.0,0.0,168.629,0.0,0.0,0.0,True,validation
+SY-00355-E05-T08,SY-00355,E05,T08,113.334,sqm,113.334,,peinture extérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,13.713,0.0,0.0,True,validation
+SY-00358-E02-T03,SY-00358,E02,T03,69.471,cum,,69.471,béton armé M25,synthetique,27788.4,29.873,59.05,0.0,0.0,0.0,0.0,0.0,0.0,12921.606,True,validation
+SY-00358-E03-T03,SY-00358,E03,T03,148.424,cum,,148.424,béton armé M25,synthetique,59369.6,63.822,126.16,0.0,0.0,0.0,0.0,0.0,0.0,27606.864,True,validation
+SY-00358-E03-T04,SY-00358,E03,T04,233.009,sqm,233.009,,bloc AAC + brique,synthetique,2819.931,12.069,0.0,0.0,17435.029,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00358-E03-T05,SY-00358,E03,T05,16533.403,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,17360.073,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00358-E03-T06,SY-00358,E03,T06,1286.836,sqm,1286.836,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,8.121,0.0,0.0,0.0,0.0,True,validation
+SY-00358-E04-T09,SY-00358,E04,T09,834.438,sqm,834.438,,mortier 1:6,synthetique,3779.443,16.176,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00358-E05-T07,SY-00358,E05,T07,294.82,sqm,294.82,,granit + grès cérame,synthetique,3661.664,7.571,0.0,0.0,0.0,0.0,302.19,0.0,0.0,0.0,True,validation
+SY-00358-E05-T08,SY-00358,E05,T08,758.269,sqm,758.269,,peinture extérieure + émulsion intérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,91.751,0.0,0.0,True,validation
+SY-00367-E02-T03,SY-00367,E02,T03,16.067,cum,,16.067,béton 1:4:8,synthetique,2731.39,7.551,14.3,0.0,0.0,0.0,0.0,0.0,0.0,2651.055,True,validation
+SY-00374-E02-T03,SY-00374,E02,T03,9.769,cum,,9.769,béton armé M25,synthetique,3907.6,4.201,8.304,0.0,0.0,0.0,0.0,0.0,0.0,1817.034,True,validation
+SY-00374-E03-T03,SY-00374,E03,T03,15.636,cum,,15.636,béton armé M25,synthetique,6254.4,6.723,13.291,0.0,0.0,0.0,0.0,0.0,0.0,2908.296,True,validation
+SY-00374-E03-T04,SY-00374,E03,T04,230.339,sqm,230.339,,brique,synthetique,2913.788,12.471,0.0,0.0,25800.271,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00374-E03-T05,SY-00374,E03,T05,1032.286,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,1083.9,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00374-E03-T06,SY-00374,E03,T06,204.263,sqm,204.263,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,1.289,0.0,0.0,0.0,0.0,True,validation
+SY-00374-E03-T12,SY-00374,E03,T12,79.56,sqm,79.56,,tôle,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,87.516,0.0,True,validation
+SY-00374-E05-T07,SY-00374,E05,T07,119.535,sqm,119.535,,grès cérame,synthetique,1484.625,3.07,0.0,0.0,0.0,0.0,122.523,0.0,0.0,0.0,True,validation
+SY-00379-E02-T03,SY-00379,E02,T03,37.039,cum,,37.039,béton 1:4:8 + béton armé M25,synthetique,11341.68,16.531,32.087,0.0,0.0,0.0,0.0,0.0,0.0,6572.07,True,validation
+SY-00379-E03-T03,SY-00379,E03,T03,44.941,cum,,44.941,béton armé M25,synthetique,17976.4,19.325,38.2,0.0,0.0,0.0,0.0,0.0,0.0,8359.026,True,validation
+SY-00379-E03-T04,SY-00379,E03,T04,63.827,sqm,63.827,,bloc AAC + brique,synthetique,745.951,3.193,0.0,0.0,2977.002,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00379-E03-T05,SY-00379,E03,T05,5153.152,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,5410.81,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00379-E03-T06,SY-00379,E03,T06,389.638,sqm,389.638,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,2.459,0.0,0.0,0.0,0.0,True,validation
+SY-00379-E03-T12,SY-00379,E03,T12,125.173,sqm,125.173,,dalle étanchée,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,137.69,0.0,True,validation
+SY-00379-E04-T09,SY-00379,E04,T09,355.643,sqm,355.643,,mortier 1:6,synthetique,1614.498,6.91,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00379-E05-T07,SY-00379,E05,T07,111.038,sqm,111.038,,granit + grès cérame,synthetique,1379.092,2.851,0.0,0.0,0.0,0.0,113.814,0.0,0.0,0.0,True,validation
+SY-00379-E05-T08,SY-00379,E05,T08,274.791,sqm,274.791,,peinture extérieure + émulsion intérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,33.25,0.0,0.0,True,validation
+SY-00386-E02-T03,SY-00386,E02,T03,29.767,cum,,29.767,béton armé M25,synthetique,11906.8,12.8,25.302,0.0,0.0,0.0,0.0,0.0,0.0,5536.662,True,validation
+SY-00386-E03-T03,SY-00386,E03,T03,51.894,cum,,51.894,béton armé M25,synthetique,20757.6,22.314,44.11,0.0,0.0,0.0,0.0,0.0,0.0,9652.284,True,validation
+SY-00386-E03-T04,SY-00386,E03,T04,29.273,sqm,29.273,,bloc AAC,synthetique,322.003,1.378,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00386-E03-T06,SY-00386,E03,T06,449.921,sqm,449.921,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,2.84,0.0,0.0,0.0,0.0,True,validation
+SY-00386-E03-T12,SY-00386,E03,T12,112.456,sqm,112.456,,dalle étanchée,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,123.702,0.0,True,validation
+SY-00386-E04-T09,SY-00386,E04,T09,327.133,sqm,327.133,,mortier 1:6,synthetique,1441.667,6.17,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00386-E05-T07,SY-00386,E05,T07,139.921,sqm,139.921,,granit + grès cérame,synthetique,1737.819,3.593,0.0,0.0,0.0,0.0,143.419,0.0,0.0,0.0,True,validation
+SY-00386-E05-T08,SY-00386,E05,T08,378.406,sqm,378.406,,peinture extérieure + émulsion intérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,45.787,0.0,0.0,True,validation
+SY-00388-E02-T03,SY-00388,E02,T03,19.199,cum,,19.199,béton 1:4:8,synthetique,3263.83,9.024,17.087,0.0,0.0,0.0,0.0,0.0,0.0,3167.835,True,validation
+SY-00388-E03-T04,SY-00388,E03,T04,87.655,sqm,87.655,,brique,synthetique,1108.836,4.746,0.0,0.0,9818.237,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00388-E03-T12,SY-00388,E03,T12,36.974,sqm,36.974,,dalle étanchée,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,40.671,0.0,True,validation
+SY-00388-E04-T09,SY-00388,E04,T09,350.771,sqm,350.771,,mortier 1:6,synthetique,1262.776,5.405,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00388-E05-T07,SY-00388,E05,T07,248.538,sqm,248.538,,granit + grès cérame,synthetique,3086.842,6.382,0.0,0.0,0.0,0.0,254.751,0.0,0.0,0.0,True,validation
+SY-00396-E02-T03,SY-00396,E02,T03,89.055,cum,,89.055,béton 1:4:8 + béton armé M25,synthetique,29480.77,39.362,76.765,0.0,0.0,0.0,0.0,0.0,0.0,16003.509,True,validation
+SY-00396-E03-T04,SY-00396,E03,T04,159.405,sqm,159.405,,bloc AAC + brique,synthetique,1909.863,8.174,0.0,0.0,10617.764,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00396-E03-T05,SY-00396,E03,T05,12926.94,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,13573.287,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00396-E04-T09,SY-00396,E04,T09,590.629,sqm,590.629,,mortier 1:6,synthetique,2760.676,11.816,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00396-E05-T07,SY-00396,E05,T07,74.246,sqm,74.246,,granit,synthetique,922.135,1.907,0.0,0.0,0.0,0.0,76.102,0.0,0.0,0.0,True,validation
+SY-00396-E05-T08,SY-00396,E05,T08,889.374,sqm,889.374,,peinture extérieure + émulsion intérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,107.614,0.0,0.0,True,validation
+SY-00397-E02-T03,SY-00397,E02,T03,5.983,cum,,5.983,béton armé M25,synthetique,2393.2,2.573,5.086,0.0,0.0,0.0,0.0,0.0,0.0,1112.838,True,validation
+SY-00397-E03-T03,SY-00397,E03,T03,17.165,cum,,17.165,béton armé M25,synthetique,6866.0,7.381,14.59,0.0,0.0,0.0,0.0,0.0,0.0,3192.69,True,validation
+SY-00397-E03-T04,SY-00397,E03,T04,153.638,sqm,153.638,,brique,synthetique,1943.521,8.318,0.0,0.0,17208.992,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00397-E03-T05,SY-00397,E03,T05,879.502,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,923.477,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00397-E03-T06,SY-00397,E03,T06,172.005,sqm,172.005,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,1.086,0.0,0.0,0.0,0.0,True,validation
+SY-00397-E03-T12,SY-00397,E03,T12,149.403,sqm,149.403,,tôle,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,164.343,0.0,True,validation
+SY-00397-E05-T07,SY-00397,E05,T07,110.451,sqm,110.451,,grès cérame,synthetique,1371.801,2.836,0.0,0.0,0.0,0.0,113.212,0.0,0.0,0.0,True,validation
+SY-00398-E02-T03,SY-00398,E02,T03,127.374,cum,,127.374,béton armé M25,synthetique,50949.6,54.771,108.268,0.0,0.0,0.0,0.0,0.0,0.0,23691.564,True,validation
+SY-00398-E03-T04,SY-00398,E03,T04,168.514,sqm,168.514,,brique,synthetique,2131.702,9.124,0.0,0.0,18875.253,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00398-E03-T05,SY-00398,E03,T05,22534.362,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,23661.08,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00398-E04-T09,SY-00398,E04,T09,1811.4,sqm,1811.4,,mortier 1:6,synthetique,7883.863,33.743,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00398-E05-T07,SY-00398,E05,T07,500.853,sqm,500.853,,granit + grès cérame,synthetique,6220.594,12.862,0.0,0.0,0.0,0.0,513.374,0.0,0.0,0.0,True,validation
+SY-00404-E02-T03,SY-00404,E02,T03,2.501,cum,,2.501,béton armé M25,synthetique,1000.4,1.075,2.126,0.0,0.0,0.0,0.0,0.0,0.0,465.186,True,validation
+SY-00404-E03-T03,SY-00404,E03,T03,6.067,cum,,6.067,béton armé M25,synthetique,2426.8,2.609,5.157,0.0,0.0,0.0,0.0,0.0,0.0,1128.462,True,validation
+SY-00404-E03-T04,SY-00404,E03,T04,67.914,sqm,67.914,,brique,synthetique,859.112,3.677,0.0,0.0,7607.047,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00404-E03-T05,SY-00404,E03,T05,443.991,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,466.191,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00404-E03-T06,SY-00404,E03,T06,101.26,sqm,101.26,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,0.639,0.0,0.0,0.0,0.0,True,validation
+SY-00404-E03-T12,SY-00404,E03,T12,61.455,sqm,61.455,,tôle,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,67.6,0.0,True,validation
+SY-00404-E05-T07,SY-00404,E05,T07,63.744,sqm,63.744,,grès cérame,synthetique,791.7,1.637,0.0,0.0,0.0,0.0,65.338,0.0,0.0,0.0,True,validation
+SY-00408-E02-T03,SY-00408,E02,T03,1.969,cum,,1.969,béton 1:4:8,synthetique,334.73,0.925,1.752,0.0,0.0,0.0,0.0,0.0,0.0,324.885,True,validation
+SY-00408-E03-T03,SY-00408,E03,T03,18.153,cum,,18.153,béton armé M25,synthetique,7261.2,7.806,15.43,0.0,0.0,0.0,0.0,0.0,0.0,3376.458,True,validation
+SY-00408-E03-T05,SY-00408,E03,T05,4389.084,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,4608.538,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00408-E03-T06,SY-00408,E03,T06,138.66,sqm,138.66,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,0.875,0.0,0.0,0.0,0.0,True,validation
+SY-00408-E03-T12,SY-00408,E03,T12,177.918,sqm,177.918,,dalle étanchée,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,195.71,0.0,True,validation
+SY-00408-E04-T09,SY-00408,E04,T09,2834.79,sqm,2834.79,,mortier 1:6,synthetique,10205.244,43.678,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00408-E05-T07,SY-00408,E05,T07,693.965,sqm,693.965,,grès cérame,synthetique,8619.045,17.821,0.0,0.0,0.0,0.0,711.314,0.0,0.0,0.0,True,validation
+SY-00408-E05-T08,SY-00408,E05,T08,2505.965,sqm,2505.965,,peinture extérieure + émulsion intérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,303.222,0.0,0.0,True,validation
+SY-00416-E02-T03,SY-00416,E02,T03,33.934,cum,,33.934,béton 1:4:8 + béton armé M25,synthetique,11512.11,14.95,29.202,0.0,0.0,0.0,0.0,0.0,0.0,6123.501,True,validation
+SY-00416-E03-T03,SY-00416,E03,T03,17.452,cum,,17.452,béton armé M25,synthetique,6980.8,7.504,14.834,0.0,0.0,0.0,0.0,0.0,0.0,3246.072,True,validation
+SY-00416-E03-T04,SY-00416,E03,T04,45.31,sqm,45.31,,bloc AAC + brique,synthetique,537.084,2.299,0.0,0.0,2625.402,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00416-E03-T05,SY-00416,E03,T05,1944.448,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,2041.67,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00416-E03-T06,SY-00416,E03,T06,151.309,sqm,151.309,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,0.955,0.0,0.0,0.0,0.0,True,validation
+SY-00416-E03-T12,SY-00416,E03,T12,67.418,sqm,67.418,,dalle étanchée,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,74.16,0.0,True,validation
+SY-00416-E04-T09,SY-00416,E04,T09,120.224,sqm,120.224,,mortier 1:6,synthetique,542.328,2.321,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00416-E05-T07,SY-00416,E05,T07,50.015,sqm,50.015,,granit + grès cérame,synthetique,621.186,1.284,0.0,0.0,0.0,0.0,51.265,0.0,0.0,0.0,True,validation
+SY-00416-E05-T08,SY-00416,E05,T08,150.929,sqm,150.929,,peinture extérieure + émulsion intérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,18.262,0.0,0.0,True,validation
+SY-00417-E02-T03,SY-00417,E02,T03,8.651,cum,,8.651,béton 1:4:8 + béton armé M25,synthetique,2641.37,3.862,7.496,0.0,0.0,0.0,0.0,0.0,0.0,1534.305,True,validation
+SY-00417-E03-T03,SY-00417,E03,T03,26.313,cum,,26.313,béton armé M25,synthetique,10525.2,11.315,22.366,0.0,0.0,0.0,0.0,0.0,0.0,4894.218,True,validation
+SY-00417-E03-T04,SY-00417,E03,T04,180.436,sqm,180.436,,brique,synthetique,2282.515,9.769,0.0,0.0,20210.636,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00417-E03-T05,SY-00417,E03,T05,4388.704,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,4608.139,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00417-E03-T06,SY-00417,E03,T06,291.219,sqm,291.219,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,1.838,0.0,0.0,0.0,0.0,True,validation
+SY-00417-E03-T12,SY-00417,E03,T12,63.277,sqm,63.277,,tôle,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,69.605,0.0,True,validation
+SY-00417-E04-T09,SY-00417,E04,T09,449.249,sqm,449.249,,mortier 1:6,synthetique,1617.296,6.922,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00417-E05-T07,SY-00417,E05,T07,73.037,sqm,73.037,,grès cérame,synthetique,907.12,1.876,0.0,0.0,0.0,0.0,74.863,0.0,0.0,0.0,True,validation
+SY-00417-E05-T08,SY-00417,E05,T08,696.576,sqm,696.576,,peinture extérieure + émulsion intérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,84.286,0.0,0.0,True,validation
+SY-00419-E02-T03,SY-00419,E02,T03,4.606,cum,,4.606,béton armé M25,synthetique,1842.4,1.981,3.915,0.0,0.0,0.0,0.0,0.0,0.0,856.716,True,validation
+SY-00419-E03-T03,SY-00419,E03,T03,9.049,cum,,9.049,béton armé M25,synthetique,3619.6,3.891,7.692,0.0,0.0,0.0,0.0,0.0,0.0,1683.114,True,validation
+SY-00419-E03-T04,SY-00419,E03,T04,91.711,sqm,91.711,,brique,synthetique,1160.144,4.965,0.0,0.0,10272.549,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00419-E03-T05,SY-00419,E03,T05,607.096,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,637.451,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00419-E03-T06,SY-00419,E03,T06,133.803,sqm,133.803,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,0.844,0.0,0.0,0.0,0.0,True,validation
+SY-00419-E03-T12,SY-00419,E03,T12,64.052,sqm,64.052,,tôle,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,70.457,0.0,True,validation
+SY-00419-E05-T07,SY-00419,E05,T07,77.427,sqm,77.427,,grès cérame,synthetique,961.643,1.988,0.0,0.0,0.0,0.0,79.363,0.0,0.0,0.0,True,validation
+SY-00420-E02-T03,SY-00420,E02,T03,84.183,cum,,84.183,béton 1:4:8 + béton armé M25,synthetique,29855.89,36.863,72.219,0.0,0.0,0.0,0.0,0.0,0.0,15309.501,True,validation
+SY-00420-E03-T03,SY-00420,E03,T03,90.323,cum,,90.323,béton armé M25,synthetique,36129.2,38.839,76.775,0.0,0.0,0.0,0.0,0.0,0.0,16800.078,True,validation
+SY-00420-E03-T04,SY-00420,E03,T04,166.618,sqm,166.618,,bloc AAC + brique,synthetique,1972.586,8.443,0.0,0.0,9489.487,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00420-E03-T05,SY-00420,E03,T05,9289.619,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,9754.1,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00420-E03-T06,SY-00420,E03,T06,783.1,sqm,783.1,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,4.942,0.0,0.0,0.0,0.0,True,validation
+SY-00420-E03-T12,SY-00420,E03,T12,90.108,sqm,90.108,,dalle étanchée,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,99.119,0.0,True,validation
+SY-00420-E04-T09,SY-00420,E04,T09,462.528,sqm,462.528,,mortier 1:6,synthetique,2127.61,9.106,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00420-E05-T07,SY-00420,E05,T07,260.716,sqm,260.716,,granit + grès cérame,synthetique,3238.093,6.695,0.0,0.0,0.0,0.0,267.234,0.0,0.0,0.0,True,validation
+SY-00420-E05-T08,SY-00420,E05,T08,307.536,sqm,307.536,,émulsion intérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,37.212,0.0,0.0,True,validation
+SY-00423-E02-T03,SY-00423,E02,T03,15.14,cum,,15.14,béton 1:4:8,synthetique,2573.8,7.116,13.475,0.0,0.0,0.0,0.0,0.0,0.0,2498.1,True,validation
+SY-00423-E03-T03,SY-00423,E03,T03,66.009,cum,,66.009,béton armé M25,synthetique,26403.6,28.384,56.108,0.0,0.0,0.0,0.0,0.0,0.0,12277.674,True,validation
+SY-00423-E03-T06,SY-00423,E03,T06,572.298,sqm,572.298,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,3.612,0.0,0.0,0.0,0.0,True,validation
+SY-00423-E03-T12,SY-00423,E03,T12,100.25,sqm,100.25,,dalle étanchée,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,110.275,0.0,True,validation
+SY-00423-E04-T09,SY-00423,E04,T09,526.738,sqm,526.738,,mortier 1:6,synthetique,2385.703,10.211,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00423-E05-T07,SY-00423,E05,T07,219.175,sqm,219.175,,granit + grès cérame,synthetique,2722.154,5.628,0.0,0.0,0.0,0.0,224.654,0.0,0.0,0.0,True,validation
+SY-00423-E05-T08,SY-00423,E05,T08,569.114,sqm,569.114,,émulsion intérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,68.863,0.0,0.0,True,validation
+SY-00430-E02-T03,SY-00430,E02,T03,35.633,cum,,35.633,béton 1:4:8 + béton armé M25,synthetique,12043.36,15.707,30.672,0.0,0.0,0.0,0.0,0.0,0.0,6425.97,True,validation
+SY-00430-E03-T03,SY-00430,E03,T03,140.547,cum,,140.547,béton armé M25,synthetique,56218.8,60.435,119.465,0.0,0.0,0.0,0.0,0.0,0.0,26141.742,True,validation
+SY-00430-E03-T04,SY-00430,E03,T04,291.333,sqm,291.333,,brique,synthetique,3685.362,15.773,0.0,0.0,32632.209,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00430-E03-T05,SY-00430,E03,T05,2413.04,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,2533.692,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00430-E03-T06,SY-00430,E03,T06,714.627,sqm,714.627,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,4.51,0.0,0.0,0.0,0.0,True,validation
+SY-00430-E03-T12,SY-00430,E03,T12,74.536,sqm,74.536,,tôle,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,81.99,0.0,True,validation
+SY-00430-E04-T09,SY-00430,E04,T09,667.119,sqm,667.119,,mortier 1:6,synthetique,2401.628,10.279,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00430-E05-T07,SY-00430,E05,T07,218.97,sqm,218.97,,grès cérame,synthetique,2719.607,5.623,0.0,0.0,0.0,0.0,224.444,0.0,0.0,0.0,True,validation
+SY-00433-E02-T03,SY-00433,E02,T03,35.522,cum,,35.522,béton 1:4:8 + béton armé M25,synthetique,11159.69,15.805,30.724,0.0,0.0,0.0,0.0,0.0,0.0,6328.695,True,validation
+SY-00433-E03-T04,SY-00433,E03,T04,22.528,sqm,22.528,,bloc AAC,synthetique,247.808,1.061,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00433-E03-T12,SY-00433,E03,T12,107.788,sqm,107.788,,dalle étanchée,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,118.567,0.0,True,validation
+SY-00433-E04-T09,SY-00433,E04,T09,201.02,sqm,201.02,,mortier 1:6,synthetique,956.167,4.092,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00433-E05-T07,SY-00433,E05,T07,114.578,sqm,114.578,,granit + grès cérame,synthetique,1423.059,2.942,0.0,0.0,0.0,0.0,117.442,0.0,0.0,0.0,True,validation
+SY-00433-E05-T08,SY-00433,E05,T08,75.081,sqm,75.081,,peinture extérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,9.085,0.0,0.0,True,validation
+SY-00437-E02-T03,SY-00437,E02,T03,1.573,cum,,1.573,béton 1:4:8,synthetique,267.41,0.739,1.4,0.0,0.0,0.0,0.0,0.0,0.0,259.545,True,validation
+SY-00437-E03-T03,SY-00437,E03,T03,19.33,cum,,19.33,béton armé M25,synthetique,7732.0,8.312,16.43,0.0,0.0,0.0,0.0,0.0,0.0,3595.38,True,validation
+SY-00437-E03-T05,SY-00437,E03,T05,2915.009,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,3060.759,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00437-E03-T06,SY-00437,E03,T06,112.44,sqm,112.44,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,0.71,0.0,0.0,0.0,0.0,True,validation
+SY-00437-E03-T12,SY-00437,E03,T12,173.583,sqm,173.583,,dalle étanchée,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,190.941,0.0,True,validation
+SY-00437-E04-T09,SY-00437,E04,T09,2186.14,sqm,2186.14,,mortier 1:6,synthetique,7870.104,33.684,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00437-E05-T07,SY-00437,E05,T07,527.661,sqm,527.661,,grès cérame,synthetique,6553.55,13.55,0.0,0.0,0.0,0.0,540.853,0.0,0.0,0.0,True,validation
+SY-00437-E05-T08,SY-00437,E05,T08,1802.656,sqm,1802.656,,peinture extérieure + émulsion intérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,218.121,0.0,0.0,True,validation
+SY-00439-E02-T03,SY-00439,E02,T03,78.232,cum,,78.232,béton 1:4:8 + béton armé M25,synthetique,26821.6,34.417,67.275,0.0,0.0,0.0,0.0,0.0,0.0,14142.912,True,validation
+SY-00439-E03-T03,SY-00439,E03,T03,58.81,cum,,58.81,béton armé M25,synthetique,23524.0,25.288,49.988,0.0,0.0,0.0,0.0,0.0,0.0,10938.66,True,validation
+SY-00439-E03-T04,SY-00439,E03,T04,164.489,sqm,164.489,,bloc AAC + brique,synthetique,1937.835,8.294,0.0,0.0,8720.203,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00439-E03-T05,SY-00439,E03,T05,5571.669,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,5850.252,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00439-E03-T06,SY-00439,E03,T06,509.883,sqm,509.883,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,3.218,0.0,0.0,0.0,0.0,True,validation
+SY-00439-E03-T12,SY-00439,E03,T12,72.296,sqm,72.296,,dalle étanchée,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,79.526,0.0,True,validation
+SY-00439-E04-T09,SY-00439,E04,T09,267.505,sqm,267.505,,mortier 1:6,synthetique,1605.03,6.87,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00439-E05-T07,SY-00439,E05,T07,167.535,sqm,167.535,,granit + grès cérame,synthetique,2080.785,4.302,0.0,0.0,0.0,0.0,171.723,0.0,0.0,0.0,True,validation
+SY-00439-E05-T08,SY-00439,E05,T08,656.349,sqm,656.349,,peinture extérieure + émulsion intérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,79.418,0.0,0.0,True,validation
+SY-00443-E02-T03,SY-00443,E02,T03,213.368,cum,,213.368,béton 1:4:8 + béton armé M25,synthetique,64536.11,95.368,184.982,0.0,0.0,0.0,0.0,0.0,0.0,37786.305,True,validation
+SY-00443-E03-T03,SY-00443,E03,T03,249.851,cum,,249.851,béton armé M25,synthetique,99940.4,107.436,212.373,0.0,0.0,0.0,0.0,0.0,0.0,46472.286,True,validation
+SY-00443-E03-T04,SY-00443,E03,T04,422.71,sqm,422.71,,bloc AAC + brique,synthetique,5004.958,21.421,0.0,0.0,24109.144,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00443-E03-T05,SY-00443,E03,T05,24847.022,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,26089.373,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00443-E03-T06,SY-00443,E03,T06,2166.208,sqm,2166.208,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,13.671,0.0,0.0,0.0,0.0,True,validation
+SY-00443-E03-T12,SY-00443,E03,T12,186.067,sqm,186.067,,dalle étanchée,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,204.674,0.0,True,validation
+SY-00443-E04-T09,SY-00443,E04,T09,1823.868,sqm,1823.868,,mortier 1:6,synthetique,8292.557,35.492,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00443-E05-T07,SY-00443,E05,T07,672.127,sqm,672.127,,granit + grès cérame,synthetique,8347.817,17.26,0.0,0.0,0.0,0.0,688.93,0.0,0.0,0.0,True,validation
+SY-00443-E05-T08,SY-00443,E05,T08,1879.013,sqm,1879.013,,peinture extérieure + émulsion intérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,227.361,0.0,0.0,True,validation
+SY-00447-E02-T03,SY-00447,E02,T03,13.265,cum,,13.265,béton 1:4:8,synthetique,2255.05,6.235,11.806,0.0,0.0,0.0,0.0,0.0,0.0,2188.725,True,validation
+SY-00447-E03-T12,SY-00447,E03,T12,85.567,sqm,85.567,,tôle,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,94.124,0.0,True,validation
+SY-00447-E04-T09,SY-00447,E04,T09,919.451,sqm,919.451,,mortier 1:6,synthetique,3310.024,14.167,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00447-E05-T08,SY-00447,E05,T08,776.827,sqm,776.827,,émulsion intérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,93.996,0.0,0.0,True,validation
+SY-00452-E02-T03,SY-00452,E02,T03,9.119,cum,,9.119,béton 1:4:8,synthetique,1550.23,4.286,8.116,0.0,0.0,0.0,0.0,0.0,0.0,1504.635,True,validation
+SY-00452-E03-T03,SY-00452,E03,T03,31.877,cum,,31.877,béton armé M25,synthetique,12750.8,13.707,27.095,0.0,0.0,0.0,0.0,0.0,0.0,5929.122,True,validation
+SY-00452-E03-T04,SY-00452,E03,T04,30.663,sqm,30.663,,bloc AAC,synthetique,337.293,1.444,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00452-E03-T06,SY-00452,E03,T06,276.374,sqm,276.374,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,1.744,0.0,0.0,0.0,0.0,True,validation
+SY-00452-E03-T12,SY-00452,E03,T12,88.278,sqm,88.278,,dalle étanchée,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,97.106,0.0,True,validation
+SY-00452-E04-T09,SY-00452,E04,T09,82.899,sqm,82.899,,mortier 1:6,synthetique,497.394,2.129,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00452-E05-T07,SY-00452,E05,T07,83.903,sqm,83.903,,grès cérame,synthetique,1042.075,2.155,0.0,0.0,0.0,0.0,86.001,0.0,0.0,0.0,True,validation
+SY-00452-E05-T08,SY-00452,E05,T08,376.223,sqm,376.223,,peinture extérieure + émulsion intérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,45.523,0.0,0.0,True,validation
+SY-00464-E02-T03,SY-00464,E02,T03,27.031,cum,,27.031,béton 1:4:8 + béton armé M25,synthetique,9099.13,11.921,23.274,0.0,0.0,0.0,0.0,0.0,0.0,4871.337,True,validation
+SY-00464-E03-T03,SY-00464,E03,T03,103.92,cum,,103.92,béton armé M25,synthetique,41568.0,44.686,88.332,0.0,0.0,0.0,0.0,0.0,0.0,19329.12,True,validation
+SY-00464-E03-T04,SY-00464,E03,T04,209.149,sqm,209.149,,brique,synthetique,2645.735,11.324,0.0,0.0,23426.779,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00464-E03-T05,SY-00464,E03,T05,1583.574,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,1662.753,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00464-E03-T06,SY-00464,E03,T06,543.748,sqm,543.748,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,3.432,0.0,0.0,0.0,0.0,True,validation
+SY-00464-E03-T12,SY-00464,E03,T12,91.28,sqm,91.28,,tôle,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,100.408,0.0,True,validation
+SY-00464-E04-T09,SY-00464,E04,T09,465.599,sqm,465.599,,mortier 1:6,synthetique,1676.156,7.174,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00464-E05-T07,SY-00464,E05,T07,152.566,sqm,152.566,,grès cérame,synthetique,1894.87,3.918,0.0,0.0,0.0,0.0,156.38,0.0,0.0,0.0,True,validation
+SY-00474-E02-T03,SY-00474,E02,T03,177.24,cum,,177.24,béton 1:4:8 + béton armé M25,synthetique,62872.45,77.609,152.049,0.0,0.0,0.0,0.0,0.0,0.0,32234.055,True,validation
+SY-00474-E03-T03,SY-00474,E03,T03,139.735,cum,,139.735,béton armé M25,synthetique,55894.0,60.086,118.775,0.0,0.0,0.0,0.0,0.0,0.0,25990.71,True,validation
+SY-00474-E03-T04,SY-00474,E03,T04,433.8,sqm,433.8,,bloc AAC + brique,synthetique,5226.09,22.368,0.0,0.0,30839.377,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00474-E03-T05,SY-00474,E03,T05,18203.667,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,19113.85,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00474-E03-T06,SY-00474,E03,T06,1211.502,sqm,1211.502,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,7.646,0.0,0.0,0.0,0.0,True,validation
+SY-00474-E04-T09,SY-00474,E04,T09,402.334,sqm,402.334,,mortier 1:6,synthetique,2414.004,10.332,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00474-E05-T07,SY-00474,E05,T07,528.33,sqm,528.33,,granit + grès cérame,synthetique,6561.859,13.568,0.0,0.0,0.0,0.0,541.538,0.0,0.0,0.0,True,validation
+SY-00474-E05-T08,SY-00474,E05,T08,1000.146,sqm,1000.146,,peinture extérieure + émulsion intérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,121.018,0.0,0.0,True,validation
+SY-00476-E02-T03,SY-00476,E02,T03,1.955,cum,,1.955,béton 1:4:8,synthetique,332.35,0.919,1.74,0.0,0.0,0.0,0.0,0.0,0.0,322.575,True,validation
+SY-00476-E03-T03,SY-00476,E03,T03,19.306,cum,,19.306,béton armé M25,synthetique,7722.4,8.302,16.41,0.0,0.0,0.0,0.0,0.0,0.0,3590.916,True,validation
+SY-00476-E03-T05,SY-00476,E03,T05,3686.233,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,3870.545,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00476-E03-T06,SY-00476,E03,T06,127.231,sqm,127.231,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,0.803,0.0,0.0,0.0,0.0,True,validation
+SY-00476-E03-T12,SY-00476,E03,T12,190.554,sqm,190.554,,dalle étanchée,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,209.609,0.0,True,validation
+SY-00476-E04-T09,SY-00476,E04,T09,2815.39,sqm,2815.39,,mortier 1:6,synthetique,10135.404,43.38,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00476-E05-T07,SY-00476,E05,T07,748.93,sqm,748.93,,grès cérame,synthetique,9301.711,19.233,0.0,0.0,0.0,0.0,767.653,0.0,0.0,0.0,True,validation
+SY-00476-E05-T08,SY-00476,E05,T08,2333.596,sqm,2333.596,,peinture extérieure + émulsion intérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,282.365,0.0,0.0,True,validation
+SY-00479-E02-T03,SY-00479,E02,T03,4.118,cum,,4.118,béton 1:4:8,synthetique,700.06,1.935,3.665,0.0,0.0,0.0,0.0,0.0,0.0,679.47,True,validation
+SY-00498-E02-T03,SY-00498,E02,T03,4.052,cum,,4.052,béton 1:4:8,synthetique,688.84,1.904,3.606,0.0,0.0,0.0,0.0,0.0,0.0,668.58,True,validation
+SY-00503-E02-T03,SY-00503,E02,T03,40.478,cum,,40.478,béton 1:4:8 + béton armé M25,synthetique,12334.33,18.076,35.077,0.0,0.0,0.0,0.0,0.0,0.0,7176.759,True,validation
+SY-00503-E03-T03,SY-00503,E03,T03,100.394,cum,,100.394,béton armé M25,synthetique,40157.6,43.169,85.335,0.0,0.0,0.0,0.0,0.0,0.0,18673.284,True,validation
+SY-00503-E03-T04,SY-00503,E03,T04,843.542,sqm,843.542,,brique,synthetique,10670.806,45.671,0.0,0.0,94485.139,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00503-E03-T05,SY-00503,E03,T05,17636.27,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,18518.084,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00503-E03-T06,SY-00503,E03,T06,1144.259,sqm,1144.259,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,7.222,0.0,0.0,0.0,0.0,True,validation
+SY-00503-E03-T12,SY-00503,E03,T12,229.334,sqm,229.334,,tôle,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,252.267,0.0,True,validation
+SY-00503-E04-T09,SY-00503,E04,T09,2167.322,sqm,2167.322,,mortier 1:6,synthetique,7802.359,33.394,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00503-E05-T07,SY-00503,E05,T07,407.048,sqm,407.048,,grès cérame,synthetique,5055.536,10.453,0.0,0.0,0.0,0.0,417.224,0.0,0.0,0.0,True,validation
+SY-00503-E05-T08,SY-00503,E05,T08,3462.739,sqm,3462.739,,peinture extérieure + émulsion intérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,418.991,0.0,0.0,True,validation
+SY-00505-E02-T03,SY-00505,E02,T03,27.121,cum,,27.121,béton 1:4:8 + béton armé M25,synthetique,9182.74,11.952,23.343,0.0,0.0,0.0,0.0,0.0,0.0,4892.424,True,validation
+SY-00505-E03-T03,SY-00505,E03,T03,17.623,cum,,17.623,béton armé M25,synthetique,7049.2,7.578,14.98,0.0,0.0,0.0,0.0,0.0,0.0,3277.878,True,validation
+SY-00505-E03-T04,SY-00505,E03,T04,27.997,sqm,27.997,,brique,synthetique,354.162,1.516,0.0,0.0,3135.944,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00505-E03-T05,SY-00505,E03,T05,2986.804,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,3136.144,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00505-E03-T06,SY-00505,E03,T06,152.791,sqm,152.791,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,0.964,0.0,0.0,0.0,0.0,True,validation
+SY-00505-E03-T12,SY-00505,E03,T12,70.628,sqm,70.628,,dalle étanchée,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,77.691,0.0,True,validation
+SY-00505-E04-T09,SY-00505,E04,T09,201.295,sqm,201.295,,mortier 1:6,synthetique,876.88,3.753,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00505-E05-T07,SY-00505,E05,T07,56.912,sqm,56.912,,granit + grès cérame,synthetique,706.847,1.462,0.0,0.0,0.0,0.0,58.335,0.0,0.0,0.0,True,validation
+SY-00505-E05-T08,SY-00505,E05,T08,125.543,sqm,125.543,,peinture extérieure + émulsion intérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,15.191,0.0,0.0,True,validation
+SY-00511-E02-T03,SY-00511,E02,T03,13.445,cum,,13.445,béton 1:4:8,synthetique,2285.65,6.319,11.966,0.0,0.0,0.0,0.0,0.0,0.0,2218.425,True,validation
+SY-00511-E03-T04,SY-00511,E03,T04,86.605,sqm,86.605,,brique,synthetique,1095.553,4.689,0.0,0.0,9700.626,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00511-E03-T12,SY-00511,E03,T12,76.782,sqm,76.782,,dalle étanchée,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,84.46,0.0,True,validation
+SY-00511-E04-T09,SY-00511,E04,T09,332.849,sqm,332.849,,mortier 1:6,synthetique,1198.256,5.129,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00511-E05-T07,SY-00511,E05,T07,143.322,sqm,143.322,,granit + grès cérame,synthetique,1780.059,3.681,0.0,0.0,0.0,0.0,146.905,0.0,0.0,0.0,True,validation
+SY-00513-E02-T03,SY-00513,E02,T03,40.836,cum,,40.836,béton 1:4:8 + béton armé M25,synthetique,11777.87,18.352,35.503,0.0,0.0,0.0,0.0,0.0,0.0,7179.465,True,validation
+SY-00513-E03-T03,SY-00513,E03,T03,150.803,cum,,150.803,béton armé M25,synthetique,60321.2,64.845,128.183,0.0,0.0,0.0,0.0,0.0,0.0,28049.358,True,validation
+SY-00513-E03-T04,SY-00513,E03,T04,767.041,sqm,767.041,,brique,synthetique,9703.069,41.529,0.0,0.0,85916.262,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00513-E03-T05,SY-00513,E03,T05,20922.672,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,21968.806,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00513-E03-T06,SY-00513,E03,T06,1331.506,sqm,1331.506,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,8.403,0.0,0.0,0.0,0.0,True,validation
+SY-00513-E03-T12,SY-00513,E03,T12,134.191,sqm,134.191,,tôle,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,147.61,0.0,True,validation
+SY-00513-E04-T09,SY-00513,E04,T09,1657.097,sqm,1657.097,,mortier 1:6,synthetique,5965.549,25.533,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00513-E05-T07,SY-00513,E05,T07,384.25,sqm,384.25,,grès cérame,synthetique,4772.385,9.868,0.0,0.0,0.0,0.0,393.856,0.0,0.0,0.0,True,validation
+SY-00513-E05-T08,SY-00513,E05,T08,3356.023,sqm,3356.023,,peinture extérieure + émulsion intérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,406.079,0.0,0.0,True,validation
+SY-00520-E02-T03,SY-00520,E02,T03,0.41,cum,,0.41,béton 1:4:8,synthetique,69.7,0.193,0.365,0.0,0.0,0.0,0.0,0.0,0.0,67.65,True,validation
+SY-00520-E03-T03,SY-00520,E03,T03,3.306,cum,,3.306,béton armé M25,synthetique,1322.4,1.422,2.81,0.0,0.0,0.0,0.0,0.0,0.0,614.916,True,validation
+SY-00520-E03-T05,SY-00520,E03,T05,740.179,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,777.188,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00520-E03-T06,SY-00520,E03,T06,25.228,sqm,25.228,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,0.159,0.0,0.0,0.0,0.0,True,validation
+SY-00520-E03-T12,SY-00520,E03,T12,93.216,sqm,93.216,,dalle étanchée,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,102.538,0.0,True,validation
+SY-00520-E04-T09,SY-00520,E04,T09,554.589,sqm,554.589,,mortier 1:6,synthetique,1996.52,8.545,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00520-E05-T07,SY-00520,E05,T07,112.861,sqm,112.861,,grès cérame,synthetique,1401.734,2.898,0.0,0.0,0.0,0.0,115.683,0.0,0.0,0.0,True,validation
+SY-00520-E05-T08,SY-00520,E05,T08,425.031,sqm,425.031,,peinture extérieure + émulsion intérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,51.429,0.0,0.0,True,validation
+SY-00521-E02-T03,SY-00521,E02,T03,141.803,cum,,141.803,béton 1:4:8 + béton armé M25,synthetique,46421.57,62.767,122.324,0.0,0.0,0.0,0.0,0.0,0.0,25434.957,True,validation
+SY-00521-E03-T03,SY-00521,E03,T03,102.264,cum,,102.264,béton armé M25,synthetique,40905.6,43.974,86.924,0.0,0.0,0.0,0.0,0.0,0.0,19021.104,True,validation
+SY-00521-E03-T04,SY-00521,E03,T04,309.817,sqm,309.817,,bloc AAC + brique,synthetique,3658.581,15.659,0.0,0.0,17011.519,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00521-E03-T06,SY-00521,E03,T06,886.629,sqm,886.629,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,5.596,0.0,0.0,0.0,0.0,True,validation
+SY-00521-E03-T12,SY-00521,E03,T12,121.444,sqm,121.444,,dalle étanchée,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,133.588,0.0,True,validation
+SY-00521-E04-T09,SY-00521,E04,T09,1028.123,sqm,1028.123,,mortier 1:6,synthetique,4478.063,19.166,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00521-E05-T07,SY-00521,E05,T07,340.913,sqm,340.913,,granit + grès cérame,synthetique,4234.139,8.755,0.0,0.0,0.0,0.0,349.436,0.0,0.0,0.0,True,validation
+SY-00521-E05-T08,SY-00521,E05,T08,1226.064,sqm,1226.064,,peinture extérieure + émulsion intérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,148.354,0.0,0.0,True,validation
+SY-00528-E03-T04,SY-00528,E03,T04,95.003,sqm,95.003,,brique,synthetique,1201.788,5.144,0.0,0.0,10641.286,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00528-E03-T05,SY-00528,E03,T05,13095.165,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,13749.923,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00528-E03-T12,SY-00528,E03,T12,82.658,sqm,82.658,,dalle étanchée,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,90.924,0.0,True,validation
+SY-00528-E04-T09,SY-00528,E04,T09,827.933,sqm,827.933,,mortier 1:6,synthetique,3432.004,14.689,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00528-E05-T07,SY-00528,E05,T07,239.395,sqm,239.395,,granit + grès cérame,synthetique,2973.286,6.148,0.0,0.0,0.0,0.0,245.38,0.0,0.0,0.0,True,validation
+SY-00528-E05-T08,SY-00528,E05,T08,935.832,sqm,935.832,,peinture extérieure + émulsion intérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,113.236,0.0,0.0,True,validation
+SY-00534-E02-T03,SY-00534,E02,T03,186.429,cum,,186.429,béton 1:4:8 + béton armé M25,synthetique,68828.96,81.163,159.463,0.0,0.0,0.0,0.0,0.0,0.0,34151.466,True,validation
+SY-00534-E03-T03,SY-00534,E03,T03,135.853,cum,,135.853,béton armé M25,synthetique,54341.2,58.417,115.475,0.0,0.0,0.0,0.0,0.0,0.0,25268.658,True,validation
+SY-00534-E03-T04,SY-00534,E03,T04,334.412,sqm,334.412,,bloc AAC + brique,synthetique,4019.638,17.204,0.0,0.0,23155.939,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00534-E03-T05,SY-00534,E03,T05,9927.954,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,10424.352,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00534-E03-T06,SY-00534,E03,T06,1177.846,sqm,1177.846,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,7.434,0.0,0.0,0.0,0.0,True,validation
+SY-00534-E03-T12,SY-00534,E03,T12,77.408,sqm,77.408,,dalle étanchée,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,85.149,0.0,True,validation
+SY-00534-E04-T09,SY-00534,E04,T09,1046.462,sqm,1046.462,,mortier 1:6,synthetique,4698.334,20.109,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00534-E05-T08,SY-00534,E05,T08,1191.677,sqm,1191.677,,peinture extérieure + émulsion intérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,144.193,0.0,0.0,True,validation
+SY-00537-E02-T03,SY-00537,E02,T03,86.522,cum,,86.522,béton 1:4:8 + béton armé M25,synthetique,29095.93,38.163,74.502,0.0,0.0,0.0,0.0,0.0,0.0,15589.743,True,validation
+SY-00537-E03-T03,SY-00537,E03,T03,66.895,cum,,66.895,béton armé M25,synthetique,26758.0,28.765,56.861,0.0,0.0,0.0,0.0,0.0,0.0,12442.47,True,validation
+SY-00537-E03-T04,SY-00537,E03,T04,76.342,sqm,76.342,,brique,synthetique,965.726,4.133,0.0,0.0,8551.067,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00537-E03-T05,SY-00537,E03,T05,7289.713,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,7654.199,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00537-E03-T06,SY-00537,E03,T06,579.98,sqm,579.98,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,3.66,0.0,0.0,0.0,0.0,True,validation
+SY-00537-E03-T12,SY-00537,E03,T12,121.037,sqm,121.037,,dalle étanchée,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,133.141,0.0,True,validation
+SY-00537-E04-T09,SY-00537,E04,T09,522.962,sqm,522.962,,mortier 1:6,synthetique,2336.712,10.001,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00537-E05-T07,SY-00537,E05,T07,172.231,sqm,172.231,,granit + grès cérame,synthetique,2139.109,4.423,0.0,0.0,0.0,0.0,176.537,0.0,0.0,0.0,True,validation
+SY-00537-E05-T08,SY-00537,E05,T08,488.425,sqm,488.425,,peinture extérieure + émulsion intérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,59.099,0.0,0.0,True,validation
+SY-00561-E02-T03,SY-00561,E02,T03,149.071,cum,,149.071,béton 1:4:8 + béton armé M25,synthetique,50734.07,65.647,128.257,0.0,0.0,0.0,0.0,0.0,0.0,26915.115,True,validation
+SY-00561-E03-T03,SY-00561,E03,T03,105.577,cum,,105.577,béton armé M25,synthetique,42230.8,45.398,89.74,0.0,0.0,0.0,0.0,0.0,0.0,19637.322,True,validation
+SY-00561-E03-T04,SY-00561,E03,T04,287.561,sqm,287.561,,bloc AAC + brique,synthetique,3470.45,14.854,0.0,0.0,20859.622,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00561-E03-T05,SY-00561,E03,T05,13363.146,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,14031.303,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00561-E03-T06,SY-00561,E03,T06,915.353,sqm,915.353,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,5.777,0.0,0.0,0.0,0.0,True,validation
+SY-00561-E03-T12,SY-00561,E03,T12,98.873,sqm,98.873,,dalle étanchée,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,108.76,0.0,True,validation
+SY-00561-E04-T09,SY-00561,E04,T09,1296.548,sqm,1296.548,,mortier 1:6,synthetique,5962.514,25.52,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00561-E05-T07,SY-00561,E05,T07,324.72,sqm,324.72,,grès cérame,synthetique,4033.022,8.339,0.0,0.0,0.0,0.0,332.838,0.0,0.0,0.0,True,validation
+SY-00561-E05-T08,SY-00561,E05,T08,726.594,sqm,726.594,,émulsion intérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,87.918,0.0,0.0,True,validation
+SY-00569-E02-T03,SY-00569,E02,T03,102.474,cum,,102.474,béton 1:4:8 + béton armé M25,synthetique,32954.78,45.461,88.5,0.0,0.0,0.0,0.0,0.0,0.0,18326.55,True,validation
+SY-00569-E03-T03,SY-00569,E03,T03,73.229,cum,,73.229,béton armé M25,synthetique,29291.6,31.488,62.245,0.0,0.0,0.0,0.0,0.0,0.0,13620.594,True,validation
+SY-00569-E03-T04,SY-00569,E03,T04,188.528,sqm,188.528,,bloc AAC + brique,synthetique,2244.732,9.607,0.0,0.0,11603.116,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00569-E03-T05,SY-00569,E03,T05,11698.148,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,12283.055,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00569-E03-T06,SY-00569,E03,T06,634.895,sqm,634.895,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,4.007,0.0,0.0,0.0,0.0,True,validation
+SY-00569-E03-T12,SY-00569,E03,T12,89.148,sqm,89.148,,dalle étanchée,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,98.063,0.0,True,validation
+SY-00569-E04-T09,SY-00569,E04,T09,615.324,sqm,615.324,,mortier 1:6,synthetique,2761.428,11.819,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00569-E05-T07,SY-00569,E05,T07,264.057,sqm,264.057,,granit + grès cérame,synthetique,3279.588,6.781,0.0,0.0,0.0,0.0,270.658,0.0,0.0,0.0,True,validation
+SY-00569-E05-T08,SY-00569,E05,T08,738.071,sqm,738.071,,peinture extérieure + émulsion intérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,89.307,0.0,0.0,True,validation
+SY-00576-E03-T03,SY-00576,E03,T03,22.483,cum,,22.483,béton armé M25,synthetique,8993.2,9.668,19.111,0.0,0.0,0.0,0.0,0.0,0.0,4181.838,True,validation
+SY-00576-E03-T04,SY-00576,E03,T04,17.815,sqm,17.815,,bloc AAC,synthetique,195.965,0.839,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00576-E03-T05,SY-00576,E03,T05,3518.21,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,3694.12,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00576-E03-T06,SY-00576,E03,T06,194.928,sqm,194.928,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,1.23,0.0,0.0,0.0,0.0,True,validation
+SY-00576-E04-T09,SY-00576,E04,T09,193.126,sqm,193.126,,mortier 1:6,synthetique,852.662,3.649,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00576-E05-T08,SY-00576,E05,T08,178.905,sqm,178.905,,peinture extérieure + émulsion intérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,21.648,0.0,0.0,True,validation
+SY-00581-E02-T03,SY-00581,E02,T03,1.114,cum,,1.114,béton 1:4:8,synthetique,189.38,0.524,0.991,0.0,0.0,0.0,0.0,0.0,0.0,183.81,True,validation
+SY-00581-E03-T03,SY-00581,E03,T03,9.193,cum,,9.193,béton armé M25,synthetique,3677.2,3.953,7.814,0.0,0.0,0.0,0.0,0.0,0.0,1709.898,True,validation
+SY-00581-E03-T05,SY-00581,E03,T05,2028.776,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,2130.215,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00581-E03-T06,SY-00581,E03,T06,92.43,sqm,92.43,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,0.583,0.0,0.0,0.0,0.0,True,validation
+SY-00581-E03-T12,SY-00581,E03,T12,102.164,sqm,102.164,,dalle étanchée,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,112.38,0.0,True,validation
+SY-00581-E04-T09,SY-00581,E04,T09,1352.76,sqm,1352.76,,mortier 1:6,synthetique,4869.936,20.843,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00581-E05-T07,SY-00581,E05,T07,447.588,sqm,447.588,,grès cérame,synthetique,5559.043,11.494,0.0,0.0,0.0,0.0,458.778,0.0,0.0,0.0,True,validation
+SY-00581-E05-T08,SY-00581,E05,T08,1421.053,sqm,1421.053,,peinture extérieure + émulsion intérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,171.947,0.0,0.0,True,validation
+SY-00583-E02-T03,SY-00583,E02,T03,17.734,cum,,17.734,béton armé M25,synthetique,7093.6,7.626,15.074,0.0,0.0,0.0,0.0,0.0,0.0,3298.524,True,validation
+SY-00583-E03-T03,SY-00583,E03,T03,22.433,cum,,22.433,béton armé M25,synthetique,8973.2,9.646,19.068,0.0,0.0,0.0,0.0,0.0,0.0,4172.538,True,validation
+SY-00583-E03-T04,SY-00583,E03,T04,57.843,sqm,57.843,,bloc AAC + brique,synthetique,682.343,2.92,0.0,0.0,3127.431,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00583-E03-T05,SY-00583,E03,T05,3177.042,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,3335.894,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00583-E03-T06,SY-00583,E03,T06,194.494,sqm,194.494,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,1.227,0.0,0.0,0.0,0.0,True,validation
+SY-00583-E03-T12,SY-00583,E03,T12,69.293,sqm,69.293,,dalle étanchée,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,76.222,0.0,True,validation
+SY-00583-E04-T09,SY-00583,E04,T09,225.734,sqm,225.734,,mortier 1:6,synthetique,1021.826,4.373,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00583-E05-T07,SY-00583,E05,T07,98.173,sqm,98.173,,granit + grès cérame,synthetique,1219.309,2.521,0.0,0.0,0.0,0.0,100.627,0.0,0.0,0.0,True,validation
+SY-00583-E05-T08,SY-00583,E05,T08,209.009,sqm,209.009,,peinture extérieure + émulsion intérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,25.29,0.0,0.0,True,validation
+SY-00585-E03-T04,SY-00585,E03,T04,77.298,sqm,77.298,,brique,synthetique,977.82,4.185,0.0,0.0,8658.149,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00585-E03-T05,SY-00585,E03,T05,10899.35,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,11444.318,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00585-E03-T12,SY-00585,E03,T12,115.072,sqm,115.072,,dalle étanchée,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,126.579,0.0,True,validation
+SY-00585-E04-T09,SY-00585,E04,T09,567.298,sqm,567.298,,mortier 1:6,synthetique,2483.15,10.628,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00585-E05-T07,SY-00585,E05,T07,239.514,sqm,239.514,,granit + grès cérame,synthetique,2974.764,6.151,0.0,0.0,0.0,0.0,245.502,0.0,0.0,0.0,True,validation
+SY-00585-E05-T08,SY-00585,E05,T08,604.414,sqm,604.414,,peinture extérieure + émulsion intérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,73.134,0.0,0.0,True,validation
+SY-00605-E02-T03,SY-00605,E02,T03,61.683,cum,,61.683,béton 1:4:8 + béton armé M25,synthetique,20523.08,27.245,53.152,0.0,0.0,0.0,0.0,0.0,0.0,11094.114,True,validation
+SY-00605-E03-T03,SY-00605,E03,T03,114.557,cum,,114.557,béton armé M25,synthetique,45822.8,49.26,97.373,0.0,0.0,0.0,0.0,0.0,0.0,21307.602,True,validation
+SY-00605-E03-T04,SY-00605,E03,T04,182.174,sqm,182.174,,bloc AAC + brique,synthetique,2177.024,9.318,0.0,0.0,11751.529,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00605-E03-T05,SY-00605,E03,T05,12478.832,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,13102.774,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00605-E03-T06,SY-00605,E03,T06,993.209,sqm,993.209,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,6.268,0.0,0.0,0.0,0.0,True,validation
+SY-00605-E03-T12,SY-00605,E03,T12,57.354,sqm,57.354,,dalle étanchée,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,63.089,0.0,True,validation
+SY-00605-E04-T09,SY-00605,E04,T09,347.879,sqm,347.879,,mortier 1:6,synthetique,1252.364,5.36,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00605-E05-T07,SY-00605,E05,T07,223.484,sqm,223.484,,grès cérame,synthetique,2775.671,5.739,0.0,0.0,0.0,0.0,229.071,0.0,0.0,0.0,True,validation
+SY-00605-E05-T08,SY-00605,E05,T08,773.915,sqm,773.915,,peinture extérieure + émulsion intérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,93.644,0.0,0.0,True,validation
+SY-00611-E02-T03,SY-00611,E02,T03,283.606,cum,,283.606,béton 1:4:8 + béton armé M25,synthetique,101662.26,123.999,243.114,0.0,0.0,0.0,0.0,0.0,0.0,51675.138,True,validation
+SY-00611-E03-T03,SY-00611,E03,T03,140.928,cum,,140.928,béton armé M25,synthetique,56371.2,60.599,119.789,0.0,0.0,0.0,0.0,0.0,0.0,26212.608,True,validation
+SY-00611-E03-T04,SY-00611,E03,T04,326.957,sqm,326.957,,bloc AAC + brique,synthetique,3829.269,16.389,0.0,0.0,15799.683,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00611-E03-T05,SY-00611,E03,T05,21562.739,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,22640.876,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00611-E03-T06,SY-00611,E03,T06,1221.846,sqm,1221.846,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,7.711,0.0,0.0,0.0,0.0,True,validation
+SY-00611-E03-T12,SY-00611,E03,T12,111.781,sqm,111.781,,dalle étanchée,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,122.959,0.0,True,validation
+SY-00611-E04-T09,SY-00611,E04,T09,890.045,sqm,890.045,,mortier 1:6,synthetique,3988.086,17.069,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00611-E05-T07,SY-00611,E05,T07,400.897,sqm,400.897,,granit + grès cérame,synthetique,4979.141,10.295,0.0,0.0,0.0,0.0,410.919,0.0,0.0,0.0,True,validation
+SY-00611-E05-T08,SY-00611,E05,T08,1186.848,sqm,1186.848,,peinture extérieure + émulsion intérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,143.609,0.0,0.0,True,validation
+SY-00612-E02-T03,SY-00612,E02,T03,32.69,cum,,32.69,béton 1:4:8 + béton armé M25,synthetique,11432.19,14.343,28.072,0.0,0.0,0.0,0.0,0.0,0.0,5930.253,True,validation
+SY-00612-E03-T04,SY-00612,E03,T04,26.644,sqm,26.644,,bloc AAC,synthetique,293.084,1.254,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00612-E03-T05,SY-00612,E03,T05,2628.438,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,2759.86,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00612-E04-T09,SY-00612,E04,T09,252.345,sqm,252.345,,mortier 1:6,synthetique,1107.683,4.741,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00612-E05-T07,SY-00612,E05,T07,18.555,sqm,18.555,,granit,synthetique,230.453,0.476,0.0,0.0,0.0,0.0,19.019,0.0,0.0,0.0,True,validation
+SY-00612-E05-T08,SY-00612,E05,T08,104.076,sqm,104.076,,peinture extérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,12.593,0.0,0.0,True,validation
+SY-00613-E02-T03,SY-00613,E02,T03,1.972,cum,,1.972,béton 1:4:8,synthetique,335.24,0.927,1.755,0.0,0.0,0.0,0.0,0.0,0.0,325.38,True,validation
+SY-00613-E03-T03,SY-00613,E03,T03,22.016,cum,,22.016,béton armé M25,synthetique,8806.4,9.467,18.714,0.0,0.0,0.0,0.0,0.0,0.0,4094.976,True,validation
+SY-00613-E03-T05,SY-00613,E03,T05,3633.735,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,3815.422,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00613-E03-T06,SY-00613,E03,T06,124.941,sqm,124.941,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,0.789,0.0,0.0,0.0,0.0,True,validation
+SY-00613-E03-T12,SY-00613,E03,T12,130.37,sqm,130.37,,dalle étanchée,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,143.407,0.0,True,validation
+SY-00613-E04-T09,SY-00613,E04,T09,3090.055,sqm,3090.055,,mortier 1:6,synthetique,11124.198,47.612,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00613-E05-T07,SY-00613,E05,T07,655.098,sqm,655.098,,grès cérame,synthetique,8136.317,16.823,0.0,0.0,0.0,0.0,671.475,0.0,0.0,0.0,True,validation
+SY-00613-E05-T08,SY-00613,E05,T08,2481.713,sqm,2481.713,,peinture extérieure + émulsion intérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,300.287,0.0,0.0,True,validation
+SY-00617-E02-T03,SY-00617,E02,T03,15.051,cum,,15.051,béton armé M25,synthetique,6020.4,6.472,12.793,0.0,0.0,0.0,0.0,0.0,0.0,2799.486,True,validation
+SY-00617-E03-T03,SY-00617,E03,T03,34.605,cum,,34.605,béton armé M25,synthetique,13842.0,14.88,29.414,0.0,0.0,0.0,0.0,0.0,0.0,6436.53,True,validation
+SY-00617-E03-T04,SY-00617,E03,T04,400.425,sqm,400.425,,brique,synthetique,5065.376,21.68,0.0,0.0,44851.604,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00617-E03-T05,SY-00617,E03,T05,2069.364,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,2172.832,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00617-E03-T06,SY-00617,E03,T06,480.046,sqm,480.046,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,3.03,0.0,0.0,0.0,0.0,True,validation
+SY-00617-E03-T12,SY-00617,E03,T12,152.533,sqm,152.533,,tôle,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,167.786,0.0,True,validation
+SY-00617-E05-T07,SY-00617,E05,T07,241.197,sqm,241.197,,grès cérame,synthetique,2995.667,6.194,0.0,0.0,0.0,0.0,247.227,0.0,0.0,0.0,True,validation
+SY-00618-E02-T03,SY-00618,E02,T03,45.833,cum,,45.833,béton 1:4:8 + béton armé M25,synthetique,15588.15,20.186,39.435,0.0,0.0,0.0,0.0,0.0,0.0,8274.303,True,validation
+SY-00618-E03-T03,SY-00618,E03,T03,163.576,cum,,163.576,béton armé M25,synthetique,65430.4,70.338,139.04,0.0,0.0,0.0,0.0,0.0,0.0,30425.136,True,validation
+SY-00618-E03-T04,SY-00618,E03,T04,314.388,sqm,314.388,,brique,synthetique,3977.008,17.022,0.0,0.0,35214.6,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00618-E03-T05,SY-00618,E03,T05,2530.19,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,2656.7,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00618-E03-T06,SY-00618,E03,T06,820.757,sqm,820.757,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,5.18,0.0,0.0,0.0,0.0,True,validation
+SY-00618-E03-T12,SY-00618,E03,T12,86.298,sqm,86.298,,tôle,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,94.928,0.0,True,validation
+SY-00618-E04-T09,SY-00618,E04,T09,744.787,sqm,744.787,,mortier 1:6,synthetique,2681.233,11.476,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00618-E05-T07,SY-00618,E05,T07,234.602,sqm,234.602,,grès cérame,synthetique,2913.757,6.025,0.0,0.0,0.0,0.0,240.467,0.0,0.0,0.0,True,validation
+SY-00623-E02-T03,SY-00623,E02,T03,30.489,cum,,30.489,béton 1:4:8 + béton armé M25,synthetique,8887.74,13.686,26.491,0.0,0.0,0.0,0.0,0.0,0.0,5368.932,True,validation
+SY-00623-E03-T03,SY-00623,E03,T03,109.31,cum,,109.31,béton armé M25,synthetique,43724.0,47.003,92.914,0.0,0.0,0.0,0.0,0.0,0.0,20331.66,True,validation
+SY-00623-E03-T04,SY-00623,E03,T04,713.25,sqm,713.25,,brique,synthetique,9022.613,38.617,0.0,0.0,79891.132,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00623-E03-T05,SY-00623,E03,T05,13432.801,kg,,,acier Fe 500,synthetique,0.0,0.0,0.0,14104.441,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00623-E03-T06,SY-00623,E03,T06,943.811,sqm,943.811,,coffrage bois,synthetique,0.0,0.0,0.0,0.0,0.0,5.956,0.0,0.0,0.0,0.0,True,validation
+SY-00623-E03-T12,SY-00623,E03,T12,228.828,sqm,228.828,,tôle,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,251.711,0.0,True,validation
+SY-00623-E04-T09,SY-00623,E04,T09,1793.691,sqm,1793.691,,mortier 1:6,synthetique,6457.288,27.637,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,True,validation
+SY-00623-E05-T07,SY-00623,E05,T07,283.855,sqm,283.855,,grès cérame,synthetique,3525.479,7.289,0.0,0.0,0.0,0.0,290.951,0.0,0.0,0.0,True,validation
+SY-00623-E05-T08,SY-00623,E05,T08,3162.576,sqm,3162.576,,peinture extérieure + émulsion intérieure,synthetique,0.0,0.0,0.0,0.0,0.0,0.0,0.0,382.672,0.0,0.0,True,validation

@@ -21,7 +21,7 @@ blob-report/
 .env
 *.env.local
 backend/uploads/
-data/
+# data/
 # Sources de démonstration de l'accueil, nécessaires au build frontend.
 !frontend/src/features/landing/data/
 !frontend/src/features/landing/data/*.ts

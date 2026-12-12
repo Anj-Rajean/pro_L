@@ -1,0 +1,739 @@
+id,project_id,stage_code,task_type,work_quantity,work_unit,work_area,work_volume,material_type,labour_hours,provenance,donnee_synthetique,split
+PRJ0034-E02-T01,PRJ0034,E02,T01,13.35,cum,,13.35,terre,34.67,derive,False,test
+PRJ0034-E02-T02,PRJ0034,E02,T02,35.02,cum,,35.02,terre,172.999,derive,False,test
+PRJ0034-E02-T03,PRJ0034,E02,T03,67.76,cum,,67.76,béton 1:4:8 + béton armé M25,1035.373,derive,False,test
+PRJ0034-E03-T03,PRJ0034,E03,T03,42.03,cum,,42.03,béton armé M25,726.278,derive,False,test
+PRJ0034-E03-T04,PRJ0034,E03,T04,44.017,sqm,44.017,,bloc AAC,129.585,derive,False,test
+PRJ0034-E03-T05,PRJ0034,E03,T05,6869.19,kg,,,acier Fe 500,1099.07,derive,False,test
+PRJ0034-E03-T06,PRJ0034,E03,T06,364.4,sqm,364.4,,coffrage bois,2591.29,derive,False,test
+PRJ0034-E03-T12,PRJ0034,E03,T12,65.866,sqm,65.866,,dalle étanchée,98.008,derive,False,test
+PRJ0034-E04-T09,PRJ0034,E04,T09,371.616,sqm,371.616,,mortier 1:6,561.884,derive,False,test
+PRJ0034-E04-T10,PRJ0034,E04,T10,37.0,nos,,,point lumineux + point électrique,179.08,derive,False,test
+PRJ0034-E04-T11,PRJ0034,E04,T11,190.22,meter,,,CPVC,251.09,derive,False,test
+PRJ0034-E05-T07,PRJ0034,E05,T07,118.517,sqm,118.517,,granit + grès cérame,379.256,derive,False,test
+PRJ0034-E05-T08,PRJ0034,E05,T08,413.571,sqm,413.571,,peinture extérieure + émulsion intérieure,357.326,derive,False,test
+PRJ0056-E02-T01,PRJ0056,E02,T01,37.84,cum,,37.84,terre,98.272,derive,False,test
+PRJ0056-E02-T03,PRJ0056,E02,T03,84.13,cum,,84.13,béton 1:4:8 + béton armé M25,1285.506,derive,False,test
+PRJ0056-E03-T03,PRJ0056,E03,T03,63.39,cum,,63.39,béton armé M25,1095.379,derive,False,test
+PRJ0056-E03-T04,PRJ0056,E03,T04,163.478,sqm,163.478,,bloc AAC + brique,517.507,derive,False,test
+PRJ0056-E03-T05,PRJ0056,E03,T05,6006.27,kg,,,acier Fe 500,961.003,derive,False,test
+PRJ0056-E03-T06,PRJ0056,E03,T06,549.591,sqm,549.591,,coffrage bois,3908.205,derive,False,test
+PRJ0056-E03-T12,PRJ0056,E03,T12,49.573,sqm,49.573,,dalle étanchée,73.765,derive,False,test
+PRJ0056-E04-T09,PRJ0056,E04,T09,256.424,sqm,256.424,,mortier 1:6,387.713,derive,False,test
+PRJ0056-E04-T10,PRJ0056,E04,T10,69.0,nos,,,point lumineux + point électrique,333.96,derive,False,test
+PRJ0056-E04-T11,PRJ0056,E04,T11,451.78,meter,,,CPVC,596.35,derive,False,test
+PRJ0056-E05-T07,PRJ0056,E05,T07,187.526,sqm,187.526,,granit + grès cérame,600.083,derive,False,test
+PRJ0056-E05-T08,PRJ0056,E05,T08,606.761,sqm,606.761,,peinture extérieure + émulsion intérieure,524.241,derive,False,test
+PRJ0148-E02-T02,PRJ0148,E02,T02,75.43,cum,,75.43,terre,372.625,derive,False,test
+PRJ0148-E02-T03,PRJ0148,E02,T03,138.03,cum,,138.03,béton 1:4:8 + béton armé M25,2109.098,derive,False,test
+PRJ0148-E03-T03,PRJ0148,E03,T03,166.95,cum,,166.95,béton armé M25,2884.896,derive,False,test
+PRJ0148-E03-T04,PRJ0148,E03,T04,122.758,sqm,122.758,,brique,415.611,derive,False,test
+PRJ0148-E03-T05,PRJ0148,E03,T05,12585.39,kg,,,acier Fe 500,2013.662,derive,False,test
+PRJ0148-E03-T06,PRJ0148,E03,T06,1447.456,sqm,1447.456,,coffrage bois,10293.024,derive,False,test
+PRJ0148-E03-T12,PRJ0148,E03,T12,93.003,sqm,93.003,,dalle étanchée,138.388,derive,False,test
+PRJ0148-E04-T09,PRJ0148,E04,T09,401.015,sqm,401.015,,mortier 1:6,606.335,derive,False,test
+PRJ0148-E04-T10,PRJ0148,E04,T10,47.0,nos,,,point lumineux,227.48,derive,False,test
+PRJ0148-E04-T11,PRJ0148,E04,T11,1045.21,meter,,,CPVC + PVC,1379.677,derive,False,test
+PRJ0148-E05-T07,PRJ0148,E05,T07,352.954,sqm,352.954,,grès cérame,1129.452,derive,False,test
+PRJ0148-E05-T08,PRJ0148,E05,T08,626.542,sqm,626.542,,émulsion intérieure,541.333,derive,False,test
+PRJ0232-E02-T01,PRJ0232,E02,T01,26.94,cum,,26.94,terre,69.964,derive,False,test
+PRJ0232-E02-T02,PRJ0232,E02,T02,43.78,cum,,43.78,terre,216.274,derive,False,test
+PRJ0232-E02-T03,PRJ0232,E02,T03,63.99,cum,,63.99,béton armé M25,977.767,derive,False,test
+PRJ0232-E03-T04,PRJ0232,E03,T04,86.055,sqm,86.055,,bloc AAC,253.347,derive,False,test
+PRJ0232-E03-T05,PRJ0232,E03,T05,10659.66,kg,,,acier Fe 500,1705.546,derive,False,test
+PRJ0232-E04-T09,PRJ0232,E04,T09,422.902,sqm,422.902,,mortier 1:6,639.429,derive,False,test
+PRJ0232-E04-T10,PRJ0232,E04,T10,64.0,nos,,,point lumineux + point électrique,309.76,derive,False,test
+PRJ0232-E04-T11,PRJ0232,E04,T11,624.15,meter,,,CPVC,823.878,derive,False,test
+PRJ0232-E05-T07,PRJ0232,E05,T07,243.29,sqm,243.29,,granit + grès cérame,778.528,derive,False,test
+PRJ0232-E05-T08,PRJ0232,E05,T08,237.525,sqm,237.525,,peinture extérieure,205.222,derive,False,test
+PRJ0274-E02-T01,PRJ0274,E02,T01,47.24,cum,,47.24,terre,122.684,derive,False,test
+PRJ0274-E02-T02,PRJ0274,E02,T02,53.45,cum,,53.45,terre,264.044,derive,False,test
+PRJ0274-E02-T03,PRJ0274,E02,T03,92.5,cum,,92.5,béton 1:4:8 + béton armé M25,1413.4,derive,False,test
+PRJ0274-E03-T03,PRJ0274,E03,T03,133.14,cum,,133.14,béton armé M25,2300.659,derive,False,test
+PRJ0274-E03-T04,PRJ0274,E03,T04,203.292,sqm,203.292,,bloc AAC + brique,642.879,derive,False,test
+PRJ0274-E03-T05,PRJ0274,E03,T05,13346.27,kg,,,acier Fe 500,2135.403,derive,False,test
+PRJ0274-E03-T06,PRJ0274,E03,T06,1154.324,sqm,1154.324,,coffrage bois,8208.525,derive,False,test
+PRJ0274-E03-T12,PRJ0274,E03,T12,87.572,sqm,87.572,,dalle étanchée,130.307,derive,False,test
+PRJ0274-E04-T09,PRJ0274,E04,T09,745.669,sqm,745.669,,mortier 1:6,1127.452,derive,False,test
+PRJ0274-E04-T10,PRJ0274,E04,T10,57.0,nos,,,point lumineux + point électrique,275.88,derive,False,test
+PRJ0274-E04-T11,PRJ0274,E04,T11,930.53,meter,,,CPVC + PVC,1228.3,derive,False,test
+PRJ0274-E05-T07,PRJ0274,E05,T07,234.495,sqm,234.495,,granit + grès cérame,750.384,derive,False,test
+PRJ0274-E05-T08,PRJ0274,E05,T08,749.469,sqm,749.469,,peinture extérieure + émulsion intérieure,647.541,derive,False,test
+PRJ0412-E02-T01,PRJ0412,E02,T01,33.4,cum,,33.4,terre,86.741,derive,False,test
+PRJ0412-E02-T02,PRJ0412,E02,T02,75.88,cum,,75.88,terre,374.848,derive,False,test
+PRJ0412-E02-T03,PRJ0412,E02,T03,35.33,cum,,35.33,béton 1:4:8,539.842,derive,False,test
+PRJ0412-E03-T03,PRJ0412,E03,T03,118.57,cum,,118.57,béton armé M25,2048.89,derive,False,test
+PRJ0412-E03-T04,PRJ0412,E03,T04,145.636,sqm,145.636,,brique,493.065,derive,False,test
+PRJ0412-E03-T05,PRJ0412,E03,T05,13775.24,kg,,,acier Fe 500,2204.038,derive,False,test
+PRJ0412-E03-T06,PRJ0412,E03,T06,1028.002,sqm,1028.002,,coffrage bois,7310.236,derive,False,test
+PRJ0412-E03-T12,PRJ0412,E03,T12,63.825,sqm,63.825,,dalle étanchée,94.972,derive,False,test
+PRJ0412-E04-T09,PRJ0412,E04,T09,919.07,sqm,919.07,,mortier 1:6,1389.634,derive,False,test
+PRJ0412-E04-T10,PRJ0412,E04,T10,72.0,nos,,,point lumineux + point électrique,348.48,derive,False,test
+PRJ0412-E04-T11,PRJ0412,E04,T11,1202.99,meter,,,CPVC + PVC,1587.947,derive,False,test
+PRJ0412-E05-T07,PRJ0412,E05,T07,333.166,sqm,333.166,,granit + grès cérame,1066.133,derive,False,test
+PRJ0412-E05-T08,PRJ0412,E05,T08,986.835,sqm,986.835,,peinture extérieure + émulsion intérieure,852.625,derive,False,test
+PRJ0414-E02-T01,PRJ0414,E02,T01,42.87,cum,,42.87,terre,111.335,derive,False,test
+PRJ0414-E02-T02,PRJ0414,E02,T02,53.82,cum,,53.82,terre,265.872,derive,False,test
+PRJ0414-E02-T03,PRJ0414,E02,T03,88.88,cum,,88.88,béton 1:4:8 + béton armé M25,1358.086,derive,False,test
+PRJ0414-E03-T03,PRJ0414,E03,T03,133.97,cum,,133.97,béton armé M25,2315.002,derive,False,test
+PRJ0414-E03-T04,PRJ0414,E03,T04,205.933,sqm,205.933,,bloc AAC + brique,650.099,derive,False,test
+PRJ0414-E03-T05,PRJ0414,E03,T05,14680.17,kg,,,acier Fe 500,2348.827,derive,False,test
+PRJ0414-E03-T06,PRJ0414,E03,T06,1161.52,sqm,1161.52,,coffrage bois,8259.697,derive,False,test
+PRJ0414-E03-T12,PRJ0414,E03,T12,78.259,sqm,78.259,,dalle étanchée,116.45,derive,False,test
+PRJ0414-E04-T09,PRJ0414,E04,T09,653.213,sqm,653.213,,mortier 1:6,987.658,derive,False,test
+PRJ0414-E04-T10,PRJ0414,E04,T10,37.0,nos,,,point lumineux,179.08,derive,False,test
+PRJ0414-E04-T11,PRJ0414,E04,T11,1260.95,meter,,,CPVC + PVC,1664.454,derive,False,test
+PRJ0414-E05-T07,PRJ0414,E05,T07,255.051,sqm,255.051,,grès cérame,816.162,derive,False,test
+PRJ0414-E05-T08,PRJ0414,E05,T08,1088.761,sqm,1088.761,,peinture extérieure + émulsion intérieure,940.689,derive,False,test
+PRJ0525-E02-T01,PRJ0525,E02,T01,44.08,cum,,44.08,terre,114.477,derive,False,test
+PRJ0525-E02-T02,PRJ0525,E02,T02,42.43,cum,,42.43,terre,209.605,derive,False,test
+PRJ0525-E03-T03,PRJ0525,E03,T03,93.36,cum,,93.36,béton armé M25,1613.261,derive,False,test
+PRJ0525-E03-T04,PRJ0525,E03,T04,209.919,sqm,209.919,,bloc AAC + brique,659.59,derive,False,test
+PRJ0525-E03-T05,PRJ0525,E03,T05,12682.45,kg,,,acier Fe 500,2029.192,derive,False,test
+PRJ0525-E03-T06,PRJ0525,E03,T06,809.431,sqm,809.431,,coffrage bois,5755.955,derive,False,test
+PRJ0525-E04-T09,PRJ0525,E04,T09,224.337,sqm,224.337,,mortier 1:6,339.197,derive,False,test
+PRJ0525-E04-T10,PRJ0525,E04,T10,84.0,nos,,,point lumineux + point électrique,406.56,derive,False,test
+PRJ0525-E04-T11,PRJ0525,E04,T11,638.92,meter,,,CPVC,843.374,derive,False,test
+PRJ0525-E05-T07,PRJ0525,E05,T07,33.693,sqm,33.693,,granit,107.818,derive,False,test
+PRJ0525-E05-T08,PRJ0525,E05,T08,256.305,sqm,256.305,,peinture extérieure,221.447,derive,False,test
+PRJ0673-E02-T01,PRJ0673,E02,T01,24.85,cum,,24.85,terre,64.536,derive,False,test
+PRJ0673-E02-T03,PRJ0673,E02,T03,83.37,cum,,83.37,béton armé M25,1273.894,derive,False,test
+PRJ0673-E03-T03,PRJ0673,E03,T03,103.65,cum,,103.65,béton armé M25,1791.072,derive,False,test
+PRJ0673-E03-T04,PRJ0673,E03,T04,59.397,sqm,59.397,,bloc AAC,174.864,derive,False,test
+PRJ0673-E03-T06,PRJ0673,E03,T06,898.646,sqm,898.646,,coffrage bois,6390.368,derive,False,test
+PRJ0673-E03-T12,PRJ0673,E03,T12,81.019,sqm,81.019,,dalle étanchée,120.557,derive,False,test
+PRJ0673-E04-T09,PRJ0673,E04,T09,415.02,sqm,415.02,,mortier 1:6,627.51,derive,False,test
+PRJ0673-E04-T10,PRJ0673,E04,T10,48.0,nos,,,point lumineux + point électrique,232.32,derive,False,test
+PRJ0673-E04-T11,PRJ0673,E04,T11,906.46,meter,,,CPVC + PVC,1196.527,derive,False,test
+PRJ0673-E05-T07,PRJ0673,E05,T07,264.809,sqm,264.809,,granit + grès cérame,847.39,derive,False,test
+PRJ0673-E05-T08,PRJ0673,E05,T08,185.395,sqm,185.395,,peinture extérieure,160.181,derive,False,test
+PRJ0700-E02-T01,PRJ0700,E02,T01,14.84,cum,,14.84,terre,38.54,derive,False,test
+PRJ0700-E02-T02,PRJ0700,E02,T02,20.33,cum,,20.33,terre,100.43,derive,False,test
+PRJ0700-E03-T05,PRJ0700,E03,T05,5187.05,kg,,,acier Fe 500,829.928,derive,False,test
+PRJ0700-E03-T12,PRJ0700,E03,T12,18.932,sqm,18.932,,dalle étanchée,28.17,derive,False,test
+PRJ0700-E04-T09,PRJ0700,E04,T09,95.647,sqm,95.647,,mortier 1:6,144.618,derive,False,test
+PRJ0700-E04-T10,PRJ0700,E04,T10,29.0,nos,,,point lumineux + point électrique,140.36,derive,False,test
+PRJ0700-E04-T11,PRJ0700,E04,T11,351.5,meter,,,CPVC + PVC,463.98,derive,False,test
+PRJ0700-E05-T07,PRJ0700,E05,T07,84.874,sqm,84.874,,grès cérame,271.598,derive,False,test
+PRJ0700-E05-T08,PRJ0700,E05,T08,328.313,sqm,328.313,,peinture extérieure + émulsion intérieure,283.663,derive,False,test
+PRJ0712-E02-T01,PRJ0712,E02,T01,48.91,cum,,48.91,terre,127.021,derive,False,test
+PRJ0712-E02-T02,PRJ0712,E02,T02,66.58,cum,,66.58,terre,328.906,derive,False,test
+PRJ0712-E02-T03,PRJ0712,E02,T03,132.73,cum,,132.73,béton 1:4:8 + béton armé M25,2028.114,derive,False,test
+PRJ0712-E03-T03,PRJ0712,E03,T03,94.2,cum,,94.2,béton armé M25,1627.776,derive,False,test
+PRJ0712-E03-T04,PRJ0712,E03,T04,225.679,sqm,225.679,,bloc AAC + brique,720.652,derive,False,test
+PRJ0712-E03-T05,PRJ0712,E03,T05,16375.17,kg,,,acier Fe 500,2620.027,derive,False,test
+PRJ0712-E03-T06,PRJ0712,E03,T06,816.714,sqm,816.714,,coffrage bois,5807.744,derive,False,test
+PRJ0712-E03-T12,PRJ0712,E03,T12,157.48,sqm,157.48,,dalle étanchée,234.33,derive,False,test
+PRJ0712-E04-T09,PRJ0712,E04,T09,799.65,sqm,799.65,,mortier 1:6,1209.07,derive,False,test
+PRJ0712-E04-T10,PRJ0712,E04,T10,89.0,nos,,,point lumineux + point électrique,430.76,derive,False,test
+PRJ0712-E04-T11,PRJ0712,E04,T11,487.98,meter,,,PVC,644.134,derive,False,test
+PRJ0712-E05-T07,PRJ0712,E05,T07,283.122,sqm,283.122,,granit + grès cérame,905.991,derive,False,test
+PRJ0712-E05-T08,PRJ0712,E05,T08,836.508,sqm,836.508,,peinture extérieure + émulsion intérieure,722.743,derive,False,test
+PRJ0728-E02-T01,PRJ0728,E02,T01,31.67,cum,,31.67,terre,82.248,derive,False,test
+PRJ0728-E02-T03,PRJ0728,E02,T03,115.04,cum,,115.04,béton 1:4:8 + béton armé M25,1757.811,derive,False,test
+PRJ0728-E03-T04,PRJ0728,E03,T04,119.03,sqm,119.03,,brique,402.989,derive,False,test
+PRJ0728-E04-T09,PRJ0728,E04,T09,619.289,sqm,619.289,,mortier 1:6,936.366,derive,False,test
+PRJ0728-E04-T10,PRJ0728,E04,T10,53.0,nos,,,point lumineux + point électrique,256.52,derive,False,test
+PRJ0728-E04-T11,PRJ0728,E04,T11,758.47,meter,,,CPVC + PVC,1001.18,derive,False,test
+PRJ0728-E05-T07,PRJ0728,E05,T07,38.365,sqm,38.365,,granit,122.769,derive,False,test
+PRJ0728-E05-T08,PRJ0728,E05,T08,429.636,sqm,429.636,,émulsion intérieure,371.206,derive,False,test
+SY-00002-E02-T01,SY-00002,E02,T01,12.749,cum,,12.749,terre,33.11,synthetique,True,test
+SY-00002-E02-T02,SY-00002,E02,T02,12.487,cum,,12.487,terre,61.686,synthetique,True,test
+SY-00002-E02-T03,SY-00002,E02,T03,4.277,cum,,4.277,béton 1:4:8 + béton armé M25,65.353,synthetique,True,test
+SY-00002-E03-T03,SY-00002,E03,T03,24.444,cum,,24.444,béton armé M25,422.392,synthetique,True,test
+SY-00002-E03-T05,SY-00002,E03,T05,1925.052,kg,,,acier Fe 500,308.008,synthetique,True,test
+SY-00002-E03-T06,SY-00002,E03,T06,163.924,sqm,163.924,,coffrage bois,1165.682,synthetique,True,test
+SY-00002-E03-T12,SY-00002,E03,T12,39.911,sqm,39.911,,dalle étanchée,59.388,synthetique,True,test
+SY-00002-E04-T09,SY-00002,E04,T09,223.977,sqm,223.977,,mortier 1:6,338.653,synthetique,True,test
+SY-00002-E04-T10,SY-00002,E04,T10,19.691,nos,,,point électrique,95.304,synthetique,True,test
+SY-00002-E04-T11,SY-00002,E04,T11,5.784,meter,,,PVC,7.635,synthetique,True,test
+SY-00002-E05-T07,SY-00002,E05,T07,5.476,sqm,5.476,,grès cérame,17.523,synthetique,True,test
+SY-00002-E05-T08,SY-00002,E05,T08,296.223,sqm,296.223,,peinture extérieure + émulsion intérieure,255.937,synthetique,True,test
+SY-00017-E02-T01,SY-00017,E02,T01,25.279,cum,,25.279,terre,65.65,synthetique,True,test
+SY-00017-E02-T02,SY-00017,E02,T02,16.01,cum,,16.01,terre,79.09,synthetique,True,test
+SY-00017-E02-T03,SY-00017,E02,T03,10.674,cum,,10.674,béton 1:4:8,163.099,synthetique,True,test
+SY-00017-E03-T12,SY-00017,E03,T12,78.56,sqm,78.56,,tôle,116.897,synthetique,True,test
+SY-00017-E04-T09,SY-00017,E04,T09,447.964,sqm,447.964,,mortier 1:6,677.322,synthetique,True,test
+SY-00017-E05-T08,SY-00017,E05,T08,613.203,sqm,613.203,,émulsion intérieure,529.807,synthetique,True,test
+SY-00021-E02-T01,SY-00021,E02,T01,16.54,cum,,16.54,terre,42.955,synthetique,True,test
+SY-00021-E02-T02,SY-00021,E02,T02,43.036,cum,,43.036,terre,212.598,synthetique,True,test
+SY-00021-E02-T03,SY-00021,E02,T03,79.361,cum,,79.361,béton 1:4:8 + béton armé M25,1212.636,synthetique,True,test
+SY-00021-E03-T03,SY-00021,E03,T03,46.891,cum,,46.891,béton armé M25,810.276,synthetique,True,test
+SY-00021-E03-T04,SY-00021,E03,T04,42.598,sqm,42.598,,bloc AAC,125.409,synthetique,True,test
+SY-00021-E03-T05,SY-00021,E03,T05,7751.087,kg,,,acier Fe 500,1240.174,synthetique,True,test
+SY-00021-E03-T06,SY-00021,E03,T06,406.545,sqm,406.545,,coffrage bois,2890.986,synthetique,True,test
+SY-00021-E03-T12,SY-00021,E03,T12,97.834,sqm,97.834,,dalle étanchée,145.577,synthetique,True,test
+SY-00021-E04-T09,SY-00021,E04,T09,367.531,sqm,367.531,,mortier 1:6,555.707,synthetique,True,test
+SY-00021-E04-T10,SY-00021,E04,T10,43.477,nos,,,point lumineux + point électrique,210.429,synthetique,True,test
+SY-00021-E04-T11,SY-00021,E04,T11,179.105,meter,,,CPVC,236.419,synthetique,True,test
+SY-00021-E05-T07,SY-00021,E05,T07,128.805,sqm,128.805,,granit + grès cérame,412.176,synthetique,True,test
+SY-00021-E05-T08,SY-00021,E05,T08,500.48,sqm,500.48,,peinture extérieure + émulsion intérieure,432.415,synthetique,True,test
+SY-00041-E02-T01,SY-00041,E02,T01,37.856,cum,,37.856,terre,98.313,synthetique,True,test
+SY-00041-E02-T02,SY-00041,E02,T02,70.53,cum,,70.53,terre,348.419,synthetique,True,test
+SY-00041-E02-T03,SY-00041,E02,T03,26.205,cum,,26.205,béton 1:4:8 + béton armé M25,400.412,synthetique,True,test
+SY-00041-E03-T03,SY-00041,E03,T03,86.496,cum,,86.496,béton armé M25,1494.651,synthetique,True,test
+SY-00041-E03-T04,SY-00041,E03,T04,791.847,sqm,791.847,,brique,2680.877,synthetique,True,test
+SY-00041-E03-T05,SY-00041,E03,T05,13843.993,kg,,,acier Fe 500,2215.039,synthetique,True,test
+SY-00041-E03-T06,SY-00041,E03,T06,770.084,sqm,770.084,,coffrage bois,5476.153,synthetique,True,test
+SY-00041-E03-T12,SY-00041,E03,T12,239.782,sqm,239.782,,tôle,356.796,synthetique,True,test
+SY-00041-E04-T09,SY-00041,E04,T09,1779.957,sqm,1779.957,,mortier 1:6,2691.295,synthetique,True,test
+SY-00041-E04-T10,SY-00041,E04,T10,35.419,nos,,,point électrique,171.428,synthetique,True,test
+SY-00041-E05-T07,SY-00041,E05,T07,300.502,sqm,300.502,,grès cérame,961.606,synthetique,True,test
+SY-00041-E05-T08,SY-00041,E05,T08,2558.452,sqm,2558.452,,peinture extérieure + émulsion intérieure,2210.503,synthetique,True,test
+SY-00043-E02-T01,SY-00043,E02,T01,24.254,cum,,24.254,terre,62.989,synthetique,True,test
+SY-00043-E02-T02,SY-00043,E02,T02,32.313,cum,,32.313,terre,159.627,synthetique,True,test
+SY-00043-E02-T03,SY-00043,E02,T03,48.98,cum,,48.98,béton 1:4:8 + béton armé M25,748.414,synthetique,True,test
+SY-00043-E03-T03,SY-00043,E03,T03,77.348,cum,,77.348,béton armé M25,1336.573,synthetique,True,test
+SY-00043-E03-T04,SY-00043,E03,T04,69.505,sqm,69.505,,bloc AAC,204.623,synthetique,True,test
+SY-00043-E03-T06,SY-00043,E03,T06,670.607,sqm,670.607,,coffrage bois,4768.762,synthetique,True,test
+SY-00043-E03-T12,SY-00043,E03,T12,204.222,sqm,204.222,,dalle étanchée,303.882,synthetique,True,test
+SY-00043-E04-T09,SY-00043,E04,T09,446.718,sqm,446.718,,mortier 1:6,675.438,synthetique,True,test
+SY-00043-E04-T10,SY-00043,E04,T10,25.37,nos,,,point lumineux,122.791,synthetique,True,test
+SY-00043-E04-T11,SY-00043,E04,T11,893.308,meter,,,CPVC + PVC,1179.167,synthetique,True,test
+SY-00043-E05-T07,SY-00043,E05,T07,185.938,sqm,185.938,,granit + grès cérame,595.002,synthetique,True,test
+SY-00043-E05-T08,SY-00043,E05,T08,592.108,sqm,592.108,,peinture extérieure + émulsion intérieure,511.581,synthetique,True,test
+SY-00044-E02-T02,SY-00044,E02,T02,47.033,cum,,47.033,terre,232.344,synthetique,True,test
+SY-00044-E02-T03,SY-00044,E02,T03,85.754,cum,,85.754,béton 1:4:8 + béton armé M25,1310.321,synthetique,True,test
+SY-00044-E03-T04,SY-00044,E03,T04,73.097,sqm,73.097,,bloc AAC,215.198,synthetique,True,test
+SY-00044-E03-T12,SY-00044,E03,T12,79.238,sqm,79.238,,dalle étanchée,117.906,synthetique,True,test
+SY-00044-E04-T09,SY-00044,E04,T09,574.408,sqm,574.408,,mortier 1:6,868.505,synthetique,True,test
+SY-00044-E04-T10,SY-00044,E04,T10,95.276,nos,,,point lumineux + point électrique,461.136,synthetique,True,test
+SY-00044-E05-T07,SY-00044,E05,T07,364.177,sqm,364.177,,granit + grès cérame,1165.366,synthetique,True,test
+SY-00044-E05-T08,SY-00044,E05,T08,216.312,sqm,216.312,,peinture extérieure,186.894,synthetique,True,test
+SY-00062-E02-T02,SY-00062,E02,T02,2.554,cum,,2.554,terre,12.617,synthetique,True,test
+SY-00062-E02-T03,SY-00062,E02,T03,4.141,cum,,4.141,béton armé M25,63.274,synthetique,True,test
+SY-00062-E03-T03,SY-00062,E03,T03,14.078,cum,,14.078,béton armé M25,243.268,synthetique,True,test
+SY-00062-E03-T04,SY-00062,E03,T04,104.942,sqm,104.942,,brique,355.292,synthetique,True,test
+SY-00062-E03-T05,SY-00062,E03,T05,627.161,kg,,,acier Fe 500,100.346,synthetique,True,test
+SY-00062-E03-T06,SY-00062,E03,T06,115.164,sqm,115.164,,coffrage bois,818.944,synthetique,True,test
+SY-00062-E03-T12,SY-00062,E03,T12,102.019,sqm,102.019,,tôle,151.804,synthetique,True,test
+SY-00062-E04-T10,SY-00062,E04,T10,12.521,nos,,,point électrique,60.602,synthetique,True,test
+SY-00062-E05-T07,SY-00062,E05,T07,62.719,sqm,62.719,,grès cérame,200.701,synthetique,True,test
+SY-00076-E02-T01,SY-00076,E02,T01,22.826,cum,,22.826,terre,59.28,synthetique,True,test
+SY-00076-E02-T02,SY-00076,E02,T02,34.354,cum,,34.354,terre,169.709,synthetique,True,test
+SY-00076-E02-T03,SY-00076,E02,T03,44.101,cum,,44.101,béton 1:4:8 + béton armé M25,673.863,synthetique,True,test
+SY-00076-E03-T04,SY-00076,E03,T04,118.074,sqm,118.074,,bloc AAC + brique,371.452,synthetique,True,test
+SY-00076-E03-T05,SY-00076,E03,T05,7591.178,kg,,,acier Fe 500,1214.588,synthetique,True,test
+SY-00076-E03-T12,SY-00076,E03,T12,75.498,sqm,75.498,,dalle étanchée,112.341,synthetique,True,test
+SY-00076-E04-T09,SY-00076,E04,T09,465.947,sqm,465.947,,mortier 1:6,704.512,synthetique,True,test
+SY-00076-E04-T10,SY-00076,E04,T10,48.053,nos,,,point lumineux + point électrique,232.577,synthetique,True,test
+SY-00076-E04-T11,SY-00076,E04,T11,451.652,meter,,,CPVC + PVC,596.181,synthetique,True,test
+SY-00076-E05-T07,SY-00076,E05,T07,14.62,sqm,14.62,,granit,46.784,synthetique,True,test
+SY-00076-E05-T08,SY-00076,E05,T08,404.586,sqm,404.586,,peinture extérieure + émulsion intérieure,349.562,synthetique,True,test
+SY-00078-E02-T01,SY-00078,E02,T01,63.044,cum,,63.044,terre,163.728,synthetique,True,test
+SY-00078-E02-T03,SY-00078,E02,T03,187.994,cum,,187.994,béton 1:4:8 + béton armé M25,2872.548,synthetique,True,test
+SY-00078-E03-T04,SY-00078,E03,T04,291.842,sqm,291.842,,bloc AAC + brique,952.815,synthetique,True,test
+SY-00078-E03-T12,SY-00078,E03,T12,89.559,sqm,89.559,,dalle étanchée,133.264,synthetique,True,test
+SY-00078-E04-T09,SY-00078,E04,T09,1242.868,sqm,1242.868,,mortier 1:6,1879.216,synthetique,True,test
+SY-00078-E04-T10,SY-00078,E04,T10,117.318,nos,,,point lumineux + point électrique,567.819,synthetique,True,test
+SY-00078-E04-T11,SY-00078,E04,T11,1365.521,meter,,,CPVC + PVC,1802.488,synthetique,True,test
+SY-00078-E05-T07,SY-00078,E05,T07,52.053,sqm,52.053,,granit,166.57,synthetique,True,test
+SY-00078-E05-T08,SY-00078,E05,T08,564.715,sqm,564.715,,peinture extérieure,487.914,synthetique,True,test
+SY-00087-E02-T01,SY-00087,E02,T01,18.44,cum,,18.44,terre,47.889,synthetique,True,test
+SY-00087-E02-T03,SY-00087,E02,T03,67.189,cum,,67.189,béton 1:4:8 + béton armé M25,1026.648,synthetique,True,test
+SY-00087-E03-T03,SY-00087,E03,T03,59.31,cum,,59.31,béton armé M25,1024.877,synthetique,True,test
+SY-00087-E03-T04,SY-00087,E03,T04,136.499,sqm,136.499,,bloc AAC + brique,436.282,synthetique,True,test
+SY-00087-E03-T05,SY-00087,E03,T05,6344.394,kg,,,acier Fe 500,1015.103,synthetique,True,test
+SY-00087-E03-T06,SY-00087,E03,T06,514.218,sqm,514.218,,coffrage bois,3656.659,synthetique,True,test
+SY-00087-E03-T12,SY-00087,E03,T12,75.246,sqm,75.246,,dalle étanchée,111.966,synthetique,True,test
+SY-00087-E04-T09,SY-00087,E04,T09,519.42,sqm,519.42,,mortier 1:6,785.363,synthetique,True,test
+SY-00087-E04-T11,SY-00087,E04,T11,223.068,meter,,,PVC,294.45,synthetique,True,test
+SY-00087-E05-T08,SY-00087,E05,T08,535.929,sqm,535.929,,peinture extérieure + émulsion intérieure,463.043,synthetique,True,test
+SY-00094-E02-T01,SY-00094,E02,T01,44.965,cum,,44.965,terre,116.776,synthetique,True,test
+SY-00094-E02-T02,SY-00094,E02,T02,69.941,cum,,69.941,terre,345.51,synthetique,True,test
+SY-00094-E02-T03,SY-00094,E02,T03,48.827,cum,,48.827,béton 1:4:8,746.077,synthetique,True,test
+SY-00094-E03-T03,SY-00094,E03,T03,156.472,cum,,156.472,béton armé M25,2703.836,synthetique,True,test
+SY-00094-E03-T04,SY-00094,E03,T04,150.403,sqm,150.403,,bloc AAC,442.786,synthetique,True,test
+SY-00094-E03-T06,SY-00094,E03,T06,1356.612,sqm,1356.612,,coffrage bois,9647.02,synthetique,True,test
+SY-00094-E03-T12,SY-00094,E03,T12,129.603,sqm,129.603,,dalle étanchée,192.849,synthetique,True,test
+SY-00094-E04-T09,SY-00094,E04,T09,423.422,sqm,423.422,,mortier 1:6,640.214,synthetique,True,test
+SY-00094-E04-T10,SY-00094,E04,T10,91.142,nos,,,point lumineux + point électrique,441.127,synthetique,True,test
+SY-00094-E04-T11,SY-00094,E04,T11,539.696,meter,,,CPVC,712.399,synthetique,True,test
+SY-00094-E05-T07,SY-00094,E05,T07,292.023,sqm,292.023,,grès cérame,934.474,synthetique,True,test
+SY-00094-E05-T08,SY-00094,E05,T08,1024.585,sqm,1024.585,,peinture extérieure + émulsion intérieure,885.241,synthetique,True,test
+SY-00095-E02-T01,SY-00095,E02,T01,30.174,cum,,30.174,terre,78.363,synthetique,True,test
+SY-00095-E02-T02,SY-00095,E02,T02,31.061,cum,,31.061,terre,153.442,synthetique,True,test
+SY-00095-E02-T03,SY-00095,E02,T03,19.722,cum,,19.722,béton 1:4:8,301.352,synthetique,True,test
+SY-00095-E03-T12,SY-00095,E03,T12,139.38,sqm,139.38,,tôle,207.397,synthetique,True,test
+SY-00095-E04-T09,SY-00095,E04,T09,1118.869,sqm,1118.869,,mortier 1:6,1691.73,synthetique,True,test
+SY-00095-E05-T08,SY-00095,E05,T08,1018.5,sqm,1018.5,,émulsion intérieure,879.984,synthetique,True,test
+SY-00097-E02-T02,SY-00097,E02,T02,56.795,cum,,56.795,terre,280.568,synthetique,True,test
+SY-00097-E02-T03,SY-00097,E02,T03,1.447,cum,,1.447,béton 1:4:8,22.11,synthetique,True,test
+SY-00097-E03-T03,SY-00097,E03,T03,17.231,cum,,17.231,béton armé M25,297.752,synthetique,True,test
+SY-00097-E03-T05,SY-00097,E03,T05,2651.456,kg,,,acier Fe 500,424.233,synthetique,True,test
+SY-00097-E03-T06,SY-00097,E03,T06,105.96,sqm,105.96,,coffrage bois,753.493,synthetique,True,test
+SY-00097-E03-T12,SY-00097,E03,T12,214.273,sqm,214.273,,dalle étanchée,318.838,synthetique,True,test
+SY-00097-E04-T09,SY-00097,E04,T09,1794.119,sqm,1794.119,,mortier 1:6,2712.708,synthetique,True,test
+SY-00097-E04-T10,SY-00097,E04,T10,42.154,nos,,,point électrique,204.025,synthetique,True,test
+SY-00097-E04-T11,SY-00097,E04,T11,51.118,meter,,,PVC,67.476,synthetique,True,test
+SY-00097-E05-T07,SY-00097,E05,T07,632.196,sqm,632.196,,grès cérame,2023.027,synthetique,True,test
+SY-00097-E05-T08,SY-00097,E05,T08,2026.469,sqm,2026.469,,peinture extérieure + émulsion intérieure,1750.869,synthetique,True,test
+SY-00114-E02-T02,SY-00114,E02,T02,12.222,cum,,12.222,terre,60.377,synthetique,True,test
+SY-00114-E02-T03,SY-00114,E02,T03,0.385,cum,,0.385,béton 1:4:8,5.883,synthetique,True,test
+SY-00114-E03-T03,SY-00114,E03,T03,4.462,cum,,4.462,béton armé M25,77.103,synthetique,True,test
+SY-00114-E03-T05,SY-00114,E03,T05,847.044,kg,,,acier Fe 500,135.527,synthetique,True,test
+SY-00114-E03-T06,SY-00114,E03,T06,36.624,sqm,36.624,,coffrage bois,260.437,synthetique,True,test
+SY-00114-E03-T12,SY-00114,E03,T12,112.265,sqm,112.265,,dalle étanchée,167.05,synthetique,True,test
+SY-00114-E04-T09,SY-00114,E04,T09,601.059,sqm,601.059,,mortier 1:6,908.801,synthetique,True,test
+SY-00114-E04-T10,SY-00114,E04,T10,10.588,nos,,,point électrique,51.246,synthetique,True,test
+SY-00114-E04-T11,SY-00114,E04,T11,17.996,meter,,,PVC,23.755,synthetique,True,test
+SY-00114-E05-T07,SY-00114,E05,T07,169.426,sqm,169.426,,grès cérame,542.163,synthetique,True,test
+SY-00114-E05-T08,SY-00114,E05,T08,547.105,sqm,547.105,,peinture extérieure + émulsion intérieure,472.699,synthetique,True,test
+SY-00115-E02-T01,SY-00115,E02,T01,4.794,cum,,4.794,terre,12.45,synthetique,True,test
+SY-00115-E02-T02,SY-00115,E02,T02,4.612,cum,,4.612,terre,22.783,synthetique,True,test
+SY-00115-E02-T03,SY-00115,E02,T03,1.603,cum,,1.603,béton 1:4:8 + béton armé M25,24.494,synthetique,True,test
+SY-00115-E03-T03,SY-00115,E03,T03,11.629,cum,,11.629,béton armé M25,200.949,synthetique,True,test
+SY-00115-E03-T05,SY-00115,E03,T05,1116.665,kg,,,acier Fe 500,178.666,synthetique,True,test
+SY-00115-E03-T06,SY-00115,E03,T06,104.083,sqm,104.083,,coffrage bois,740.146,synthetique,True,test
+SY-00115-E03-T12,SY-00115,E03,T12,64.338,sqm,64.338,,dalle étanchée,95.735,synthetique,True,test
+SY-00115-E04-T09,SY-00115,E04,T09,92.99,sqm,92.99,,mortier 1:6,140.601,synthetique,True,test
+SY-00115-E04-T10,SY-00115,E04,T10,9.588,nos,,,point électrique,46.406,synthetique,True,test
+SY-00115-E04-T11,SY-00115,E04,T11,2.568,meter,,,PVC,3.39,synthetique,True,test
+SY-00115-E05-T07,SY-00115,E05,T07,2.449,sqm,2.449,,grès cérame,7.837,synthetique,True,test
+SY-00115-E05-T08,SY-00115,E05,T08,151.52,sqm,151.52,,peinture extérieure + émulsion intérieure,130.913,synthetique,True,test
+SY-00116-E02-T01,SY-00116,E02,T01,11.336,cum,,11.336,terre,29.44,synthetique,True,test
+SY-00116-E02-T02,SY-00116,E02,T02,9.059,cum,,9.059,terre,44.752,synthetique,True,test
+SY-00116-E02-T03,SY-00116,E02,T03,2.699,cum,,2.699,béton 1:4:8 + béton armé M25,41.241,synthetique,True,test
+SY-00116-E03-T03,SY-00116,E03,T03,29.257,cum,,29.257,béton armé M25,505.561,synthetique,True,test
+SY-00116-E03-T05,SY-00116,E03,T05,1714.642,kg,,,acier Fe 500,274.343,synthetique,True,test
+SY-00116-E03-T06,SY-00116,E03,T06,168.55,sqm,168.55,,coffrage bois,1198.578,synthetique,True,test
+SY-00116-E03-T12,SY-00116,E03,T12,134.133,sqm,134.133,,dalle étanchée,199.59,synthetique,True,test
+SY-00116-E04-T09,SY-00116,E04,T09,249.454,sqm,249.454,,mortier 1:6,377.174,synthetique,True,test
+SY-00116-E04-T10,SY-00116,E04,T10,18.805,nos,,,point électrique,91.016,synthetique,True,test
+SY-00116-E04-T11,SY-00116,E04,T11,4.713,meter,,,PVC,6.221,synthetique,True,test
+SY-00116-E05-T07,SY-00116,E05,T07,5.454,sqm,5.454,,grès cérame,17.453,synthetique,True,test
+SY-00116-E05-T08,SY-00116,E05,T08,298.262,sqm,298.262,,peinture extérieure + émulsion intérieure,257.698,synthetique,True,test
+SY-00127-E02-T01,SY-00127,E02,T01,34.486,cum,,34.486,terre,89.561,synthetique,True,test
+SY-00127-E02-T02,SY-00127,E02,T02,29.194,cum,,29.194,terre,144.219,synthetique,True,test
+SY-00127-E02-T03,SY-00127,E02,T03,9.329,cum,,9.329,béton 1:4:8 + béton armé M25,142.547,synthetique,True,test
+SY-00127-E03-T03,SY-00127,E03,T03,70.746,cum,,70.746,béton armé M25,1222.491,synthetique,True,test
+SY-00127-E03-T05,SY-00127,E03,T05,5642.562,kg,,,acier Fe 500,902.81,synthetique,True,test
+SY-00127-E03-T06,SY-00127,E03,T06,499.775,sqm,499.775,,coffrage bois,3553.956,synthetique,True,test
+SY-00127-E03-T12,SY-00127,E03,T12,77.441,sqm,77.441,,dalle étanchée,115.232,synthetique,True,test
+SY-00127-E04-T09,SY-00127,E04,T09,460.601,sqm,460.601,,mortier 1:6,696.429,synthetique,True,test
+SY-00127-E04-T10,SY-00127,E04,T10,52.002,nos,,,point électrique,251.69,synthetique,True,test
+SY-00127-E04-T11,SY-00127,E04,T11,12.587,meter,,,PVC,16.615,synthetique,True,test
+SY-00127-E05-T07,SY-00127,E05,T07,14.791,sqm,14.791,,grès cérame,47.331,synthetique,True,test
+SY-00127-E05-T08,SY-00127,E05,T08,770.493,sqm,770.493,,peinture extérieure + émulsion intérieure,665.706,synthetique,True,test
+SY-00136-E02-T01,SY-00136,E02,T01,55.104,cum,,55.104,terre,143.107,synthetique,True,test
+SY-00136-E02-T03,SY-00136,E02,T03,58.781,cum,,58.781,béton armé M25,898.174,synthetique,True,test
+SY-00136-E03-T03,SY-00136,E03,T03,135.644,cum,,135.644,béton armé M25,2343.928,synthetique,True,test
+SY-00136-E03-T04,SY-00136,E03,T04,179.34,sqm,179.34,,bloc AAC + brique,573.496,synthetique,True,test
+SY-00136-E03-T05,SY-00136,E03,T05,13885.599,kg,,,acier Fe 500,2221.696,synthetique,True,test
+SY-00136-E03-T06,SY-00136,E03,T06,1176.033,sqm,1176.033,,coffrage bois,8362.905,synthetique,True,test
+SY-00136-E04-T09,SY-00136,E04,T09,710.653,sqm,710.653,,mortier 1:6,1074.507,synthetique,True,test
+SY-00136-E04-T10,SY-00136,E04,T10,79.298,nos,,,point lumineux + point électrique,383.802,synthetique,True,test
+SY-00136-E04-T11,SY-00136,E04,T11,1073.208,meter,,,CPVC + PVC,1416.635,synthetique,True,test
+SY-00136-E05-T07,SY-00136,E05,T07,284.51,sqm,284.51,,granit + grès cérame,910.432,synthetique,True,test
+SY-00136-E05-T08,SY-00136,E05,T08,628.426,sqm,628.426,,peinture extérieure + émulsion intérieure,542.96,synthetique,True,test
+SY-00146-E02-T01,SY-00146,E02,T01,8.761,cum,,8.761,terre,22.753,synthetique,True,test
+SY-00146-E02-T02,SY-00146,E02,T02,22.167,cum,,22.167,terre,109.505,synthetique,True,test
+SY-00146-E02-T03,SY-00146,E02,T03,12.576,cum,,12.576,béton 1:4:8 + béton armé M25,192.161,synthetique,True,test
+SY-00146-E03-T03,SY-00146,E03,T03,45.936,cum,,45.936,béton armé M25,793.774,synthetique,True,test
+SY-00146-E03-T04,SY-00146,E03,T04,72.06,sqm,72.06,,brique,243.966,synthetique,True,test
+SY-00146-E03-T05,SY-00146,E03,T05,577.177,kg,,,acier Fe 500,92.348,synthetique,True,test
+SY-00146-E03-T06,SY-00146,E03,T06,243.257,sqm,243.257,,coffrage bois,1729.828,synthetique,True,test
+SY-00146-E03-T12,SY-00146,E03,T12,82.793,sqm,82.793,,tôle,123.196,synthetique,True,test
+SY-00146-E04-T09,SY-00146,E04,T09,171.621,sqm,171.621,,mortier 1:6,259.491,synthetique,True,test
+SY-00146-E04-T10,SY-00146,E04,T10,7.677,nos,,,point électrique,37.157,synthetique,True,test
+SY-00146-E05-T07,SY-00146,E05,T07,48.853,sqm,48.853,,grès cérame,156.33,synthetique,True,test
+SY-00151-E02-T01,SY-00151,E02,T01,23.092,cum,,23.092,terre,59.971,synthetique,True,test
+SY-00151-E02-T02,SY-00151,E02,T02,49.263,cum,,49.263,terre,243.36,synthetique,True,test
+SY-00151-E02-T03,SY-00151,E02,T03,20.937,cum,,20.937,béton 1:4:8 + béton armé M25,319.917,synthetique,True,test
+SY-00151-E03-T03,SY-00151,E03,T03,65.712,cum,,65.712,béton armé M25,1135.503,synthetique,True,test
+SY-00151-E03-T04,SY-00151,E03,T04,396.123,sqm,396.123,,brique,1341.114,synthetique,True,test
+SY-00151-E03-T05,SY-00151,E03,T05,6375.133,kg,,,acier Fe 500,1020.021,synthetique,True,test
+SY-00151-E03-T06,SY-00151,E03,T06,533.097,sqm,533.097,,coffrage bois,3790.912,synthetique,True,test
+SY-00151-E03-T12,SY-00151,E03,T12,106.9,sqm,106.9,,tôle,159.067,synthetique,True,test
+SY-00151-E04-T09,SY-00151,E04,T09,736.202,sqm,736.202,,mortier 1:6,1113.137,synthetique,True,test
+SY-00151-E04-T10,SY-00151,E04,T10,28.016,nos,,,point électrique,135.597,synthetique,True,test
+SY-00151-E05-T07,SY-00151,E05,T07,180.258,sqm,180.258,,grès cérame,576.826,synthetique,True,test
+SY-00151-E05-T08,SY-00151,E05,T08,1525.83,sqm,1525.83,,peinture extérieure + émulsion intérieure,1318.317,synthetique,True,test
+SY-00167-E02-T02,SY-00167,E02,T02,12.402,cum,,12.402,terre,61.266,synthetique,True,test
+SY-00167-E02-T03,SY-00167,E02,T03,22.294,cum,,22.294,béton armé M25,340.652,synthetique,True,test
+SY-00167-E03-T03,SY-00167,E03,T03,47.137,cum,,47.137,béton armé M25,814.527,synthetique,True,test
+SY-00167-E03-T04,SY-00167,E03,T04,492.274,sqm,492.274,,brique,1666.643,synthetique,True,test
+SY-00167-E03-T05,SY-00167,E03,T05,3486.158,kg,,,acier Fe 500,557.785,synthetique,True,test
+SY-00167-E03-T06,SY-00167,E03,T06,681.771,sqm,681.771,,coffrage bois,4848.149,synthetique,True,test
+SY-00167-E03-T12,SY-00167,E03,T12,74.159,sqm,74.159,,tôle,110.349,synthetique,True,test
+SY-00167-E04-T10,SY-00167,E04,T10,48.442,nos,,,point électrique,234.459,synthetique,True,test
+SY-00167-E05-T07,SY-00167,E05,T07,364.465,sqm,364.465,,grès cérame,1166.288,synthetique,True,test
+SY-00168-E02-T01,SY-00168,E02,T01,11.673,cum,,11.673,terre,30.315,synthetique,True,test
+SY-00168-E02-T02,SY-00168,E02,T02,14.288,cum,,14.288,terre,70.583,synthetique,True,test
+SY-00168-E02-T03,SY-00168,E02,T03,39.913,cum,,39.913,béton 1:4:8 + béton armé M25,609.871,synthetique,True,test
+SY-00168-E03-T03,SY-00168,E03,T03,36.52,cum,,36.52,béton armé M25,631.066,synthetique,True,test
+SY-00168-E03-T04,SY-00168,E03,T04,48.249,sqm,48.249,,bloc AAC + brique,153.501,synthetique,True,test
+SY-00168-E03-T05,SY-00168,E03,T05,2835.181,kg,,,acier Fe 500,453.629,synthetique,True,test
+SY-00168-E03-T06,SY-00168,E03,T06,316.628,sqm,316.628,,coffrage bois,2251.58,synthetique,True,test
+SY-00168-E03-T12,SY-00168,E03,T12,80.401,sqm,80.401,,dalle étanchée,119.637,synthetique,True,test
+SY-00168-E04-T09,SY-00168,E04,T09,304.914,sqm,304.914,,mortier 1:6,461.03,synthetique,True,test
+SY-00168-E04-T10,SY-00168,E04,T10,19.989,nos,,,point lumineux + point électrique,96.747,synthetique,True,test
+SY-00168-E04-T11,SY-00168,E04,T11,401.1,meter,,,CPVC + PVC,529.452,synthetique,True,test
+SY-00168-E05-T07,SY-00168,E05,T07,65.113,sqm,65.113,,granit + grès cérame,208.362,synthetique,True,test
+SY-00168-E05-T08,SY-00168,E05,T08,232.507,sqm,232.507,,peinture extérieure + émulsion intérieure,200.886,synthetique,True,test
+SY-00178-E02-T01,SY-00178,E02,T01,12.993,cum,,12.993,terre,33.743,synthetique,True,test
+SY-00178-E02-T02,SY-00178,E02,T02,17.026,cum,,17.026,terre,84.109,synthetique,True,test
+SY-00178-E02-T03,SY-00178,E02,T03,21.956,cum,,21.956,béton 1:4:8 + béton armé M25,335.488,synthetique,True,test
+SY-00178-E03-T04,SY-00178,E03,T04,62.499,sqm,62.499,,bloc AAC + brique,199.185,synthetique,True,test
+SY-00178-E03-T05,SY-00178,E03,T05,3294.491,kg,,,acier Fe 500,527.119,synthetique,True,test
+SY-00178-E03-T12,SY-00178,E03,T12,85.619,sqm,85.619,,dalle étanchée,127.401,synthetique,True,test
+SY-00178-E04-T09,SY-00178,E04,T09,252.305,sqm,252.305,,mortier 1:6,381.485,synthetique,True,test
+SY-00178-E04-T10,SY-00178,E04,T10,25.421,nos,,,point lumineux + point électrique,123.038,synthetique,True,test
+SY-00178-E04-T11,SY-00178,E04,T11,233.311,meter,,,CPVC + PVC,307.971,synthetique,True,test
+SY-00178-E05-T07,SY-00178,E05,T07,7.989,sqm,7.989,,granit,25.565,synthetique,True,test
+SY-00178-E05-T08,SY-00178,E05,T08,308.411,sqm,308.411,,peinture extérieure + émulsion intérieure,266.467,synthetique,True,test
+SY-00179-E02-T01,SY-00179,E02,T01,77.458,cum,,77.458,terre,201.161,synthetique,True,test
+SY-00179-E02-T02,SY-00179,E02,T02,68.514,cum,,68.514,terre,338.46,synthetique,True,test
+SY-00179-E02-T03,SY-00179,E02,T03,122.505,cum,,122.505,béton 1:4:8 + béton armé M25,1871.876,synthetique,True,test
+SY-00179-E03-T03,SY-00179,E03,T03,209.154,cum,,209.154,béton armé M25,3614.181,synthetique,True,test
+SY-00179-E03-T04,SY-00179,E03,T04,324.826,sqm,324.826,,bloc AAC + brique,1039.018,synthetique,True,test
+SY-00179-E03-T05,SY-00179,E03,T05,18952.974,kg,,,acier Fe 500,3032.476,synthetique,True,test
+SY-00179-E03-T06,SY-00179,E03,T06,1813.365,sqm,1813.365,,coffrage bois,12895.041,synthetique,True,test
+SY-00179-E03-T12,SY-00179,E03,T12,135.876,sqm,135.876,,dalle étanchée,202.183,synthetique,True,test
+SY-00179-E04-T09,SY-00179,E04,T09,1019.012,sqm,1019.012,,mortier 1:6,1540.746,synthetique,True,test
+SY-00179-E04-T10,SY-00179,E04,T10,84.63,nos,,,point lumineux + point électrique,409.609,synthetique,True,test
+SY-00179-E04-T11,SY-00179,E04,T11,1364.319,meter,,,CPVC + PVC,1800.901,synthetique,True,test
+SY-00179-E05-T07,SY-00179,E05,T07,351.257,sqm,351.257,,granit + grès cérame,1124.022,synthetique,True,test
+SY-00179-E05-T08,SY-00179,E05,T08,1192.814,sqm,1192.814,,peinture extérieure + émulsion intérieure,1030.591,synthetique,True,test
+SY-00189-E02-T01,SY-00189,E02,T01,51.772,cum,,51.772,terre,134.454,synthetique,True,test
+SY-00189-E02-T02,SY-00189,E02,T02,127.221,cum,,127.221,terre,628.474,synthetique,True,test
+SY-00189-E02-T03,SY-00189,E02,T03,72.18,cum,,72.18,béton 1:4:8 + béton armé M25,1102.91,synthetique,True,test
+SY-00189-E03-T03,SY-00189,E03,T03,286.548,cum,,286.548,béton armé M25,4951.549,synthetique,True,test
+SY-00189-E03-T04,SY-00189,E03,T04,339.682,sqm,339.682,,brique,1150.027,synthetique,True,test
+SY-00189-E03-T05,SY-00189,E03,T05,2335.209,kg,,,acier Fe 500,373.633,synthetique,True,test
+SY-00189-E03-T06,SY-00189,E03,T06,1191.197,sqm,1191.197,,coffrage bois,8470.734,synthetique,True,test
+SY-00189-E03-T12,SY-00189,E03,T12,135.515,sqm,135.515,,tôle,201.646,synthetique,True,test
+SY-00189-E04-T09,SY-00189,E04,T09,845.712,sqm,845.712,,mortier 1:6,1278.717,synthetique,True,test
+SY-00189-E04-T10,SY-00189,E04,T10,58.289,nos,,,point électrique,282.119,synthetique,True,test
+SY-00189-E05-T07,SY-00189,E05,T07,259.879,sqm,259.879,,grès cérame,831.613,synthetique,True,test
+SY-00192-E02-T01,SY-00192,E02,T01,41.417,cum,,41.417,terre,107.561,synthetique,True,test
+SY-00192-E02-T02,SY-00192,E02,T02,74.988,cum,,74.988,terre,370.442,synthetique,True,test
+SY-00192-E02-T03,SY-00192,E02,T03,80.926,cum,,80.926,béton 1:4:8 + béton armé M25,1236.549,synthetique,True,test
+SY-00192-E03-T03,SY-00192,E03,T03,103.84,cum,,103.84,béton armé M25,1794.355,synthetique,True,test
+SY-00192-E03-T04,SY-00192,E03,T04,191.665,sqm,191.665,,bloc AAC + brique,604.767,synthetique,True,test
+SY-00192-E03-T05,SY-00192,E03,T05,14934.103,kg,,,acier Fe 500,2389.456,synthetique,True,test
+SY-00192-E03-T06,SY-00192,E03,T06,900.293,sqm,900.293,,coffrage bois,6402.082,synthetique,True,test
+SY-00192-E03-T12,SY-00192,E03,T12,139.82,sqm,139.82,,dalle étanchée,208.052,synthetique,True,test
+SY-00192-E04-T09,SY-00192,E04,T09,814.784,sqm,814.784,,mortier 1:6,1231.953,synthetique,True,test
+SY-00192-E04-T10,SY-00192,E04,T10,87.171,nos,,,point lumineux + point électrique,421.908,synthetique,True,test
+SY-00192-E04-T11,SY-00192,E04,T11,238.991,meter,,,PVC,315.468,synthetique,True,test
+SY-00192-E05-T07,SY-00192,E05,T07,287.944,sqm,287.944,,granit + grès cérame,921.421,synthetique,True,test
+SY-00192-E05-T08,SY-00192,E05,T08,823.908,sqm,823.908,,peinture extérieure + émulsion intérieure,711.857,synthetique,True,test
+SY-00194-E02-T02,SY-00194,E02,T02,30.934,cum,,30.934,terre,152.814,synthetique,True,test
+SY-00194-E02-T03,SY-00194,E02,T03,0.83,cum,,0.83,béton 1:4:8,12.682,synthetique,True,test
+SY-00194-E03-T03,SY-00194,E03,T03,8.069,cum,,8.069,béton armé M25,139.432,synthetique,True,test
+SY-00194-E03-T05,SY-00194,E03,T05,1428.06,kg,,,acier Fe 500,228.49,synthetique,True,test
+SY-00194-E03-T06,SY-00194,E03,T06,56.708,sqm,56.708,,coffrage bois,403.257,synthetique,True,test
+SY-00194-E03-T12,SY-00194,E03,T12,108.232,sqm,108.232,,dalle étanchée,161.049,synthetique,True,test
+SY-00194-E04-T09,SY-00194,E04,T09,1081.241,sqm,1081.241,,mortier 1:6,1634.836,synthetique,True,test
+SY-00194-E04-T10,SY-00194,E04,T10,25.865,nos,,,point électrique,125.187,synthetique,True,test
+SY-00194-E04-T11,SY-00194,E04,T11,26.759,meter,,,PVC,35.322,synthetique,True,test
+SY-00194-E05-T07,SY-00194,E05,T07,256.47,sqm,256.47,,grès cérame,820.704,synthetique,True,test
+SY-00194-E05-T08,SY-00194,E05,T08,1028.492,sqm,1028.492,,peinture extérieure + émulsion intérieure,888.617,synthetique,True,test
+SY-00203-E02-T02,SY-00203,E02,T02,22.181,cum,,22.181,terre,109.574,synthetique,True,test
+SY-00203-E02-T03,SY-00203,E02,T03,0.476,cum,,0.476,béton 1:4:8,7.273,synthetique,True,test
+SY-00203-E03-T03,SY-00203,E03,T03,6.9,cum,,6.9,béton armé M25,119.232,synthetique,True,test
+SY-00203-E03-T05,SY-00203,E03,T05,1249.711,kg,,,acier Fe 500,199.954,synthetique,True,test
+SY-00203-E03-T06,SY-00203,E03,T06,47.392,sqm,47.392,,coffrage bois,337.01,synthetique,True,test
+SY-00203-E03-T12,SY-00203,E03,T12,240.47,sqm,240.47,,dalle étanchée,357.819,synthetique,True,test
+SY-00203-E04-T09,SY-00203,E04,T09,1052.617,sqm,1052.617,,mortier 1:6,1591.557,synthetique,True,test
+SY-00203-E04-T10,SY-00203,E04,T10,17.41,nos,,,point électrique,84.264,synthetique,True,test
+SY-00203-E04-T11,SY-00203,E04,T11,28.73,meter,,,PVC,37.924,synthetique,True,test
+SY-00203-E05-T07,SY-00203,E05,T07,173.569,sqm,173.569,,grès cérame,555.421,synthetique,True,test
+SY-00203-E05-T08,SY-00203,E05,T08,617.275,sqm,617.275,,peinture extérieure + émulsion intérieure,533.326,synthetique,True,test
+SY-00208-E02-T01,SY-00208,E02,T01,9.687,cum,,9.687,terre,25.157,synthetique,True,test
+SY-00208-E02-T02,SY-00208,E02,T02,26.197,cum,,26.197,terre,129.414,synthetique,True,test
+SY-00208-E02-T03,SY-00208,E02,T03,12.569,cum,,12.569,béton 1:4:8 + béton armé M25,192.054,synthetique,True,test
+SY-00208-E03-T03,SY-00208,E03,T03,46.993,cum,,46.993,béton armé M25,812.039,synthetique,True,test
+SY-00208-E03-T04,SY-00208,E03,T04,63.814,sqm,63.814,,brique,216.049,synthetique,True,test
+SY-00208-E03-T05,SY-00208,E03,T05,539.893,kg,,,acier Fe 500,86.383,synthetique,True,test
+SY-00208-E03-T06,SY-00208,E03,T06,209.991,sqm,209.991,,coffrage bois,1493.269,synthetique,True,test
+SY-00208-E03-T12,SY-00208,E03,T12,76.63,sqm,76.63,,tôle,114.025,synthetique,True,test
+SY-00208-E04-T09,SY-00208,E04,T09,194.464,sqm,194.464,,mortier 1:6,294.03,synthetique,True,test
+SY-00208-E04-T10,SY-00208,E04,T10,11.188,nos,,,point électrique,54.15,synthetique,True,test
+SY-00208-E05-T07,SY-00208,E05,T07,64.164,sqm,64.164,,grès cérame,205.325,synthetique,True,test
+SY-00210-E02-T02,SY-00210,E02,T02,110.837,cum,,110.837,terre,547.536,synthetique,True,test
+SY-00210-E02-T03,SY-00210,E02,T03,2.95,cum,,2.95,béton 1:4:8,45.076,synthetique,True,test
+SY-00210-E03-T03,SY-00210,E03,T03,30.024,cum,,30.024,béton armé M25,518.815,synthetique,True,test
+SY-00210-E03-T05,SY-00210,E03,T05,4662.58,kg,,,acier Fe 500,746.013,synthetique,True,test
+SY-00210-E03-T06,SY-00210,E03,T06,163.519,sqm,163.519,,coffrage bois,1162.802,synthetique,True,test
+SY-00210-E03-T12,SY-00210,E03,T12,206.541,sqm,206.541,,dalle étanchée,307.333,synthetique,True,test
+SY-00210-E04-T09,SY-00210,E04,T09,3099.456,sqm,3099.456,,mortier 1:6,4686.377,synthetique,True,test
+SY-00210-E04-T10,SY-00210,E04,T10,75.679,nos,,,point électrique,366.286,synthetique,True,test
+SY-00210-E04-T11,SY-00210,E04,T11,98.355,meter,,,PVC,129.829,synthetique,True,test
+SY-00210-E05-T07,SY-00210,E05,T07,853.335,sqm,853.335,,grès cérame,2730.672,synthetique,True,test
+SY-00210-E05-T08,SY-00210,E05,T08,3030.319,sqm,3030.319,,peinture extérieure + émulsion intérieure,2618.196,synthetique,True,test
+SY-00212-E02-T01,SY-00212,E02,T01,16.19,cum,,16.19,terre,42.046,synthetique,True,test
+SY-00212-E02-T03,SY-00212,E02,T03,36.971,cum,,36.971,béton armé M25,564.917,synthetique,True,test
+SY-00212-E03-T03,SY-00212,E03,T03,46.021,cum,,46.021,béton armé M25,795.243,synthetique,True,test
+SY-00212-E03-T04,SY-00212,E03,T04,31.739,sqm,31.739,,bloc AAC,93.44,synthetique,True,test
+SY-00212-E03-T06,SY-00212,E03,T06,399.002,sqm,399.002,,coffrage bois,2837.348,synthetique,True,test
+SY-00212-E03-T12,SY-00212,E03,T12,53.256,sqm,53.256,,dalle étanchée,79.245,synthetique,True,test
+SY-00212-E04-T09,SY-00212,E04,T09,375.275,sqm,375.275,,mortier 1:6,567.416,synthetique,True,test
+SY-00212-E04-T10,SY-00212,E04,T10,17.859,nos,,,point électrique,86.438,synthetique,True,test
+SY-00212-E04-T11,SY-00212,E04,T11,185.911,meter,,,CPVC,245.403,synthetique,True,test
+SY-00212-E05-T07,SY-00212,E05,T07,97.147,sqm,97.147,,granit + grès cérame,310.87,synthetique,True,test
+SY-00212-E05-T08,SY-00212,E05,T08,379.844,sqm,379.844,,peinture extérieure + émulsion intérieure,328.185,synthetique,True,test
+SY-00223-E02-T01,SY-00223,E02,T01,38.83,cum,,38.83,terre,100.843,synthetique,True,test
+SY-00223-E02-T02,SY-00223,E02,T02,45.738,cum,,45.738,terre,225.946,synthetique,True,test
+SY-00223-E02-T03,SY-00223,E02,T03,21.978,cum,,21.978,béton 1:4:8,335.824,synthetique,True,test
+SY-00223-E03-T05,SY-00223,E03,T05,9859.515,kg,,,acier Fe 500,1577.522,synthetique,True,test
+SY-00223-E04-T10,SY-00223,E04,T10,41.172,nos,,,point lumineux + point électrique,199.272,synthetique,True,test
+SY-00223-E04-T11,SY-00223,E04,T11,700.214,meter,,,CPVC + PVC,924.282,synthetique,True,test
+SY-00223-E05-T07,SY-00223,E05,T07,172.888,sqm,172.888,,granit + grès cérame,553.242,synthetique,True,test
+SY-00231-E02-T01,SY-00231,E02,T01,32.011,cum,,32.011,terre,83.134,synthetique,True,test
+SY-00231-E02-T02,SY-00231,E02,T02,41.62,cum,,41.62,terre,205.603,synthetique,True,test
+SY-00231-E02-T03,SY-00231,E02,T03,79.887,cum,,79.887,béton 1:4:8 + béton armé M25,1220.673,synthetique,True,test
+SY-00231-E03-T03,SY-00231,E03,T03,95.549,cum,,95.549,béton armé M25,1651.087,synthetique,True,test
+SY-00231-E03-T04,SY-00231,E03,T04,173.407,sqm,173.407,,bloc AAC + brique,557.85,synthetique,True,test
+SY-00231-E03-T05,SY-00231,E03,T05,8121.29,kg,,,acier Fe 500,1299.406,synthetique,True,test
+SY-00231-E03-T06,SY-00231,E03,T06,828.41,sqm,828.41,,coffrage bois,5890.914,synthetique,True,test
+SY-00231-E03-T12,SY-00231,E03,T12,181.881,sqm,181.881,,dalle étanchée,270.639,synthetique,True,test
+SY-00231-E04-T09,SY-00231,E04,T09,655.619,sqm,655.619,,mortier 1:6,991.296,synthetique,True,test
+SY-00231-E04-T10,SY-00231,E04,T10,52.493,nos,,,point lumineux + point électrique,254.066,synthetique,True,test
+SY-00231-E04-T11,SY-00231,E04,T11,300.845,meter,,,CPVC,397.115,synthetique,True,test
+SY-00231-E05-T07,SY-00231,E05,T07,225.651,sqm,225.651,,granit + grès cérame,722.083,synthetique,True,test
+SY-00231-E05-T08,SY-00231,E05,T08,487.489,sqm,487.489,,peinture extérieure + émulsion intérieure,421.19,synthetique,True,test
+SY-00232-E02-T01,SY-00232,E02,T01,8.306,cum,,8.306,terre,21.571,synthetique,True,test
+SY-00232-E02-T02,SY-00232,E02,T02,16.291,cum,,16.291,terre,80.478,synthetique,True,test
+SY-00232-E02-T03,SY-00232,E02,T03,28.982,cum,,28.982,béton 1:4:8 + béton armé M25,442.845,synthetique,True,test
+SY-00232-E03-T03,SY-00232,E03,T03,22.59,cum,,22.59,béton armé M25,390.355,synthetique,True,test
+SY-00232-E03-T04,SY-00232,E03,T04,42.251,sqm,42.251,,bloc AAC + brique,132.973,synthetique,True,test
+SY-00232-E03-T05,SY-00232,E03,T05,3632.368,kg,,,acier Fe 500,581.179,synthetique,True,test
+SY-00232-E03-T06,SY-00232,E03,T06,195.855,sqm,195.855,,coffrage bois,1392.749,synthetique,True,test
+SY-00232-E03-T12,SY-00232,E03,T12,61.806,sqm,61.806,,dalle étanchée,91.967,synthetique,True,test
+SY-00232-E04-T09,SY-00232,E04,T09,166.401,sqm,166.401,,mortier 1:6,251.598,synthetique,True,test
+SY-00232-E04-T10,SY-00232,E04,T10,24.445,nos,,,point lumineux + point électrique,118.314,synthetique,True,test
+SY-00232-E04-T11,SY-00232,E04,T11,189.641,meter,,,CPVC + PVC,250.326,synthetique,True,test
+SY-00232-E05-T07,SY-00232,E05,T07,61.01,sqm,61.01,,granit + grès cérame,195.232,synthetique,True,test
+SY-00232-E05-T08,SY-00232,E05,T08,194.669,sqm,194.669,,peinture extérieure + émulsion intérieure,168.194,synthetique,True,test
+SY-00233-E02-T01,SY-00233,E02,T01,147.207,cum,,147.207,terre,382.302,synthetique,True,test
+SY-00233-E02-T02,SY-00233,E02,T02,142.477,cum,,142.477,terre,703.838,synthetique,True,test
+SY-00233-E03-T03,SY-00233,E03,T03,306.775,cum,,306.775,béton armé M25,5301.072,synthetique,True,test
+SY-00233-E03-T04,SY-00233,E03,T04,582.691,sqm,582.691,,bloc AAC + brique,1848.499,synthetique,True,test
+SY-00233-E03-T05,SY-00233,E03,T05,29415.979,kg,,,acier Fe 500,4706.557,synthetique,True,test
+SY-00233-E03-T06,SY-00233,E03,T06,2659.739,sqm,2659.739,,coffrage bois,18913.701,synthetique,True,test
+SY-00233-E03-T12,SY-00233,E03,T12,209.862,sqm,209.862,,dalle étanchée,312.275,synthetique,True,test
+SY-00233-E04-T09,SY-00233,E04,T09,791.67,sqm,791.67,,mortier 1:6,1197.005,synthetique,True,test
+SY-00233-E04-T10,SY-00233,E04,T10,62.61,nos,,,point lumineux,303.032,synthetique,True,test
+SY-00233-E04-T11,SY-00233,E04,T11,1291.822,meter,,,PVC,1705.205,synthetique,True,test
+SY-00233-E05-T07,SY-00233,E05,T07,656.383,sqm,656.383,,grès cérame,2100.426,synthetique,True,test
+SY-00233-E05-T08,SY-00233,E05,T08,1509.372,sqm,1509.372,,émulsion intérieure,1304.097,synthetique,True,test
+SY-00236-E02-T03,SY-00236,E02,T03,5.806,cum,,5.806,béton 1:4:8,88.716,synthetique,True,test
+SY-00237-E02-T02,SY-00237,E02,T02,17.913,cum,,17.913,terre,88.49,synthetique,True,test
+SY-00237-E02-T03,SY-00237,E02,T03,27.268,cum,,27.268,béton 1:4:8 + béton armé M25,416.655,synthetique,True,test
+SY-00237-E03-T03,SY-00237,E03,T03,28.98,cum,,28.98,béton armé M25,500.774,synthetique,True,test
+SY-00237-E03-T04,SY-00237,E03,T04,51.361,sqm,51.361,,bloc AAC + brique,161.349,synthetique,True,test
+SY-00237-E03-T05,SY-00237,E03,T05,2382.29,kg,,,acier Fe 500,381.166,synthetique,True,test
+SY-00237-E03-T06,SY-00237,E03,T06,251.257,sqm,251.257,,coffrage bois,1786.714,synthetique,True,test
+SY-00237-E03-T12,SY-00237,E03,T12,58.93,sqm,58.93,,dalle étanchée,87.688,synthetique,True,test
+SY-00237-E04-T09,SY-00237,E04,T09,259.606,sqm,259.606,,mortier 1:6,392.524,synthetique,True,test
+SY-00237-E04-T10,SY-00237,E04,T10,31.088,nos,,,point lumineux + point électrique,150.466,synthetique,True,test
+SY-00237-E05-T07,SY-00237,E05,T07,67.383,sqm,67.383,,grès cérame,215.626,synthetique,True,test
+SY-00237-E05-T08,SY-00237,E05,T08,178.619,sqm,178.619,,émulsion intérieure,154.327,synthetique,True,test
+SY-00238-E02-T03,SY-00238,E02,T03,8.227,cum,,8.227,béton 1:4:8,125.709,synthetique,True,test
+SY-00242-E02-T01,SY-00242,E02,T01,69.677,cum,,69.677,terre,180.954,synthetique,True,test
+SY-00242-E02-T02,SY-00242,E02,T02,150.772,cum,,150.772,terre,744.816,synthetique,True,test
+SY-00242-E02-T03,SY-00242,E02,T03,264.943,cum,,264.943,béton 1:4:8 + béton armé M25,4048.329,synthetique,True,test
+SY-00242-E03-T03,SY-00242,E03,T03,191.784,cum,,191.784,béton armé M25,3314.028,synthetique,True,test
+SY-00242-E03-T04,SY-00242,E03,T04,209.608,sqm,209.608,,bloc AAC,617.086,synthetique,True,test
+SY-00242-E03-T05,SY-00242,E03,T05,26922.07,kg,,,acier Fe 500,4307.531,synthetique,True,test
+SY-00242-E03-T06,SY-00242,E03,T06,1662.767,sqm,1662.767,,coffrage bois,11824.123,synthetique,True,test
+SY-00242-E03-T12,SY-00242,E03,T12,151.622,sqm,151.622,,dalle étanchée,225.614,synthetique,True,test
+SY-00242-E04-T09,SY-00242,E04,T09,1527.173,sqm,1527.173,,mortier 1:6,2309.086,synthetique,True,test
+SY-00242-E04-T10,SY-00242,E04,T10,138.422,nos,,,point lumineux + point électrique,669.962,synthetique,True,test
+SY-00242-E04-T11,SY-00242,E04,T11,559.713,meter,,,CPVC,738.821,synthetique,True,test
+SY-00242-E05-T07,SY-00242,E05,T07,467.024,sqm,467.024,,granit + grès cérame,1494.477,synthetique,True,test
+SY-00242-E05-T08,SY-00242,E05,T08,1467.626,sqm,1467.626,,peinture extérieure + émulsion intérieure,1268.029,synthetique,True,test
+SY-00250-E02-T01,SY-00250,E02,T01,11.451,cum,,11.451,terre,29.739,synthetique,True,test
+SY-00250-E02-T02,SY-00250,E02,T02,10.264,cum,,10.264,terre,50.704,synthetique,True,test
+SY-00250-E02-T03,SY-00250,E02,T03,6.04,cum,,6.04,béton 1:4:8,92.291,synthetique,True,test
+SY-00250-E03-T12,SY-00250,E03,T12,118.217,sqm,118.217,,tôle,175.907,synthetique,True,test
+SY-00250-E04-T09,SY-00250,E04,T09,349.107,sqm,349.107,,mortier 1:6,527.85,synthetique,True,test
+SY-00250-E05-T08,SY-00250,E05,T08,450.021,sqm,450.021,,émulsion intérieure,388.818,synthetique,True,test
+SY-00272-E02-T02,SY-00272,E02,T02,91.216,cum,,91.216,terre,450.608,synthetique,True,test
+SY-00272-E02-T03,SY-00272,E02,T03,1.841,cum,,1.841,béton 1:4:8,28.13,synthetique,True,test
+SY-00272-E03-T03,SY-00272,E03,T03,30.133,cum,,30.133,béton armé M25,520.698,synthetique,True,test
+SY-00272-E03-T05,SY-00272,E03,T05,4948.719,kg,,,acier Fe 500,791.795,synthetique,True,test
+SY-00272-E03-T06,SY-00272,E03,T06,158.786,sqm,158.786,,coffrage bois,1129.145,synthetique,True,test
+SY-00272-E03-T12,SY-00272,E03,T12,169.386,sqm,169.386,,dalle étanchée,252.046,synthetique,True,test
+SY-00272-E04-T09,SY-00272,E04,T09,4431.844,sqm,4431.844,,mortier 1:6,6700.948,synthetique,True,test
+SY-00272-E04-T10,SY-00272,E04,T10,79.386,nos,,,point électrique,384.228,synthetique,True,test
+SY-00272-E04-T11,SY-00272,E04,T11,90.929,meter,,,PVC,120.026,synthetique,True,test
+SY-00272-E05-T07,SY-00272,E05,T07,876.039,sqm,876.039,,grès cérame,2803.325,synthetique,True,test
+SY-00272-E05-T08,SY-00272,E05,T08,2780.472,sqm,2780.472,,peinture extérieure + émulsion intérieure,2402.328,synthetique,True,test
+SY-00276-E02-T01,SY-00276,E02,T01,24.587,cum,,24.587,terre,63.853,synthetique,True,test
+SY-00276-E02-T02,SY-00276,E02,T02,29.999,cum,,29.999,terre,148.195,synthetique,True,test
+SY-00276-E02-T03,SY-00276,E02,T03,28.86,cum,,28.86,béton 1:4:8,440.981,synthetique,True,test
+SY-00276-E03-T03,SY-00276,E03,T03,49.562,cum,,49.562,béton armé M25,856.431,synthetique,True,test
+SY-00276-E03-T04,SY-00276,E03,T04,136.873,sqm,136.873,,bloc AAC + brique,430.28,synthetique,True,test
+SY-00276-E03-T05,SY-00276,E03,T05,7935.563,kg,,,acier Fe 500,1269.69,synthetique,True,test
+SY-00276-E03-T06,SY-00276,E03,T06,429.703,sqm,429.703,,coffrage bois,3055.663,synthetique,True,test
+SY-00276-E03-T12,SY-00276,E03,T12,80.223,sqm,80.223,,dalle étanchée,119.372,synthetique,True,test
+SY-00276-E04-T09,SY-00276,E04,T09,546.439,sqm,546.439,,mortier 1:6,826.216,synthetique,True,test
+SY-00276-E04-T10,SY-00276,E04,T10,22.957,nos,,,point électrique,111.112,synthetique,True,test
+SY-00276-E05-T07,SY-00276,E05,T07,166.301,sqm,166.301,,granit + grès cérame,532.163,synthetique,True,test
+SY-00276-E05-T08,SY-00276,E05,T08,427.702,sqm,427.702,,peinture extérieure + émulsion intérieure,369.535,synthetique,True,test
+SY-00280-E02-T01,SY-00280,E02,T01,48.005,cum,,48.005,terre,124.671,synthetique,True,test
+SY-00280-E02-T02,SY-00280,E02,T02,57.727,cum,,57.727,terre,285.172,synthetique,True,test
+SY-00280-E02-T03,SY-00280,E02,T03,115.804,cum,,115.804,béton 1:4:8 + béton armé M25,1769.485,synthetique,True,test
+SY-00280-E03-T03,SY-00280,E03,T03,85.582,cum,,85.582,béton armé M25,1478.857,synthetique,True,test
+SY-00280-E03-T04,SY-00280,E03,T04,231.904,sqm,231.904,,bloc AAC + brique,750.99,synthetique,True,test
+SY-00280-E03-T05,SY-00280,E03,T05,8929.025,kg,,,acier Fe 500,1428.644,synthetique,True,test
+SY-00280-E03-T06,SY-00280,E03,T06,741.996,sqm,741.996,,coffrage bois,5276.416,synthetique,True,test
+SY-00280-E03-T12,SY-00280,E03,T12,158.618,sqm,158.618,,dalle étanchée,236.024,synthetique,True,test
+SY-00280-E04-T09,SY-00280,E04,T09,697.442,sqm,697.442,,mortier 1:6,1054.532,synthetique,True,test
+SY-00280-E04-T10,SY-00280,E04,T10,28.215,nos,,,point électrique,136.561,synthetique,True,test
+SY-00280-E04-T11,SY-00280,E04,T11,1049.965,meter,,,CPVC + PVC,1385.954,synthetique,True,test
+SY-00280-E05-T07,SY-00280,E05,T07,227.828,sqm,227.828,,granit + grès cérame,729.05,synthetique,True,test
+SY-00280-E05-T08,SY-00280,E05,T08,727.318,sqm,727.318,,peinture extérieure + émulsion intérieure,628.403,synthetique,True,test
+SY-00283-E02-T01,SY-00283,E02,T01,4.02,cum,,4.02,terre,10.44,synthetique,True,test
+SY-00283-E02-T02,SY-00283,E02,T02,3.097,cum,,3.097,terre,15.299,synthetique,True,test
+SY-00283-E02-T03,SY-00283,E02,T03,1.29,cum,,1.29,béton 1:4:8 + béton armé M25,19.711,synthetique,True,test
+SY-00283-E03-T03,SY-00283,E03,T03,8.786,cum,,8.786,béton armé M25,151.822,synthetique,True,test
+SY-00283-E03-T05,SY-00283,E03,T05,928.986,kg,,,acier Fe 500,148.638,synthetique,True,test
+SY-00283-E03-T06,SY-00283,E03,T06,58.772,sqm,58.772,,coffrage bois,417.934,synthetique,True,test
+SY-00283-E03-T12,SY-00283,E03,T12,34.575,sqm,34.575,,dalle étanchée,51.448,synthetique,True,test
+SY-00283-E04-T09,SY-00283,E04,T09,66.745,sqm,66.745,,mortier 1:6,100.918,synthetique,True,test
+SY-00283-E04-T10,SY-00283,E04,T10,6.959,nos,,,point électrique,33.682,synthetique,True,test
+SY-00283-E04-T11,SY-00283,E04,T11,2.215,meter,,,PVC,2.924,synthetique,True,test
+SY-00283-E05-T07,SY-00283,E05,T07,2.211,sqm,2.211,,grès cérame,7.075,synthetique,True,test
+SY-00283-E05-T08,SY-00283,E05,T08,114.345,sqm,114.345,,peinture extérieure + émulsion intérieure,98.794,synthetique,True,test
+SY-00301-E02-T02,SY-00301,E02,T02,7.927,cum,,7.927,terre,39.159,synthetique,True,test
+SY-00301-E02-T03,SY-00301,E02,T03,11.804,cum,,11.804,béton armé M25,180.365,synthetique,True,test
+SY-00301-E03-T03,SY-00301,E03,T03,26.93,cum,,26.93,béton armé M25,465.35,synthetique,True,test
+SY-00301-E03-T04,SY-00301,E03,T04,283.905,sqm,283.905,,brique,961.189,synthetique,True,test
+SY-00301-E03-T05,SY-00301,E03,T05,1676.567,kg,,,acier Fe 500,268.251,synthetique,True,test
+SY-00301-E03-T06,SY-00301,E03,T06,421.277,sqm,421.277,,coffrage bois,2995.748,synthetique,True,test
+SY-00301-E03-T12,SY-00301,E03,T12,84.246,sqm,84.246,,tôle,125.358,synthetique,True,test
+SY-00301-E04-T10,SY-00301,E04,T10,35.593,nos,,,point électrique,172.27,synthetique,True,test
+SY-00301-E05-T07,SY-00301,E05,T07,186.652,sqm,186.652,,grès cérame,597.286,synthetique,True,test
+SY-00306-E02-T01,SY-00306,E02,T01,28.004,cum,,28.004,terre,72.727,synthetique,True,test
+SY-00306-E02-T02,SY-00306,E02,T02,33.158,cum,,33.158,terre,163.801,synthetique,True,test
+SY-00306-E02-T03,SY-00306,E02,T03,29.397,cum,,29.397,béton armé M25,449.186,synthetique,True,test
+SY-00306-E03-T03,SY-00306,E03,T03,34.643,cum,,34.643,béton armé M25,598.631,synthetique,True,test
+SY-00306-E03-T04,SY-00306,E03,T04,96.029,sqm,96.029,,bloc AAC + brique,305.974,synthetique,True,test
+SY-00306-E03-T05,SY-00306,E03,T05,4876.911,kg,,,acier Fe 500,780.306,synthetique,True,test
+SY-00306-E03-T06,SY-00306,E03,T06,300.355,sqm,300.355,,coffrage bois,2135.856,synthetique,True,test
+SY-00306-E03-T12,SY-00306,E03,T12,59.002,sqm,59.002,,dalle étanchée,87.795,synthetique,True,test
+SY-00306-E04-T09,SY-00306,E04,T09,336.824,sqm,336.824,,mortier 1:6,509.278,synthetique,True,test
+SY-00306-E04-T10,SY-00306,E04,T10,34.035,nos,,,point lumineux + point électrique,164.729,synthetique,True,test
+SY-00306-E04-T11,SY-00306,E04,T11,352.044,meter,,,CPVC + PVC,464.698,synthetique,True,test
+SY-00306-E05-T07,SY-00306,E05,T07,122.239,sqm,122.239,,granit + grès cérame,391.165,synthetique,True,test
+SY-00306-E05-T08,SY-00306,E05,T08,298.829,sqm,298.829,,peinture extérieure + émulsion intérieure,258.188,synthetique,True,test
+SY-00308-E02-T01,SY-00308,E02,T01,43.652,cum,,43.652,terre,113.366,synthetique,True,test
+SY-00308-E02-T03,SY-00308,E02,T03,156.347,cum,,156.347,béton 1:4:8 + béton armé M25,2388.982,synthetique,True,test
+SY-00308-E03-T04,SY-00308,E03,T04,110.205,sqm,110.205,,brique,373.11,synthetique,True,test
+SY-00308-E04-T09,SY-00308,E04,T09,870.705,sqm,870.705,,mortier 1:6,1316.506,synthetique,True,test
+SY-00308-E04-T10,SY-00308,E04,T10,64.183,nos,,,point lumineux + point électrique,310.646,synthetique,True,test
+SY-00308-E04-T11,SY-00308,E04,T11,983.231,meter,,,CPVC + PVC,1297.865,synthetique,True,test
+SY-00308-E05-T07,SY-00308,E05,T07,48.102,sqm,48.102,,granit,153.926,synthetique,True,test
+SY-00308-E05-T08,SY-00308,E05,T08,538.886,sqm,538.886,,émulsion intérieure,465.598,synthetique,True,test
+SY-00312-E02-T01,SY-00312,E02,T01,39.274,cum,,39.274,terre,101.996,synthetique,True,test
+SY-00312-E02-T02,SY-00312,E02,T02,66.776,cum,,66.776,terre,329.874,synthetique,True,test
+SY-00312-E02-T03,SY-00312,E02,T03,144.204,cum,,144.204,béton 1:4:8 + béton armé M25,2203.437,synthetique,True,test
+SY-00312-E03-T03,SY-00312,E03,T03,87.954,cum,,87.954,béton armé M25,1519.845,synthetique,True,test
+SY-00312-E03-T04,SY-00312,E03,T04,78.408,sqm,78.408,,bloc AAC,230.833,synthetique,True,test
+SY-00312-E03-T05,SY-00312,E03,T05,9340.799,kg,,,acier Fe 500,1494.528,synthetique,True,test
+SY-00312-E03-T06,SY-00312,E03,T06,762.561,sqm,762.561,,coffrage bois,5422.657,synthetique,True,test
+SY-00312-E03-T12,SY-00312,E03,T12,78.202,sqm,78.202,,dalle étanchée,116.365,synthetique,True,test
+SY-00312-E04-T09,SY-00312,E04,T09,842.693,sqm,842.693,,mortier 1:6,1274.152,synthetique,True,test
+SY-00312-E04-T10,SY-00312,E04,T10,36.611,nos,,,point lumineux,177.197,synthetique,True,test
+SY-00312-E04-T11,SY-00312,E04,T11,1317.118,meter,,,CPVC + PVC,1738.596,synthetique,True,test
+SY-00312-E05-T07,SY-00312,E05,T07,301.886,sqm,301.886,,granit + grès cérame,966.035,synthetique,True,test
+SY-00312-E05-T08,SY-00312,E05,T08,1172.235,sqm,1172.235,,peinture extérieure + émulsion intérieure,1012.811,synthetique,True,test
+SY-00330-E02-T01,SY-00330,E02,T01,34.877,cum,,34.877,terre,90.577,synthetique,True,test
+SY-00330-E02-T02,SY-00330,E02,T02,91.964,cum,,91.964,terre,454.303,synthetique,True,test
+SY-00330-E02-T03,SY-00330,E02,T03,50.838,cum,,50.838,béton 1:4:8 + béton armé M25,776.805,synthetique,True,test
+SY-00330-E03-T03,SY-00330,E03,T03,185.859,cum,,185.859,béton armé M25,3211.644,synthetique,True,test
+SY-00330-E03-T04,SY-00330,E03,T04,342.568,sqm,342.568,,brique,1159.798,synthetique,True,test
+SY-00330-E03-T05,SY-00330,E03,T05,2362.469,kg,,,acier Fe 500,377.995,synthetique,True,test
+SY-00330-E03-T06,SY-00330,E03,T06,872.483,sqm,872.483,,coffrage bois,6204.324,synthetique,True,test
+SY-00330-E03-T12,SY-00330,E03,T12,102.409,sqm,102.409,,tôle,152.385,synthetique,True,test
+SY-00330-E04-T09,SY-00330,E04,T09,611.922,sqm,611.922,,mortier 1:6,925.226,synthetique,True,test
+SY-00330-E04-T10,SY-00330,E04,T10,40.113,nos,,,point électrique,194.147,synthetique,True,test
+SY-00330-E05-T07,SY-00330,E05,T07,222.187,sqm,222.187,,grès cérame,710.998,synthetique,True,test
+SY-00341-E02-T01,SY-00341,E02,T01,37.629,cum,,37.629,terre,97.724,synthetique,True,test
+SY-00341-E02-T02,SY-00341,E02,T02,26.299,cum,,26.299,terre,129.917,synthetique,True,test
+SY-00341-E02-T03,SY-00341,E02,T03,9.789,cum,,9.789,béton 1:4:8 + béton armé M25,149.576,synthetique,True,test
+SY-00341-E03-T03,SY-00341,E03,T03,91.016,cum,,91.016,béton armé M25,1572.756,synthetique,True,test
+SY-00341-E03-T05,SY-00341,E03,T05,7974.969,kg,,,acier Fe 500,1275.995,synthetique,True,test
+SY-00341-E03-T06,SY-00341,E03,T06,559.245,sqm,559.245,,coffrage bois,3976.853,synthetique,True,test
+SY-00341-E03-T12,SY-00341,E03,T12,107.385,sqm,107.385,,dalle étanchée,159.789,synthetique,True,test
+SY-00341-E04-T09,SY-00341,E04,T09,617.029,sqm,617.029,,mortier 1:6,932.948,synthetique,True,test
+SY-00341-E04-T10,SY-00341,E04,T10,62.478,nos,,,point électrique,302.394,synthetique,True,test
+SY-00341-E04-T11,SY-00341,E04,T11,19.6,meter,,,PVC,25.872,synthetique,True,test
+SY-00341-E05-T07,SY-00341,E05,T07,16.529,sqm,16.529,,grès cérame,52.893,synthetique,True,test
+SY-00341-E05-T08,SY-00341,E05,T08,968.165,sqm,968.165,,peinture extérieure + émulsion intérieure,836.495,synthetique,True,test
+SY-00365-E02-T01,SY-00365,E02,T01,44.763,cum,,44.763,terre,116.251,synthetique,True,test
+SY-00365-E02-T02,SY-00365,E02,T02,72.5,cum,,72.5,terre,358.151,synthetique,True,test
+SY-00365-E02-T03,SY-00365,E02,T03,251.007,cum,,251.007,béton 1:4:8 + béton armé M25,3835.387,synthetique,True,test
+SY-00365-E03-T03,SY-00365,E03,T03,163.873,cum,,163.873,béton armé M25,2831.725,synthetique,True,test
+SY-00365-E03-T04,SY-00365,E03,T04,394.803,sqm,394.803,,bloc AAC + brique,1252.172,synthetique,True,test
+SY-00365-E03-T05,SY-00365,E03,T05,19092.121,kg,,,acier Fe 500,3054.739,synthetique,True,test
+SY-00365-E03-T06,SY-00365,E03,T06,1420.779,sqm,1420.779,,coffrage bois,10103.317,synthetique,True,test
+SY-00365-E03-T12,SY-00365,E03,T12,118.341,sqm,118.341,,dalle étanchée,176.091,synthetique,True,test
+SY-00365-E04-T09,SY-00365,E04,T09,1071.938,sqm,1071.938,,mortier 1:6,1620.77,synthetique,True,test
+SY-00365-E04-T10,SY-00365,E04,T10,124.154,nos,,,point lumineux + point électrique,600.905,synthetique,True,test
+SY-00365-E04-T11,SY-00365,E04,T11,1686.118,meter,,,CPVC + PVC,2225.676,synthetique,True,test
+SY-00365-E05-T07,SY-00365,E05,T07,470.287,sqm,470.287,,granit + grès cérame,1504.918,synthetique,True,test
+SY-00365-E05-T08,SY-00365,E05,T08,668.683,sqm,668.683,,émulsion intérieure,577.742,synthetique,True,test
+SY-00366-E02-T01,SY-00366,E02,T01,36.6,cum,,36.6,terre,95.052,synthetique,True,test
+SY-00366-E02-T02,SY-00366,E02,T02,78.857,cum,,78.857,terre,389.555,synthetique,True,test
+SY-00366-E02-T03,SY-00366,E02,T03,27.28,cum,,27.28,béton 1:4:8 + béton armé M25,416.838,synthetique,True,test
+SY-00366-E03-T03,SY-00366,E03,T03,85.328,cum,,85.328,béton armé M25,1474.468,synthetique,True,test
+SY-00366-E03-T04,SY-00366,E03,T04,546.13,sqm,546.13,,brique,1848.978,synthetique,True,test
+SY-00366-E03-T05,SY-00366,E03,T05,10015.518,kg,,,acier Fe 500,1602.483,synthetique,True,test
+SY-00366-E03-T06,SY-00366,E03,T06,743.344,sqm,743.344,,coffrage bois,5286.002,synthetique,True,test
+SY-00366-E03-T12,SY-00366,E03,T12,373.047,sqm,373.047,,tôle,555.094,synthetique,True,test
+SY-00366-E04-T09,SY-00366,E04,T09,1450.21,sqm,1450.21,,mortier 1:6,2192.718,synthetique,True,test
+SY-00366-E04-T10,SY-00366,E04,T10,45.97,nos,,,point électrique,222.495,synthetique,True,test
+SY-00366-E05-T07,SY-00366,E05,T07,197.699,sqm,197.699,,grès cérame,632.637,synthetique,True,test
+SY-00366-E05-T08,SY-00366,E05,T08,2312.929,sqm,2312.929,,peinture extérieure + émulsion intérieure,1998.371,synthetique,True,test
+SY-00371-E02-T01,SY-00371,E02,T01,11.274,cum,,11.274,terre,29.279,synthetique,True,test
+SY-00371-E02-T02,SY-00371,E02,T02,32.346,cum,,32.346,terre,159.79,synthetique,True,test
+SY-00371-E02-T03,SY-00371,E02,T03,16.323,cum,,16.323,béton 1:4:8,249.415,synthetique,True,test
+SY-00371-E03-T03,SY-00371,E03,T03,47.461,cum,,47.461,béton armé M25,820.126,synthetique,True,test
+SY-00371-E03-T04,SY-00371,E03,T04,68.456,sqm,68.456,,brique,231.765,synthetique,True,test
+SY-00371-E03-T05,SY-00371,E03,T05,6530.904,kg,,,acier Fe 500,1044.945,synthetique,True,test
+SY-00371-E03-T06,SY-00371,E03,T06,411.487,sqm,411.487,,coffrage bois,2926.129,synthetique,True,test
+SY-00371-E03-T12,SY-00371,E03,T12,68.003,sqm,68.003,,dalle étanchée,101.188,synthetique,True,test
+SY-00371-E04-T09,SY-00371,E04,T09,425.348,sqm,425.348,,mortier 1:6,643.126,synthetique,True,test
+SY-00371-E04-T10,SY-00371,E04,T10,34.867,nos,,,point lumineux + point électrique,168.756,synthetique,True,test
+SY-00371-E04-T11,SY-00371,E04,T11,544.539,meter,,,CPVC + PVC,718.791,synthetique,True,test
+SY-00371-E05-T07,SY-00371,E05,T07,156.231,sqm,156.231,,granit + grès cérame,499.939,synthetique,True,test
+SY-00371-E05-T08,SY-00371,E05,T08,414.426,sqm,414.426,,peinture extérieure + émulsion intérieure,358.064,synthetique,True,test
+SY-00395-E02-T01,SY-00395,E02,T01,12.444,cum,,12.444,terre,32.318,synthetique,True,test
+SY-00395-E02-T02,SY-00395,E02,T02,10.954,cum,,10.954,terre,54.113,synthetique,True,test
+SY-00395-E02-T03,SY-00395,E02,T03,3.755,cum,,3.755,béton 1:4:8 + béton armé M25,57.376,synthetique,True,test
+SY-00395-E03-T03,SY-00395,E03,T03,26.729,cum,,26.729,béton armé M25,461.877,synthetique,True,test
+SY-00395-E03-T05,SY-00395,E03,T05,2090.296,kg,,,acier Fe 500,334.447,synthetique,True,test
+SY-00395-E03-T06,SY-00395,E03,T06,185.724,sqm,185.724,,coffrage bois,1320.704,synthetique,True,test
+SY-00395-E03-T12,SY-00395,E03,T12,45.048,sqm,45.048,,dalle étanchée,67.031,synthetique,True,test
+SY-00395-E04-T09,SY-00395,E04,T09,233.514,sqm,233.514,,mortier 1:6,353.073,synthetique,True,test
+SY-00395-E04-T10,SY-00395,E04,T10,19.361,nos,,,point électrique,93.707,synthetique,True,test
+SY-00395-E04-T11,SY-00395,E04,T11,6.031,meter,,,PVC,7.961,synthetique,True,test
+SY-00395-E05-T07,SY-00395,E05,T07,5.098,sqm,5.098,,grès cérame,16.314,synthetique,True,test
+SY-00395-E05-T08,SY-00395,E05,T08,318.187,sqm,318.187,,peinture extérieure + émulsion intérieure,274.914,synthetique,True,test
+SY-00401-E02-T01,SY-00401,E02,T01,24.003,cum,,24.003,terre,62.337,synthetique,True,test
+SY-00401-E02-T02,SY-00401,E02,T02,47.392,cum,,47.392,terre,234.117,synthetique,True,test
+SY-00401-E02-T03,SY-00401,E02,T03,22.994,cum,,22.994,béton 1:4:8,351.348,synthetique,True,test
+SY-00401-E03-T03,SY-00401,E03,T03,68.889,cum,,68.889,béton armé M25,1190.402,synthetique,True,test
+SY-00401-E03-T04,SY-00401,E03,T04,111.199,sqm,111.199,,brique,376.475,synthetique,True,test
+SY-00401-E03-T05,SY-00401,E03,T05,8771.094,kg,,,acier Fe 500,1403.375,synthetique,True,test
+SY-00401-E03-T06,SY-00401,E03,T06,597.268,sqm,597.268,,coffrage bois,4247.236,synthetique,True,test
+SY-00401-E03-T12,SY-00401,E03,T12,215.206,sqm,215.206,,dalle étanchée,320.227,synthetique,True,test
+SY-00401-E04-T09,SY-00401,E04,T09,676.006,sqm,676.006,,mortier 1:6,1022.121,synthetique,True,test
+SY-00401-E04-T10,SY-00401,E04,T10,44.067,nos,,,point lumineux + point électrique,213.284,synthetique,True,test
+SY-00401-E04-T11,SY-00401,E04,T11,786.279,meter,,,CPVC + PVC,1037.888,synthetique,True,test
+SY-00401-E05-T07,SY-00401,E05,T07,214.922,sqm,214.922,,granit + grès cérame,687.75,synthetique,True,test
+SY-00401-E05-T08,SY-00401,E05,T08,780.949,sqm,780.949,,peinture extérieure + émulsion intérieure,674.74,synthetique,True,test
+SY-00421-E02-T01,SY-00421,E02,T01,19.044,cum,,19.044,terre,49.458,synthetique,True,test
+SY-00421-E02-T03,SY-00421,E02,T03,35.489,cum,,35.489,béton 1:4:8 + béton armé M25,542.272,synthetique,True,test
+SY-00421-E03-T04,SY-00421,E03,T04,35.137,sqm,35.137,,bloc AAC,103.443,synthetique,True,test
+SY-00421-E03-T05,SY-00421,E03,T05,3475.723,kg,,,acier Fe 500,556.116,synthetique,True,test
+SY-00421-E04-T09,SY-00421,E04,T09,246.029,sqm,246.029,,mortier 1:6,371.996,synthetique,True,test
+SY-00421-E04-T10,SY-00421,E04,T10,26.334,nos,,,point lumineux + point électrique,127.457,synthetique,True,test
+SY-00421-E04-T11,SY-00421,E04,T11,128.308,meter,,,PVC,169.367,synthetique,True,test
+SY-00421-E05-T07,SY-00421,E05,T07,15.801,sqm,15.801,,granit,50.563,synthetique,True,test
+SY-00421-E05-T08,SY-00421,E05,T08,77.809,sqm,77.809,,peinture extérieure,67.227,synthetique,True,test

@@ -1,0 +1,751 @@
+id,project_id,stage_code,tasks,duration_days,provenance,quantity_kg,quantity_m,quantity_m2,quantity_m3,quantity_point,country,surface_m2,num_floors,building_type,city,region,start_year,start_month,donnee_synthetique,split
+MG-AMB-E02,MG-AMB,E02,2,2,synthetique,0.0,0.0,0.0,22.2,0.0,Madagascar,315.57,3,maison individuelle (R+1 avec sous-sol),Ambositra,Amoron'i Mania,2010.0,1.0,False,validation
+MG-AMB-E03,MG-AMB,E03,5,33,synthetique,2007.7,0.0,845.5,32.6,0.0,Madagascar,315.57,3,maison individuelle (R+1 avec sous-sol),Ambositra,Amoron'i Mania,2010.0,1.0,False,validation
+MG-AMB-E04,MG-AMB,E04,1,2,synthetique,0.0,0.0,0.0,0.0,34.0,Madagascar,315.57,3,maison individuelle (R+1 avec sous-sol),Ambositra,Amoron'i Mania,2010.0,1.0,False,validation
+MG-AMB-E05,MG-AMB,E05,1,6,synthetique,0.0,0.0,228.0,0.0,0.0,Madagascar,315.57,3,maison individuelle (R+1 avec sous-sol),Ambositra,Amoron'i Mania,2010.0,1.0,False,validation
+MG-RBJ-E02,MG-RBJ,E02,3,4,synthetique,0.0,0.0,0.0,578.12,0.0,Madagascar,2821.57,3,bâtiment à usage de bureaux (R+2),Antananarivo (Ivandry),Analamanga,2015.0,1.0,False,validation
+MG-RBJ-E03,MG-RBJ,E03,4,106,synthetique,56471.9,0.0,5249.17,739.76,0.0,Madagascar,2821.57,3,bâtiment à usage de bureaux (R+2),Antananarivo (Ivandry),Analamanga,2015.0,1.0,False,validation
+MG-RBJ-E04,MG-RBJ,E04,3,24,synthetique,0.0,147.0,5038.92,0.0,503.0,Madagascar,2821.57,3,bâtiment à usage de bureaux (R+2),Antananarivo (Ivandry),Analamanga,2015.0,1.0,False,validation
+MG-RBJ-E05,MG-RBJ,E05,2,18,synthetique,0.0,0.0,7935.27,0.0,0.0,Madagascar,2821.57,3,bâtiment à usage de bureaux (R+2),Antananarivo (Ivandry),Analamanga,2015.0,1.0,False,validation
+MG-VTB-E02,MG-VTB,E02,1,1,synthetique,0.0,0.0,0.0,1.64,0.0,Madagascar,36.28,1,"maison individuelle en bois (RDC, prototype de logement social)",Vatomandry,Atsinanana,2006.0,1.0,False,validation
+PRJ0086-E02,PRJ0086,E02,3,4,synthetique,0.0,0.0,0.0,68.89,0.0,Inde,111.48,1,Residential - Independent House,Coimbatore,Tamil Nadu,2023.0,9.0,False,validation
+PRJ0086-E03,PRJ0086,E03,2,3,synthetique,0.0,0.0,145.041,0.0,0.0,Inde,111.48,1,Residential - Independent House,Coimbatore,Tamil Nadu,2023.0,9.0,False,validation
+PRJ0086-E04,PRJ0086,E04,3,10,synthetique,0.0,475.58,102.716,0.0,23.0,Inde,111.48,1,Residential - Independent House,Coimbatore,Tamil Nadu,2023.0,9.0,False,validation
+PRJ0086-E05,PRJ0086,E05,2,8,synthetique,0.0,0.0,420.91,0.0,0.0,Inde,111.48,1,Residential - Independent House,Coimbatore,Tamil Nadu,2023.0,9.0,False,validation
+PRJ0263-E02,PRJ0263,E02,3,3,synthetique,0.0,0.0,0.0,90.37,0.0,Inde,193.52,2,Residential - Independent House,Indore,Madhya Pradesh,2021.0,9.0,False,validation
+PRJ0263-E03,PRJ0263,E03,3,41,synthetique,0.0,0.0,671.961,64.67,0.0,Inde,193.52,2,Residential - Independent House,Indore,Madhya Pradesh,2021.0,9.0,False,validation
+PRJ0263-E04,PRJ0263,E04,3,20,synthetique,0.0,933.83,579.743,0.0,60.0,Inde,193.52,2,Residential - Independent House,Indore,Madhya Pradesh,2021.0,9.0,False,validation
+PRJ0263-E05,PRJ0263,E05,2,11,synthetique,0.0,0.0,727.95,0.0,0.0,Inde,193.52,2,Residential - Independent House,Indore,Madhya Pradesh,2021.0,9.0,False,validation
+PRJ0478-E02,PRJ0478,E02,2,5,synthetique,0.0,0.0,0.0,90.87,0.0,Inde,129.79,2,Residential - Independent House,Lucknow,Uttar Pradesh,2021.0,8.0,False,validation
+PRJ0478-E03,PRJ0478,E03,5,63,synthetique,5669.22,0.0,666.337,63.14,0.0,Inde,129.79,2,Residential - Independent House,Lucknow,Uttar Pradesh,2021.0,8.0,False,validation
+PRJ0478-E04,PRJ0478,E04,2,8,synthetique,0.0,475.91,0.0,0.0,21.0,Inde,129.79,2,Residential - Independent House,Lucknow,Uttar Pradesh,2021.0,8.0,False,validation
+PRJ0478-E05,PRJ0478,E05,2,3,synthetique,0.0,0.0,179.164,0.0,0.0,Inde,129.79,2,Residential - Independent House,Lucknow,Uttar Pradesh,2021.0,8.0,False,validation
+PRJ0558-E02,PRJ0558,E02,3,9,synthetique,0.0,0.0,0.0,290.99,0.0,Inde,312.43,3,Residential - Independent House,Kolkata,West Bengal,2025.0,5.0,False,validation
+PRJ0558-E03,PRJ0558,E03,5,86,synthetique,12952.56,0.0,1598.603,139.9,0.0,Inde,312.43,3,Residential - Independent House,Kolkata,West Bengal,2025.0,5.0,False,validation
+PRJ0558-E04,PRJ0558,E04,3,18,synthetique,0.0,598.94,1128.102,0.0,93.0,Inde,312.43,3,Residential - Independent House,Kolkata,West Bengal,2025.0,5.0,False,validation
+PRJ0558-E05,PRJ0558,E05,2,15,synthetique,0.0,0.0,1266.563,0.0,0.0,Inde,312.43,3,Residential - Independent House,Kolkata,West Bengal,2025.0,5.0,False,validation
+PRJ0627-E02,PRJ0627,E02,3,10,synthetique,0.0,0.0,0.0,275.01,0.0,Inde,244.24,2,Residential - Independent House,Lucknow,Uttar Pradesh,2022.0,4.0,False,validation
+PRJ0627-E03,PRJ0627,E03,5,75,synthetique,11380.52,0.0,1225.0,100.65,0.0,Inde,244.24,2,Residential - Independent House,Lucknow,Uttar Pradesh,2022.0,4.0,False,validation
+PRJ0627-E04,PRJ0627,E04,3,19,synthetique,0.0,902.8,683.083,0.0,36.0,Inde,244.24,2,Residential - Independent House,Lucknow,Uttar Pradesh,2022.0,4.0,False,validation
+PRJ0627-E05,PRJ0627,E05,2,13,synthetique,0.0,0.0,1090.123,0.0,0.0,Inde,244.24,2,Residential - Independent House,Lucknow,Uttar Pradesh,2022.0,4.0,False,validation
+PRJ0788-E02,PRJ0788,E02,2,7,synthetique,0.0,0.0,0.0,171.34,0.0,Inde,279.45,5,Residential - Independent House,Nashik,Maharashtra,2021.0,1.0,False,validation
+PRJ0788-E03,PRJ0788,E03,2,3,synthetique,0.0,0.0,158.517,0.0,0.0,Inde,279.45,5,Residential - Independent House,Nashik,Maharashtra,2021.0,1.0,False,validation
+PRJ0788-E04,PRJ0788,E04,2,13,synthetique,0.0,0.0,729.319,0.0,99.0,Inde,279.45,5,Residential - Independent House,Nashik,Maharashtra,2021.0,1.0,False,validation
+PRJ0788-E05,PRJ0788,E05,2,11,synthetique,0.0,0.0,610.936,0.0,0.0,Inde,279.45,5,Residential - Independent House,Nashik,Maharashtra,2021.0,1.0,False,validation
+SY-00004-E02,SY-00004,E02,1,1,synthetique,0.0,0.0,0.0,11.481,0.0,Madagascar,230.9,2,maison individuelle (R+1),Antananarivo,Analamanga,2022.0,7.0,True,validation
+SY-00007-E02,SY-00007,E02,3,9,synthetique,0.0,0.0,0.0,306.525,0.0,Madagascar,335.24,4,maison individuelle (R+3),Ambositra,Amoron'i Mania,2023.0,9.0,True,validation
+SY-00007-E03,SY-00007,E03,5,93,synthetique,21617.219,0.0,1464.396,131.598,0.0,Madagascar,335.24,4,maison individuelle (R+3),Ambositra,Amoron'i Mania,2023.0,9.0,True,validation
+SY-00007-E04,SY-00007,E04,3,17,synthetique,0.0,545.558,981.07,0.0,138.494,Madagascar,335.24,4,maison individuelle (R+3),Ambositra,Amoron'i Mania,2023.0,9.0,True,validation
+SY-00007-E05,SY-00007,E05,2,16,synthetique,0.0,0.0,1266.453,0.0,0.0,Madagascar,335.24,4,maison individuelle (R+3),Ambositra,Amoron'i Mania,2023.0,9.0,True,validation
+SY-00008-E02,SY-00008,E02,2,2,synthetique,0.0,0.0,0.0,11.169,0.0,Madagascar,167.1,1,maison individuelle (R+0),Antananarivo,Analamanga,2017.0,12.0,True,validation
+SY-00008-E03,SY-00008,E03,5,27,synthetique,1047.287,0.0,554.995,20.028,0.0,Madagascar,167.1,1,maison individuelle (R+0),Antananarivo,Analamanga,2017.0,12.0,True,validation
+SY-00008-E04,SY-00008,E04,1,1,synthetique,0.0,0.0,0.0,0.0,17.814,Madagascar,167.1,1,maison individuelle (R+0),Antananarivo,Analamanga,2017.0,12.0,True,validation
+SY-00008-E05,SY-00008,E05,1,4,synthetique,0.0,0.0,127.604,0.0,0.0,Madagascar,167.1,1,maison individuelle (R+0),Antananarivo,Analamanga,2017.0,12.0,True,validation
+SY-00010-E02,SY-00010,E02,3,4,synthetique,0.0,0.0,0.0,66.354,0.0,Madagascar,85.77,1,maison individuelle (R+0),Antananarivo,Analamanga,2020.0,7.0,True,validation
+SY-00010-E03,SY-00010,E03,5,42,synthetique,3219.241,0.0,409.695,30.771,0.0,Madagascar,85.77,1,maison individuelle (R+0),Antananarivo,Analamanga,2020.0,7.0,True,validation
+SY-00010-E04,SY-00010,E04,3,15,synthetique,0.0,417.095,286.345,0.0,18.353,Madagascar,85.77,1,maison individuelle (R+0),Antananarivo,Analamanga,2020.0,7.0,True,validation
+SY-00010-E05,SY-00010,E05,2,9,synthetique,0.0,0.0,403.275,0.0,0.0,Madagascar,85.77,1,maison individuelle (R+0),Antananarivo,Analamanga,2020.0,7.0,True,validation
+SY-00015-E02,SY-00015,E02,3,3,synthetique,0.0,0.0,0.0,40.109,0.0,Madagascar,172.54,2,maison individuelle (R+1),Antananarivo,Analamanga,2021.0,6.0,True,validation
+SY-00015-E03,SY-00015,E03,4,26,synthetique,2885.287,0.0,335.043,34.196,0.0,Madagascar,172.54,2,maison individuelle (R+1),Antananarivo,Analamanga,2021.0,6.0,True,validation
+SY-00015-E04,SY-00015,E04,3,6,synthetique,0.0,7.275,228.898,0.0,30.025,Madagascar,172.54,2,maison individuelle (R+1),Antananarivo,Analamanga,2021.0,6.0,True,validation
+SY-00015-E05,SY-00015,E05,2,5,synthetique,0.0,0.0,469.177,0.0,0.0,Madagascar,172.54,2,maison individuelle (R+1),Antananarivo,Analamanga,2021.0,6.0,True,validation
+SY-00042-E02,SY-00042,E02,2,3,synthetique,0.0,0.0,0.0,30.557,0.0,Madagascar,54.59,1,maison individuelle (R+0),Antananarivo,Analamanga,2019.0,11.0,True,validation
+SY-00042-E03,SY-00042,E03,2,3,synthetique,0.0,0.0,101.577,0.0,0.0,Madagascar,54.59,1,maison individuelle (R+0),Antananarivo,Analamanga,2019.0,11.0,True,validation
+SY-00042-E04,SY-00042,E04,2,6,synthetique,0.0,0.0,137.836,0.0,17.427,Madagascar,54.59,1,maison individuelle (R+0),Antananarivo,Analamanga,2019.0,11.0,True,validation
+SY-00042-E05,SY-00042,E05,2,5,synthetique,0.0,0.0,112.691,0.0,0.0,Madagascar,54.59,1,maison individuelle (R+0),Antananarivo,Analamanga,2019.0,11.0,True,validation
+SY-00045-E02,SY-00045,E02,3,4,synthetique,0.0,0.0,0.0,66.179,0.0,Madagascar,109.66,1,maison individuelle (R+0),Mahajanga,Boeny,2017.0,2.0,True,validation
+SY-00045-E03,SY-00045,E03,5,37,synthetique,928.335,0.0,531.185,59.869,0.0,Madagascar,109.66,1,maison individuelle (R+0),Mahajanga,Boeny,2017.0,2.0,True,validation
+SY-00045-E04,SY-00045,E04,2,5,synthetique,0.0,0.0,230.228,0.0,14.962,Madagascar,109.66,1,maison individuelle (R+0),Mahajanga,Boeny,2017.0,2.0,True,validation
+SY-00045-E05,SY-00045,E05,1,3,synthetique,0.0,0.0,68.224,0.0,0.0,Madagascar,109.66,1,maison individuelle (R+0),Mahajanga,Boeny,2017.0,2.0,True,validation
+SY-00048-E02,SY-00048,E02,1,4,synthetique,0.0,0.0,0.0,53.5,0.0,Madagascar,92.19,1,maison individuelle (R+0),Antananarivo,Analamanga,2020.0,4.0,True,validation
+SY-00048-E03,SY-00048,E03,1,3,synthetique,0.0,0.0,74.967,0.0,0.0,Madagascar,92.19,1,maison individuelle (R+0),Antananarivo,Analamanga,2020.0,4.0,True,validation
+SY-00048-E04,SY-00048,E04,2,7,synthetique,0.0,0.0,226.404,0.0,22.634,Madagascar,92.19,1,maison individuelle (R+0),Antananarivo,Analamanga,2020.0,4.0,True,validation
+SY-00048-E05,SY-00048,E05,2,7,synthetique,0.0,0.0,291.624,0.0,0.0,Madagascar,92.19,1,maison individuelle (R+0),Antananarivo,Analamanga,2020.0,4.0,True,validation
+SY-00056-E02,SY-00056,E02,1,2,synthetique,0.0,0.0,0.0,41.727,0.0,Madagascar,152.34,3,maison individuelle (R+2),Antananarivo,Analamanga,2019.0,4.0,True,validation
+SY-00056-E03,SY-00056,E03,3,13,synthetique,6169.665,0.0,92.445,0.0,0.0,Madagascar,152.34,3,maison individuelle (R+2),Antananarivo,Analamanga,2019.0,4.0,True,validation
+SY-00056-E04,SY-00056,E04,3,18,synthetique,0.0,715.349,476.275,0.0,51.903,Madagascar,152.34,3,maison individuelle (R+2),Antananarivo,Analamanga,2019.0,4.0,True,validation
+SY-00056-E05,SY-00056,E05,2,10,synthetique,0.0,0.0,585.577,0.0,0.0,Madagascar,152.34,3,maison individuelle (R+2),Antananarivo,Analamanga,2019.0,4.0,True,validation
+SY-00060-E02,SY-00060,E02,3,4,synthetique,0.0,0.0,0.0,82.109,0.0,Madagascar,193.14,3,maison individuelle (R+2),Antananarivo,Analamanga,2019.0,6.0,True,validation
+SY-00060-E03,SY-00060,E03,5,49,synthetique,6080.695,0.0,877.993,38.223,0.0,Madagascar,193.14,3,maison individuelle (R+2),Antananarivo,Analamanga,2019.0,6.0,True,validation
+SY-00060-E04,SY-00060,E04,2,9,synthetique,0.0,0.0,541.236,0.0,17.064,Madagascar,193.14,3,maison individuelle (R+2),Antananarivo,Analamanga,2019.0,6.0,True,validation
+SY-00060-E05,SY-00060,E05,2,14,synthetique,0.0,0.0,1274.036,0.0,0.0,Madagascar,193.14,3,maison individuelle (R+2),Antananarivo,Analamanga,2019.0,6.0,True,validation
+SY-00079-E02,SY-00079,E02,2,2,synthetique,0.0,0.0,0.0,8.035,0.0,Madagascar,98.43,1,maison individuelle (R+0),Antananarivo,Analamanga,2025.0,11.0,True,validation
+SY-00079-E03,SY-00079,E03,5,22,synthetique,634.04,0.0,334.41,10.64,0.0,Madagascar,98.43,1,maison individuelle (R+0),Antananarivo,Analamanga,2025.0,11.0,True,validation
+SY-00079-E04,SY-00079,E04,1,1,synthetique,0.0,0.0,0.0,0.0,10.191,Madagascar,98.43,1,maison individuelle (R+0),Antananarivo,Analamanga,2025.0,11.0,True,validation
+SY-00079-E05,SY-00079,E05,1,3,synthetique,0.0,0.0,59.445,0.0,0.0,Madagascar,98.43,1,maison individuelle (R+0),Antananarivo,Analamanga,2025.0,11.0,True,validation
+SY-00084-E02,SY-00084,E02,3,3,synthetique,0.0,0.0,0.0,40.051,0.0,Madagascar,108.75,1,maison individuelle (R+0),Antananarivo,Analamanga,2023.0,2.0,True,validation
+SY-00084-E03,SY-00084,E03,5,37,synthetique,3546.918,0.0,542.068,29.913,0.0,Madagascar,108.75,1,maison individuelle (R+0),Antananarivo,Analamanga,2023.0,2.0,True,validation
+SY-00084-E04,SY-00084,E04,2,8,synthetique,0.0,0.0,377.889,0.0,13.157,Madagascar,108.75,1,maison individuelle (R+0),Antananarivo,Analamanga,2023.0,2.0,True,validation
+SY-00084-E05,SY-00084,E05,2,11,synthetique,0.0,0.0,788.401,0.0,0.0,Madagascar,108.75,1,maison individuelle (R+0),Antananarivo,Analamanga,2023.0,2.0,True,validation
+SY-00085-E02,SY-00085,E02,3,3,synthetique,0.0,0.0,0.0,31.858,0.0,Madagascar,96.35,1,maison individuelle (R+0),Mahajanga,Boeny,2021.0,3.0,True,validation
+SY-00085-E03,SY-00085,E03,5,32,synthetique,2764.638,0.0,460.42,23.407,0.0,Madagascar,96.35,1,maison individuelle (R+0),Mahajanga,Boeny,2021.0,3.0,True,validation
+SY-00085-E04,SY-00085,E04,2,8,synthetique,0.0,0.0,342.475,0.0,9.044,Madagascar,96.35,1,maison individuelle (R+0),Mahajanga,Boeny,2021.0,3.0,True,validation
+SY-00085-E05,SY-00085,E05,2,9,synthetique,0.0,0.0,613.507,0.0,0.0,Madagascar,96.35,1,maison individuelle (R+0),Mahajanga,Boeny,2021.0,3.0,True,validation
+SY-00099-E02,SY-00099,E02,3,3,synthetique,0.0,0.0,0.0,43.409,0.0,Madagascar,91.35,1,maison individuelle (R+0),Antananarivo,Analamanga,2021.0,10.0,True,validation
+SY-00099-E03,SY-00099,E03,3,15,synthetique,4500.636,0.0,192.274,0.0,0.0,Madagascar,91.35,1,maison individuelle (R+0),Antananarivo,Analamanga,2021.0,10.0,True,validation
+SY-00099-E04,SY-00099,E04,3,11,synthetique,0.0,256.834,290.263,0.0,35.231,Madagascar,91.35,1,maison individuelle (R+0),Antananarivo,Analamanga,2021.0,10.0,True,validation
+SY-00099-E05,SY-00099,E05,2,8,synthetique,0.0,0.0,440.19,0.0,0.0,Madagascar,91.35,1,maison individuelle (R+0),Antananarivo,Analamanga,2021.0,10.0,True,validation
+SY-00117-E02,SY-00117,E02,3,3,synthetique,0.0,0.0,0.0,15.167,0.0,Madagascar,52.03,1,maison individuelle (R+0),Antananarivo,Analamanga,2023.0,1.0,True,validation
+SY-00117-E03,SY-00117,E03,1,2,synthetique,0.0,0.0,61.889,0.0,0.0,Madagascar,52.03,1,maison individuelle (R+0),Antananarivo,Analamanga,2023.0,1.0,True,validation
+SY-00117-E04,SY-00117,E04,1,6,synthetique,0.0,0.0,213.388,0.0,0.0,Madagascar,52.03,1,maison individuelle (R+0),Antananarivo,Analamanga,2023.0,1.0,True,validation
+SY-00117-E05,SY-00117,E05,1,3,synthetique,0.0,0.0,159.573,0.0,0.0,Madagascar,52.03,1,maison individuelle (R+0),Antananarivo,Analamanga,2023.0,1.0,True,validation
+SY-00120-E02,SY-00120,E02,3,6,synthetique,0.0,0.0,0.0,92.354,0.0,Madagascar,116.36,2,maison individuelle (R+1),Antananarivo,Analamanga,2024.0,2.0,True,validation
+SY-00120-E03,SY-00120,E03,5,62,synthetique,6801.751,0.0,650.051,59.534,0.0,Madagascar,116.36,2,maison individuelle (R+1),Antananarivo,Analamanga,2024.0,2.0,True,validation
+SY-00120-E04,SY-00120,E04,3,11,synthetique,0.0,130.979,485.298,0.0,34.534,Madagascar,116.36,2,maison individuelle (R+1),Antananarivo,Analamanga,2024.0,2.0,True,validation
+SY-00120-E05,SY-00120,E05,2,12,synthetique,0.0,0.0,633.708,0.0,0.0,Madagascar,116.36,2,maison individuelle (R+1),Antananarivo,Analamanga,2024.0,2.0,True,validation
+SY-00124-E02,SY-00124,E02,3,3,synthetique,0.0,0.0,0.0,37.871,0.0,Madagascar,75.61,1,maison individuelle (R+0),Antananarivo,Analamanga,2022.0,5.0,True,validation
+SY-00124-E03,SY-00124,E03,4,35,synthetique,0.0,0.0,405.862,32.965,0.0,Madagascar,75.61,1,maison individuelle (R+0),Antananarivo,Analamanga,2022.0,5.0,True,validation
+SY-00124-E04,SY-00124,E04,3,5,synthetique,0.0,131.743,87.816,0.0,18.582,Madagascar,75.61,1,maison individuelle (R+0),Antananarivo,Analamanga,2022.0,5.0,True,validation
+SY-00124-E05,SY-00124,E05,2,7,synthetique,0.0,0.0,303.033,0.0,0.0,Madagascar,75.61,1,maison individuelle (R+0),Antananarivo,Analamanga,2022.0,5.0,True,validation
+SY-00126-E02,SY-00126,E02,3,3,synthetique,0.0,0.0,0.0,49.21,0.0,Madagascar,92.31,1,maison individuelle (R+0),Antananarivo,Analamanga,2025.0,2.0,True,validation
+SY-00126-E03,SY-00126,E03,5,46,synthetique,3627.771,0.0,509.197,39.213,0.0,Madagascar,92.31,1,maison individuelle (R+0),Antananarivo,Analamanga,2025.0,2.0,True,validation
+SY-00126-E04,SY-00126,E04,3,6,synthetique,0.0,140.346,127.143,0.0,20.032,Madagascar,92.31,1,maison individuelle (R+0),Antananarivo,Analamanga,2025.0,2.0,True,validation
+SY-00126-E05,SY-00126,E05,2,9,synthetique,0.0,0.0,519.91,0.0,0.0,Madagascar,92.31,1,maison individuelle (R+0),Antananarivo,Analamanga,2025.0,2.0,True,validation
+SY-00128-E02,SY-00128,E02,3,7,synthetique,0.0,0.0,0.0,201.674,0.0,Madagascar,316.2,3,maison individuelle (R+2),Antsirabe,Vakinankaratra,2016.0,2.0,True,validation
+SY-00128-E03,SY-00128,E03,2,22,synthetique,16423.058,0.0,158.074,0.0,0.0,Madagascar,316.2,3,maison individuelle (R+2),Antsirabe,Vakinankaratra,2016.0,2.0,True,validation
+SY-00128-E04,SY-00128,E04,3,16,synthetique,0.0,878.504,600.068,0.0,114.75,Madagascar,316.2,3,maison individuelle (R+2),Antsirabe,Vakinankaratra,2016.0,2.0,True,validation
+SY-00128-E05,SY-00128,E05,2,10,synthetique,0.0,0.0,661.279,0.0,0.0,Madagascar,316.2,3,maison individuelle (R+2),Antsirabe,Vakinankaratra,2016.0,2.0,True,validation
+SY-00134-E02,SY-00134,E02,1,1,synthetique,0.0,0.0,0.0,14.353,0.0,Madagascar,196.8,4,maison individuelle (R+3),Antsirabe,Vakinankaratra,2017.0,9.0,True,validation
+SY-00140-E02,SY-00140,E02,3,3,synthetique,0.0,0.0,0.0,68.399,0.0,Madagascar,208.5,3,maison individuelle (R+2),Toliara,Atsimo-Andrefana,2019.0,7.0,True,validation
+SY-00140-E03,SY-00140,E03,1,1,synthetique,0.0,0.0,59.895,0.0,0.0,Madagascar,208.5,3,maison individuelle (R+2),Toliara,Atsimo-Andrefana,2019.0,7.0,True,validation
+SY-00140-E04,SY-00140,E04,1,11,synthetique,0.0,0.0,862.484,0.0,0.0,Madagascar,208.5,3,maison individuelle (R+2),Toliara,Atsimo-Andrefana,2019.0,7.0,True,validation
+SY-00140-E05,SY-00140,E05,1,5,synthetique,0.0,0.0,660.658,0.0,0.0,Madagascar,208.5,3,maison individuelle (R+2),Toliara,Atsimo-Andrefana,2019.0,7.0,True,validation
+SY-00149-E02,SY-00149,E02,2,2,synthetique,0.0,0.0,0.0,29.956,0.0,Madagascar,127.68,1,maison individuelle (R+0),Toliara,Atsimo-Andrefana,2020.0,7.0,True,validation
+SY-00149-E03,SY-00149,E03,4,12,synthetique,1771.052,0.0,234.29,8.462,0.0,Madagascar,127.68,1,maison individuelle (R+0),Toliara,Atsimo-Andrefana,2020.0,7.0,True,validation
+SY-00149-E04,SY-00149,E04,3,24,synthetique,0.0,33.733,1256.252,0.0,23.3,Madagascar,127.68,1,maison individuelle (R+0),Toliara,Atsimo-Andrefana,2020.0,7.0,True,validation
+SY-00149-E05,SY-00149,E05,2,21,synthetique,0.0,0.0,1205.831,0.0,0.0,Madagascar,127.68,1,maison individuelle (R+0),Toliara,Atsimo-Andrefana,2020.0,7.0,True,validation
+SY-00150-E02,SY-00150,E02,3,3,synthetique,0.0,0.0,0.0,32.428,0.0,Madagascar,80.74,1,maison individuelle (R+0),Mahajanga,Boeny,2019.0,8.0,True,validation
+SY-00150-E03,SY-00150,E03,5,31,synthetique,2844.577,0.0,386.751,17.657,0.0,Madagascar,80.74,1,maison individuelle (R+0),Mahajanga,Boeny,2019.0,8.0,True,validation
+SY-00150-E04,SY-00150,E04,2,7,synthetique,0.0,0.0,248.641,0.0,5.681,Madagascar,80.74,1,maison individuelle (R+0),Mahajanga,Boeny,2019.0,8.0,True,validation
+SY-00150-E05,SY-00150,E05,2,9,synthetique,0.0,0.0,531.162,0.0,0.0,Madagascar,80.74,1,maison individuelle (R+0),Mahajanga,Boeny,2019.0,8.0,True,validation
+SY-00154-E02,SY-00154,E02,2,2,synthetique,0.0,0.0,0.0,5.423,0.0,Madagascar,70.73,1,maison individuelle (R+0),Toamasina,Atsinanana,2023.0,6.0,True,validation
+SY-00154-E03,SY-00154,E03,5,22,synthetique,461.076,0.0,258.363,6.214,0.0,Madagascar,70.73,1,maison individuelle (R+0),Toamasina,Atsinanana,2023.0,6.0,True,validation
+SY-00154-E04,SY-00154,E04,1,1,synthetique,0.0,0.0,0.0,0.0,9.021,Madagascar,70.73,1,maison individuelle (R+0),Toamasina,Atsinanana,2023.0,6.0,True,validation
+SY-00154-E05,SY-00154,E05,1,3,synthetique,0.0,0.0,48.57,0.0,0.0,Madagascar,70.73,1,maison individuelle (R+0),Toamasina,Atsinanana,2023.0,6.0,True,validation
+SY-00180-E02,SY-00180,E02,3,4,synthetique,0.0,0.0,0.0,25.872,0.0,Madagascar,40.64,1,maison individuelle (R+0),Antsiranana,Diana,2021.0,4.0,True,validation
+SY-00180-E03,SY-00180,E03,5,35,synthetique,2632.47,0.0,215.505,16.259,0.0,Madagascar,40.64,1,maison individuelle (R+0),Antsiranana,Diana,2021.0,4.0,True,validation
+SY-00180-E04,SY-00180,E04,3,11,synthetique,0.0,212.449,133.64,0.0,5.635,Madagascar,40.64,1,maison individuelle (R+0),Antsiranana,Diana,2021.0,4.0,True,validation
+SY-00180-E05,SY-00180,E05,2,7,synthetique,0.0,0.0,224.751,0.0,0.0,Madagascar,40.64,1,maison individuelle (R+0),Antsiranana,Diana,2021.0,4.0,True,validation
+SY-00181-E02,SY-00181,E02,3,3,synthetique,0.0,0.0,0.0,84.26,0.0,Madagascar,242.16,3,maison individuelle (R+2),Mahajanga,Boeny,2018.0,9.0,True,validation
+SY-00181-E03,SY-00181,E03,5,53,synthetique,6422.07,0.0,1036.811,61.895,0.0,Madagascar,242.16,3,maison individuelle (R+2),Mahajanga,Boeny,2018.0,9.0,True,validation
+SY-00181-E04,SY-00181,E04,2,11,synthetique,0.0,0.0,802.608,0.0,23.177,Madagascar,242.16,3,maison individuelle (R+2),Mahajanga,Boeny,2018.0,9.0,True,validation
+SY-00181-E05,SY-00181,E05,2,16,synthetique,0.0,0.0,1816.351,0.0,0.0,Madagascar,242.16,3,maison individuelle (R+2),Mahajanga,Boeny,2018.0,9.0,True,validation
+SY-00193-E02,SY-00193,E02,2,5,synthetique,0.0,0.0,0.0,85.117,0.0,Madagascar,149.02,2,maison individuelle (R+1),Antananarivo,Analamanga,2022.0,12.0,True,validation
+SY-00193-E03,SY-00193,E03,2,5,synthetique,0.0,0.0,232.969,0.0,0.0,Madagascar,149.02,2,maison individuelle (R+1),Antananarivo,Analamanga,2022.0,12.0,True,validation
+SY-00193-E04,SY-00193,E04,3,16,synthetique,0.0,533.59,470.051,0.0,48.552,Madagascar,149.02,2,maison individuelle (R+1),Antananarivo,Analamanga,2022.0,12.0,True,validation
+SY-00193-E05,SY-00193,E05,2,3,synthetique,0.0,0.0,208.419,0.0,0.0,Madagascar,149.02,2,maison individuelle (R+1),Antananarivo,Analamanga,2022.0,12.0,True,validation
+SY-00200-E02,SY-00200,E02,2,2,synthetique,0.0,0.0,0.0,33.397,0.0,Madagascar,146.96,2,maison individuelle (R+1),Toamasina,Atsinanana,2016.0,9.0,True,validation
+SY-00200-E03,SY-00200,E03,4,12,synthetique,2100.773,0.0,191.952,9.382,0.0,Madagascar,146.96,2,maison individuelle (R+1),Toamasina,Atsinanana,2016.0,9.0,True,validation
+SY-00200-E04,SY-00200,E04,3,19,synthetique,0.0,40.78,1076.447,0.0,26.657,Madagascar,146.96,2,maison individuelle (R+1),Toamasina,Atsinanana,2016.0,9.0,True,validation
+SY-00200-E05,SY-00200,E05,2,24,synthetique,0.0,0.0,1617.111,0.0,0.0,Madagascar,146.96,2,maison individuelle (R+1),Toamasina,Atsinanana,2016.0,9.0,True,validation
+SY-00204-E02,SY-00204,E02,3,3,synthetique,0.0,0.0,0.0,36.417,0.0,Madagascar,185.73,3,maison individuelle (R+2),Toliara,Atsimo-Andrefana,2016.0,3.0,True,validation
+SY-00204-E03,SY-00204,E03,4,30,synthetique,3848.107,0.0,358.593,40.148,0.0,Madagascar,185.73,3,maison individuelle (R+2),Toliara,Atsimo-Andrefana,2016.0,3.0,True,validation
+SY-00204-E04,SY-00204,E04,3,8,synthetique,0.0,7.553,397.484,0.0,33.009,Madagascar,185.73,3,maison individuelle (R+2),Toliara,Atsimo-Andrefana,2016.0,3.0,True,validation
+SY-00204-E05,SY-00204,E05,2,6,synthetique,0.0,0.0,618.12,0.0,0.0,Madagascar,185.73,3,maison individuelle (R+2),Toliara,Atsimo-Andrefana,2016.0,3.0,True,validation
+SY-00216-E02,SY-00216,E02,2,3,synthetique,0.0,0.0,0.0,36.759,0.0,Madagascar,73.91,1,maison individuelle (R+0),Ambositra,Amoron'i Mania,2025.0,11.0,True,validation
+SY-00216-E03,SY-00216,E03,3,31,synthetique,0.0,0.0,308.759,30.028,0.0,Madagascar,73.91,1,maison individuelle (R+0),Ambositra,Amoron'i Mania,2025.0,11.0,True,validation
+SY-00216-E04,SY-00216,E04,3,5,synthetique,0.0,116.519,69.717,0.0,21.417,Madagascar,73.91,1,maison individuelle (R+0),Ambositra,Amoron'i Mania,2025.0,11.0,True,validation
+SY-00216-E05,SY-00216,E05,2,5,synthetique,0.0,0.0,276.954,0.0,0.0,Madagascar,73.91,1,maison individuelle (R+0),Ambositra,Amoron'i Mania,2025.0,11.0,True,validation
+SY-00218-E02,SY-00218,E02,2,7,synthetique,0.0,0.0,0.0,189.309,0.0,Madagascar,255.96,4,maison individuelle (R+3),Antananarivo,Analamanga,2023.0,12.0,True,validation
+SY-00218-E03,SY-00218,E03,5,68,synthetique,5447.081,0.0,1201.191,103.473,0.0,Madagascar,255.96,4,maison individuelle (R+3),Antananarivo,Analamanga,2023.0,12.0,True,validation
+SY-00218-E04,SY-00218,E04,3,16,synthetique,0.0,874.544,452.398,0.0,115.82,Madagascar,255.96,4,maison individuelle (R+3),Antananarivo,Analamanga,2023.0,12.0,True,validation
+SY-00218-E05,SY-00218,E05,2,15,synthetique,0.0,0.0,1199.161,0.0,0.0,Madagascar,255.96,4,maison individuelle (R+3),Antananarivo,Analamanga,2023.0,12.0,True,validation
+SY-00224-E02,SY-00224,E02,3,4,synthetique,0.0,0.0,0.0,117.189,0.0,Madagascar,332.44,2,maison individuelle (R+1),Ambositra,Amoron'i Mania,2017.0,1.0,True,validation
+SY-00224-E03,SY-00224,E03,5,62,synthetique,11848.963,0.0,1353.212,71.909,0.0,Madagascar,332.44,2,maison individuelle (R+1),Ambositra,Amoron'i Mania,2017.0,1.0,True,validation
+SY-00224-E04,SY-00224,E04,2,17,synthetique,0.0,0.0,1342.355,0.0,34.115,Madagascar,332.44,2,maison individuelle (R+1),Ambositra,Amoron'i Mania,2017.0,1.0,True,validation
+SY-00224-E05,SY-00224,E05,2,18,synthetique,0.0,0.0,2233.19,0.0,0.0,Madagascar,332.44,2,maison individuelle (R+1),Ambositra,Amoron'i Mania,2017.0,1.0,True,validation
+SY-00243-E02,SY-00243,E02,2,9,synthetique,0.0,0.0,0.0,269.951,0.0,Madagascar,371.0,5,maison individuelle (R+4),Antananarivo,Analamanga,2021.0,9.0,True,validation
+SY-00243-E03,SY-00243,E03,5,95,synthetique,13904.451,0.0,1753.284,165.378,0.0,Madagascar,371.0,5,maison individuelle (R+4),Antananarivo,Analamanga,2021.0,9.0,True,validation
+SY-00243-E04,SY-00243,E04,2,16,synthetique,0.0,0.0,1071.786,0.0,132.925,Madagascar,371.0,5,maison individuelle (R+4),Antananarivo,Analamanga,2021.0,9.0,True,validation
+SY-00243-E05,SY-00243,E05,2,20,synthetique,0.0,0.0,1839.86,0.0,0.0,Madagascar,371.0,5,maison individuelle (R+4),Antananarivo,Analamanga,2021.0,9.0,True,validation
+SY-00252-E02,SY-00252,E02,3,3,synthetique,0.0,0.0,0.0,30.069,0.0,Madagascar,86.65,1,maison individuelle (R+0),Antsiranana,Diana,2021.0,2.0,True,validation
+SY-00252-E03,SY-00252,E03,5,34,synthetique,2219.39,0.0,463.013,18.375,0.0,Madagascar,86.65,1,maison individuelle (R+0),Antsiranana,Diana,2021.0,2.0,True,validation
+SY-00252-E04,SY-00252,E04,2,10,synthetique,0.0,0.0,410.008,0.0,9.316,Madagascar,86.65,1,maison individuelle (R+0),Antsiranana,Diana,2021.0,2.0,True,validation
+SY-00252-E05,SY-00252,E05,2,10,synthetique,0.0,0.0,602.863,0.0,0.0,Madagascar,86.65,1,maison individuelle (R+0),Antsiranana,Diana,2021.0,2.0,True,validation
+SY-00257-E02,SY-00257,E02,3,3,synthetique,0.0,0.0,0.0,79.929,0.0,Madagascar,173.16,2,maison individuelle (R+1),Fianarantsoa,Haute Matsiatra,2020.0,4.0,True,validation
+SY-00257-E03,SY-00257,E03,3,40,synthetique,0.0,0.0,609.678,56.185,0.0,Madagascar,173.16,2,maison individuelle (R+1),Fianarantsoa,Haute Matsiatra,2020.0,4.0,True,validation
+SY-00257-E04,SY-00257,E04,3,19,synthetique,0.0,804.393,520.099,0.0,60.166,Madagascar,173.16,2,maison individuelle (R+1),Fianarantsoa,Haute Matsiatra,2020.0,4.0,True,validation
+SY-00257-E05,SY-00257,E05,2,10,synthetique,0.0,0.0,635.505,0.0,0.0,Madagascar,173.16,2,maison individuelle (R+1),Fianarantsoa,Haute Matsiatra,2020.0,4.0,True,validation
+SY-00258-E02,SY-00258,E02,3,13,synthetique,0.0,0.0,0.0,595.217,0.0,Madagascar,549.76,4,maison individuelle (R+3),Toamasina,Atsinanana,2024.0,5.0,True,validation
+SY-00258-E03,SY-00258,E03,5,121,synthetique,29966.761,0.0,2801.107,250.471,0.0,Madagascar,549.76,4,maison individuelle (R+3),Toamasina,Atsinanana,2024.0,5.0,True,validation
+SY-00258-E04,SY-00258,E04,3,27,synthetique,0.0,1924.676,1566.909,0.0,97.149,Madagascar,549.76,4,maison individuelle (R+3),Toamasina,Atsinanana,2024.0,5.0,True,validation
+SY-00258-E05,SY-00258,E05,2,21,synthetique,0.0,0.0,2760.22,0.0,0.0,Madagascar,549.76,4,maison individuelle (R+3),Toamasina,Atsinanana,2024.0,5.0,True,validation
+SY-00274-E02,SY-00274,E02,3,3,synthetique,0.0,0.0,0.0,87.679,0.0,Madagascar,265.2,3,maison individuelle (R+2),Antananarivo,Analamanga,2023.0,11.0,True,validation
+SY-00274-E03,SY-00274,E03,1,1,synthetique,0.0,0.0,103.034,0.0,0.0,Madagascar,265.2,3,maison individuelle (R+2),Antananarivo,Analamanga,2023.0,11.0,True,validation
+SY-00274-E04,SY-00274,E04,1,14,synthetique,0.0,0.0,1112.697,0.0,0.0,Madagascar,265.2,3,maison individuelle (R+2),Antananarivo,Analamanga,2023.0,11.0,True,validation
+SY-00274-E05,SY-00274,E05,1,8,synthetique,0.0,0.0,1065.36,0.0,0.0,Madagascar,265.2,3,maison individuelle (R+2),Antananarivo,Analamanga,2023.0,11.0,True,validation
+SY-00277-E02,SY-00277,E02,2,4,synthetique,0.0,0.0,0.0,34.806,0.0,Madagascar,63.42,1,maison individuelle (R+0),Antananarivo,Analamanga,2018.0,7.0,True,validation
+SY-00277-E03,SY-00277,E03,4,38,synthetique,0.0,0.0,371.518,32.638,0.0,Madagascar,63.42,1,maison individuelle (R+0),Antananarivo,Analamanga,2018.0,7.0,True,validation
+SY-00277-E04,SY-00277,E04,3,9,synthetique,0.0,287.245,122.823,0.0,12.364,Madagascar,63.42,1,maison individuelle (R+0),Antananarivo,Analamanga,2018.0,7.0,True,validation
+SY-00277-E05,SY-00277,E05,2,6,synthetique,0.0,0.0,138.333,0.0,0.0,Madagascar,63.42,1,maison individuelle (R+0),Antananarivo,Analamanga,2018.0,7.0,True,validation
+SY-00279-E02,SY-00279,E02,2,2,synthetique,0.0,0.0,0.0,10.017,0.0,Madagascar,147.85,1,maison individuelle (R+0),Antananarivo,Analamanga,2017.0,3.0,True,validation
+SY-00279-E03,SY-00279,E03,5,28,synthetique,1153.11,0.0,580.745,16.863,0.0,Madagascar,147.85,1,maison individuelle (R+0),Antananarivo,Analamanga,2017.0,3.0,True,validation
+SY-00279-E04,SY-00279,E04,1,1,synthetique,0.0,0.0,0.0,0.0,14.931,Madagascar,147.85,1,maison individuelle (R+0),Antananarivo,Analamanga,2017.0,3.0,True,validation
+SY-00279-E05,SY-00279,E05,1,4,synthetique,0.0,0.0,92.036,0.0,0.0,Madagascar,147.85,1,maison individuelle (R+0),Antananarivo,Analamanga,2017.0,3.0,True,validation
+SY-00281-E02,SY-00281,E02,2,7,synthetique,0.0,0.0,0.0,261.215,0.0,Madagascar,428.4,3,maison individuelle (R+2),Antsirabe,Vakinankaratra,2018.0,1.0,True,validation
+SY-00281-E03,SY-00281,E03,5,95,synthetique,19437.168,0.0,2009.592,169.597,0.0,Madagascar,428.4,3,maison individuelle (R+2),Antsirabe,Vakinankaratra,2018.0,1.0,True,validation
+SY-00281-E04,SY-00281,E04,2,17,synthetique,0.0,0.0,1323.501,0.0,155.47,Madagascar,428.4,3,maison individuelle (R+2),Antsirabe,Vakinankaratra,2018.0,1.0,True,validation
+SY-00281-E05,SY-00281,E05,2,11,synthetique,0.0,0.0,1138.958,0.0,0.0,Madagascar,428.4,3,maison individuelle (R+2),Antsirabe,Vakinankaratra,2018.0,1.0,True,validation
+SY-00282-E02,SY-00282,E02,3,3,synthetique,0.0,0.0,0.0,18.698,0.0,Madagascar,97.94,1,maison individuelle (R+0),Antananarivo,Analamanga,2017.0,1.0,True,validation
+SY-00282-E03,SY-00282,E03,4,20,synthetique,1804.524,0.0,215.934,28.877,0.0,Madagascar,97.94,1,maison individuelle (R+0),Antananarivo,Analamanga,2017.0,1.0,True,validation
+SY-00282-E04,SY-00282,E04,3,5,synthetique,0.0,4.171,156.96,0.0,20.035,Madagascar,97.94,1,maison individuelle (R+0),Antananarivo,Analamanga,2017.0,1.0,True,validation
+SY-00282-E05,SY-00282,E05,2,4,synthetique,0.0,0.0,247.929,0.0,0.0,Madagascar,97.94,1,maison individuelle (R+0),Antananarivo,Analamanga,2017.0,1.0,True,validation
+SY-00284-E02,SY-00284,E02,3,5,synthetique,0.0,0.0,0.0,106.564,0.0,Madagascar,194.1,3,maison individuelle (R+2),Antsiranana,Diana,2021.0,10.0,True,validation
+SY-00284-E03,SY-00284,E03,5,46,synthetique,1543.989,0.0,767.77,108.858,0.0,Madagascar,194.1,3,maison individuelle (R+2),Antsiranana,Diana,2021.0,10.0,True,validation
+SY-00284-E04,SY-00284,E04,2,9,synthetique,0.0,0.0,483.596,0.0,30.525,Madagascar,194.1,3,maison individuelle (R+2),Antsiranana,Diana,2021.0,10.0,True,validation
+SY-00284-E05,SY-00284,E05,1,4,synthetique,0.0,0.0,134.867,0.0,0.0,Madagascar,194.1,3,maison individuelle (R+2),Antsiranana,Diana,2021.0,10.0,True,validation
+SY-00292-E02,SY-00292,E02,3,5,synthetique,0.0,0.0,0.0,90.465,0.0,Madagascar,163.74,2,maison individuelle (R+1),Fianarantsoa,Haute Matsiatra,2024.0,2.0,True,validation
+SY-00292-E03,SY-00292,E03,5,56,synthetique,1080.347,0.0,855.17,90.586,0.0,Madagascar,163.74,2,maison individuelle (R+1),Fianarantsoa,Haute Matsiatra,2024.0,2.0,True,validation
+SY-00292-E04,SY-00292,E04,2,8,synthetique,0.0,0.0,416.228,0.0,19.75,Madagascar,163.74,2,maison individuelle (R+1),Fianarantsoa,Haute Matsiatra,2024.0,2.0,True,validation
+SY-00292-E05,SY-00292,E05,1,5,synthetique,0.0,0.0,139.804,0.0,0.0,Madagascar,163.74,2,maison individuelle (R+1),Fianarantsoa,Haute Matsiatra,2024.0,2.0,True,validation
+SY-00295-E02,SY-00295,E02,2,5,synthetique,0.0,0.0,0.0,90.015,0.0,Madagascar,150.81,3,maison individuelle (R+2),Antananarivo,Analamanga,2019.0,12.0,True,validation
+SY-00295-E03,SY-00295,E03,4,54,synthetique,0.0,0.0,731.093,72.709,0.0,Madagascar,150.81,3,maison individuelle (R+2),Antananarivo,Analamanga,2019.0,12.0,True,validation
+SY-00295-E04,SY-00295,E04,3,15,synthetique,0.0,687.097,294.166,0.0,34.36,Madagascar,150.81,3,maison individuelle (R+2),Antananarivo,Analamanga,2019.0,12.0,True,validation
+SY-00295-E05,SY-00295,E05,2,8,synthetique,0.0,0.0,337.781,0.0,0.0,Madagascar,150.81,3,maison individuelle (R+2),Antananarivo,Analamanga,2019.0,12.0,True,validation
+SY-00298-E02,SY-00298,E02,3,3,synthetique,0.0,0.0,0.0,49.699,0.0,Madagascar,84.87,1,maison individuelle (R+0),Mahajanga,Boeny,2023.0,3.0,True,validation
+SY-00298-E03,SY-00298,E03,5,43,synthetique,762.453,0.0,512.345,51.097,0.0,Madagascar,84.87,1,maison individuelle (R+0),Mahajanga,Boeny,2023.0,3.0,True,validation
+SY-00298-E04,SY-00298,E04,2,6,synthetique,0.0,0.0,198.768,0.0,10.62,Madagascar,84.87,1,maison individuelle (R+0),Mahajanga,Boeny,2023.0,3.0,True,validation
+SY-00298-E05,SY-00298,E05,1,3,synthetique,0.0,0.0,55.606,0.0,0.0,Madagascar,84.87,1,maison individuelle (R+0),Mahajanga,Boeny,2023.0,3.0,True,validation
+SY-00305-E02,SY-00305,E02,3,6,synthetique,0.0,0.0,0.0,110.676,0.0,Madagascar,146.11,1,maison individuelle (R+0),Toamasina,Atsinanana,2019.0,5.0,True,validation
+SY-00305-E03,SY-00305,E03,5,56,synthetique,6286.708,0.0,743.185,54.583,0.0,Madagascar,146.11,1,maison individuelle (R+0),Toamasina,Atsinanana,2019.0,5.0,True,validation
+SY-00305-E04,SY-00305,E04,3,18,synthetique,0.0,654.296,540.308,0.0,21.173,Madagascar,146.11,1,maison individuelle (R+0),Toamasina,Atsinanana,2019.0,5.0,True,validation
+SY-00305-E05,SY-00305,E05,2,10,synthetique,0.0,0.0,583.708,0.0,0.0,Madagascar,146.11,1,maison individuelle (R+0),Toamasina,Atsinanana,2019.0,5.0,True,validation
+SY-00311-E02,SY-00311,E02,2,3,synthetique,0.0,0.0,0.0,25.865,0.0,Madagascar,49.13,1,maison individuelle (R+0),Fianarantsoa,Haute Matsiatra,2023.0,10.0,True,validation
+SY-00311-E03,SY-00311,E03,4,39,synthetique,0.0,0.0,322.324,29.428,0.0,Madagascar,49.13,1,maison individuelle (R+0),Fianarantsoa,Haute Matsiatra,2023.0,10.0,True,validation
+SY-00311-E04,SY-00311,E04,3,8,synthetique,0.0,124.421,157.574,0.0,7.445,Madagascar,49.13,1,maison individuelle (R+0),Fianarantsoa,Haute Matsiatra,2023.0,10.0,True,validation
+SY-00311-E05,SY-00311,E05,2,9,synthetique,0.0,0.0,294.949,0.0,0.0,Madagascar,49.13,1,maison individuelle (R+0),Fianarantsoa,Haute Matsiatra,2023.0,10.0,True,validation
+SY-00320-E02,SY-00320,E02,3,7,synthetique,0.0,0.0,0.0,116.084,0.0,Madagascar,129.74,1,maison individuelle (R+0),Mahajanga,Boeny,2017.0,9.0,True,validation
+SY-00320-E03,SY-00320,E03,5,52,synthetique,4596.008,0.0,670.525,49.732,0.0,Madagascar,129.74,1,maison individuelle (R+0),Mahajanga,Boeny,2017.0,9.0,True,validation
+SY-00320-E04,SY-00320,E04,3,17,synthetique,0.0,534.584,408.932,0.0,26.44,Madagascar,129.74,1,maison individuelle (R+0),Mahajanga,Boeny,2017.0,9.0,True,validation
+SY-00320-E05,SY-00320,E05,2,10,synthetique,0.0,0.0,541.854,0.0,0.0,Madagascar,129.74,1,maison individuelle (R+0),Mahajanga,Boeny,2017.0,9.0,True,validation
+SY-00339-E02,SY-00339,E02,3,8,synthetique,0.0,0.0,0.0,313.122,0.0,Madagascar,333.5,5,maison individuelle (R+4),Antananarivo,Analamanga,2022.0,5.0,True,validation
+SY-00339-E03,SY-00339,E03,4,87,synthetique,20519.669,0.0,1456.266,123.751,0.0,Madagascar,333.5,5,maison individuelle (R+4),Antananarivo,Analamanga,2022.0,5.0,True,validation
+SY-00339-E04,SY-00339,E04,3,14,synthetique,0.0,1035.723,346.447,0.0,98.814,Madagascar,333.5,5,maison individuelle (R+4),Antananarivo,Analamanga,2022.0,5.0,True,validation
+SY-00339-E05,SY-00339,E05,2,17,synthetique,0.0,0.0,1482.391,0.0,0.0,Madagascar,333.5,5,maison individuelle (R+4),Antananarivo,Analamanga,2022.0,5.0,True,validation
+SY-00340-E02,SY-00340,E02,2,3,synthetique,0.0,0.0,0.0,77.172,0.0,Madagascar,341.64,4,maison individuelle (R+3),Antananarivo,Analamanga,2020.0,10.0,True,validation
+SY-00340-E03,SY-00340,E03,4,14,synthetique,4239.543,0.0,274.221,18.948,0.0,Madagascar,341.64,4,maison individuelle (R+3),Antananarivo,Analamanga,2020.0,10.0,True,validation
+SY-00340-E04,SY-00340,E04,3,30,synthetique,0.0,94.616,2650.415,0.0,64.09,Madagascar,341.64,4,maison individuelle (R+3),Antananarivo,Analamanga,2020.0,10.0,True,validation
+SY-00340-E05,SY-00340,E05,2,35,synthetique,0.0,0.0,3935.563,0.0,0.0,Madagascar,341.64,4,maison individuelle (R+3),Antananarivo,Analamanga,2020.0,10.0,True,validation
+SY-00344-E02,SY-00344,E02,3,3,synthetique,0.0,0.0,0.0,42.972,0.0,Madagascar,236.36,2,maison individuelle (R+1),Antananarivo,Analamanga,2016.0,5.0,True,validation
+SY-00344-E03,SY-00344,E03,4,33,synthetique,4673.365,0.0,469.971,77.095,0.0,Madagascar,236.36,2,maison individuelle (R+1),Antananarivo,Analamanga,2016.0,5.0,True,validation
+SY-00344-E04,SY-00344,E04,3,8,synthetique,0.0,11.228,475.163,0.0,49.483,Madagascar,236.36,2,maison individuelle (R+1),Antananarivo,Analamanga,2016.0,5.0,True,validation
+SY-00344-E05,SY-00344,E05,2,6,synthetique,0.0,0.0,575.816,0.0,0.0,Madagascar,236.36,2,maison individuelle (R+1),Antananarivo,Analamanga,2016.0,5.0,True,validation
+SY-00347-E02,SY-00347,E02,3,3,synthetique,0.0,0.0,0.0,48.821,0.0,Madagascar,156.5,2,maison individuelle (R+1),Antananarivo,Analamanga,2018.0,11.0,True,validation
+SY-00347-E03,SY-00347,E03,1,1,synthetique,0.0,0.0,73.529,0.0,0.0,Madagascar,156.5,2,maison individuelle (R+1),Antananarivo,Analamanga,2018.0,11.0,True,validation
+SY-00347-E04,SY-00347,E04,1,9,synthetique,0.0,0.0,598.602,0.0,0.0,Madagascar,156.5,2,maison individuelle (R+1),Antananarivo,Analamanga,2018.0,11.0,True,validation
+SY-00347-E05,SY-00347,E05,1,5,synthetique,0.0,0.0,500.406,0.0,0.0,Madagascar,156.5,2,maison individuelle (R+1),Antananarivo,Analamanga,2018.0,11.0,True,validation
+SY-00355-E02,SY-00355,E02,2,5,synthetique,0.0,0.0,0.0,86.838,0.0,Madagascar,136.06,1,maison individuelle (R+0),Antananarivo,Analamanga,2017.0,9.0,True,validation
+SY-00355-E03,SY-00355,E03,2,3,synthetique,0.0,0.0,197.02,0.0,0.0,Madagascar,136.06,1,maison individuelle (R+0),Antananarivo,Analamanga,2017.0,9.0,True,validation
+SY-00355-E04,SY-00355,E04,2,10,synthetique,0.0,0.0,393.861,0.0,51.678,Madagascar,136.06,1,maison individuelle (R+0),Antananarivo,Analamanga,2017.0,9.0,True,validation
+SY-00355-E05,SY-00355,E05,2,8,synthetique,0.0,0.0,277.85,0.0,0.0,Madagascar,136.06,1,maison individuelle (R+0),Antananarivo,Analamanga,2017.0,9.0,True,validation
+SY-00358-E02,SY-00358,E02,2,4,synthetique,0.0,0.0,0.0,149.464,0.0,Madagascar,263.34,2,maison individuelle (R+1),Antananarivo,Analamanga,2018.0,5.0,True,validation
+SY-00358-E03,SY-00358,E03,4,104,synthetique,16533.403,0.0,1519.845,148.424,0.0,Madagascar,263.34,2,maison individuelle (R+1),Antananarivo,Analamanga,2018.0,5.0,True,validation
+SY-00358-E04,SY-00358,E04,3,24,synthetique,0.0,1326.993,834.438,0.0,92.342,Madagascar,263.34,2,maison individuelle (R+1),Antananarivo,Analamanga,2018.0,5.0,True,validation
+SY-00358-E05,SY-00358,E05,2,14,synthetique,0.0,0.0,1053.089,0.0,0.0,Madagascar,263.34,2,maison individuelle (R+1),Antananarivo,Analamanga,2018.0,5.0,True,validation
+SY-00367-E02,SY-00367,E02,1,1,synthetique,0.0,0.0,0.0,16.067,0.0,Madagascar,498.64,4,maison individuelle (R+3),Antananarivo,Analamanga,2023.0,12.0,True,validation
+SY-00374-E02,SY-00374,E02,2,2,synthetique,0.0,0.0,0.0,14.407,0.0,Madagascar,175.24,2,maison individuelle (R+1),Fianarantsoa,Haute Matsiatra,2020.0,10.0,True,validation
+SY-00374-E03,SY-00374,E03,5,23,synthetique,1032.286,0.0,514.162,15.636,0.0,Madagascar,175.24,2,maison individuelle (R+1),Fianarantsoa,Haute Matsiatra,2020.0,10.0,True,validation
+SY-00374-E04,SY-00374,E04,1,1,synthetique,0.0,0.0,0.0,0.0,15.419,Madagascar,175.24,2,maison individuelle (R+1),Fianarantsoa,Haute Matsiatra,2020.0,10.0,True,validation
+SY-00374-E05,SY-00374,E05,1,4,synthetique,0.0,0.0,119.535,0.0,0.0,Madagascar,175.24,2,maison individuelle (R+1),Fianarantsoa,Haute Matsiatra,2020.0,10.0,True,validation
+SY-00379-E02,SY-00379,E02,3,5,synthetique,0.0,0.0,0.0,77.219,0.0,Madagascar,90.48,1,maison individuelle (R+0),Fianarantsoa,Haute Matsiatra,2016.0,8.0,True,validation
+SY-00379-E03,SY-00379,E03,5,54,synthetique,5153.152,0.0,578.638,44.941,0.0,Madagascar,90.48,1,maison individuelle (R+0),Fianarantsoa,Haute Matsiatra,2016.0,8.0,True,validation
+SY-00379-E04,SY-00379,E04,3,14,synthetique,0.0,399.466,355.643,0.0,21.287,Madagascar,90.48,1,maison individuelle (R+0),Fianarantsoa,Haute Matsiatra,2016.0,8.0,True,validation
+SY-00379-E05,SY-00379,E05,2,8,synthetique,0.0,0.0,385.829,0.0,0.0,Madagascar,90.48,1,maison individuelle (R+0),Fianarantsoa,Haute Matsiatra,2016.0,8.0,True,validation
+SY-00386-E02,SY-00386,E02,2,3,synthetique,0.0,0.0,0.0,43.488,0.0,Madagascar,96.65,1,maison individuelle (R+0),Antananarivo,Analamanga,2024.0,8.0,True,validation
+SY-00386-E03,SY-00386,E03,4,47,synthetique,0.0,0.0,591.65,51.894,0.0,Madagascar,96.65,1,maison individuelle (R+0),Antananarivo,Analamanga,2024.0,8.0,True,validation
+SY-00386-E04,SY-00386,E04,3,11,synthetique,0.0,220.985,327.133,0.0,13.235,Madagascar,96.65,1,maison individuelle (R+0),Antananarivo,Analamanga,2024.0,8.0,True,validation
+SY-00386-E05,SY-00386,E05,2,11,synthetique,0.0,0.0,518.327,0.0,0.0,Madagascar,96.65,1,maison individuelle (R+0),Antananarivo,Analamanga,2024.0,8.0,True,validation
+SY-00388-E02,SY-00388,E02,2,2,synthetique,0.0,0.0,0.0,67.442,0.0,Madagascar,216.48,4,maison individuelle (R+3),Antananarivo,Analamanga,2020.0,8.0,True,validation
+SY-00388-E03,SY-00388,E03,2,3,synthetique,0.0,0.0,124.629,0.0,0.0,Madagascar,216.48,4,maison individuelle (R+3),Antananarivo,Analamanga,2020.0,8.0,True,validation
+SY-00388-E04,SY-00388,E04,2,14,synthetique,0.0,772.532,350.771,0.0,0.0,Madagascar,216.48,4,maison individuelle (R+3),Antananarivo,Analamanga,2020.0,8.0,True,validation
+SY-00388-E05,SY-00388,E05,1,7,synthetique,0.0,0.0,248.538,0.0,0.0,Madagascar,216.48,4,maison individuelle (R+3),Antananarivo,Analamanga,2020.0,8.0,True,validation
+SY-00396-E02,SY-00396,E02,3,6,synthetique,0.0,0.0,0.0,173.046,0.0,Madagascar,236.73,3,maison individuelle (R+2),Antsirabe,Vakinankaratra,2018.0,10.0,True,validation
+SY-00396-E03,SY-00396,E03,2,20,synthetique,12926.94,0.0,159.405,0.0,0.0,Madagascar,236.73,3,maison individuelle (R+2),Antsirabe,Vakinankaratra,2018.0,10.0,True,validation
+SY-00396-E04,SY-00396,E04,3,14,synthetique,0.0,663.735,590.629,0.0,67.045,Madagascar,236.73,3,maison individuelle (R+2),Antsirabe,Vakinankaratra,2018.0,10.0,True,validation
+SY-00396-E05,SY-00396,E05,2,9,synthetique,0.0,0.0,963.62,0.0,0.0,Madagascar,236.73,3,maison individuelle (R+2),Antsirabe,Vakinankaratra,2018.0,10.0,True,validation
+SY-00397-E02,SY-00397,E02,2,2,synthetique,0.0,0.0,0.0,9.826,0.0,Madagascar,135.63,1,maison individuelle (R+0),Antananarivo,Analamanga,2023.0,2.0,True,validation
+SY-00397-E03,SY-00397,E03,5,23,synthetique,879.502,0.0,475.046,17.165,0.0,Madagascar,135.63,1,maison individuelle (R+0),Antananarivo,Analamanga,2023.0,2.0,True,validation
+SY-00397-E04,SY-00397,E04,1,1,synthetique,0.0,0.0,0.0,0.0,14.723,Madagascar,135.63,1,maison individuelle (R+0),Antananarivo,Analamanga,2023.0,2.0,True,validation
+SY-00397-E05,SY-00397,E05,1,4,synthetique,0.0,0.0,110.451,0.0,0.0,Madagascar,135.63,1,maison individuelle (R+0),Antananarivo,Analamanga,2023.0,2.0,True,validation
+SY-00398-E02,SY-00398,E02,2,7,synthetique,0.0,0.0,0.0,307.497,0.0,Madagascar,473.4,3,maison individuelle (R+2),Antsirabe,Vakinankaratra,2017.0,8.0,True,validation
+SY-00398-E03,SY-00398,E03,2,24,synthetique,22534.362,0.0,168.514,0.0,0.0,Madagascar,473.4,3,maison individuelle (R+2),Antsirabe,Vakinankaratra,2017.0,8.0,True,validation
+SY-00398-E04,SY-00398,E04,3,21,synthetique,0.0,587.066,1811.4,0.0,42.36,Madagascar,473.4,3,maison individuelle (R+2),Antsirabe,Vakinankaratra,2017.0,8.0,True,validation
+SY-00398-E05,SY-00398,E05,1,10,synthetique,0.0,0.0,500.853,0.0,0.0,Madagascar,473.4,3,maison individuelle (R+2),Antsirabe,Vakinankaratra,2017.0,8.0,True,validation
+SY-00404-E02,SY-00404,E02,2,2,synthetique,0.0,0.0,0.0,4.232,0.0,Madagascar,67.3,1,maison individuelle (R+0),Antananarivo,Analamanga,2024.0,4.0,True,validation
+SY-00404-E03,SY-00404,E03,5,19,synthetique,443.991,0.0,230.629,6.067,0.0,Madagascar,67.3,1,maison individuelle (R+0),Antananarivo,Analamanga,2024.0,4.0,True,validation
+SY-00404-E04,SY-00404,E04,1,1,synthetique,0.0,0.0,0.0,0.0,6.219,Madagascar,67.3,1,maison individuelle (R+0),Antananarivo,Analamanga,2024.0,4.0,True,validation
+SY-00404-E05,SY-00404,E05,1,4,synthetique,0.0,0.0,63.744,0.0,0.0,Madagascar,67.3,1,maison individuelle (R+0),Antananarivo,Analamanga,2024.0,4.0,True,validation
+SY-00408-E02,SY-00408,E02,2,3,synthetique,0.0,0.0,0.0,89.956,0.0,Madagascar,319.59,3,maison individuelle (R+2),Mahajanga,Boeny,2019.0,6.0,True,validation
+SY-00408-E03,SY-00408,E03,4,15,synthetique,4389.084,0.0,316.578,18.153,0.0,Madagascar,319.59,3,maison individuelle (R+2),Mahajanga,Boeny,2019.0,6.0,True,validation
+SY-00408-E04,SY-00408,E04,3,33,synthetique,0.0,85.165,2834.79,0.0,62.155,Madagascar,319.59,3,maison individuelle (R+2),Mahajanga,Boeny,2019.0,6.0,True,validation
+SY-00408-E05,SY-00408,E05,2,32,synthetique,0.0,0.0,3199.93,0.0,0.0,Madagascar,319.59,3,maison individuelle (R+2),Mahajanga,Boeny,2019.0,6.0,True,validation
+SY-00416-E02,SY-00416,E02,3,6,synthetique,0.0,0.0,0.0,67.45,0.0,Madagascar,50.56,1,maison individuelle (R+0),Antsirabe,Vakinankaratra,2022.0,7.0,True,validation
+SY-00416-E03,SY-00416,E03,5,32,synthetique,1944.448,0.0,264.037,17.452,0.0,Madagascar,50.56,1,maison individuelle (R+0),Antsirabe,Vakinankaratra,2022.0,7.0,True,validation
+SY-00416-E04,SY-00416,E04,3,8,synthetique,0.0,165.451,120.224,0.0,6.847,Madagascar,50.56,1,maison individuelle (R+0),Antsirabe,Vakinankaratra,2022.0,7.0,True,validation
+SY-00416-E05,SY-00416,E05,2,6,synthetique,0.0,0.0,200.944,0.0,0.0,Madagascar,50.56,1,maison individuelle (R+0),Antsirabe,Vakinankaratra,2022.0,7.0,True,validation
+SY-00417-E02,SY-00417,E02,3,4,synthetique,0.0,0.0,0.0,55.437,0.0,Madagascar,120.0,3,maison individuelle (R+2),Antananarivo,Analamanga,2022.0,11.0,True,validation
+SY-00417-E03,SY-00417,E03,5,40,synthetique,4388.704,0.0,534.932,26.313,0.0,Madagascar,120.0,3,maison individuelle (R+2),Antananarivo,Analamanga,2022.0,11.0,True,validation
+SY-00417-E04,SY-00417,E04,2,9,synthetique,0.0,0.0,449.249,0.0,12.768,Madagascar,120.0,3,maison individuelle (R+2),Antananarivo,Analamanga,2022.0,11.0,True,validation
+SY-00417-E05,SY-00417,E05,2,10,synthetique,0.0,0.0,769.613,0.0,0.0,Madagascar,120.0,3,maison individuelle (R+2),Antananarivo,Analamanga,2022.0,11.0,True,validation
+SY-00419-E02,SY-00419,E02,2,2,synthetique,0.0,0.0,0.0,7.154,0.0,Madagascar,90.92,1,maison individuelle (R+0),Antananarivo,Analamanga,2016.0,3.0,True,validation
+SY-00419-E03,SY-00419,E03,5,19,synthetique,607.096,0.0,289.566,9.049,0.0,Madagascar,90.92,1,maison individuelle (R+0),Antananarivo,Analamanga,2016.0,3.0,True,validation
+SY-00419-E04,SY-00419,E04,1,1,synthetique,0.0,0.0,0.0,0.0,11.864,Madagascar,90.92,1,maison individuelle (R+0),Antananarivo,Analamanga,2016.0,3.0,True,validation
+SY-00419-E05,SY-00419,E05,1,4,synthetique,0.0,0.0,77.427,0.0,0.0,Madagascar,90.92,1,maison individuelle (R+0),Antananarivo,Analamanga,2016.0,3.0,True,validation
+SY-00420-E02,SY-00420,E02,3,6,synthetique,0.0,0.0,0.0,129.431,0.0,Madagascar,186.18,2,maison individuelle (R+1),Toamasina,Atsinanana,2019.0,1.0,True,validation
+SY-00420-E03,SY-00420,E03,5,74,synthetique,9289.619,0.0,1039.826,90.323,0.0,Madagascar,186.18,2,maison individuelle (R+1),Toamasina,Atsinanana,2019.0,1.0,True,validation
+SY-00420-E04,SY-00420,E04,3,14,synthetique,0.0,563.904,462.528,0.0,47.889,Madagascar,186.18,2,maison individuelle (R+1),Toamasina,Atsinanana,2019.0,1.0,True,validation
+SY-00420-E05,SY-00420,E05,2,11,synthetique,0.0,0.0,568.252,0.0,0.0,Madagascar,186.18,2,maison individuelle (R+1),Toamasina,Atsinanana,2019.0,1.0,True,validation
+SY-00423-E02,SY-00423,E02,3,4,synthetique,0.0,0.0,0.0,88.585,0.0,Madagascar,178.24,2,maison individuelle (R+1),Antananarivo,Analamanga,2025.0,5.0,True,validation
+SY-00423-E03,SY-00423,E03,3,45,synthetique,0.0,0.0,672.548,66.009,0.0,Madagascar,178.24,2,maison individuelle (R+1),Antananarivo,Analamanga,2025.0,5.0,True,validation
+SY-00423-E04,SY-00423,E04,3,22,synthetique,0.0,1088.495,526.738,0.0,68.778,Madagascar,178.24,2,maison individuelle (R+1),Antananarivo,Analamanga,2025.0,5.0,True,validation
+SY-00423-E05,SY-00423,E05,2,12,synthetique,0.0,0.0,788.289,0.0,0.0,Madagascar,178.24,2,maison individuelle (R+1),Antananarivo,Analamanga,2025.0,5.0,True,validation
+SY-00430-E02,SY-00430,E02,3,5,synthetique,0.0,0.0,0.0,144.548,0.0,Madagascar,255.2,4,maison individuelle (R+3),Toliara,Atsimo-Andrefana,2020.0,11.0,True,validation
+SY-00430-E03,SY-00430,E03,5,58,synthetique,2413.04,0.0,1080.496,140.547,0.0,Madagascar,255.2,4,maison individuelle (R+3),Toliara,Atsimo-Andrefana,2020.0,11.0,True,validation
+SY-00430-E04,SY-00430,E04,2,10,synthetique,0.0,0.0,667.119,0.0,37.155,Madagascar,255.2,4,maison individuelle (R+3),Toliara,Atsimo-Andrefana,2020.0,11.0,True,validation
+SY-00430-E05,SY-00430,E05,1,6,synthetique,0.0,0.0,218.97,0.0,0.0,Madagascar,255.2,4,maison individuelle (R+3),Toliara,Atsimo-Andrefana,2020.0,11.0,True,validation
+SY-00433-E02,SY-00433,E02,2,4,synthetique,0.0,0.0,0.0,55.594,0.0,Madagascar,78.17,1,maison individuelle (R+0),Antananarivo,Analamanga,2019.0,5.0,True,validation
+SY-00433-E03,SY-00433,E03,2,3,synthetique,0.0,0.0,130.316,0.0,0.0,Madagascar,78.17,1,maison individuelle (R+0),Antananarivo,Analamanga,2019.0,5.0,True,validation
+SY-00433-E04,SY-00433,E04,2,7,synthetique,0.0,0.0,201.02,0.0,23.554,Madagascar,78.17,1,maison individuelle (R+0),Antananarivo,Analamanga,2019.0,5.0,True,validation
+SY-00433-E05,SY-00433,E05,2,7,synthetique,0.0,0.0,189.659,0.0,0.0,Madagascar,78.17,1,maison individuelle (R+0),Antananarivo,Analamanga,2019.0,5.0,True,validation
+SY-00437-E02,SY-00437,E02,2,2,synthetique,0.0,0.0,0.0,54.941,0.0,Madagascar,273.48,3,maison individuelle (R+2),Ambositra,Amoron'i Mania,2019.0,5.0,True,validation
+SY-00437-E03,SY-00437,E03,4,13,synthetique,2915.009,0.0,286.023,19.33,0.0,Madagascar,273.48,3,maison individuelle (R+2),Ambositra,Amoron'i Mania,2019.0,5.0,True,validation
+SY-00437-E04,SY-00437,E04,3,27,synthetique,0.0,65.29,2186.14,0.0,53.295,Madagascar,273.48,3,maison individuelle (R+2),Ambositra,Amoron'i Mania,2019.0,5.0,True,validation
+SY-00437-E05,SY-00437,E05,2,25,synthetique,0.0,0.0,2330.317,0.0,0.0,Madagascar,273.48,3,maison individuelle (R+2),Ambositra,Amoron'i Mania,2019.0,5.0,True,validation
+SY-00439-E02,SY-00439,E02,2,5,synthetique,0.0,0.0,0.0,122.627,0.0,Madagascar,175.82,2,maison individuelle (R+1),Toliara,Atsimo-Andrefana,2025.0,5.0,True,validation
+SY-00439-E03,SY-00439,E03,5,53,synthetique,5571.669,0.0,746.668,58.81,0.0,Madagascar,175.82,2,maison individuelle (R+1),Toliara,Atsimo-Andrefana,2025.0,5.0,True,validation
+SY-00439-E04,SY-00439,E04,3,10,synthetique,0.0,404.795,267.505,0.0,63.557,Madagascar,175.82,2,maison individuelle (R+1),Toliara,Atsimo-Andrefana,2025.0,5.0,True,validation
+SY-00439-E05,SY-00439,E05,2,12,synthetique,0.0,0.0,823.884,0.0,0.0,Madagascar,175.82,2,maison individuelle (R+1),Toliara,Atsimo-Andrefana,2025.0,5.0,True,validation
+SY-00443-E02,SY-00443,E02,3,10,synthetique,0.0,0.0,0.0,497.613,0.0,Madagascar,629.85,3,maison individuelle (R+2),Antananarivo,Analamanga,2022.0,6.0,True,validation
+SY-00443-E03,SY-00443,E03,5,112,synthetique,24847.022,0.0,2774.985,249.851,0.0,Madagascar,629.85,3,maison individuelle (R+2),Antananarivo,Analamanga,2022.0,6.0,True,validation
+SY-00443-E04,SY-00443,E04,3,37,synthetique,0.0,3422.507,1823.868,0.0,142.666,Madagascar,629.85,3,maison individuelle (R+2),Antananarivo,Analamanga,2022.0,6.0,True,validation
+SY-00443-E05,SY-00443,E05,2,20,synthetique,0.0,0.0,2551.14,0.0,0.0,Madagascar,629.85,3,maison individuelle (R+2),Antananarivo,Analamanga,2022.0,6.0,True,validation
+SY-00447-E02,SY-00447,E02,3,3,synthetique,0.0,0.0,0.0,52.272,0.0,Madagascar,228.45,3,maison individuelle (R+2),Antsiranana,Diana,2019.0,7.0,True,validation
+SY-00447-E03,SY-00447,E03,1,1,synthetique,0.0,0.0,85.567,0.0,0.0,Madagascar,228.45,3,maison individuelle (R+2),Antsiranana,Diana,2019.0,7.0,True,validation
+SY-00447-E04,SY-00447,E04,1,12,synthetique,0.0,0.0,919.451,0.0,0.0,Madagascar,228.45,3,maison individuelle (R+2),Antsiranana,Diana,2019.0,7.0,True,validation
+SY-00447-E05,SY-00447,E05,1,6,synthetique,0.0,0.0,776.827,0.0,0.0,Madagascar,228.45,3,maison individuelle (R+2),Antsiranana,Diana,2019.0,7.0,True,validation
+SY-00452-E02,SY-00452,E02,3,3,synthetique,0.0,0.0,0.0,36.816,0.0,Madagascar,77.9,1,maison individuelle (R+0),Toliara,Atsimo-Andrefana,2017.0,6.0,True,validation
+SY-00452-E03,SY-00452,E03,4,34,synthetique,0.0,0.0,395.315,31.877,0.0,Madagascar,77.9,1,maison individuelle (R+0),Toliara,Atsimo-Andrefana,2017.0,6.0,True,validation
+SY-00452-E04,SY-00452,E04,3,4,synthetique,0.0,99.807,82.899,0.0,25.115,Madagascar,77.9,1,maison individuelle (R+0),Toliara,Atsimo-Andrefana,2017.0,6.0,True,validation
+SY-00452-E05,SY-00452,E05,2,9,synthetique,0.0,0.0,460.126,0.0,0.0,Madagascar,77.9,1,maison individuelle (R+0),Toliara,Atsimo-Andrefana,2017.0,6.0,True,validation
+SY-00464-E02,SY-00464,E02,3,5,synthetique,0.0,0.0,0.0,105.734,0.0,Madagascar,195.08,2,maison individuelle (R+1),Antananarivo,Analamanga,2018.0,8.0,True,validation
+SY-00464-E03,SY-00464,E03,5,50,synthetique,1583.574,0.0,844.177,103.92,0.0,Madagascar,195.08,2,maison individuelle (R+1),Antananarivo,Analamanga,2018.0,8.0,True,validation
+SY-00464-E04,SY-00464,E04,2,9,synthetique,0.0,0.0,465.599,0.0,25.887,Madagascar,195.08,2,maison individuelle (R+1),Antananarivo,Analamanga,2018.0,8.0,True,validation
+SY-00464-E05,SY-00464,E05,1,5,synthetique,0.0,0.0,152.566,0.0,0.0,Madagascar,195.08,2,maison individuelle (R+1),Antananarivo,Analamanga,2018.0,8.0,True,validation
+SY-00474-E02,SY-00474,E02,3,9,synthetique,0.0,0.0,0.0,328.865,0.0,Madagascar,386.12,4,maison individuelle (R+3),Antsirabe,Vakinankaratra,2023.0,3.0,True,validation
+SY-00474-E03,SY-00474,E03,4,85,synthetique,18203.667,0.0,1645.302,139.735,0.0,Madagascar,386.12,4,maison individuelle (R+3),Antsirabe,Vakinankaratra,2023.0,3.0,True,validation
+SY-00474-E04,SY-00474,E04,3,13,synthetique,0.0,981.427,402.334,0.0,101.63,Madagascar,386.12,4,maison individuelle (R+3),Antsirabe,Vakinankaratra,2023.0,3.0,True,validation
+SY-00474-E05,SY-00474,E05,2,17,synthetique,0.0,0.0,1528.476,0.0,0.0,Madagascar,386.12,4,maison individuelle (R+3),Antsirabe,Vakinankaratra,2023.0,3.0,True,validation
+SY-00476-E02,SY-00476,E02,2,3,synthetique,0.0,0.0,0.0,73.334,0.0,Madagascar,304.56,3,maison individuelle (R+2),Toliara,Atsimo-Andrefana,2017.0,7.0,True,validation
+SY-00476-E03,SY-00476,E03,4,15,synthetique,3686.233,0.0,317.785,19.306,0.0,Madagascar,304.56,3,maison individuelle (R+2),Toliara,Atsimo-Andrefana,2017.0,7.0,True,validation
+SY-00476-E04,SY-00476,E04,3,32,synthetique,0.0,69.394,2815.39,0.0,50.681,Madagascar,304.56,3,maison individuelle (R+2),Toliara,Atsimo-Andrefana,2017.0,7.0,True,validation
+SY-00476-E05,SY-00476,E05,2,32,synthetique,0.0,0.0,3082.526,0.0,0.0,Madagascar,304.56,3,maison individuelle (R+2),Toliara,Atsimo-Andrefana,2017.0,7.0,True,validation
+SY-00479-E02,SY-00479,E02,1,1,synthetique,0.0,0.0,0.0,4.118,0.0,Madagascar,76.39,1,maison individuelle (R+0),Antananarivo,Analamanga,2019.0,1.0,True,validation
+SY-00498-E02,SY-00498,E02,1,1,synthetique,0.0,0.0,0.0,4.052,0.0,Madagascar,85.41,1,maison individuelle (R+0),Fianarantsoa,Haute Matsiatra,2018.0,9.0,True,validation
+SY-00503-E02,SY-00503,E02,3,5,synthetique,0.0,0.0,0.0,204.267,0.0,Madagascar,563.04,4,maison individuelle (R+3),Antsirabe,Vakinankaratra,2024.0,7.0,True,validation
+SY-00503-E03,SY-00503,E03,5,74,synthetique,17636.27,0.0,2217.135,100.394,0.0,Madagascar,563.04,4,maison individuelle (R+3),Antsirabe,Vakinankaratra,2024.0,7.0,True,validation
+SY-00503-E04,SY-00503,E04,2,20,synthetique,0.0,0.0,2167.322,0.0,45.743,Madagascar,563.04,4,maison individuelle (R+3),Antsirabe,Vakinankaratra,2024.0,7.0,True,validation
+SY-00503-E05,SY-00503,E05,2,23,synthetique,0.0,0.0,3869.787,0.0,0.0,Madagascar,563.04,4,maison individuelle (R+3),Antsirabe,Vakinankaratra,2024.0,7.0,True,validation
+SY-00505-E02,SY-00505,E02,2,4,synthetique,0.0,0.0,0.0,36.45,0.0,Madagascar,54.84,1,maison individuelle (R+0),Fianarantsoa,Haute Matsiatra,2021.0,10.0,True,validation
+SY-00505-E03,SY-00505,E03,5,35,synthetique,2986.804,0.0,251.416,17.623,0.0,Madagascar,54.84,1,maison individuelle (R+0),Fianarantsoa,Haute Matsiatra,2021.0,10.0,True,validation
+SY-00505-E04,SY-00505,E04,2,8,synthetique,0.0,0.0,201.295,0.0,21.852,Madagascar,54.84,1,maison individuelle (R+0),Fianarantsoa,Haute Matsiatra,2021.0,10.0,True,validation
+SY-00505-E05,SY-00505,E05,2,6,synthetique,0.0,0.0,182.455,0.0,0.0,Madagascar,54.84,1,maison individuelle (R+0),Fianarantsoa,Haute Matsiatra,2021.0,10.0,True,validation
+SY-00511-E02,SY-00511,E02,2,3,synthetique,0.0,0.0,0.0,59.903,0.0,Madagascar,161.44,2,maison individuelle (R+1),Antananarivo,Analamanga,2020.0,10.0,True,validation
+SY-00511-E03,SY-00511,E03,2,3,synthetique,0.0,0.0,163.387,0.0,0.0,Madagascar,161.44,2,maison individuelle (R+1),Antananarivo,Analamanga,2020.0,10.0,True,validation
+SY-00511-E04,SY-00511,E04,2,13,synthetique,0.0,566.444,332.849,0.0,0.0,Madagascar,161.44,2,maison individuelle (R+1),Antananarivo,Analamanga,2020.0,10.0,True,validation
+SY-00511-E05,SY-00511,E05,1,5,synthetique,0.0,0.0,143.322,0.0,0.0,Madagascar,161.44,2,maison individuelle (R+1),Antananarivo,Analamanga,2020.0,10.0,True,validation
+SY-00513-E02,SY-00513,E02,3,5,synthetique,0.0,0.0,0.0,218.789,0.0,Madagascar,621.35,5,maison individuelle (R+4),Antananarivo,Analamanga,2021.0,1.0,True,validation
+SY-00513-E03,SY-00513,E03,5,80,synthetique,20922.672,0.0,2232.738,150.803,0.0,Madagascar,621.35,5,maison individuelle (R+4),Antananarivo,Analamanga,2021.0,1.0,True,validation
+SY-00513-E04,SY-00513,E04,2,15,synthetique,0.0,0.0,1657.097,0.0,45.695,Madagascar,621.35,5,maison individuelle (R+4),Antananarivo,Analamanga,2021.0,1.0,True,validation
+SY-00513-E05,SY-00513,E05,2,22,synthetique,0.0,0.0,3740.273,0.0,0.0,Madagascar,621.35,5,maison individuelle (R+4),Antananarivo,Analamanga,2021.0,1.0,True,validation
+SY-00520-E02,SY-00520,E02,2,2,synthetique,0.0,0.0,0.0,11.696,0.0,Madagascar,60.98,1,maison individuelle (R+0),Fianarantsoa,Haute Matsiatra,2021.0,1.0,True,validation
+SY-00520-E03,SY-00520,E03,4,8,synthetique,740.179,0.0,118.444,3.306,0.0,Madagascar,60.98,1,maison individuelle (R+0),Fianarantsoa,Haute Matsiatra,2021.0,1.0,True,validation
+SY-00520-E04,SY-00520,E04,3,15,synthetique,0.0,13.706,554.589,0.0,10.229,Madagascar,60.98,1,maison individuelle (R+0),Fianarantsoa,Haute Matsiatra,2021.0,1.0,True,validation
+SY-00520-E05,SY-00520,E05,2,12,synthetique,0.0,0.0,537.892,0.0,0.0,Madagascar,60.98,1,maison individuelle (R+0),Fianarantsoa,Haute Matsiatra,2021.0,1.0,True,validation
+SY-00521-E02,SY-00521,E02,2,7,synthetique,0.0,0.0,0.0,190.356,0.0,Madagascar,321.18,3,maison individuelle (R+2),Antananarivo,Analamanga,2020.0,7.0,True,validation
+SY-00521-E03,SY-00521,E03,4,55,synthetique,0.0,0.0,1317.89,102.264,0.0,Madagascar,321.18,3,maison individuelle (R+2),Antananarivo,Analamanga,2020.0,7.0,True,validation
+SY-00521-E04,SY-00521,E04,3,22,synthetique,0.0,1162.837,1028.123,0.0,97.326,Madagascar,321.18,3,maison individuelle (R+2),Antananarivo,Analamanga,2020.0,7.0,True,validation
+SY-00521-E05,SY-00521,E05,2,16,synthetique,0.0,0.0,1566.977,0.0,0.0,Madagascar,321.18,3,maison individuelle (R+2),Antananarivo,Analamanga,2020.0,7.0,True,validation
+SY-00528-E02,SY-00528,E02,1,2,synthetique,0.0,0.0,0.0,90.318,0.0,Madagascar,294.3,5,maison individuelle (R+4),Antananarivo,Analamanga,2023.0,7.0,True,validation
+SY-00528-E03,SY-00528,E03,3,19,synthetique,13095.165,0.0,177.661,0.0,0.0,Madagascar,294.3,5,maison individuelle (R+4),Antananarivo,Analamanga,2023.0,7.0,True,validation
+SY-00528-E04,SY-00528,E04,3,25,synthetique,0.0,1503.524,827.933,0.0,105.342,Madagascar,294.3,5,maison individuelle (R+4),Antananarivo,Analamanga,2023.0,7.0,True,validation
+SY-00528-E05,SY-00528,E05,2,12,synthetique,0.0,0.0,1175.227,0.0,0.0,Madagascar,294.3,5,maison individuelle (R+4),Antananarivo,Analamanga,2023.0,7.0,True,validation
+SY-00534-E02,SY-00534,E02,2,8,synthetique,0.0,0.0,0.0,233.706,0.0,Madagascar,328.95,5,maison individuelle (R+4),Antananarivo,Analamanga,2016.0,7.0,True,validation
+SY-00534-E03,SY-00534,E03,5,83,synthetique,9927.954,0.0,1589.666,135.853,0.0,Madagascar,328.95,5,maison individuelle (R+4),Antananarivo,Analamanga,2016.0,7.0,True,validation
+SY-00534-E04,SY-00534,E04,2,19,synthetique,0.0,765.38,1046.462,0.0,0.0,Madagascar,328.95,5,maison individuelle (R+4),Antananarivo,Analamanga,2016.0,7.0,True,validation
+SY-00534-E05,SY-00534,E05,1,8,synthetique,0.0,0.0,1191.677,0.0,0.0,Madagascar,328.95,5,maison individuelle (R+4),Antananarivo,Analamanga,2016.0,7.0,True,validation
+SY-00537-E02,SY-00537,E02,2,6,synthetique,0.0,0.0,0.0,112.833,0.0,Madagascar,178.58,2,maison individuelle (R+1),Antananarivo,Analamanga,2018.0,1.0,True,validation
+SY-00537-E03,SY-00537,E03,5,60,synthetique,7289.713,0.0,777.359,66.895,0.0,Madagascar,178.58,2,maison individuelle (R+1),Antananarivo,Analamanga,2018.0,1.0,True,validation
+SY-00537-E04,SY-00537,E04,2,12,synthetique,0.0,0.0,522.962,0.0,65.57,Madagascar,178.58,2,maison individuelle (R+1),Antananarivo,Analamanga,2018.0,1.0,True,validation
+SY-00537-E05,SY-00537,E05,2,11,synthetique,0.0,0.0,660.656,0.0,0.0,Madagascar,178.58,2,maison individuelle (R+1),Antananarivo,Analamanga,2018.0,1.0,True,validation
+SY-00561-E02,SY-00561,E02,2,7,synthetique,0.0,0.0,0.0,219.124,0.0,Madagascar,394.48,4,maison individuelle (R+3),Mahajanga,Boeny,2022.0,8.0,True,validation
+SY-00561-E03,SY-00561,E03,5,64,synthetique,13363.146,0.0,1301.787,105.577,0.0,Madagascar,394.48,4,maison individuelle (R+3),Mahajanga,Boeny,2022.0,8.0,True,validation
+SY-00561-E04,SY-00561,E04,2,18,synthetique,0.0,0.0,1296.548,0.0,141.747,Madagascar,394.48,4,maison individuelle (R+3),Mahajanga,Boeny,2022.0,8.0,True,validation
+SY-00561-E05,SY-00561,E05,2,11,synthetique,0.0,0.0,1051.314,0.0,0.0,Madagascar,394.48,4,maison individuelle (R+3),Mahajanga,Boeny,2022.0,8.0,True,validation
+SY-00569-E02,SY-00569,E02,3,8,synthetique,0.0,0.0,0.0,194.113,0.0,Madagascar,235.92,3,maison individuelle (R+2),Toamasina,Atsinanana,2025.0,11.0,True,validation
+SY-00569-E03,SY-00569,E03,5,63,synthetique,11698.148,0.0,912.571,73.229,0.0,Madagascar,235.92,3,maison individuelle (R+2),Toamasina,Atsinanana,2025.0,11.0,True,validation
+SY-00569-E04,SY-00569,E04,3,12,synthetique,0.0,361.402,615.324,0.0,73.707,Madagascar,235.92,3,maison individuelle (R+2),Toamasina,Atsinanana,2025.0,11.0,True,validation
+SY-00569-E05,SY-00569,E05,2,14,synthetique,0.0,0.0,1002.128,0.0,0.0,Madagascar,235.92,3,maison individuelle (R+2),Toamasina,Atsinanana,2025.0,11.0,True,validation
+SY-00576-E02,SY-00576,E02,1,1,synthetique,0.0,0.0,0.0,8.689,0.0,Madagascar,59.85,1,maison individuelle (R+0),Antananarivo,Analamanga,2025.0,10.0,True,validation
+SY-00576-E03,SY-00576,E03,4,35,synthetique,3518.21,0.0,212.743,22.483,0.0,Madagascar,59.85,1,maison individuelle (R+0),Antananarivo,Analamanga,2025.0,10.0,True,validation
+SY-00576-E04,SY-00576,E04,3,7,synthetique,0.0,80.012,193.126,0.0,18.955,Madagascar,59.85,1,maison individuelle (R+0),Antananarivo,Analamanga,2025.0,10.0,True,validation
+SY-00576-E05,SY-00576,E05,1,3,synthetique,0.0,0.0,178.905,0.0,0.0,Madagascar,59.85,1,maison individuelle (R+0),Antananarivo,Analamanga,2025.0,10.0,True,validation
+SY-00581-E02,SY-00581,E02,2,3,synthetique,0.0,0.0,0.0,50.843,0.0,Madagascar,176.91,3,maison individuelle (R+2),Toliara,Atsimo-Andrefana,2016.0,1.0,True,validation
+SY-00581-E03,SY-00581,E03,4,13,synthetique,2028.776,0.0,194.594,9.193,0.0,Madagascar,176.91,3,maison individuelle (R+2),Toliara,Atsimo-Andrefana,2016.0,1.0,True,validation
+SY-00581-E04,SY-00581,E04,3,22,synthetique,0.0,43.009,1352.76,0.0,35.28,Madagascar,176.91,3,maison individuelle (R+2),Toliara,Atsimo-Andrefana,2016.0,1.0,True,validation
+SY-00581-E05,SY-00581,E05,2,26,synthetique,0.0,0.0,1868.641,0.0,0.0,Madagascar,176.91,3,maison individuelle (R+2),Toliara,Atsimo-Andrefana,2016.0,1.0,True,validation
+SY-00583-E02,SY-00583,E02,3,5,synthetique,0.0,0.0,0.0,65.748,0.0,Madagascar,73.49,1,maison individuelle (R+0),Antananarivo,Analamanga,2016.0,12.0,True,validation
+SY-00583-E03,SY-00583,E03,5,33,synthetique,3177.042,0.0,321.63,22.433,0.0,Madagascar,73.49,1,maison individuelle (R+0),Antananarivo,Analamanga,2016.0,12.0,True,validation
+SY-00583-E04,SY-00583,E04,3,10,synthetique,0.0,270.324,225.734,0.0,27.115,Madagascar,73.49,1,maison individuelle (R+0),Antananarivo,Analamanga,2016.0,12.0,True,validation
+SY-00583-E05,SY-00583,E05,2,8,synthetique,0.0,0.0,307.182,0.0,0.0,Madagascar,73.49,1,maison individuelle (R+0),Antananarivo,Analamanga,2016.0,12.0,True,validation
+SY-00585-E02,SY-00585,E02,1,1,synthetique,0.0,0.0,0.0,42.408,0.0,Madagascar,200.44,2,maison individuelle (R+1),Toliara,Atsimo-Andrefana,2020.0,6.0,True,validation
+SY-00585-E03,SY-00585,E03,3,20,synthetique,10899.35,0.0,192.37,0.0,0.0,Madagascar,200.44,2,maison individuelle (R+1),Toliara,Atsimo-Andrefana,2020.0,6.0,True,validation
+SY-00585-E04,SY-00585,E04,3,19,synthetique,0.0,931.916,567.298,0.0,74.494,Madagascar,200.44,2,maison individuelle (R+1),Toliara,Atsimo-Andrefana,2020.0,6.0,True,validation
+SY-00585-E05,SY-00585,E05,2,12,synthetique,0.0,0.0,843.928,0.0,0.0,Madagascar,200.44,2,maison individuelle (R+1),Toliara,Atsimo-Andrefana,2020.0,6.0,True,validation
+SY-00605-E02,SY-00605,E02,3,6,synthetique,0.0,0.0,0.0,155.608,0.0,Madagascar,202.14,3,maison individuelle (R+2),Fianarantsoa,Haute Matsiatra,2018.0,2.0,True,validation
+SY-00605-E03,SY-00605,E03,5,93,synthetique,12478.832,0.0,1232.737,114.557,0.0,Madagascar,202.14,3,maison individuelle (R+2),Fianarantsoa,Haute Matsiatra,2018.0,2.0,True,validation
+SY-00605-E04,SY-00605,E04,3,16,synthetique,0.0,869.141,347.879,0.0,26.989,Madagascar,202.14,3,maison individuelle (R+2),Fianarantsoa,Haute Matsiatra,2018.0,2.0,True,validation
+SY-00605-E05,SY-00605,E05,2,13,synthetique,0.0,0.0,997.399,0.0,0.0,Madagascar,202.14,3,maison individuelle (R+2),Fianarantsoa,Haute Matsiatra,2018.0,2.0,True,validation
+SY-00611-E02,SY-00611,E02,3,14,synthetique,0.0,0.0,0.0,496.552,0.0,Madagascar,389.64,4,maison individuelle (R+3),Antananarivo,Analamanga,2024.0,5.0,True,validation
+SY-00611-E03,SY-00611,E03,5,89,synthetique,21562.739,0.0,1660.584,140.928,0.0,Madagascar,389.64,4,maison individuelle (R+3),Antananarivo,Analamanga,2024.0,5.0,True,validation
+SY-00611-E04,SY-00611,E04,3,22,synthetique,0.0,1513.674,890.045,0.0,49.98,Madagascar,389.64,4,maison individuelle (R+3),Antananarivo,Analamanga,2024.0,5.0,True,validation
+SY-00611-E05,SY-00611,E05,2,16,synthetique,0.0,0.0,1587.745,0.0,0.0,Madagascar,389.64,4,maison individuelle (R+3),Antananarivo,Analamanga,2024.0,5.0,True,validation
+SY-00612-E02,SY-00612,E02,2,4,synthetique,0.0,0.0,0.0,49.225,0.0,Madagascar,76.53,1,maison individuelle (R+0),Toamasina,Atsinanana,2021.0,3.0,True,validation
+SY-00612-E03,SY-00612,E03,2,7,synthetique,2628.438,0.0,26.644,0.0,0.0,Madagascar,76.53,1,maison individuelle (R+0),Toamasina,Atsinanana,2021.0,3.0,True,validation
+SY-00612-E04,SY-00612,E04,3,9,synthetique,0.0,136.214,252.345,0.0,25.496,Madagascar,76.53,1,maison individuelle (R+0),Toamasina,Atsinanana,2021.0,3.0,True,validation
+SY-00612-E05,SY-00612,E05,2,3,synthetique,0.0,0.0,122.631,0.0,0.0,Madagascar,76.53,1,maison individuelle (R+0),Toamasina,Atsinanana,2021.0,3.0,True,validation
+SY-00613-E02,SY-00613,E02,2,3,synthetique,0.0,0.0,0.0,78.933,0.0,Madagascar,325.53,3,maison individuelle (R+2),Antsiranana,Diana,2023.0,4.0,True,validation
+SY-00613-E03,SY-00613,E03,4,14,synthetique,3633.735,0.0,255.311,22.016,0.0,Madagascar,325.53,3,maison individuelle (R+2),Antsiranana,Diana,2023.0,4.0,True,validation
+SY-00613-E04,SY-00613,E04,3,36,synthetique,0.0,79.801,3090.055,0.0,64.037,Madagascar,325.53,3,maison individuelle (R+2),Antsiranana,Diana,2023.0,4.0,True,validation
+SY-00613-E05,SY-00613,E05,2,30,synthetique,0.0,0.0,3136.811,0.0,0.0,Madagascar,325.53,3,maison individuelle (R+2),Antsiranana,Diana,2023.0,4.0,True,validation
+SY-00617-E02,SY-00617,E02,2,2,synthetique,0.0,0.0,0.0,24.427,0.0,Madagascar,355.54,2,maison individuelle (R+1),Antananarivo,Analamanga,2025.0,4.0,True,validation
+SY-00617-E03,SY-00617,E03,5,37,synthetique,2069.364,0.0,1033.004,34.605,0.0,Madagascar,355.54,2,maison individuelle (R+1),Antananarivo,Analamanga,2025.0,4.0,True,validation
+SY-00617-E04,SY-00617,E04,1,2,synthetique,0.0,0.0,0.0,0.0,39.219,Madagascar,355.54,2,maison individuelle (R+1),Antananarivo,Analamanga,2025.0,4.0,True,validation
+SY-00617-E05,SY-00617,E05,1,6,synthetique,0.0,0.0,241.197,0.0,0.0,Madagascar,355.54,2,maison individuelle (R+1),Antananarivo,Analamanga,2025.0,4.0,True,validation
+SY-00618-E02,SY-00618,E02,3,5,synthetique,0.0,0.0,0.0,180.903,0.0,Madagascar,314.97,3,maison individuelle (R+2),Antsiranana,Diana,2024.0,7.0,True,validation
+SY-00618-E03,SY-00618,E03,5,57,synthetique,2530.19,0.0,1221.443,163.576,0.0,Madagascar,314.97,3,maison individuelle (R+2),Antsiranana,Diana,2024.0,7.0,True,validation
+SY-00618-E04,SY-00618,E04,2,10,synthetique,0.0,0.0,744.787,0.0,48.217,Madagascar,314.97,3,maison individuelle (R+2),Antsiranana,Diana,2024.0,7.0,True,validation
+SY-00618-E05,SY-00618,E05,1,6,synthetique,0.0,0.0,234.602,0.0,0.0,Madagascar,314.97,3,maison individuelle (R+2),Antsiranana,Diana,2024.0,7.0,True,validation
+SY-00623-E02,SY-00623,E02,3,4,synthetique,0.0,0.0,0.0,164.812,0.0,Madagascar,448.62,3,maison individuelle (R+2),Antananarivo,Analamanga,2020.0,6.0,True,validation
+SY-00623-E03,SY-00623,E03,5,69,synthetique,13432.801,0.0,1885.889,109.31,0.0,Madagascar,448.62,3,maison individuelle (R+2),Antananarivo,Analamanga,2020.0,6.0,True,validation
+SY-00623-E04,SY-00623,E04,2,19,synthetique,0.0,0.0,1793.691,0.0,48.309,Madagascar,448.62,3,maison individuelle (R+2),Antananarivo,Analamanga,2020.0,6.0,True,validation
+SY-00623-E05,SY-00623,E05,2,23,synthetique,0.0,0.0,3446.431,0.0,0.0,Madagascar,448.62,3,maison individuelle (R+2),Antananarivo,Analamanga,2020.0,6.0,True,validation
+SY-00652-E02,SY-00652,E02,2,6,synthetique,0.0,0.0,0.0,125.327,0.0,Madagascar,231.56,4,maison individuelle (R+3),Fianarantsoa,Haute Matsiatra,2023.0,3.0,True,validation
+SY-00652-E03,SY-00652,E03,5,71,synthetique,8582.208,0.0,1074.255,94.439,0.0,Madagascar,231.56,4,maison individuelle (R+3),Fianarantsoa,Haute Matsiatra,2023.0,3.0,True,validation
+SY-00652-E04,SY-00652,E04,2,13,synthetique,0.0,0.0,809.739,0.0,48.628,Madagascar,231.56,4,maison individuelle (R+3),Fianarantsoa,Haute Matsiatra,2023.0,3.0,True,validation
+SY-00652-E05,SY-00652,E05,2,10,synthetique,0.0,0.0,651.043,0.0,0.0,Madagascar,231.56,4,maison individuelle (R+3),Fianarantsoa,Haute Matsiatra,2023.0,3.0,True,validation
+SY-00660-E02,SY-00660,E02,3,3,synthetique,0.0,0.0,0.0,57.595,0.0,Madagascar,160.0,4,maison individuelle (R+3),Toamasina,Atsinanana,2023.0,8.0,True,validation
+SY-00660-E03,SY-00660,E03,5,40,synthetique,4390.019,0.0,634.533,27.239,0.0,Madagascar,160.0,4,maison individuelle (R+3),Toamasina,Atsinanana,2023.0,8.0,True,validation
+SY-00660-E04,SY-00660,E04,2,10,synthetique,0.0,0.0,553.958,0.0,18.575,Madagascar,160.0,4,maison individuelle (R+3),Toamasina,Atsinanana,2023.0,8.0,True,validation
+SY-00660-E05,SY-00660,E05,2,13,synthetique,0.0,0.0,1135.541,0.0,0.0,Madagascar,160.0,4,maison individuelle (R+3),Toamasina,Atsinanana,2023.0,8.0,True,validation
+SY-00668-E02,SY-00668,E02,1,1,synthetique,0.0,0.0,0.0,60.378,0.0,Madagascar,341.2,4,maison individuelle (R+3),Antananarivo,Analamanga,2021.0,12.0,True,validation
+SY-00668-E03,SY-00668,E03,4,95,synthetique,22262.523,0.0,1475.585,154.601,0.0,Madagascar,341.2,4,maison individuelle (R+3),Antananarivo,Analamanga,2021.0,12.0,True,validation
+SY-00668-E04,SY-00668,E04,3,14,synthetique,0.0,416.056,948.288,0.0,97.061,Madagascar,341.2,4,maison individuelle (R+3),Antananarivo,Analamanga,2021.0,12.0,True,validation
+SY-00668-E05,SY-00668,E05,1,6,synthetique,0.0,0.0,1012.118,0.0,0.0,Madagascar,341.2,4,maison individuelle (R+3),Antananarivo,Analamanga,2021.0,12.0,True,validation
+SY-00676-E02,SY-00676,E02,2,2,synthetique,0.0,0.0,0.0,27.808,0.0,Madagascar,127.73,1,maison individuelle (R+0),Mahajanga,Boeny,2021.0,3.0,True,validation
+SY-00676-E03,SY-00676,E03,4,12,synthetique,1513.062,0.0,259.7,9.902,0.0,Madagascar,127.73,1,maison individuelle (R+0),Mahajanga,Boeny,2021.0,3.0,True,validation
+SY-00676-E04,SY-00676,E04,3,19,synthetique,0.0,31.144,958.021,0.0,23.217,Madagascar,127.73,1,maison individuelle (R+0),Mahajanga,Boeny,2021.0,3.0,True,validation
+SY-00676-E05,SY-00676,E05,2,21,synthetique,0.0,0.0,1263.722,0.0,0.0,Madagascar,127.73,1,maison individuelle (R+0),Mahajanga,Boeny,2021.0,3.0,True,validation
+SY-00680-E02,SY-00680,E02,2,4,synthetique,0.0,0.0,0.0,48.982,0.0,Madagascar,75.47,1,maison individuelle (R+0),Antsiranana,Diana,2019.0,3.0,True,validation
+SY-00680-E03,SY-00680,E03,5,39,synthetique,3269.572,0.0,357.309,28.459,0.0,Madagascar,75.47,1,maison individuelle (R+0),Antsiranana,Diana,2019.0,3.0,True,validation
+SY-00680-E04,SY-00680,E04,2,8,synthetique,0.0,0.0,249.85,0.0,15.286,Madagascar,75.47,1,maison individuelle (R+0),Antsiranana,Diana,2019.0,3.0,True,validation
+SY-00680-E05,SY-00680,E05,2,9,synthetique,0.0,0.0,336.53,0.0,0.0,Madagascar,75.47,1,maison individuelle (R+0),Antsiranana,Diana,2019.0,3.0,True,validation
+SY-00689-E02,SY-00689,E02,2,5,synthetique,0.0,0.0,0.0,95.843,0.0,Madagascar,173.7,2,maison individuelle (R+1),Antsirabe,Vakinankaratra,2023.0,6.0,True,validation
+SY-00689-E03,SY-00689,E03,2,4,synthetique,0.0,0.0,238.175,0.0,0.0,Madagascar,173.7,2,maison individuelle (R+1),Antsirabe,Vakinankaratra,2023.0,6.0,True,validation
+SY-00689-E04,SY-00689,E04,3,19,synthetique,0.0,696.935,630.143,0.0,49.521,Madagascar,173.7,2,maison individuelle (R+1),Antsirabe,Vakinankaratra,2023.0,6.0,True,validation
+SY-00689-E05,SY-00689,E05,2,3,synthetique,0.0,0.0,263.263,0.0,0.0,Madagascar,173.7,2,maison individuelle (R+1),Antsirabe,Vakinankaratra,2023.0,6.0,True,validation
+SY-00693-E02,SY-00693,E02,3,4,synthetique,0.0,0.0,0.0,207.501,0.0,Madagascar,671.91,3,maison individuelle (R+2),Antsiranana,Diana,2024.0,8.0,True,validation
+SY-00693-E03,SY-00693,E03,1,1,synthetique,0.0,0.0,171.125,0.0,0.0,Madagascar,671.91,3,maison individuelle (R+2),Antsiranana,Diana,2024.0,8.0,True,validation
+SY-00693-E04,SY-00693,E04,1,17,synthetique,0.0,0.0,2302.094,0.0,0.0,Madagascar,671.91,3,maison individuelle (R+2),Antsiranana,Diana,2024.0,8.0,True,validation
+SY-00693-E05,SY-00693,E05,1,8,synthetique,0.0,0.0,1730.037,0.0,0.0,Madagascar,671.91,3,maison individuelle (R+2),Antsiranana,Diana,2024.0,8.0,True,validation
+SY-00696-E02,SY-00696,E02,3,8,synthetique,0.0,0.0,0.0,213.38,0.0,Madagascar,280.38,3,maison individuelle (R+2),Ambositra,Amoron'i Mania,2019.0,1.0,True,validation
+SY-00696-E03,SY-00696,E03,5,66,synthetique,13811.229,0.0,1126.189,84.656,0.0,Madagascar,280.38,3,maison individuelle (R+2),Ambositra,Amoron'i Mania,2019.0,1.0,True,validation
+SY-00696-E04,SY-00696,E04,3,19,synthetique,0.0,1046.192,644.522,0.0,76.364,Madagascar,280.38,3,maison individuelle (R+2),Ambositra,Amoron'i Mania,2019.0,1.0,True,validation
+SY-00696-E05,SY-00696,E05,2,13,synthetique,0.0,0.0,945.635,0.0,0.0,Madagascar,280.38,3,maison individuelle (R+2),Ambositra,Amoron'i Mania,2019.0,1.0,True,validation
+SY-00717-E02,SY-00717,E02,1,1,synthetique,0.0,0.0,0.0,13.033,0.0,Madagascar,317.13,3,maison individuelle (R+2),Mahajanga,Boeny,2021.0,3.0,True,validation
+SY-00719-E02,SY-00719,E02,2,8,synthetique,0.0,0.0,0.0,239.577,0.0,Madagascar,381.75,3,maison individuelle (R+2),Mahajanga,Boeny,2024.0,9.0,True,validation
+SY-00719-E03,SY-00719,E03,5,84,synthetique,15973.24,0.0,1694.644,145.467,0.0,Madagascar,381.75,3,maison individuelle (R+2),Mahajanga,Boeny,2024.0,9.0,True,validation
+SY-00719-E04,SY-00719,E04,2,13,synthetique,0.0,0.0,1051.796,0.0,89.094,Madagascar,381.75,3,maison individuelle (R+2),Mahajanga,Boeny,2024.0,9.0,True,validation
+SY-00719-E05,SY-00719,E05,2,14,synthetique,0.0,0.0,1325.501,0.0,0.0,Madagascar,381.75,3,maison individuelle (R+2),Mahajanga,Boeny,2024.0,9.0,True,validation
+SY-00724-E02,SY-00724,E02,3,3,synthetique,0.0,0.0,0.0,88.196,0.0,Madagascar,513.65,5,maison individuelle (R+4),Ambositra,Amoron'i Mania,2018.0,12.0,True,validation
+SY-00724-E03,SY-00724,E03,4,47,synthetique,9706.08,0.0,931.175,123.46,0.0,Madagascar,513.65,5,maison individuelle (R+4),Ambositra,Amoron'i Mania,2018.0,12.0,True,validation
+SY-00724-E04,SY-00724,E04,3,11,synthetique,0.0,24.937,952.208,0.0,97.957,Madagascar,513.65,5,maison individuelle (R+4),Ambositra,Amoron'i Mania,2018.0,12.0,True,validation
+SY-00724-E05,SY-00724,E05,2,7,synthetique,0.0,0.0,1138.311,0.0,0.0,Madagascar,513.65,5,maison individuelle (R+4),Ambositra,Amoron'i Mania,2018.0,12.0,True,validation
+SY-00736-E02,SY-00736,E02,3,5,synthetique,0.0,0.0,0.0,120.948,0.0,Madagascar,176.02,2,maison individuelle (R+1),Toliara,Atsimo-Andrefana,2025.0,7.0,True,validation
+SY-00736-E03,SY-00736,E03,5,42,synthetique,1668.492,0.0,715.587,69.783,0.0,Madagascar,176.02,2,maison individuelle (R+1),Toliara,Atsimo-Andrefana,2025.0,7.0,True,validation
+SY-00736-E04,SY-00736,E04,2,7,synthetique,0.0,0.0,327.833,0.0,29.01,Madagascar,176.02,2,maison individuelle (R+1),Toliara,Atsimo-Andrefana,2025.0,7.0,True,validation
+SY-00736-E05,SY-00736,E05,1,4,synthetique,0.0,0.0,127.23,0.0,0.0,Madagascar,176.02,2,maison individuelle (R+1),Toliara,Atsimo-Andrefana,2025.0,7.0,True,validation
+SY-00742-E02,SY-00742,E02,3,6,synthetique,0.0,0.0,0.0,124.352,0.0,Madagascar,175.7,2,maison individuelle (R+1),Antsirabe,Vakinankaratra,2019.0,2.0,True,validation
+SY-00742-E03,SY-00742,E03,5,80,synthetique,13925.955,0.0,931.446,81.567,0.0,Madagascar,175.7,2,maison individuelle (R+1),Antsirabe,Vakinankaratra,2019.0,2.0,True,validation
+SY-00742-E04,SY-00742,E04,3,17,synthetique,0.0,753.702,434.431,0.0,23.244,Madagascar,175.7,2,maison individuelle (R+1),Antsirabe,Vakinankaratra,2019.0,2.0,True,validation
+SY-00742-E05,SY-00742,E05,2,11,synthetique,0.0,0.0,832.743,0.0,0.0,Madagascar,175.7,2,maison individuelle (R+1),Antsirabe,Vakinankaratra,2019.0,2.0,True,validation
+SY-00747-E02,SY-00747,E02,1,2,synthetique,0.0,0.0,0.0,73.581,0.0,Madagascar,335.01,3,maison individuelle (R+2),Toliara,Atsimo-Andrefana,2024.0,5.0,True,validation
+SY-00747-E03,SY-00747,E03,3,17,synthetique,12536.563,0.0,236.553,0.0,0.0,Madagascar,335.01,3,maison individuelle (R+2),Toliara,Atsimo-Andrefana,2024.0,5.0,True,validation
+SY-00747-E04,SY-00747,E04,3,27,synthetique,0.0,1643.985,953.882,0.0,136.203,Madagascar,335.01,3,maison individuelle (R+2),Toliara,Atsimo-Andrefana,2024.0,5.0,True,validation
+SY-00747-E05,SY-00747,E05,2,14,synthetique,0.0,0.0,1184.337,0.0,0.0,Madagascar,335.01,3,maison individuelle (R+2),Toliara,Atsimo-Andrefana,2024.0,5.0,True,validation
+SY-00753-E02,SY-00753,E02,2,2,synthetique,0.0,0.0,0.0,17.762,0.0,Madagascar,296.92,4,maison individuelle (R+3),Antsirabe,Vakinankaratra,2019.0,5.0,True,validation
+SY-00753-E03,SY-00753,E03,5,32,synthetique,1640.817,0.0,796.071,26.981,0.0,Madagascar,296.92,4,maison individuelle (R+3),Antsirabe,Vakinankaratra,2019.0,5.0,True,validation
+SY-00753-E04,SY-00753,E04,1,2,synthetique,0.0,0.0,0.0,0.0,37.666,Madagascar,296.92,4,maison individuelle (R+3),Antsirabe,Vakinankaratra,2019.0,5.0,True,validation
+SY-00753-E05,SY-00753,E05,1,5,synthetique,0.0,0.0,177.967,0.0,0.0,Madagascar,296.92,4,maison individuelle (R+3),Antsirabe,Vakinankaratra,2019.0,5.0,True,validation
+SY-00777-E02,SY-00777,E02,3,9,synthetique,0.0,0.0,0.0,330.942,0.0,Madagascar,368.28,3,maison individuelle (R+2),Antananarivo,Analamanga,2022.0,2.0,True,validation
+SY-00777-E03,SY-00777,E03,5,76,synthetique,17376.711,0.0,1415.176,113.314,0.0,Madagascar,368.28,3,maison individuelle (R+2),Antananarivo,Analamanga,2022.0,2.0,True,validation
+SY-00777-E04,SY-00777,E04,3,18,synthetique,0.0,727.767,1088.127,0.0,95.712,Madagascar,368.28,3,maison individuelle (R+2),Antananarivo,Analamanga,2022.0,2.0,True,validation
+SY-00777-E05,SY-00777,E05,2,15,synthetique,0.0,0.0,1536.024,0.0,0.0,Madagascar,368.28,3,maison individuelle (R+2),Antananarivo,Analamanga,2022.0,2.0,True,validation
+SY-00782-E02,SY-00782,E02,3,7,synthetique,0.0,0.0,0.0,174.608,0.0,Madagascar,232.26,3,maison individuelle (R+2),Antananarivo,Analamanga,2017.0,10.0,True,validation
+SY-00782-E03,SY-00782,E03,5,71,synthetique,9854.884,0.0,1044.582,90.051,0.0,Madagascar,232.26,3,maison individuelle (R+2),Antananarivo,Analamanga,2017.0,10.0,True,validation
+SY-00782-E04,SY-00782,E04,3,20,synthetique,0.0,855.361,742.619,0.0,33.122,Madagascar,232.26,3,maison individuelle (R+2),Antananarivo,Analamanga,2017.0,10.0,True,validation
+SY-00782-E05,SY-00782,E05,2,13,synthetique,0.0,0.0,1023.038,0.0,0.0,Madagascar,232.26,3,maison individuelle (R+2),Antananarivo,Analamanga,2017.0,10.0,True,validation
+SY-00801-E02,SY-00801,E02,2,7,synthetique,0.0,0.0,0.0,166.617,0.0,Madagascar,228.87,3,maison individuelle (R+2),Antsiranana,Diana,2023.0,6.0,True,validation
+SY-00801-E03,SY-00801,E03,5,81,synthetique,8865.511,0.0,1175.227,115.348,0.0,Madagascar,228.87,3,maison individuelle (R+2),Antsiranana,Diana,2023.0,6.0,True,validation
+SY-00801-E04,SY-00801,E04,3,17,synthetique,0.0,1109.979,288.949,0.0,39.737,Madagascar,228.87,3,maison individuelle (R+2),Antsiranana,Diana,2023.0,6.0,True,validation
+SY-00801-E05,SY-00801,E05,1,2,synthetique,0.0,0.0,205.163,0.0,0.0,Madagascar,228.87,3,maison individuelle (R+2),Antsiranana,Diana,2023.0,6.0,True,validation
+SY-00812-E02,SY-00812,E02,2,3,synthetique,0.0,0.0,0.0,133.219,0.0,Madagascar,413.91,3,maison individuelle (R+2),Antananarivo,Analamanga,2022.0,8.0,True,validation
+SY-00812-E03,SY-00812,E03,2,4,synthetique,0.0,0.0,297.087,0.0,0.0,Madagascar,413.91,3,maison individuelle (R+2),Antananarivo,Analamanga,2022.0,8.0,True,validation
+SY-00812-E04,SY-00812,E04,2,24,synthetique,0.0,1813.695,875.68,0.0,0.0,Madagascar,413.91,3,maison individuelle (R+2),Antananarivo,Analamanga,2022.0,8.0,True,validation
+SY-00812-E05,SY-00812,E05,1,8,synthetique,0.0,0.0,378.058,0.0,0.0,Madagascar,413.91,3,maison individuelle (R+2),Antananarivo,Analamanga,2022.0,8.0,True,validation
+SY-00838-E02,SY-00838,E02,3,3,synthetique,0.0,0.0,0.0,61.632,0.0,Madagascar,145.24,1,maison individuelle (R+0),Antananarivo,Analamanga,2022.0,3.0,True,validation
+SY-00838-E03,SY-00838,E03,3,36,synthetique,0.0,0.0,571.021,46.991,0.0,Madagascar,145.24,1,maison individuelle (R+0),Antananarivo,Analamanga,2022.0,3.0,True,validation
+SY-00838-E04,SY-00838,E04,3,19,synthetique,0.0,778.925,486.72,0.0,45.576,Madagascar,145.24,1,maison individuelle (R+0),Antananarivo,Analamanga,2022.0,3.0,True,validation
+SY-00838-E05,SY-00838,E05,2,10,synthetique,0.0,0.0,546.348,0.0,0.0,Madagascar,145.24,1,maison individuelle (R+0),Antananarivo,Analamanga,2022.0,3.0,True,validation
+SY-00845-E02,SY-00845,E02,3,4,synthetique,0.0,0.0,0.0,145.669,0.0,Madagascar,493.8,3,maison individuelle (R+2),Antananarivo,Analamanga,2018.0,12.0,True,validation
+SY-00845-E03,SY-00845,E03,5,69,synthetique,11925.163,0.0,1940.455,94.136,0.0,Madagascar,493.8,3,maison individuelle (R+2),Antananarivo,Analamanga,2018.0,12.0,True,validation
+SY-00845-E04,SY-00845,E04,2,15,synthetique,0.0,0.0,1465.222,0.0,46.542,Madagascar,493.8,3,maison individuelle (R+2),Antananarivo,Analamanga,2018.0,12.0,True,validation
+SY-00845-E05,SY-00845,E05,2,22,synthetique,0.0,0.0,3452.814,0.0,0.0,Madagascar,493.8,3,maison individuelle (R+2),Antananarivo,Analamanga,2018.0,12.0,True,validation
+SY-00851-E02,SY-00851,E02,2,5,synthetique,0.0,0.0,0.0,125.76,0.0,Madagascar,232.7,2,maison individuelle (R+1),Antsirabe,Vakinankaratra,2016.0,7.0,True,validation
+SY-00851-E03,SY-00851,E03,3,59,synthetique,0.0,0.0,1011.126,98.798,0.0,Madagascar,232.7,2,maison individuelle (R+1),Antsirabe,Vakinankaratra,2016.0,7.0,True,validation
+SY-00851-E04,SY-00851,E04,3,7,synthetique,0.0,334.612,215.88,0.0,71.395,Madagascar,232.7,2,maison individuelle (R+1),Antsirabe,Vakinankaratra,2016.0,7.0,True,validation
+SY-00851-E05,SY-00851,E05,2,7,synthetique,0.0,0.0,683.493,0.0,0.0,Madagascar,232.7,2,maison individuelle (R+1),Antsirabe,Vakinankaratra,2016.0,7.0,True,validation
+SY-00852-E02,SY-00852,E02,3,7,synthetique,0.0,0.0,0.0,243.957,0.0,Madagascar,379.65,5,maison individuelle (R+4),Antananarivo,Analamanga,2019.0,3.0,True,validation
+SY-00852-E03,SY-00852,E03,5,90,synthetique,18669.141,0.0,1715.456,150.913,0.0,Madagascar,379.65,5,maison individuelle (R+4),Antananarivo,Analamanga,2019.0,3.0,True,validation
+SY-00852-E04,SY-00852,E04,3,24,synthetique,0.0,1349.088,1177.052,0.0,70.471,Madagascar,379.65,5,maison individuelle (R+4),Antananarivo,Analamanga,2019.0,3.0,True,validation
+SY-00852-E05,SY-00852,E05,2,16,synthetique,0.0,0.0,1825.785,0.0,0.0,Madagascar,379.65,5,maison individuelle (R+4),Antananarivo,Analamanga,2019.0,3.0,True,validation
+SY-00862-E02,SY-00862,E02,3,3,synthetique,0.0,0.0,0.0,55.025,0.0,Madagascar,130.7,2,maison individuelle (R+1),Antsirabe,Vakinankaratra,2024.0,4.0,True,validation
+SY-00862-E03,SY-00862,E03,5,39,synthetique,3010.542,0.0,626.566,26.463,0.0,Madagascar,130.7,2,maison individuelle (R+1),Antsirabe,Vakinankaratra,2024.0,4.0,True,validation
+SY-00862-E04,SY-00862,E04,2,9,synthetique,0.0,0.0,496.368,0.0,12.765,Madagascar,130.7,2,maison individuelle (R+1),Antsirabe,Vakinankaratra,2024.0,4.0,True,validation
+SY-00862-E05,SY-00862,E05,2,11,synthetique,0.0,0.0,872.075,0.0,0.0,Madagascar,130.7,2,maison individuelle (R+1),Antsirabe,Vakinankaratra,2024.0,4.0,True,validation
+SY-00866-E02,SY-00866,E02,2,4,synthetique,0.0,0.0,0.0,42.005,0.0,Madagascar,72.54,1,maison individuelle (R+0),Antananarivo,Analamanga,2025.0,7.0,True,validation
+SY-00866-E03,SY-00866,E03,2,4,synthetique,0.0,0.0,149.638,0.0,0.0,Madagascar,72.54,1,maison individuelle (R+0),Antananarivo,Analamanga,2025.0,7.0,True,validation
+SY-00866-E04,SY-00866,E04,3,13,synthetique,0.0,359.969,245.946,0.0,24.579,Madagascar,72.54,1,maison individuelle (R+0),Antananarivo,Analamanga,2025.0,7.0,True,validation
+SY-00866-E05,SY-00866,E05,2,3,synthetique,0.0,0.0,117.709,0.0,0.0,Madagascar,72.54,1,maison individuelle (R+0),Antananarivo,Analamanga,2025.0,7.0,True,validation
+SY-00874-E02,SY-00874,E02,2,4,synthetique,0.0,0.0,0.0,43.561,0.0,Madagascar,70.22,1,maison individuelle (R+0),Antsirabe,Vakinankaratra,2023.0,12.0,True,validation
+SY-00874-E03,SY-00874,E03,5,30,synthetique,2580.602,0.0,280.842,18.635,0.0,Madagascar,70.22,1,maison individuelle (R+0),Antsirabe,Vakinankaratra,2023.0,12.0,True,validation
+SY-00874-E04,SY-00874,E04,2,10,synthetique,0.0,0.0,273.275,0.0,34.754,Madagascar,70.22,1,maison individuelle (R+0),Antsirabe,Vakinankaratra,2023.0,12.0,True,validation
+SY-00874-E05,SY-00874,E05,2,5,synthetique,0.0,0.0,201.032,0.0,0.0,Madagascar,70.22,1,maison individuelle (R+0),Antsirabe,Vakinankaratra,2023.0,12.0,True,validation
+SY-00881-E02,SY-00881,E02,3,5,synthetique,0.0,0.0,0.0,85.578,0.0,Madagascar,179.22,2,maison individuelle (R+1),Fianarantsoa,Haute Matsiatra,2022.0,4.0,True,validation
+SY-00881-E03,SY-00881,E03,5,73,synthetique,8747.648,0.0,921.299,85.007,0.0,Madagascar,179.22,2,maison individuelle (R+1),Fianarantsoa,Haute Matsiatra,2022.0,4.0,True,validation
+SY-00881-E04,SY-00881,E04,3,21,synthetique,0.0,747.002,713.794,0.0,51.438,Madagascar,179.22,2,maison individuelle (R+1),Fianarantsoa,Haute Matsiatra,2022.0,4.0,True,validation
+SY-00881-E05,SY-00881,E05,2,11,synthetique,0.0,0.0,775.95,0.0,0.0,Madagascar,179.22,2,maison individuelle (R+1),Fianarantsoa,Haute Matsiatra,2022.0,4.0,True,validation
+SY-00882-E02,SY-00882,E02,2,3,synthetique,0.0,0.0,0.0,133.087,0.0,Madagascar,316.59,3,maison individuelle (R+2),Toamasina,Atsinanana,2016.0,7.0,True,validation
+SY-00882-E03,SY-00882,E03,2,22,synthetique,18785.274,0.0,89.715,0.0,0.0,Madagascar,316.59,3,maison individuelle (R+2),Toamasina,Atsinanana,2016.0,7.0,True,validation
+SY-00882-E04,SY-00882,E04,3,18,synthetique,0.0,1509.776,359.613,0.0,112.309,Madagascar,316.59,3,maison individuelle (R+2),Toamasina,Atsinanana,2016.0,7.0,True,validation
+SY-00882-E05,SY-00882,E05,2,15,synthetique,0.0,0.0,1446.693,0.0,0.0,Madagascar,316.59,3,maison individuelle (R+2),Toamasina,Atsinanana,2016.0,7.0,True,validation
+SY-00891-E02,SY-00891,E02,3,3,synthetique,0.0,0.0,0.0,65.283,0.0,Madagascar,189.9,2,maison individuelle (R+1),Antananarivo,Analamanga,2024.0,12.0,True,validation
+SY-00891-E03,SY-00891,E03,5,53,synthetique,5136.247,0.0,978.161,44.158,0.0,Madagascar,189.9,2,maison individuelle (R+1),Antananarivo,Analamanga,2024.0,12.0,True,validation
+SY-00891-E04,SY-00891,E04,2,11,synthetique,0.0,0.0,706.161,0.0,21.528,Madagascar,189.9,2,maison individuelle (R+1),Antananarivo,Analamanga,2024.0,12.0,True,validation
+SY-00891-E05,SY-00891,E05,2,12,synthetique,0.0,0.0,1159.163,0.0,0.0,Madagascar,189.9,2,maison individuelle (R+1),Antananarivo,Analamanga,2024.0,12.0,True,validation
+SY-00892-E02,SY-00892,E02,2,2,synthetique,0.0,0.0,0.0,9.844,0.0,Madagascar,140.58,2,maison individuelle (R+1),Ambositra,Amoron'i Mania,2024.0,2.0,True,validation
+SY-00892-E03,SY-00892,E03,5,22,synthetique,976.786,0.0,385.651,19.246,0.0,Madagascar,140.58,2,maison individuelle (R+1),Ambositra,Amoron'i Mania,2024.0,2.0,True,validation
+SY-00892-E04,SY-00892,E04,1,1,synthetique,0.0,0.0,0.0,0.0,17.959,Madagascar,140.58,2,maison individuelle (R+1),Ambositra,Amoron'i Mania,2024.0,2.0,True,validation
+SY-00892-E05,SY-00892,E05,1,4,synthetique,0.0,0.0,91.925,0.0,0.0,Madagascar,140.58,2,maison individuelle (R+1),Ambositra,Amoron'i Mania,2024.0,2.0,True,validation
+SY-00895-E02,SY-00895,E02,3,3,synthetique,0.0,0.0,0.0,153.846,0.0,Madagascar,645.96,3,maison individuelle (R+2),Antananarivo,Analamanga,2016.0,11.0,True,validation
+SY-00895-E03,SY-00895,E03,4,48,synthetique,13697.658,0.0,1007.818,238.852,0.0,Madagascar,645.96,3,maison individuelle (R+2),Antananarivo,Analamanga,2016.0,11.0,True,validation
+SY-00895-E04,SY-00895,E04,3,12,synthetique,0.0,30.98,1153.474,0.0,114.082,Madagascar,645.96,3,maison individuelle (R+2),Antananarivo,Analamanga,2016.0,11.0,True,validation
+SY-00895-E05,SY-00895,E05,2,9,synthetique,0.0,0.0,1959.407,0.0,0.0,Madagascar,645.96,3,maison individuelle (R+2),Antananarivo,Analamanga,2016.0,11.0,True,validation
+SY-00904-E02,SY-00904,E02,3,3,synthetique,0.0,0.0,0.0,65.029,0.0,Madagascar,212.26,2,maison individuelle (R+1),Antsiranana,Diana,2017.0,11.0,True,validation
+SY-00904-E03,SY-00904,E03,5,48,synthetique,5309.875,0.0,972.154,43.938,0.0,Madagascar,212.26,2,maison individuelle (R+1),Antsiranana,Diana,2017.0,11.0,True,validation
+SY-00904-E04,SY-00904,E04,2,13,synthetique,0.0,0.0,889.974,0.0,20.219,Madagascar,212.26,2,maison individuelle (R+1),Antsiranana,Diana,2017.0,11.0,True,validation
+SY-00904-E05,SY-00904,E05,2,14,synthetique,0.0,0.0,1400.212,0.0,0.0,Madagascar,212.26,2,maison individuelle (R+1),Antsiranana,Diana,2017.0,11.0,True,validation
+SY-00910-E02,SY-00910,E02,3,5,synthetique,0.0,0.0,0.0,179.814,0.0,Madagascar,292.2,5,maison individuelle (R+4),Ambositra,Amoron'i Mania,2016.0,5.0,True,validation
+SY-00910-E03,SY-00910,E03,5,65,synthetique,2663.434,0.0,1213.611,184.51,0.0,Madagascar,292.2,5,maison individuelle (R+4),Ambositra,Amoron'i Mania,2016.0,5.0,True,validation
+SY-00910-E04,SY-00910,E04,2,11,synthetique,0.0,0.0,753.006,0.0,36.017,Madagascar,292.2,5,maison individuelle (R+4),Ambositra,Amoron'i Mania,2016.0,5.0,True,validation
+SY-00910-E05,SY-00910,E05,1,5,synthetique,0.0,0.0,182.56,0.0,0.0,Madagascar,292.2,5,maison individuelle (R+4),Ambositra,Amoron'i Mania,2016.0,5.0,True,validation
+SY-00921-E02,SY-00921,E02,3,3,synthetique,0.0,0.0,0.0,85.957,0.0,Madagascar,222.56,2,maison individuelle (R+1),Antananarivo,Analamanga,2023.0,10.0,True,validation
+SY-00921-E03,SY-00921,E03,5,51,synthetique,5565.354,0.0,998.633,45.866,0.0,Madagascar,222.56,2,maison individuelle (R+1),Antananarivo,Analamanga,2023.0,10.0,True,validation
+SY-00921-E04,SY-00921,E04,2,10,synthetique,0.0,0.0,653.428,0.0,19.373,Madagascar,222.56,2,maison individuelle (R+1),Antananarivo,Analamanga,2023.0,10.0,True,validation
+SY-00921-E05,SY-00921,E05,2,15,synthetique,0.0,0.0,1460.629,0.0,0.0,Madagascar,222.56,2,maison individuelle (R+1),Antananarivo,Analamanga,2023.0,10.0,True,validation
+SY-00925-E02,SY-00925,E02,2,2,synthetique,0.0,0.0,0.0,17.117,0.0,Madagascar,251.88,2,maison individuelle (R+1),Antananarivo,Analamanga,2016.0,2.0,True,validation
+SY-00925-E03,SY-00925,E03,5,31,synthetique,1811.341,0.0,679.336,25.045,0.0,Madagascar,251.88,2,maison individuelle (R+1),Antananarivo,Analamanga,2016.0,2.0,True,validation
+SY-00925-E04,SY-00925,E04,1,2,synthetique,0.0,0.0,0.0,0.0,29.458,Madagascar,251.88,2,maison individuelle (R+1),Antananarivo,Analamanga,2016.0,2.0,True,validation
+SY-00925-E05,SY-00925,E05,1,5,synthetique,0.0,0.0,193.827,0.0,0.0,Madagascar,251.88,2,maison individuelle (R+1),Antananarivo,Analamanga,2016.0,2.0,True,validation
+SY-00928-E02,SY-00928,E02,3,5,synthetique,0.0,0.0,0.0,76.996,0.0,Madagascar,82.26,1,maison individuelle (R+0),Antsirabe,Vakinankaratra,2024.0,6.0,True,validation
+SY-00928-E03,SY-00928,E03,5,48,synthetique,2803.772,0.0,480.868,38.338,0.0,Madagascar,82.26,1,maison individuelle (R+0),Antsirabe,Vakinankaratra,2024.0,6.0,True,validation
+SY-00928-E04,SY-00928,E04,3,12,synthetique,0.0,317.591,279.618,0.0,30.921,Madagascar,82.26,1,maison individuelle (R+0),Antsirabe,Vakinankaratra,2024.0,6.0,True,validation
+SY-00928-E05,SY-00928,E05,2,8,synthetique,0.0,0.0,325.74,0.0,0.0,Madagascar,82.26,1,maison individuelle (R+0),Antsirabe,Vakinankaratra,2024.0,6.0,True,validation
+SY-00932-E02,SY-00932,E02,3,3,synthetique,0.0,0.0,0.0,79.167,0.0,Madagascar,203.49,3,maison individuelle (R+2),Antananarivo,Analamanga,2019.0,3.0,True,validation
+SY-00932-E03,SY-00932,E03,5,48,synthetique,6010.471,0.0,887.876,45.019,0.0,Madagascar,203.49,3,maison individuelle (R+2),Antananarivo,Analamanga,2019.0,3.0,True,validation
+SY-00932-E04,SY-00932,E04,2,13,synthetique,0.0,0.0,841.025,0.0,20.407,Madagascar,203.49,3,maison individuelle (R+2),Antananarivo,Analamanga,2019.0,3.0,True,validation
+SY-00932-E05,SY-00932,E05,2,14,synthetique,0.0,0.0,1269.46,0.0,0.0,Madagascar,203.49,3,maison individuelle (R+2),Antananarivo,Analamanga,2019.0,3.0,True,validation
+SY-00938-E02,SY-00938,E02,1,1,synthetique,0.0,0.0,0.0,15.762,0.0,Madagascar,292.02,3,maison individuelle (R+2),Toamasina,Atsinanana,2022.0,5.0,True,validation
+SY-00940-E02,SY-00940,E02,2,2,synthetique,0.0,0.0,0.0,8.854,0.0,Madagascar,124.4,2,maison individuelle (R+1),Mahajanga,Boeny,2018.0,2.0,True,validation
+SY-00940-E03,SY-00940,E03,5,22,synthetique,878.753,0.0,373.457,12.97,0.0,Madagascar,124.4,2,maison individuelle (R+1),Mahajanga,Boeny,2018.0,2.0,True,validation
+SY-00940-E04,SY-00940,E04,1,1,synthetique,0.0,0.0,0.0,0.0,12.95,Madagascar,124.4,2,maison individuelle (R+1),Mahajanga,Boeny,2018.0,2.0,True,validation
+SY-00940-E05,SY-00940,E05,1,3,synthetique,0.0,0.0,77.681,0.0,0.0,Madagascar,124.4,2,maison individuelle (R+1),Mahajanga,Boeny,2018.0,2.0,True,validation
+SY-00942-E02,SY-00942,E02,3,10,synthetique,0.0,0.0,0.0,467.875,0.0,Madagascar,534.3,5,maison individuelle (R+4),Antananarivo,Analamanga,2021.0,9.0,True,validation
+SY-00942-E03,SY-00942,E03,5,160,synthetique,24942.471,0.0,3748.783,352.551,0.0,Madagascar,534.3,5,maison individuelle (R+4),Antananarivo,Analamanga,2021.0,9.0,True,validation
+SY-00942-E04,SY-00942,E04,3,35,synthetique,0.0,2114.316,2276.93,0.0,123.276,Madagascar,534.3,5,maison individuelle (R+4),Antananarivo,Analamanga,2021.0,9.0,True,validation
+SY-00942-E05,SY-00942,E05,2,18,synthetique,0.0,0.0,2237.99,0.0,0.0,Madagascar,534.3,5,maison individuelle (R+4),Antananarivo,Analamanga,2021.0,9.0,True,validation
+SY-00948-E02,SY-00948,E02,3,3,synthetique,0.0,0.0,0.0,18.715,0.0,Madagascar,96.76,1,maison individuelle (R+0),Antsirabe,Vakinankaratra,2020.0,8.0,True,validation
+SY-00948-E03,SY-00948,E03,4,22,synthetique,1818.141,0.0,256.455,25.146,0.0,Madagascar,96.76,1,maison individuelle (R+0),Antsirabe,Vakinankaratra,2020.0,8.0,True,validation
+SY-00948-E04,SY-00948,E04,3,6,synthetique,0.0,5.126,159.382,0.0,17.566,Madagascar,96.76,1,maison individuelle (R+0),Antsirabe,Vakinankaratra,2020.0,8.0,True,validation
+SY-00948-E05,SY-00948,E05,2,4,synthetique,0.0,0.0,271.522,0.0,0.0,Madagascar,96.76,1,maison individuelle (R+0),Antsirabe,Vakinankaratra,2020.0,8.0,True,validation
+SY-00959-E02,SY-00959,E02,3,3,synthetique,0.0,0.0,0.0,18.685,0.0,Madagascar,94.46,1,maison individuelle (R+0),Antananarivo,Analamanga,2016.0,1.0,True,validation
+SY-00959-E03,SY-00959,E03,4,22,synthetique,1509.665,0.0,235.792,25.699,0.0,Madagascar,94.46,1,maison individuelle (R+0),Antananarivo,Analamanga,2016.0,1.0,True,validation
+SY-00959-E04,SY-00959,E04,3,5,synthetique,0.0,5.105,147.975,0.0,17.921,Madagascar,94.46,1,maison individuelle (R+0),Antananarivo,Analamanga,2016.0,1.0,True,validation
+SY-00959-E05,SY-00959,E05,2,4,synthetique,0.0,0.0,255.739,0.0,0.0,Madagascar,94.46,1,maison individuelle (R+0),Antananarivo,Analamanga,2016.0,1.0,True,validation
+SY-00968-E02,SY-00968,E02,3,3,synthetique,0.0,0.0,0.0,36.804,0.0,Madagascar,104.37,1,maison individuelle (R+0),Antananarivo,Analamanga,2023.0,8.0,True,validation
+SY-00968-E03,SY-00968,E03,1,2,synthetique,0.0,0.0,86.491,0.0,0.0,Madagascar,104.37,1,maison individuelle (R+0),Antananarivo,Analamanga,2023.0,8.0,True,validation
+SY-00968-E04,SY-00968,E04,1,8,synthetique,0.0,0.0,404.741,0.0,0.0,Madagascar,104.37,1,maison individuelle (R+0),Antananarivo,Analamanga,2023.0,8.0,True,validation
+SY-00968-E05,SY-00968,E05,1,4,synthetique,0.0,0.0,353.741,0.0,0.0,Madagascar,104.37,1,maison individuelle (R+0),Antananarivo,Analamanga,2023.0,8.0,True,validation
+SY-00970-E02,SY-00970,E02,3,4,synthetique,0.0,0.0,0.0,64.763,0.0,Madagascar,116.88,2,maison individuelle (R+1),Antsirabe,Vakinankaratra,2018.0,3.0,True,validation
+SY-00970-E03,SY-00970,E03,5,42,synthetique,1017.93,0.0,573.766,65.092,0.0,Madagascar,116.88,2,maison individuelle (R+1),Antsirabe,Vakinankaratra,2018.0,3.0,True,validation
+SY-00970-E04,SY-00970,E04,2,6,synthetique,0.0,0.0,261.68,0.0,16.199,Madagascar,116.88,2,maison individuelle (R+1),Antsirabe,Vakinankaratra,2018.0,3.0,True,validation
+SY-00970-E05,SY-00970,E05,1,4,synthetique,0.0,0.0,83.818,0.0,0.0,Madagascar,116.88,2,maison individuelle (R+1),Antsirabe,Vakinankaratra,2018.0,3.0,True,validation
+SY-00975-E02,SY-00975,E02,3,3,synthetique,0.0,0.0,0.0,23.249,0.0,Madagascar,80.0,2,maison individuelle (R+1),Antananarivo,Analamanga,2024.0,4.0,True,validation
+SY-00975-E03,SY-00975,E03,1,1,synthetique,0.0,0.0,42.035,0.0,0.0,Madagascar,80.0,2,maison individuelle (R+1),Antananarivo,Analamanga,2024.0,4.0,True,validation
+SY-00975-E04,SY-00975,E04,1,8,synthetique,0.0,0.0,350.678,0.0,0.0,Madagascar,80.0,2,maison individuelle (R+1),Antananarivo,Analamanga,2024.0,4.0,True,validation
+SY-00975-E05,SY-00975,E05,1,4,synthetique,0.0,0.0,268.057,0.0,0.0,Madagascar,80.0,2,maison individuelle (R+1),Antananarivo,Analamanga,2024.0,4.0,True,validation
+SY-00981-E02,SY-00981,E02,3,5,synthetique,0.0,0.0,0.0,206.356,0.0,Madagascar,412.48,4,maison individuelle (R+3),Antananarivo,Analamanga,2020.0,10.0,True,validation
+SY-00981-E03,SY-00981,E03,5,96,synthetique,24105.574,0.0,1625.707,158.217,0.0,Madagascar,412.48,4,maison individuelle (R+3),Antananarivo,Analamanga,2020.0,10.0,True,validation
+SY-00981-E04,SY-00981,E04,3,31,synthetique,0.0,2091.425,1351.406,0.0,98.87,Madagascar,412.48,4,maison individuelle (R+3),Antananarivo,Analamanga,2020.0,10.0,True,validation
+SY-00981-E05,SY-00981,E05,2,18,synthetique,0.0,0.0,1944.384,0.0,0.0,Madagascar,412.48,4,maison individuelle (R+3),Antananarivo,Analamanga,2020.0,10.0,True,validation
+SY-00994-E02,SY-00994,E02,2,7,synthetique,0.0,0.0,0.0,167.783,0.0,Madagascar,232.74,3,maison individuelle (R+2),Mahajanga,Boeny,2021.0,7.0,True,validation
+SY-00994-E03,SY-00994,E03,5,85,synthetique,11830.367,0.0,1194.68,116.143,0.0,Madagascar,232.74,3,maison individuelle (R+2),Mahajanga,Boeny,2021.0,7.0,True,validation
+SY-00994-E04,SY-00994,E04,2,9,synthetique,0.0,780.424,0.0,0.0,37.59,Madagascar,232.74,3,maison individuelle (R+2),Mahajanga,Boeny,2021.0,7.0,True,validation
+SY-00994-E05,SY-00994,E05,2,4,synthetique,0.0,0.0,278.251,0.0,0.0,Madagascar,232.74,3,maison individuelle (R+2),Mahajanga,Boeny,2021.0,7.0,True,validation
+SY-00997-E02,SY-00997,E02,2,6,synthetique,0.0,0.0,0.0,149.938,0.0,Madagascar,206.88,3,maison individuelle (R+2),Antananarivo,Analamanga,2018.0,7.0,True,validation
+SY-00997-E03,SY-00997,E03,5,90,synthetique,7591.666,0.0,1250.802,124.455,0.0,Madagascar,206.88,3,maison individuelle (R+2),Antananarivo,Analamanga,2018.0,7.0,True,validation
+SY-00997-E04,SY-00997,E04,2,10,synthetique,0.0,798.524,0.0,0.0,37.452,Madagascar,206.88,3,maison individuelle (R+2),Antananarivo,Analamanga,2018.0,7.0,True,validation
+SY-00997-E05,SY-00997,E05,2,4,synthetique,0.0,0.0,295.331,0.0,0.0,Madagascar,206.88,3,maison individuelle (R+2),Antananarivo,Analamanga,2018.0,7.0,True,validation
+SY-01001-E02,SY-01001,E02,3,5,synthetique,0.0,0.0,0.0,145.38,0.0,Madagascar,303.51,3,maison individuelle (R+2),Mahajanga,Boeny,2018.0,1.0,True,validation
+SY-01001-E03,SY-01001,E03,3,58,synthetique,0.0,0.0,1150.774,119.583,0.0,Madagascar,303.51,3,maison individuelle (R+2),Mahajanga,Boeny,2018.0,1.0,True,validation
+SY-01001-E04,SY-01001,E04,3,23,synthetique,0.0,1491.947,843.679,0.0,76.031,Madagascar,303.51,3,maison individuelle (R+2),Mahajanga,Boeny,2018.0,1.0,True,validation
+SY-01001-E05,SY-01001,E05,2,12,synthetique,0.0,0.0,1107.372,0.0,0.0,Madagascar,303.51,3,maison individuelle (R+2),Mahajanga,Boeny,2018.0,1.0,True,validation
+SY-01011-E02,SY-01011,E02,3,3,synthetique,0.0,0.0,0.0,38.953,0.0,Madagascar,140.7,3,maison individuelle (R+2),Mahajanga,Boeny,2016.0,12.0,True,validation
+SY-01011-E03,SY-01011,E03,1,1,synthetique,0.0,0.0,55.708,0.0,0.0,Madagascar,140.7,3,maison individuelle (R+2),Mahajanga,Boeny,2016.0,12.0,True,validation
+SY-01011-E04,SY-01011,E04,1,9,synthetique,0.0,0.0,525.317,0.0,0.0,Madagascar,140.7,3,maison individuelle (R+2),Mahajanga,Boeny,2016.0,12.0,True,validation
+SY-01011-E05,SY-01011,E05,1,6,synthetique,0.0,0.0,557.52,0.0,0.0,Madagascar,140.7,3,maison individuelle (R+2),Mahajanga,Boeny,2016.0,12.0,True,validation
+SY-01017-E02,SY-01017,E02,3,3,synthetique,0.0,0.0,0.0,22.622,0.0,Madagascar,120.88,2,maison individuelle (R+1),Ambositra,Amoron'i Mania,2022.0,7.0,True,validation
+SY-01017-E03,SY-01017,E03,4,24,synthetique,2279.163,0.0,266.805,29.005,0.0,Madagascar,120.88,2,maison individuelle (R+1),Ambositra,Amoron'i Mania,2022.0,7.0,True,validation
+SY-01017-E04,SY-01017,E04,3,6,synthetique,0.0,5.212,220.202,0.0,19.398,Madagascar,120.88,2,maison individuelle (R+1),Ambositra,Amoron'i Mania,2022.0,7.0,True,validation
+SY-01017-E05,SY-01017,E05,2,5,synthetique,0.0,0.0,363.015,0.0,0.0,Madagascar,120.88,2,maison individuelle (R+1),Ambositra,Amoron'i Mania,2022.0,7.0,True,validation
+SY-01028-E02,SY-01028,E02,2,2,synthetique,0.0,0.0,0.0,5.074,0.0,Madagascar,58.6,1,maison individuelle (R+0),Antananarivo,Analamanga,2017.0,11.0,True,validation
+SY-01028-E03,SY-01028,E03,5,17,synthetique,397.494,0.0,206.686,5.519,0.0,Madagascar,58.6,1,maison individuelle (R+0),Antananarivo,Analamanga,2017.0,11.0,True,validation
+SY-01028-E04,SY-01028,E04,1,1,synthetique,0.0,0.0,0.0,0.0,6.452,Madagascar,58.6,1,maison individuelle (R+0),Antananarivo,Analamanga,2017.0,11.0,True,validation
+SY-01028-E05,SY-01028,E05,1,3,synthetique,0.0,0.0,49.143,0.0,0.0,Madagascar,58.6,1,maison individuelle (R+0),Antananarivo,Analamanga,2017.0,11.0,True,validation
+SY-01029-E02,SY-01029,E02,2,12,synthetique,0.0,0.0,0.0,518.169,0.0,Madagascar,590.4,5,maison individuelle (R+4),Ambositra,Amoron'i Mania,2016.0,9.0,True,validation
+SY-01029-E03,SY-01029,E03,5,139,synthetique,30461.376,0.0,2993.93,310.354,0.0,Madagascar,590.4,5,maison individuelle (R+4),Ambositra,Amoron'i Mania,2016.0,9.0,True,validation
+SY-01029-E04,SY-01029,E04,2,16,synthetique,0.0,2183.259,0.0,0.0,87.26,Madagascar,590.4,5,maison individuelle (R+4),Ambositra,Amoron'i Mania,2016.0,9.0,True,validation
+SY-01029-E05,SY-01029,E05,2,5,synthetique,0.0,0.0,683.678,0.0,0.0,Madagascar,590.4,5,maison individuelle (R+4),Ambositra,Amoron'i Mania,2016.0,9.0,True,validation
+SY-01032-E02,SY-01032,E02,3,3,synthetique,0.0,0.0,0.0,51.433,0.0,Madagascar,172.0,2,maison individuelle (R+1),Antananarivo,Analamanga,2017.0,11.0,True,validation
+SY-01032-E03,SY-01032,E03,1,1,synthetique,0.0,0.0,73.12,0.0,0.0,Madagascar,172.0,2,maison individuelle (R+1),Antananarivo,Analamanga,2017.0,11.0,True,validation
+SY-01032-E04,SY-01032,E04,1,12,synthetique,0.0,0.0,776.628,0.0,0.0,Madagascar,172.0,2,maison individuelle (R+1),Antananarivo,Analamanga,2017.0,11.0,True,validation
+SY-01032-E05,SY-01032,E05,1,5,synthetique,0.0,0.0,577.031,0.0,0.0,Madagascar,172.0,2,maison individuelle (R+1),Antananarivo,Analamanga,2017.0,11.0,True,validation
+SY-01033-E02,SY-01033,E02,2,2,synthetique,0.0,0.0,0.0,20.107,0.0,Madagascar,96.59,1,maison individuelle (R+0),Antananarivo,Analamanga,2016.0,4.0,True,validation
+SY-01033-E03,SY-01033,E03,4,10,synthetique,1096.604,0.0,195.078,5.072,0.0,Madagascar,96.59,1,maison individuelle (R+0),Antananarivo,Analamanga,2016.0,4.0,True,validation
+SY-01033-E04,SY-01033,E04,3,16,synthetique,0.0,23.136,767.638,0.0,15.614,Madagascar,96.59,1,maison individuelle (R+0),Antananarivo,Analamanga,2016.0,4.0,True,validation
+SY-01033-E05,SY-01033,E05,2,18,synthetique,0.0,0.0,918.329,0.0,0.0,Madagascar,96.59,1,maison individuelle (R+0),Antananarivo,Analamanga,2016.0,4.0,True,validation
+SY-01034-E02,SY-01034,E02,3,3,synthetique,0.0,0.0,0.0,46.535,0.0,Madagascar,230.64,3,maison individuelle (R+2),Antsirabe,Vakinankaratra,2017.0,9.0,True,validation
+SY-01034-E03,SY-01034,E03,4,32,synthetique,4442.94,0.0,469.944,58.386,0.0,Madagascar,230.64,3,maison individuelle (R+2),Antsirabe,Vakinankaratra,2017.0,9.0,True,validation
+SY-01034-E04,SY-01034,E04,3,7,synthetique,0.0,14.159,374.755,0.0,45.369,Madagascar,230.64,3,maison individuelle (R+2),Antsirabe,Vakinankaratra,2017.0,9.0,True,validation
+SY-01034-E05,SY-01034,E05,2,6,synthetique,0.0,0.0,636.611,0.0,0.0,Madagascar,230.64,3,maison individuelle (R+2),Antsirabe,Vakinankaratra,2017.0,9.0,True,validation
+SY-01048-E02,SY-01048,E02,3,3,synthetique,0.0,0.0,0.0,11.147,0.0,Madagascar,55.38,1,maison individuelle (R+0),Mahajanga,Boeny,2017.0,9.0,True,validation
+SY-01048-E03,SY-01048,E03,4,18,synthetique,1106.899,0.0,148.719,17.081,0.0,Madagascar,55.38,1,maison individuelle (R+0),Mahajanga,Boeny,2017.0,9.0,True,validation
+SY-01048-E04,SY-01048,E04,3,4,synthetique,0.0,3.223,101.899,0.0,9.531,Madagascar,55.38,1,maison individuelle (R+0),Mahajanga,Boeny,2017.0,9.0,True,validation
+SY-01048-E05,SY-01048,E05,2,4,synthetique,0.0,0.0,144.739,0.0,0.0,Madagascar,55.38,1,maison individuelle (R+0),Mahajanga,Boeny,2017.0,9.0,True,validation
+SY-01055-E02,SY-01055,E02,3,3,synthetique,0.0,0.0,0.0,42.239,0.0,Madagascar,61.08,1,maison individuelle (R+0),Antananarivo,Analamanga,2018.0,1.0,True,validation
+SY-01055-E03,SY-01055,E03,1,13,synthetique,5028.226,0.0,0.0,0.0,0.0,Madagascar,61.08,1,maison individuelle (R+0),Antananarivo,Analamanga,2018.0,1.0,True,validation
+SY-01055-E04,SY-01055,E04,2,6,synthetique,0.0,278.504,0.0,0.0,17.782,Madagascar,61.08,1,maison individuelle (R+0),Antananarivo,Analamanga,2018.0,1.0,True,validation
+SY-01055-E05,SY-01055,E05,1,4,synthetique,0.0,0.0,63.623,0.0,0.0,Madagascar,61.08,1,maison individuelle (R+0),Antananarivo,Analamanga,2018.0,1.0,True,validation
+SY-01068-E02,SY-01068,E02,3,5,synthetique,0.0,0.0,0.0,88.902,0.0,Madagascar,152.86,1,maison individuelle (R+0),Antananarivo,Analamanga,2016.0,7.0,True,validation
+SY-01068-E03,SY-01068,E03,5,48,synthetique,1405.398,0.0,783.708,78.88,0.0,Madagascar,152.86,1,maison individuelle (R+0),Antananarivo,Analamanga,2016.0,7.0,True,validation
+SY-01068-E04,SY-01068,E04,2,8,synthetique,0.0,0.0,380.513,0.0,24.83,Madagascar,152.86,1,maison individuelle (R+0),Antananarivo,Analamanga,2016.0,7.0,True,validation
+SY-01068-E05,SY-01068,E05,1,5,synthetique,0.0,0.0,122.332,0.0,0.0,Madagascar,152.86,1,maison individuelle (R+0),Antananarivo,Analamanga,2016.0,7.0,True,validation
+SY-01072-E02,SY-01072,E02,3,5,synthetique,0.0,0.0,0.0,111.286,0.0,Madagascar,195.42,3,maison individuelle (R+2),Antananarivo,Analamanga,2020.0,10.0,True,validation
+SY-01072-E03,SY-01072,E03,5,49,synthetique,1545.052,0.0,759.063,90.201,0.0,Madagascar,195.42,3,maison individuelle (R+2),Antananarivo,Analamanga,2020.0,10.0,True,validation
+SY-01072-E04,SY-01072,E04,2,8,synthetique,0.0,0.0,504.757,0.0,21.957,Madagascar,195.42,3,maison individuelle (R+2),Antananarivo,Analamanga,2020.0,10.0,True,validation
+SY-01072-E05,SY-01072,E05,1,5,synthetique,0.0,0.0,146.142,0.0,0.0,Madagascar,195.42,3,maison individuelle (R+2),Antananarivo,Analamanga,2020.0,10.0,True,validation
+SY-01080-E02,SY-01080,E02,3,4,synthetique,0.0,0.0,0.0,56.279,0.0,Madagascar,90.28,1,maison individuelle (R+0),Antananarivo,Analamanga,2021.0,7.0,True,validation
+SY-01080-E03,SY-01080,E03,5,42,synthetique,4385.441,0.0,454.842,32.787,0.0,Madagascar,90.28,1,maison individuelle (R+0),Antananarivo,Analamanga,2021.0,7.0,True,validation
+SY-01080-E04,SY-01080,E04,3,10,synthetique,0.0,274.005,245.335,0.0,12.694,Madagascar,90.28,1,maison individuelle (R+0),Antananarivo,Analamanga,2021.0,7.0,True,validation
+SY-01080-E05,SY-01080,E05,2,8,synthetique,0.0,0.0,403.845,0.0,0.0,Madagascar,90.28,1,maison individuelle (R+0),Antananarivo,Analamanga,2021.0,7.0,True,validation
+SY-01083-E02,SY-01083,E02,1,1,synthetique,0.0,0.0,0.0,11.254,0.0,Madagascar,224.06,2,maison individuelle (R+1),Antananarivo,Analamanga,2020.0,8.0,True,validation
+SY-01088-E02,SY-01088,E02,2,2,synthetique,0.0,0.0,0.0,51.516,0.0,Madagascar,123.84,1,maison individuelle (R+0),Toliara,Atsimo-Andrefana,2022.0,9.0,True,validation
+SY-01088-E03,SY-01088,E03,2,18,synthetique,7817.205,0.0,186.923,0.0,0.0,Madagascar,123.84,1,maison individuelle (R+0),Toliara,Atsimo-Andrefana,2022.0,9.0,True,validation
+SY-01088-E04,SY-01088,E04,3,10,synthetique,0.0,448.566,121.481,0.0,49.506,Madagascar,123.84,1,maison individuelle (R+0),Toliara,Atsimo-Andrefana,2022.0,9.0,True,validation
+SY-01088-E05,SY-01088,E05,2,10,synthetique,0.0,0.0,627.421,0.0,0.0,Madagascar,123.84,1,maison individuelle (R+0),Toliara,Atsimo-Andrefana,2022.0,9.0,True,validation
+SY-01096-E02,SY-01096,E02,3,3,synthetique,0.0,0.0,0.0,13.91,0.0,Madagascar,47.41,1,maison individuelle (R+0),Mahajanga,Boeny,2020.0,10.0,True,validation
+SY-01096-E03,SY-01096,E03,1,1,synthetique,0.0,0.0,38.589,0.0,0.0,Madagascar,47.41,1,maison individuelle (R+0),Mahajanga,Boeny,2020.0,10.0,True,validation
+SY-01096-E04,SY-01096,E04,1,5,synthetique,0.0,0.0,176.27,0.0,0.0,Madagascar,47.41,1,maison individuelle (R+0),Mahajanga,Boeny,2020.0,10.0,True,validation
+SY-01096-E05,SY-01096,E05,1,3,synthetique,0.0,0.0,188.075,0.0,0.0,Madagascar,47.41,1,maison individuelle (R+0),Mahajanga,Boeny,2020.0,10.0,True,validation
+SY-01101-E02,SY-01101,E02,3,5,synthetique,0.0,0.0,0.0,122.815,0.0,Madagascar,161.36,2,maison individuelle (R+1),Antananarivo,Analamanga,2016.0,10.0,True,validation
+SY-01101-E03,SY-01101,E03,3,15,synthetique,7115.648,0.0,214.606,0.0,0.0,Madagascar,161.36,2,maison individuelle (R+1),Antananarivo,Analamanga,2016.0,10.0,True,validation
+SY-01101-E04,SY-01101,E04,3,16,synthetique,0.0,489.855,609.685,0.0,59.525,Madagascar,161.36,2,maison individuelle (R+1),Antananarivo,Analamanga,2016.0,10.0,True,validation
+SY-01101-E05,SY-01101,E05,2,6,synthetique,0.0,0.0,514.449,0.0,0.0,Madagascar,161.36,2,maison individuelle (R+1),Antananarivo,Analamanga,2016.0,10.0,True,validation
+SY-01122-E02,SY-01122,E02,1,1,synthetique,0.0,0.0,0.0,10.776,0.0,Madagascar,75.72,1,maison individuelle (R+0),Antananarivo,Analamanga,2023.0,10.0,True,validation
+SY-01122-E03,SY-01122,E03,4,42,synthetique,5134.325,0.0,307.564,28.211,0.0,Madagascar,75.72,1,maison individuelle (R+0),Antananarivo,Analamanga,2023.0,10.0,True,validation
+SY-01122-E04,SY-01122,E04,3,11,synthetique,0.0,246.763,280.964,0.0,24.646,Madagascar,75.72,1,maison individuelle (R+0),Antananarivo,Analamanga,2023.0,10.0,True,validation
+SY-01122-E05,SY-01122,E05,2,9,synthetique,0.0,0.0,421.993,0.0,0.0,Madagascar,75.72,1,maison individuelle (R+0),Antananarivo,Analamanga,2023.0,10.0,True,validation
+SY-01143-E02,SY-01143,E02,3,4,synthetique,0.0,0.0,0.0,139.069,0.0,Madagascar,360.72,4,maison individuelle (R+3),Antananarivo,Analamanga,2024.0,5.0,True,validation
+SY-01143-E03,SY-01143,E03,5,64,synthetique,9781.689,0.0,1443.382,86.709,0.0,Madagascar,360.72,4,maison individuelle (R+3),Antananarivo,Analamanga,2024.0,5.0,True,validation
+SY-01143-E04,SY-01143,E04,2,16,synthetique,0.0,0.0,1374.637,0.0,40.434,Madagascar,360.72,4,maison individuelle (R+3),Antananarivo,Analamanga,2024.0,5.0,True,validation
+SY-01143-E05,SY-01143,E05,2,17,synthetique,0.0,0.0,2307.219,0.0,0.0,Madagascar,360.72,4,maison individuelle (R+3),Antananarivo,Analamanga,2024.0,5.0,True,validation
+SY-01150-E02,SY-01150,E02,2,6,synthetique,0.0,0.0,0.0,187.379,0.0,Madagascar,393.18,3,maison individuelle (R+2),Antananarivo,Analamanga,2019.0,2.0,True,validation
+SY-01150-E03,SY-01150,E03,4,72,synthetique,0.0,0.0,1674.44,162.813,0.0,Madagascar,393.18,3,maison individuelle (R+2),Antananarivo,Analamanga,2019.0,2.0,True,validation
+SY-01150-E04,SY-01150,E04,3,19,synthetique,0.0,756.192,1203.239,0.0,87.753,Madagascar,393.18,3,maison individuelle (R+2),Antananarivo,Analamanga,2019.0,2.0,True,validation
+SY-01150-E05,SY-01150,E05,2,18,synthetique,0.0,0.0,1935.019,0.0,0.0,Madagascar,393.18,3,maison individuelle (R+2),Antananarivo,Analamanga,2019.0,2.0,True,validation
+SY-01170-E02,SY-01170,E02,2,2,synthetique,0.0,0.0,0.0,14.673,0.0,Madagascar,184.26,2,maison individuelle (R+1),Antananarivo,Analamanga,2020.0,8.0,True,validation
+SY-01170-E03,SY-01170,E03,5,29,synthetique,1200.938,0.0,604.446,20.209,0.0,Madagascar,184.26,2,maison individuelle (R+1),Antananarivo,Analamanga,2020.0,8.0,True,validation
+SY-01170-E04,SY-01170,E04,1,1,synthetique,0.0,0.0,0.0,0.0,20.531,Madagascar,184.26,2,maison individuelle (R+1),Antananarivo,Analamanga,2020.0,8.0,True,validation
+SY-01170-E05,SY-01170,E05,1,5,synthetique,0.0,0.0,145.559,0.0,0.0,Madagascar,184.26,2,maison individuelle (R+1),Antananarivo,Analamanga,2020.0,8.0,True,validation
+SY-01178-E02,SY-01178,E02,3,4,synthetique,0.0,0.0,0.0,100.811,0.0,Madagascar,166.9,2,maison individuelle (R+1),Antananarivo,Analamanga,2020.0,2.0,True,validation
+SY-01178-E03,SY-01178,E03,1,16,synthetique,10126.956,0.0,0.0,0.0,0.0,Madagascar,166.9,2,maison individuelle (R+1),Antananarivo,Analamanga,2020.0,2.0,True,validation
+SY-01178-E04,SY-01178,E04,2,10,synthetique,0.0,730.904,0.0,0.0,43.312,Madagascar,166.9,2,maison individuelle (R+1),Antananarivo,Analamanga,2020.0,2.0,True,validation
+SY-01178-E05,SY-01178,E05,1,5,synthetique,0.0,0.0,150.505,0.0,0.0,Madagascar,166.9,2,maison individuelle (R+1),Antananarivo,Analamanga,2020.0,2.0,True,validation
+SY-01185-E02,SY-01185,E02,2,2,synthetique,0.0,0.0,0.0,56.716,0.0,Madagascar,134.6,2,maison individuelle (R+1),Mahajanga,Boeny,2021.0,6.0,True,validation
+SY-01185-E03,SY-01185,E03,2,16,synthetique,8580.193,0.0,82.238,0.0,0.0,Madagascar,134.6,2,maison individuelle (R+1),Mahajanga,Boeny,2021.0,6.0,True,validation
+SY-01185-E04,SY-01185,E04,3,13,synthetique,0.0,662.062,133.411,0.0,48.736,Madagascar,134.6,2,maison individuelle (R+1),Mahajanga,Boeny,2021.0,6.0,True,validation
+SY-01185-E05,SY-01185,E05,2,11,synthetique,0.0,0.0,708.22,0.0,0.0,Madagascar,134.6,2,maison individuelle (R+1),Mahajanga,Boeny,2021.0,6.0,True,validation
+SY-01189-E02,SY-01189,E02,3,6,synthetique,0.0,0.0,0.0,330.047,0.0,Madagascar,499.36,2,maison individuelle (R+1),Antananarivo,Analamanga,2022.0,11.0,True,validation
+SY-01189-E03,SY-01189,E03,5,85,synthetique,26446.132,0.0,2044.847,147.691,0.0,Madagascar,499.36,2,maison individuelle (R+1),Antananarivo,Analamanga,2022.0,11.0,True,validation
+SY-01189-E04,SY-01189,E04,2,17,synthetique,0.0,0.0,1697.287,0.0,88.856,Madagascar,499.36,2,maison individuelle (R+1),Antananarivo,Analamanga,2022.0,11.0,True,validation
+SY-01189-E05,SY-01189,E05,2,17,synthetique,0.0,0.0,2142.909,0.0,0.0,Madagascar,499.36,2,maison individuelle (R+1),Antananarivo,Analamanga,2022.0,11.0,True,validation
+SY-01205-E02,SY-01205,E02,3,6,synthetique,0.0,0.0,0.0,97.654,0.0,Madagascar,119.63,1,maison individuelle (R+0),Antananarivo,Analamanga,2020.0,5.0,True,validation
+SY-01205-E03,SY-01205,E03,5,71,synthetique,5006.759,0.0,859.354,72.619,0.0,Madagascar,119.63,1,maison individuelle (R+0),Antananarivo,Analamanga,2020.0,5.0,True,validation
+SY-01205-E04,SY-01205,E04,3,12,synthetique,0.0,547.411,153.233,0.0,34.486,Madagascar,119.63,1,maison individuelle (R+0),Antananarivo,Analamanga,2020.0,5.0,True,validation
+SY-01205-E05,SY-01205,E05,2,8,synthetique,0.0,0.0,280.66,0.0,0.0,Madagascar,119.63,1,maison individuelle (R+0),Antananarivo,Analamanga,2020.0,5.0,True,validation
+SY-01207-E02,SY-01207,E02,2,2,synthetique,0.0,0.0,0.0,28.976,0.0,Madagascar,60.31,1,maison individuelle (R+0),Antsiranana,Diana,2016.0,8.0,True,validation
+SY-01207-E03,SY-01207,E03,5,30,synthetique,3005.403,0.0,244.409,16.671,0.0,Madagascar,60.31,1,maison individuelle (R+0),Antsiranana,Diana,2016.0,8.0,True,validation
+SY-01207-E04,SY-01207,E04,3,10,synthetique,0.0,248.097,166.854,0.0,14.669,Madagascar,60.31,1,maison individuelle (R+0),Antsiranana,Diana,2016.0,8.0,True,validation
+SY-01207-E05,SY-01207,E05,2,6,synthetique,0.0,0.0,181.555,0.0,0.0,Madagascar,60.31,1,maison individuelle (R+0),Antsiranana,Diana,2016.0,8.0,True,validation
+SY-01211-E02,SY-01211,E02,3,11,synthetique,0.0,0.0,0.0,413.705,0.0,Madagascar,436.1,5,maison individuelle (R+4),Mahajanga,Boeny,2025.0,9.0,True,validation
+SY-01211-E03,SY-01211,E03,5,107,synthetique,23199.808,0.0,2118.077,193.439,0.0,Madagascar,436.1,5,maison individuelle (R+4),Mahajanga,Boeny,2025.0,9.0,True,validation
+SY-01211-E04,SY-01211,E04,3,24,synthetique,0.0,861.727,1833.014,0.0,115.802,Madagascar,436.1,5,maison individuelle (R+4),Mahajanga,Boeny,2025.0,9.0,True,validation
+SY-01211-E05,SY-01211,E05,2,17,synthetique,0.0,0.0,1797.312,0.0,0.0,Madagascar,436.1,5,maison individuelle (R+4),Mahajanga,Boeny,2025.0,9.0,True,validation
+SY-01215-E02,SY-01215,E02,1,4,synthetique,0.0,0.0,0.0,57.485,0.0,Madagascar,104.1,1,maison individuelle (R+0),Toamasina,Atsinanana,2021.0,10.0,True,validation
+SY-01215-E03,SY-01215,E03,1,2,synthetique,0.0,0.0,73.654,0.0,0.0,Madagascar,104.1,1,maison individuelle (R+0),Toamasina,Atsinanana,2021.0,10.0,True,validation
+SY-01215-E04,SY-01215,E04,2,7,synthetique,0.0,0.0,226.853,0.0,27.52,Madagascar,104.1,1,maison individuelle (R+0),Toamasina,Atsinanana,2021.0,10.0,True,validation
+SY-01215-E05,SY-01215,E05,2,9,synthetique,0.0,0.0,377.804,0.0,0.0,Madagascar,104.1,1,maison individuelle (R+0),Toamasina,Atsinanana,2021.0,10.0,True,validation
+SY-01219-E02,SY-01219,E02,3,7,synthetique,0.0,0.0,0.0,245.491,0.0,Madagascar,368.92,4,maison individuelle (R+3),Toamasina,Atsinanana,2017.0,2.0,True,validation
+SY-01219-E03,SY-01219,E03,4,65,synthetique,0.0,0.0,1400.735,137.022,0.0,Madagascar,368.92,4,maison individuelle (R+3),Toamasina,Atsinanana,2017.0,2.0,True,validation
+SY-01219-E04,SY-01219,E04,3,34,synthetique,0.0,2454.765,1164.413,0.0,65.92,Madagascar,368.92,4,maison individuelle (R+3),Toamasina,Atsinanana,2017.0,2.0,True,validation
+SY-01219-E05,SY-01219,E05,2,18,synthetique,0.0,0.0,1724.571,0.0,0.0,Madagascar,368.92,4,maison individuelle (R+3),Toamasina,Atsinanana,2017.0,2.0,True,validation
+SY-01221-E02,SY-01221,E02,3,3,synthetique,0.0,0.0,0.0,24.928,0.0,Madagascar,68.74,1,maison individuelle (R+0),Toamasina,Atsinanana,2016.0,10.0,True,validation
+SY-01221-E03,SY-01221,E03,5,31,synthetique,1912.4,0.0,376.188,14.409,0.0,Madagascar,68.74,1,maison individuelle (R+0),Toamasina,Atsinanana,2016.0,10.0,True,validation
+SY-01221-E04,SY-01221,E04,2,7,synthetique,0.0,0.0,218.774,0.0,6.811,Madagascar,68.74,1,maison individuelle (R+0),Toamasina,Atsinanana,2016.0,10.0,True,validation
+SY-01221-E05,SY-01221,E05,2,9,synthetique,0.0,0.0,450.543,0.0,0.0,Madagascar,68.74,1,maison individuelle (R+0),Toamasina,Atsinanana,2016.0,10.0,True,validation
+SY-01229-E02,SY-01229,E02,2,2,synthetique,0.0,0.0,0.0,45.204,0.0,Madagascar,540.42,3,maison individuelle (R+2),Fianarantsoa,Haute Matsiatra,2020.0,1.0,True,validation
+SY-01229-E03,SY-01229,E03,5,42,synthetique,3601.27,0.0,1328.652,63.31,0.0,Madagascar,540.42,3,maison individuelle (R+2),Fianarantsoa,Haute Matsiatra,2020.0,1.0,True,validation
+SY-01229-E04,SY-01229,E04,1,2,synthetique,0.0,0.0,0.0,0.0,53.082,Madagascar,540.42,3,maison individuelle (R+2),Fianarantsoa,Haute Matsiatra,2020.0,1.0,True,validation
+SY-01229-E05,SY-01229,E05,1,6,synthetique,0.0,0.0,336.836,0.0,0.0,Madagascar,540.42,3,maison individuelle (R+2),Fianarantsoa,Haute Matsiatra,2020.0,1.0,True,validation
+SY-01231-E02,SY-01231,E02,2,4,synthetique,0.0,0.0,0.0,119.483,0.0,Madagascar,313.32,2,maison individuelle (R+1),Antananarivo,Analamanga,2023.0,6.0,True,validation
+SY-01231-E03,SY-01231,E03,2,3,synthetique,0.0,0.0,255.416,0.0,0.0,Madagascar,313.32,2,maison individuelle (R+1),Antananarivo,Analamanga,2023.0,6.0,True,validation
+SY-01231-E04,SY-01231,E04,2,19,synthetique,0.0,1109.885,699.138,0.0,0.0,Madagascar,313.32,2,maison individuelle (R+1),Antananarivo,Analamanga,2023.0,6.0,True,validation
+SY-01231-E05,SY-01231,E05,1,7,synthetique,0.0,0.0,308.299,0.0,0.0,Madagascar,313.32,2,maison individuelle (R+1),Antananarivo,Analamanga,2023.0,6.0,True,validation
+SY-01238-E02,SY-01238,E02,3,3,synthetique,0.0,0.0,0.0,35.489,0.0,Madagascar,93.54,1,maison individuelle (R+0),Antananarivo,Analamanga,2025.0,12.0,True,validation
+SY-01238-E03,SY-01238,E03,5,33,synthetique,2233.398,0.0,509.338,18.323,0.0,Madagascar,93.54,1,maison individuelle (R+0),Antananarivo,Analamanga,2025.0,12.0,True,validation
+SY-01238-E04,SY-01238,E04,2,9,synthetique,0.0,0.0,416.616,0.0,8.379,Madagascar,93.54,1,maison individuelle (R+0),Antananarivo,Analamanga,2025.0,12.0,True,validation
+SY-01238-E05,SY-01238,E05,2,10,synthetique,0.0,0.0,645.561,0.0,0.0,Madagascar,93.54,1,maison individuelle (R+0),Antananarivo,Analamanga,2025.0,12.0,True,validation
+SY-01241-E02,SY-01241,E02,2,6,synthetique,0.0,0.0,0.0,187.144,0.0,Madagascar,361.8,3,maison individuelle (R+2),Toamasina,Atsinanana,2019.0,5.0,True,validation
+SY-01241-E03,SY-01241,E03,5,99,synthetique,12306.756,0.0,2041.603,176.547,0.0,Madagascar,361.8,3,maison individuelle (R+2),Toamasina,Atsinanana,2019.0,5.0,True,validation
+SY-01241-E04,SY-01241,E04,2,18,synthetique,0.0,670.757,1179.36,0.0,0.0,Madagascar,361.8,3,maison individuelle (R+2),Toamasina,Atsinanana,2019.0,5.0,True,validation
+SY-01241-E05,SY-01241,E05,1,6,synthetique,0.0,0.0,1028.124,0.0,0.0,Madagascar,361.8,3,maison individuelle (R+2),Toamasina,Atsinanana,2019.0,5.0,True,validation
+SY-01245-E02,SY-01245,E02,1,1,synthetique,0.0,0.0,0.0,10.856,0.0,Madagascar,282.72,4,maison individuelle (R+3),Toamasina,Atsinanana,2020.0,12.0,True,validation
