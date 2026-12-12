@@ -7,7 +7,7 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-iolty}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB:-iolty}
-
+      
     command:
       - postgres
       - -c
@@ -39,8 +39,7 @@ services:
     environment:
       ENVIRONMENT: production
 
-      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-iolty}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-iolty}
-
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-iolty}:${POSTGRES_PASSWORD_ENCODED}@db:5432/${POSTGRES_DB:-iolty}
       JWT_SECRET: ${JWT_SECRET}
       MFA_ENCRYPTION_KEY: ${MFA_ENCRYPTION_KEY}
 
