@@ -22,19 +22,19 @@ function Stat({ label, value, detail, to }: { label: string; value: string; deta
   const body = (
     <>
       <p className="text-footnote text-label-2 font-medium">{label}</p>
-      <p className="font-tech text-title1 mt-1 font-bold">{value}</p>
+      <p className="font-display text-title1 my-2 font-semibold tabular-nums">{value}</p>
       {detail ? <p className="text-footnote text-label-3">{detail}</p> : null}
     </>
   )
   return to ? (
     <Link
       to={to}
-      className="rounded-card border-separator bg-surface shadow-card hover:bg-fill/40 border p-5 transition-colors"
+      className="rounded-card border-separator bg-surface hover:border-accent/50 border p-5 transition-colors"
     >
       {body}
     </Link>
   ) : (
-    <div className="rounded-card border-separator bg-surface shadow-card border p-5">{body}</div>
+    <div className="rounded-card border-separator bg-surface border p-5">{body}</div>
   )
 }
 
@@ -47,9 +47,13 @@ export function DashboardPage() {
   if (stats.isError) return <ErrorState error={stats.error} onRetry={() => void stats.refetch()} />
   const s = stats.data
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader title="Tableau de bord" description="Vue d’ensemble des comptes et de la sécurité." />
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="atelier-dashboard flex flex-col gap-6">
+      <PageHeader
+        eyebrow="Administration"
+        title="Tableau de bord"
+        description="Vue d’ensemble des comptes et de la sécurité."
+      />
+      <div className="atelier-metrics grid sm:grid-cols-2 xl:grid-cols-4">
         <Stat label="Utilisateurs" value={s.total_users.toLocaleString('fr-FR')} to="/admin/utilisateurs" />
         <Stat
           label="Double authentification"

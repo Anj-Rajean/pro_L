@@ -31,8 +31,14 @@ describe('Tableau de bord du client', () => {
   })
 
   it('montre le projet le plus récent, puis celui que le client choisit', async () => {
-    const recent = project({ status: 'en_cours', last_activity_at: '2026-12-07T08:00:00Z' })
-    const other = project({ id: 'p-2', reference: 'PRJ-00002', name: 'Maison à Itaosy', status: 'planifie' })
+    const recent = project({ progress: 42, status: 'en_cours', last_activity_at: '2026-12-07T08:00:00Z' })
+    const other = project({
+      progress: 0,
+      id: 'p-2',
+      reference: 'PRJ-00002',
+      name: 'Maison à Itaosy',
+      status: 'planifie',
+    })
     const { user, unmount } = renderAs(clientUser(), '/espace', '/espace', <SpacePage />, [
       http.get('/api/v1/projects/:id', ({ params }) =>
         HttpResponse.json(params.id === 'p-2' ? other : recent),
@@ -40,8 +46,10 @@ describe('Tableau de bord du client', () => {
       ...api({ projects: [other, recent], demands: [demand({ status: 'acceptee' })] }),
     ])
     expect(await screen.findByRole('heading', { name: 'Maison à Ivato' })).toBeInTheDocument()
+    expect(document.querySelector('use[data-progress]')).toHaveAttribute('data-progress', '42')
     await user.selectOptions(screen.getByLabelText('Projet affiché'), 'p-2')
     expect(screen.getByRole('heading', { name: 'Maison à Itaosy' })).toBeInTheDocument()
+    expect(document.querySelector('use[data-progress]')).toHaveAttribute('data-progress', '0')
     unmount()
     expect(window.localStorage.getItem('iolty.projet-principal')).toBe('p-2')
   })

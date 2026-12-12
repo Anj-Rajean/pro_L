@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IOLTY · Comparaison de la simulation</title>
+<style>
+body{margin:3vw;color:#171717;background:#fafafa;font:16px/1.5 system-ui}h1{letter-spacing:-.045em;margin:0}header{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;margin-bottom:1rem}
+select{font:inherit;padding:.45rem;background:white;border-radius:.5rem}
+main{display:grid;grid-template-columns:1fr 1fr;gap:1.25rem}figure{margin:0;min-width:0}figcaption{font-weight:600;margin-bottom:.45rem;color:#0a7c6e}img{display:block;width:100%;border-radius:.6rem}
+section{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr))}
+@media(max-width:850px){main{grid-template-columns:1fr}}
+</style>
+<header><h1>IOLTY · Simulation</h1>
+<label>Largeur <select><option>375</option><option>768</option><option>1024</option><option selected>1440</option><option>1920</option></select> px</label></header>
+<main>
+<figure><figcaption>Avant</figcaption><a href="avant1440.png"><img src="avant1440.png" alt="Ancien formulaire et dessin SVG"></a></figure>
+<figure><figcaption>Après</figcaption><a href="apres1440.png"><img src="apres1440.png" alt="Configurateur et modèle 3D"></a></figure>
+</main>
+<p>Captures Chromium à 980 px de hauteur. Cliquez sur une capture pour la voir en taille réelle. Le catalogue IA a été simulé pendant la vérification.</p>
+<h2>Les quinze perspectives</h2>
+<section></section>
+<script>
+document.querySelector('select').onchange=e=>document.querySelectorAll('main img').forEach((img,i)=>{
+ img.src=img.parentNode.href=(i?'apres':'avant')+e.target.value+'.png'
+})
+;['Sava','Ravina','Imerina','Vato','Ala','Mizu','Oliva','Horizon','Tendry','Akany','Fihavanana','Rivotra','Nosy','Forge','Tokotany'].forEach((name,i)=>{
+ const fig=document.createElement('figure')
+ const img=new Image()
+ img.src='../../frontend/public/maisons/'+i+'.webp'
+ img.alt='Perspective de '+name
+ const title=document.createElement('figcaption')
+ title.textContent=name
+ fig.append(title,img)
+ document.querySelector('section').append(fig)
+})
+</script>
+</html>

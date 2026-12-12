@@ -1,3 +1,4 @@
+import { Catalogue } from '../architecture/Catalogue'
 import { useEffect } from 'react'
 import { useLocation } from 'react-router'
 
@@ -38,8 +39,9 @@ export function LandingPage() {
         Aller au contenu
       </a>
       <PublicHeader section={section} />
-      <main id="contenu">
+      <main className="atelier-landing" id="contenu">
         <HeroSection />
+        <Catalogue />
         <ProductOverview />
         <ConstructionJourney />
         <SimulationPreview />

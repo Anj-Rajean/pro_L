@@ -35,7 +35,12 @@ export function AppShell() {
   const [menu, setMenu] = useState<{ name: string; at: string } | null>(null)
   const name = menu?.at === pathname ? menu.name : null
   const setOpen = (next: string | null) => setMenu(next ? { name: next, at: pathname } : null)
-  const width = WIDE.test(pathname) && !FORM.test(pathname) ? 'max-w-[90rem]' : 'max-w-6xl'
+  const width =
+    pathname === '/simulation'
+      ? 'max-w-[94rem]'
+      : WIDE.test(pathname) && !FORM.test(pathname)
+        ? 'max-w-[90rem]'
+        : 'max-w-6xl'
   const mobileOpen = name === MOBILE
   const flyout = mobileOpen ? null : name
 

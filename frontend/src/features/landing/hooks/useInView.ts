@@ -1,23 +1,30 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 
-import { prefersReducedMotion } from '@/lib/motion'
+import { onReducedMotion, prefersReducedMotion } from '@/lib/motion'
 
 const supported = () => typeof IntersectionObserver !== 'undefined'
 
 /** Vrai dès que l'élément a été visible une fois. `margin` : distance d'anticipation (chargement différé). */
 export function useInView<T extends Element>(
   margin = '0px 0px -15% 0px',
+  threshold = 0,
 ): [ref: RefObject<T | null>, seen: boolean] {
   const ref = useRef<T>(null)
   const [seen, setSeen] = useState(() => !supported())
   useEffect(() => {
     if (seen || !ref.current) return
-    const observer = new IntersectionObserver(([entry]) => entry?.isIntersecting && setSeen(true), {
-      rootMargin: margin,
-    })
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting && e.intersectionRatio >= threshold)) setSeen(true)
+      },
+      {
+        rootMargin: margin,
+        threshold,
+      },
+    )
     observer.observe(ref.current)
     return () => observer.disconnect()
-  }, [seen, margin])
+  }, [seen, margin, threshold])
   return [ref, seen]
 }
 
@@ -27,12 +34,20 @@ export function useInView<T extends Element>(
  */
 export function useSequence(active: boolean, delays: readonly number[]): number {
   const last = delays.length
-  const [still] = useState(prefersReducedMotion)
-  const [step, setStep] = useState(0)
+  const [step, setStep] = useState(() => (prefersReducedMotion() ? last : 0))
+  const done = step === last
   useEffect(() => {
-    if (!active || still) return
-    const timers = delays.map((delay, i) => setTimeout(() => setStep(i + 1), delay))
-    return () => timers.forEach(clearTimeout)
-  }, [active, still, delays])
-  return still ? last : step
+    if (done) return
+    const timers = active ? delays.map((delay, i) => setTimeout(() => setStep(i + 1), delay)) : []
+    const stop = () => timers.forEach(clearTimeout)
+    const unsubscribe = onReducedMotion(() => {
+      stop()
+      setStep(last)
+    })
+    return () => {
+      stop()
+      unsubscribe?.()
+    }
+  }, [active, delays, done, last])
+  return step
 }

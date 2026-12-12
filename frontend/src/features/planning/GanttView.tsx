@@ -160,14 +160,14 @@ export function GanttView({ project, rows, today, onOpen, fromStart }: ViewProps
       ) : null}
       <div
         ref={scroller}
-        className="rounded-card border-separator bg-surface shadow-card max-h-[75dvh] overflow-auto border [--gantt-left:8.5rem] sm:[--gantt-left:16rem]"
+        className="rounded-card border-separator bg-surface max-h-[75dvh] overflow-auto border [--gantt-left:8.5rem] sm:[--gantt-left:16rem]"
       >
         <div className="relative" style={{ width: `calc(var(--gantt-left) + ${width}px)` }}>
           <div
-            className="border-separator bg-surface sticky top-0 z-20 flex border-b"
+            className="border-separator bg-surface-2 sticky top-0 z-20 flex border-b"
             style={{ height: HEADER }}
           >
-            <div className="bg-surface border-separator text-footnote text-label-2 sticky left-0 z-10 flex w-[var(--gantt-left)] shrink-0 items-end border-r px-3 pb-2 font-medium">
+            <div className="bg-surface-2 border-separator text-footnote text-label sticky left-0 z-10 flex w-[var(--gantt-left)] shrink-0 items-end border-r px-3 pb-2 font-medium">
               Tâche
             </div>
             <div aria-hidden="true" className="relative flex-1">
@@ -176,7 +176,7 @@ export function GanttView({ project, rows, today, onOpen, fromStart }: ViewProps
                 return (
                   <div
                     key={d}
-                    className="border-separator text-caption absolute top-0 h-6 overflow-hidden border-l px-1.5 pt-1 font-semibold whitespace-nowrap"
+                    className="border-separator text-caption absolute top-0 h-6 overflow-hidden border-l px-1.5 pt-1 font-semibold whitespace-nowrap tabular-nums"
                     style={{ left: x(d), width: (end - d) * px }}
                   >
                     {monthLabel(d)}

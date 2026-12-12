@@ -14,7 +14,7 @@ export function SimulationLayout() {
     <div className="flex min-h-dvh flex-col">
       {/* Session en cours de restauration : pas de menu public affiché un instant par erreur. */}
       {status === 'loading' ? null : <PublicHeader />}
-      <main id="contenu" className="mx-auto w-full max-w-5xl flex-1 px-4 pt-24 pb-8 sm:px-6 sm:pt-28">
+      <main id="contenu" className="mx-auto w-full max-w-[94rem] flex-1 px-4 pt-24 pb-8 sm:px-6 sm:pt-28">
         {status === 'loading' ? <PageSkeleton /> : <Outlet />}
       </main>
       <Footer />

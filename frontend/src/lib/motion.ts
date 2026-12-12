@@ -4,11 +4,22 @@ import { useRef, type RefObject } from 'react'
 
 gsap.registerPlugin(useGSAP)
 
+const query = '(prefers-reduced-motion: reduce)'
+
+/** Termine une animation en cours si le réglage système change. */
+export function onReducedMotion(finish: () => void) {
+  if (typeof window.matchMedia !== 'function') return
+  const media = window.matchMedia(query)
+  const changed = () => {
+    if (media.matches) finish()
+  }
+  media.addEventListener('change', changed)
+  return () => media.removeEventListener('change', changed)
+}
+
 /** Vrai si l'utilisateur a demandé moins d'animations : l'état final s'affiche directement. */
 export function prefersReducedMotion(): boolean {
-  return (
-    typeof window.matchMedia !== 'function' || window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  )
+  return typeof window.matchMedia !== 'function' || window.matchMedia(query).matches
 }
 
 /**
@@ -23,13 +34,16 @@ export function useEnter<T extends HTMLElement>(
   useGSAP(
     () => {
       if (!ref.current || prefersReducedMotion()) return
-      gsap.from(ref.current, {
+      const tween = gsap.from(ref.current, {
         autoAlpha: 0,
         y: 8,
         duration: 0.22,
         ease: 'power2.out',
-        clearProps: 'all',
+        clearProps: 'opacity,visibility,transform',
         ...vars,
+      })
+      return onReducedMotion(() => {
+        tween.progress(1)
       })
     },
     { dependencies: [key], revertOnUpdate: true },

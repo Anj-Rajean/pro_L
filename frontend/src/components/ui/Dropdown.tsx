@@ -91,7 +91,7 @@ export function Dropdown({
           aria-label={label}
           onKeyDown={onKeyDown}
           className={cn(
-            'animate-sheet-in glass glass-strong absolute z-40 mt-2 min-w-56 rounded-[1.25rem] p-1.5',
+            'animate-sheet-in bg-surface border-separator shadow-raised rounded-card absolute z-40 mt-2 min-w-56 border p-1.5',
             align === 'end' ? 'right-0' : 'left-0',
           )}
         >

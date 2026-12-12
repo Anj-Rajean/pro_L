@@ -69,8 +69,8 @@ export function BarChart({
               >
                 <span
                   className={cn(
-                    'bg-accent block w-full max-w-4 rounded-t-[4px] transition-opacity',
-                    active !== null && active !== i && 'opacity-40',
+                    'bg-accent block w-full max-w-4 rounded-t-sm transition-opacity',
+                    active !== null && active !== i && 'opacity-55',
                   )}
                   style={{ height: d.value === 0 ? 0 : `max(2px, ${(d.value / max) * 100}%)` }}
                 />
@@ -120,10 +120,13 @@ export function HBarList({
       <h2 className="text-headline font-semibold">{title}</h2>
       <dl className="flex flex-col gap-2.5">
         {data.map((d) => (
-          <div key={d.key} className="grid grid-cols-[7rem_1fr_2.5rem] items-center gap-3">
+          <div
+            key={d.key}
+            className="grid grid-cols-[minmax(4rem,7rem)_minmax(2rem,1fr)_3rem] items-center gap-3"
+          >
             <dt className="text-footnote text-label-2 truncate">{d.label}</dt>
-            <div className="bg-fill h-2 rounded-full" aria-hidden="true">
-              <div className="bg-accent h-2 rounded-full" style={{ width: `${(d.count / max) * 100}%` }} />
+            <div className="bg-fill h-2.5 rounded-sm" aria-hidden="true">
+              <div className="bg-accent h-2.5 rounded-sm" style={{ width: `${(d.count / max) * 100}%` }} />
             </div>
             <dd className="text-footnote text-right font-semibold tabular-nums">{d.count}</dd>
           </div>

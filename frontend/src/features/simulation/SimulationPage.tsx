@@ -1,5 +1,6 @@
+import { Compare } from '../architecture/Compare'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, Calculator, ArrowDown } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link, useNavigate, useSearchParams } from 'react-router'
@@ -28,7 +29,8 @@ import { AiEstimateView } from '../ai/AiResultParts'
 import { useAiCatalog } from '../ai/queries'
 import type { AiProjectResult } from '../ai/types'
 import { CharacteristicsFields } from '../business/CharacteristicsFields'
-import { LiveHouse } from '../business/LiveHouse'
+import { Studio } from '../architecture/Studio'
+import { plans, preset, defaultPlan } from '../architecture/models'
 import { keys, useApiMutation } from '../business/queries'
 import {
   CHARACTERISTIC_FIELDS,
@@ -49,7 +51,11 @@ export function SimulationPage() {
   const aiCatalog = useAiCatalog()
   // « Détails du projet » pour l'IA : préremplis dès que le catalogue est chargé, puis modifiés.
   const [editedDetails, setDetails] = useState<V2Values | null>(null)
-  const details =
+  const [params] = useSearchParams()
+  const initial = plans.find((p) => p.name === params.get('modele'))
+  const [plan, setPlan] = useState(initial ?? defaultPlan)
+  const [selected, mark] = useState(!!initial)
+  const defaults =
     editedDetails ??
     (aiCatalog.data
       ? v2Initial(aiCatalog.data, [...aiCatalog.data.v2_detail_fields, ...V2_OVERRIDES], V2_OVERRIDES)
@@ -58,16 +64,28 @@ export function SimulationPage() {
   const [detailsOpen, setDetailsOpen] = useState(false)
   const [general, setGeneral] = useState<string | null>(null)
   const [label, setLabel] = useState('')
-  const [params] = useSearchParams()
+  const details =
+    selected && !editedDetails && defaults && 'nb_chambres' in defaults
+      ? { ...defaults, nb_chambres: String(plan.beds) }
+      : defaults
+  const [revision, renew] = useState(() => new AbortController())
+  function invalidate() {
+    revision.abort()
+    renew(new AbortController())
+    setResult(null)
+  }
   const [given] = useState(() => characteristicsFromParams(params))
-  const { register, handleSubmit, setError, getValues, formState, control } = useForm<CharacteristicsForm>({
-    resolver: zodResolver(characteristicsSchema),
-    // Le modèle d'IA exige une région : celle de la maison de référence est proposée, modifiable.
-    defaultValues: {
-      ...(given ?? CHARACTERISTICS_DEFAULTS),
-      region: (given ?? CHARACTERISTICS_DEFAULTS).region || AI_DEFAULT_REGION,
-    },
-  })
+  const { reset, register, handleSubmit, setError, getValues, formState, control } =
+    useForm<CharacteristicsForm>({
+      resolver: zodResolver(characteristicsSchema),
+      // Le modèle d'IA exige une région : celle de la maison de référence est proposée, modifiable.
+      defaultValues: initial
+        ? preset(initial, AI_DEFAULT_REGION)
+        : {
+            ...(given ?? CHARACTERISTICS_DEFAULTS),
+            region: (given ?? CHARACTERISTICS_DEFAULTS).region || AI_DEFAULT_REGION,
+          },
+    })
   const save = useApiMutation<Simulation>(
     () => ({
       path: '/simulations',
@@ -99,15 +117,16 @@ export function SimulationPage() {
     for (const [k, v] of Object.entries(v2Payload(aiCatalog.data, details))) {
       ;(V2_OVERRIDES.includes(k) ? overrides : rest)[k] = v
     }
+
     try {
-      setResult(
-        await api<AiProjectResult>('/ai/simulation', {
-          method: 'POST',
-          body: { ...characteristicsPayload(values), ...overrides, details: rest },
-          auth: false,
-        }),
-      )
+      const prediction = await api<AiProjectResult>('/ai/simulation', {
+        method: 'POST',
+        body: { ...characteristicsPayload(values), ...overrides, details: rest },
+        auth: false,
+      })
+      if (!revision.signal.aborted) setResult(prediction)
     } catch (error) {
+      if (revision.signal.aborted) return
       setResult(null)
       // Erreur sur un détail (details.x) ou une précision : rattachée à son champ, section ouverte.
       const onDetails =
@@ -133,6 +152,21 @@ export function SimulationPage() {
     void onSubmit()
   }, [given, onSubmit, catalogReady])
 
+  const feedback = useRef<HTMLDivElement>(null)
+  const form = useRef<HTMLFormElement>(null)
+  useEffect(() => {
+    if (formState.isSubmitting) return
+    const invalid = form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')
+    if (invalid) {
+      const panel = invalid.closest('details')
+      if (panel) panel.open = true
+      invalid.focus({ preventScroll: true })
+      invalid.scrollIntoView({ block: 'center' })
+    } else if (general || result) {
+      feedback.current?.focus({ preventScroll: true })
+      feedback.current?.scrollIntoView({ block: 'start' })
+    }
+  }, [formState.isSubmitting, formState.submitCount, general, result])
   const onSave = async (next: 'list' | 'request') => {
     try {
       const sim = await save.mutateAsync(undefined)
@@ -144,7 +178,7 @@ export function SimulationPage() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="atelier-studio flex flex-col gap-4">
       <GridBackground />
       {user ? (
         <>
@@ -160,84 +194,137 @@ export function SimulationPage() {
             description={
               canSave
                 ? 'Estimez votre projet, puis enregistrez-le ou demandez une étude à un ingénieur.'
-                : 'Estimation rapide du coût, de la durée et des matériaux. Rien n’est enregistré.'
+                : 'Estimez le coût, les délais et les matériaux.'
             }
           />
         </>
       ) : (
         <div>
-          <h1 className="text-title3 sm:text-title2 font-bold">Simuler ma construction</h1>
+          <p className="atelier-index mb-2">Atelier de conception</p>
+          <h1 className="atelier-heading">Simuler ma construction</h1>
           <p className="text-body text-label-2 mt-1">
-            Décrivez votre future maison pour obtenir une première estimation du coût, de la durée et des
-            matériaux.
+            Ajustez votre maison, puis estimez le budget, les délais et les matériaux.
           </p>
         </div>
       )}
-      <p className="text-body text-label-2">
-        L’estimation est calculée par intelligence artificielle (expérimentale).{' '}
-        <Link to="/simulation/ia" className="text-accent font-semibold hover:underline">
-          Saisir toutes les variables du modèle
-        </Link>
-      </p>
       <Card>
-        <form onSubmit={(e) => void onSubmit(e)} noValidate className="flex flex-col gap-6">
-          {general ? <Alert>{general}</Alert> : null}
-          <div className="grid gap-6 lg:grid-cols-[1fr_22rem] lg:items-start">
+        <form
+          ref={form}
+          onChange={(e) => {
+            if (e.target.getAttribute('name')) invalidate()
+          }}
+          onSubmit={(e) => void onSubmit(e)}
+          noValidate
+          className="flex flex-col gap-6"
+        >
+          <Studio
+            plan={plan}
+            control={control}
+            details={details}
+            result={result}
+            choose={(p) => {
+              setPlan(p)
+              mark(true)
+              reset(preset(p, getValues('region')))
+              setDetails(null)
+              setDetailErrors({})
+              setGeneral(null)
+              invalidate()
+            }}
+          >
             <CharacteristicsFields register={register} errors={formState.errors} />
-            <LiveHouse control={control} />
-          </div>
+          </Studio>
           {aiCatalog.data && details ? (
             <AiDetailsFields
               catalog={aiCatalog.data}
               values={details}
-              onChange={setDetails}
+              onChange={(v) => {
+                invalidate()
+                setDetails(v)
+              }}
               errors={detailErrors}
               open={detailsOpen}
               onToggle={setDetailsOpen}
             />
           ) : null}
-          <div>
-            <Button type="submit" loading={formState.isSubmitting}>
-              Estimer
-            </Button>
+          <div className="estimate-actions">
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold">
+                {plan.name}{' '}
+                <span className="text-label-2 font-normal">
+                  · {formState.isSubmitting ? 'Calcul en cours…' : 'Estimation IA'}
+                </span>
+              </p>
+              <Link to="/simulation/ia" className="text-accent text-footnote font-medium hover:underline">
+                Simulation avancée
+              </Link>
+            </div>
+            {result ? (
+              <Button onClick={() => feedback.current?.scrollIntoView({ block: 'start' })}>
+                Voir le résultat <ArrowDown size={16} />
+              </Button>
+            ) : (
+              <Button
+                type="submit"
+                loading={formState.isSubmitting}
+                icon={<Calculator size={17} aria-hidden="true" />}
+              >
+                Estimer
+              </Button>
+            )}
           </div>
         </form>
       </Card>
-      {result ? (
-        <Card>
-          <AiEstimateView result={result} />
-          {canSave ? (
-            <div className="border-separator mt-6 border-t pt-6">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-                <Input
-                  label="Nom de la simulation (facultatif)"
-                  value={label}
-                  maxLength={120}
-                  onChange={(e) => setLabel(e.target.value)}
-                  className="sm:min-w-72"
-                />
-                <Button variant="secondary" disabled={save.isPending} onClick={() => void onSave('list')}>
-                  Enregistrer
-                </Button>
-                {can('demands.create') ? (
-                  <Button disabled={save.isPending} onClick={() => void onSave('request')}>
-                    Enregistrer et demander une étude
+      <div
+        ref={feedback}
+        tabIndex={-1}
+        className="flex scroll-mt-28 flex-col gap-4 empty:hidden focus:outline-none"
+      >
+        {general ? <Alert>{general}</Alert> : null}
+        <Compare current={result ? { name: plan.name, form: getValues(), result } : null} />
+        {result ? (
+          <Card>
+            <p className="text-label-2 text-footnote mb-3">
+              Source · Simulation IA expérimentale {result.model_version} · {plan.name}
+            </p>
+            <AiEstimateView result={result} />
+            {canSave ? (
+              <div className="border-separator mt-6 border-t pt-6">
+                <p className="text-footnote text-label-2 mb-3">
+                  La sauvegarde conserve les caractéristiques de construction. Le style, les options visuelles
+                  et les détails IA restent dans cette page.
+                </p>
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+                  <Input
+                    label="Nom de la simulation (facultatif)"
+                    value={label}
+                    maxLength={120}
+                    onChange={(e) => setLabel(e.target.value)}
+                    className="sm:min-w-72"
+                  />
+                  <Button variant="secondary" disabled={save.isPending} onClick={() => void onSave('list')}>
+                    Enregistrer
                   </Button>
-                ) : null}
+                  {can('demands.create') ? (
+                    <Button disabled={save.isPending} onClick={() => void onSave('request')}>
+                      Enregistrer et demander une étude
+                    </Button>
+                  ) : null}
+                </div>
               </div>
-            </div>
-          ) : !user ? (
-            <div className="border-separator mt-6 border-t pt-6">
-              <p className="text-body text-label-2">
-                <Link to="/inscription" className="text-accent font-semibold hover:underline">
-                  Créez un compte
-                </Link>{' '}
-                pour enregistrer vos simulations et demander une étude à un ingénieur.
-              </p>
-            </div>
-          ) : null}
-        </Card>
-      ) : null}
+            ) : !user ? (
+              <div className="border-separator mt-6 border-t pt-6">
+                <p className="text-body text-label-2">
+                  <Link to="/inscription" className="text-accent font-semibold hover:underline">
+                    Créez un compte
+                  </Link>{' '}
+                  pour enregistrer vos simulations et demander une étude à un ingénieur.
+                </p>
+              </div>
+            ) : null}
+          </Card>
+        ) : null}
+      </div>
     </div>
   )
 }

@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import { finishPreset, groundSkin } from './finishingPresets'
 import { HouseFloor, type FloorPlan } from './HouseFloor'
 import { HouseRoof } from './HouseRoof'
@@ -25,6 +26,7 @@ function planOf(spec: HouseSpec, house: ReturnType<typeof layout>['house']): Flo
 }
 
 export type HouseIllustrationProps = HouseSpec & {
+  progress?: number
   size?: IllustrationSize
   /** Mention « Illustration indicative » sous le dessin. */
   note?: boolean
@@ -36,6 +38,7 @@ export type HouseIllustrationProps = HouseSpec & {
  * ni plan, ni échelle architecturale. Le texte voisin porte l'information.
  */
 export function HouseIllustration({
+  progress,
   size = 'medium',
   note = false,
   className,
@@ -47,20 +50,10 @@ export function HouseIllustration({
   const plan = planOf(spec, house)
   const shape = roofShapeOf(spec)
   const top = floors - 1
-  const svg = (
-    <svg
-      viewBox={`0 0 ${VIEW.width} ${VIEW.height}`}
-      preserveAspectRatio="xMidYMax meet"
-      aria-hidden="true"
-      focusable="false"
-      data-floors={floors}
-      data-roof={shape}
-      data-finish={spec.finishingLevel}
-      data-category={surfaceCategory(spec.surface)}
-      className={cn('house-ill block w-full', note ? 'min-h-0 flex-1' : (className ?? HEIGHT[size]))}
-      fill="none"
-      strokeLinejoin="round"
-    >
+  const id = useId()
+  const reveal = progress === undefined ? null : Math.min(100, Math.max(0, progress))
+  const drawing = (
+    <>
       <HouseTerrain frame={frame} site={site} house={house} door={[plan.door - 0.25, plan.door + 0.25]} />
       {Array.from({ length: floors }, (_, level) => (
         <HouseFloor
@@ -81,6 +74,36 @@ export function HouseIllustration({
         wall={top === 0 ? groundSkin(spec.wallMaterial, spec.finishingLevel, preset) : preset.wall}
         luxury={preset.accent !== null}
       />
+    </>
+  )
+  const svg = (
+    <svg
+      viewBox={`0 0 ${VIEW.width} ${VIEW.height}`}
+      preserveAspectRatio="xMidYMax meet"
+      aria-hidden="true"
+      focusable="false"
+      data-floors={floors}
+      data-roof={shape}
+      data-finish={spec.finishingLevel}
+      data-category={surfaceCategory(spec.surface)}
+      className={cn('house-ill block w-full', note ? 'min-h-0 flex-1' : (className ?? HEIGHT[size]))}
+      fill="none"
+      strokeLinejoin="round"
+    >
+      {reveal === null ? (
+        drawing
+      ) : (
+        <>
+          <defs>
+            <g id={id}>{drawing}</g>
+            <clipPath id={id + '-reveal'}>
+              <rect width={VIEW.width} height={VIEW.height} y={VIEW.height * (1 - reveal / 100)} />
+            </clipPath>
+          </defs>
+          <use href={'#' + id} opacity=".28" style={{ filter: 'grayscale(1)' }} />
+          <use href={'#' + id} clipPath={'url(#' + id + '-reveal)'} data-progress={reveal} />
+        </>
+      )}
     </svg>
   )
   if (!note) return svg

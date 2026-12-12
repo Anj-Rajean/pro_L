@@ -60,7 +60,7 @@ export function Field({ label, error, hint, required, className, hideLabel, chil
 export const controlClass = cn(
   'h-11 w-full rounded-control border border-control bg-surface px-3.5 text-body max-md:text-base text-label',
   'placeholder:text-label-3 transition-[border-color,box-shadow] duration-150',
-  'hover:border-label-3 focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent-soft',
+  'hover:border-label-3 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft',
   'aria-[invalid=true]:border-danger aria-[invalid=true]:focus:ring-danger-soft',
   'disabled:cursor-not-allowed disabled:bg-fill disabled:text-label-3',
 )

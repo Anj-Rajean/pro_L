@@ -15,6 +15,17 @@ const base: HouseSpec = {
 const draw = (spec: Partial<HouseSpec> = {}) => render(<HouseIllustration {...base} {...spec} />).container
 
 describe('HouseIllustration', () => {
+  it.each([
+    [0, 340],
+    [50, 170],
+    [100, 0],
+  ])('révèle les couleurs à %i %% du chantier', (progress, y) => {
+    const { container } = render(<HouseIllustration {...base} progress={progress} />)
+    expect(container.querySelector('clipPath rect')).toHaveAttribute('y', String(y))
+    expect(container.querySelector('use[data-progress]')).toHaveAttribute('data-progress', String(progress))
+    expect(container.querySelectorAll('[data-part="niveau"]')).toHaveLength(base.floorCount)
+  })
+
   it.each([1, 2, 3, 4, 5])('dessine %i niveau(x), toiture posée au-dessus du dernier', (floorCount) => {
     const svg = draw({ floorCount }).querySelector('svg')
     expect(svg).toHaveAttribute('data-floors', String(floorCount))

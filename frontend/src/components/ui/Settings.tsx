@@ -120,7 +120,7 @@ export function SecurityCard({
 
 export function Card({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div className={cn('rounded-card border-separator bg-surface shadow-card border p-5 sm:p-6', className)}>
+    <div className={cn('rounded-card border-separator bg-surface border p-4 sm:p-6', className)}>
       {children}
     </div>
   )
@@ -142,10 +142,10 @@ export function PageHeader({
     <header className="mb-2 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
         {eyebrow ? (
-          <p className="text-footnote text-label-2 mb-1 font-medium tabular-nums">{eyebrow}</p>
+          <p className="text-footnote text-accent mb-1 font-semibold tabular-nums">{eyebrow}</p>
         ) : null}
         <h1 className="text-title3 sm:text-title2 lg:text-title1 font-bold">{title}</h1>
-        {description ? <div className="text-body text-label-2 mt-1.5">{description}</div> : null}
+        {description ? <div className="text-body text-label-2 mt-2 max-w-prose">{description}</div> : null}
       </div>
       {actions ? <div className="flex shrink-0 flex-wrap gap-2">{actions}</div> : null}
     </header>

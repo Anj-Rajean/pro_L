@@ -14,6 +14,7 @@ import { navItemClass } from './navItem'
 const LINKS = [
   { to: '/#fonctionnalites', id: 'fonctionnalites', label: 'Fonctionnalités' },
   { to: '/#parcours', id: 'parcours', label: 'Comment ça marche' },
+  { to: '/#modeles', id: 'modeles', label: 'Modèles' },
   { to: '/simulation', id: 'simulation', label: 'Simulation' },
   { to: '/#a-propos', id: 'a-propos', label: 'À propos' },
 ]
@@ -62,7 +63,7 @@ export function PublicHeader({ section }: { section?: string | null }) {
   const ref = useEnter<HTMLElement>(undefined, { y: -12, duration: 0.4 })
   return (
     <GlassHeader ref={ref} wide strong>
-      <Brand className="shrink-0" compact />
+      <Brand className="atelier-brand shrink-0" />
       <nav aria-label="Navigation principale" className="mx-auto hidden lg:block">
         <ul className="relative flex items-center">
           <NavPill active={active} />

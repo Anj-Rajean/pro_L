@@ -9,7 +9,7 @@ import { PertView } from '../../planning/PertView'
 import { TableView } from '../../planning/TableView'
 import { TaskSheet } from '../../planning/TaskSheet'
 import { DEMO_PROJECT, DEMO_ROWS, DEMO_TODAY } from '../data/demo'
-import { TabPanel, Tabs } from './ui'
+import { Play, TabPanel, Tabs } from './ui'
 
 const VIEWS = {
   gantt: GanttView,
@@ -45,19 +45,23 @@ export default function DemoViews({ id, rows }: { id: string; rows: Row[] }) {
         onChange={setView}
         className="mb-5"
       />
-      <TabPanel id={id} value={view} className="play-gantt">
-        {rows.length ? (
-          <View
-            project={DEMO_PROJECT}
-            rows={rows}
-            today={DEMO_TODAY}
-            fromStart
-            onOpen={setOpen}
-            onAction={ignore}
-          />
-        ) : (
-          <p className="text-body text-label-2 py-10 text-center">Aucune tâche ne correspond aux filtres.</p>
-        )}
+      <TabPanel id={id} value={view}>
+        <Play className="play-gantt">
+          {rows.length ? (
+            <View
+              project={DEMO_PROJECT}
+              rows={rows}
+              today={DEMO_TODAY}
+              fromStart
+              onOpen={setOpen}
+              onAction={ignore}
+            />
+          ) : (
+            <p className="text-body text-label-2 py-10 text-center">
+              Aucune tâche ne correspond aux filtres.
+            </p>
+          )}
+        </Play>
       </TabPanel>
       {row ? (
         <TaskSheet project={DEMO_PROJECT} row={row} onAction={ignore} onClose={() => setOpen(null)} />

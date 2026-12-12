@@ -2,7 +2,7 @@ import { useRef } from 'react'
 import { createPortal } from 'react-dom'
 
 import { cn } from '@/lib/cn'
-import { gsap, prefersReducedMotion, useGSAP } from '@/lib/motion'
+import { gsap, onReducedMotion, prefersReducedMotion, useGSAP } from '@/lib/motion'
 
 /* Plan décoratif, dans un repère de 1200 × 800 : 80 unités = 1 m, axes posés sur la trame de 20. */
 const AXES_X = [100, 300, 600, 900, 1100]
@@ -70,15 +70,27 @@ function PlanDrawing({ className }: { className?: string }) {
   useGSAP(
     () => {
       if (prefersReducedMotion()) return
-      const draw = { strokeDashoffset: 0, ease: 'power1.inOut' }
-      gsap.set('[data-draw]', { strokeDasharray: '1 2', strokeDashoffset: 1 })
-      gsap.from('[data-axes]', { opacity: 0, duration: 1.2 })
-      gsap
-        .timeline({ repeat: -1, repeatDelay: 1 })
-        .to('[data-draw="mur"]', { ...draw, duration: 0.9, stagger: 0.12 })
-        .to('[data-draw="detail"]', { ...draw, duration: 0.6, stagger: 0.05 }, '-=1.5')
-        .from('[data-note]', { opacity: 0, duration: 0.6, stagger: 0.08 }, '-=1')
-        .to('[data-plan]', { opacity: 0, duration: 2, ease: 'sine.inOut' }, '+=14')
+      const draw = {
+        strokeDashoffset: 0,
+        duration: 0.55,
+        ease: 'power1.inOut',
+        stagger: { amount: 0.32 },
+        clearProps: 'strokeDashoffset,strokeDasharray',
+      }
+      const timeline = gsap
+        .timeline()
+        .set('[data-draw]', { strokeDasharray: '1 2', strokeDashoffset: 1 })
+        .from('[data-axes]', { opacity: 0, duration: 0.42, clearProps: 'opacity' }, 0)
+        .to('[data-draw="mur"]', draw, 0)
+        .to('[data-draw="detail"]', draw, 0.3)
+        .from(
+          '[data-note]',
+          { opacity: 0, duration: 0.3, stagger: { amount: 0.2 }, clearProps: 'opacity' },
+          0.7,
+        )
+      return onReducedMotion(() => {
+        timeline.progress(1)
+      })
     },
     { scope: ref },
   )
@@ -158,5 +170,5 @@ function PlanDrawing({ className }: { className?: string }) {
  * décalerait un élément fixe.
  */
 export function GridBackground() {
-  return createPortal(<PlanDrawing className="fixed -z-10" />, document.body)
+  return createPortal(<PlanDrawing className="fixed -z-10 opacity-30" />, document.body)
 }

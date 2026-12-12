@@ -18,7 +18,7 @@ export function EmptyState({
 }) {
   return (
     <div className="flex flex-col items-center px-6 py-12 text-center">
-      <div className="bg-fill text-label-3 mb-3 rounded-full p-3">
+      <div className="bg-accent-soft text-accent rounded-card mb-4 p-3">
         {icon ?? <Inbox className="size-6" aria-hidden="true" />}
       </div>
       <p className="text-headline font-semibold">{title}</p>

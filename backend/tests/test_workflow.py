@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 from app.core import clock
 from app.estimation.models import ReferenceProject
 from app.notifications.email import MemoryEmailSender
+from app.projects.cpm import is_working_day
 from app.projects.models import ProgressUpdate
 from app.quotes.models import Quote
 from tests.factories import API, Account, auth_headers
@@ -705,7 +706,8 @@ class TestProjects:
             400,
             "start_date_required",
         )
-        start = (clock.today() + timedelta(days=7)).isoformat()
+        requested = clock.today() + timedelta(days=7)
+        start = requested.isoformat()
         ok(
             client.put(
                 f"{API}/projects/{pid}",
@@ -727,7 +729,11 @@ class TestProjects:
         assert applied["materials"] and applied["planned_end_date"] > start
         assert applied["warnings"] == []
         first = applied["tasks"][0]
-        assert first["start_date"] == start and first["depends_on"] == []
+        # Le projet peut débuter un week-end ou un jour férié.
+        expected = requested
+        while not is_working_day(expected):
+            expected += timedelta(days=1)
+        assert first["start_date"] == expected.isoformat() and first["depends_on"] == []
         err(
             client.post(review, json={"decision": "rejeter"}, headers=actors.engineer),
             409,

@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from 'react'
 
 import { cn } from '@/lib/cn'
-import { gsap, prefersReducedMotion } from '@/lib/motion'
+import { gsap, onReducedMotion, prefersReducedMotion } from '@/lib/motion'
 
 function useScrolled(): boolean {
   const [scrolled, setScrolled] = useState(false)
@@ -80,6 +80,7 @@ export function NavPill({ active }: { active: string | null }) {
     const root = pill?.parentElement
     if (!pill || !root) return
     const place = (animate: boolean) => {
+      gsap.killTweensOf(pill)
       const target = [...root.querySelectorAll<HTMLElement>('[data-nav]')].find(
         (el) => el.dataset.nav === active,
       )
@@ -93,21 +94,28 @@ export function NavPill({ active }: { active: string | null }) {
         left += el.offsetLeft
       const to = { x: left, width: target.offsetWidth, autoAlpha: 1 }
       if (animate && placed.current && !prefersReducedMotion())
-        gsap.to(pill, { ...to, duration: 0.4, ease: 'power3.out', overwrite: true })
+        gsap.to(pill, { ...to, duration: 0.24, ease: 'power3.out', overwrite: true })
       else gsap.set(pill, to)
       placed.current = true
     }
     place(true)
-    if (typeof ResizeObserver === 'undefined') return
+    const unsubscribe = onReducedMotion(() => place(false))
     // Polices chargées après coup ou fenêtre redimensionnée : la pastille suit sans glisser.
     let width = root.offsetWidth
-    const observer = new ResizeObserver(() => {
-      if (root.offsetWidth === width) return
-      width = root.offsetWidth
-      place(false)
-    })
-    observer.observe(root)
-    return () => observer.disconnect()
+    const observer =
+      typeof ResizeObserver === 'undefined'
+        ? null
+        : new ResizeObserver(() => {
+            if (root.offsetWidth === width) return
+            width = root.offsetWidth
+            place(false)
+          })
+    observer?.observe(root)
+    return () => {
+      observer?.disconnect()
+      unsubscribe?.()
+      gsap.killTweensOf(pill)
+    }
   }, [active])
   return (
     <span
