@@ -36,28 +36,27 @@ services:
     pull_policy: always
     restart: unless-stopped
 
-    environment:
-environment:
-      ENVIRONMENT: production
+  environment:
+    ENVIRONMENT: production
 
-      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-iolty}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-iolty}
+    DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-iolty}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-iolty}
 
-      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET required}
-      MFA_ENCRYPTION_KEY: ${MFA_ENCRYPTION_KEY:?MFA_ENCRYPTION_KEY required}
+    JWT_SECRET: ${JWT_SECRET:?JWT_SECRET required}
+    MFA_ENCRYPTION_KEY: ${MFA_ENCRYPTION_KEY:?MFA_ENCRYPTION_KEY required}
 
-      UPLOAD_DIR: /data/uploads
-      FRONTEND_URL: ${PUBLIC_URL}
-      CORS_ORIGINS: "[]"
-      COOKIE_SECURE: "true"
-      RATE_LIMIT_ENABLED: "true"
-      WEB_CONCURRENCY: "1"
-      TRUSTED_PROXIES: '["172.16.0.0/12"]'
+    UPLOAD_DIR: /data/uploads
+    FRONTEND_URL: ${PUBLIC_URL}
+    CORS_ORIGINS: "[]"
+    COOKIE_SECURE: "true"
+    RATE_LIMIT_ENABLED: "true"
+    WEB_CONCURRENCY: "1"
+    TRUSTED_PROXIES: '["172.16.0.0/12"]'
 
-      EMAIL_BACKEND: ${EMAIL_BACKEND:-smtp}
-      SMTP_HOST: ${SMTP_HOST:-}
-      SMTP_PORT: ${SMTP_PORT:-587}
-      SMTP_USER: ${SMTP_USER:-}
-      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+    EMAIL_BACKEND: ${EMAIL_BACKEND:-smtp}
+    SMTP_HOST: ${SMTP_HOST:-}
+    SMTP_PORT: ${SMTP_PORT:-587}
+    SMTP_USER: ${SMTP_USER:-}
+    SMTP_PASSWORD: ${SMTP_PASSWORD:-}
 
     depends_on:
       db:
