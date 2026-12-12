@@ -27,7 +27,9 @@ services:
   # Pile complète (démonstration ou préproduction) : docker compose --profile full up --build
   api:
     profiles: ["full"]
-    build: ./backend
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
     env_file: ./backend/.env
     environment:
       ENVIRONMENT: production

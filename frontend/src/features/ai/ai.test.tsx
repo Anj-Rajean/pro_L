@@ -171,17 +171,32 @@ describe('Estimation par IA', () => {
     expect(screen.queryByRole('table', { name: 'Estimation classique et estimation par IA' })).toBeNull()
     expect(screen.getByText(/nombre de pièces n’est pas utilisé/)).toBeInTheDocument()
     expect(screen.queryByText('Valeurs proposées non modifiées')).toBeNull()
-    expect(screen.getByRole('table', { name: 'Quantités de matériaux estimées' })).toBeInTheDocument()
-    expect(screen.getByRole('table', { name: 'Bon de commande' })).toBeInTheDocument()
-    expect(screen.getByText('23 ouvriers')).toBeInTheDocument()
-    // Modèle relationnel : coûts par poste, 14 étapes, matériaux par étape.
-    const posts = screen.getByRole('table', { name: 'Coûts par poste' })
-    expect(posts).toHaveTextContent('Gros œuvre')
-    expect(posts).toHaveTextContent('258 584 000 Ar')
-    const stages = screen.getByRole('table', { name: 'Planning par étape' })
-    expect(within(stages).getAllByRole('row')).toHaveLength(16)
-    expect(stages).toHaveTextContent('190 j (6,3 mois)')
-    expect(screen.getByText(/^Matériaux par étape ·/)).toHaveTextContent('92 044 000 Ar')
+    expect(results).toHaveTextContent('120 m²')
+    expect(results).toHaveTextContent('1 638 000 Ar / m²')
+    expect(results).toHaveTextContent('212 jours')
+    expect(results).toHaveTextContent('Gros œuvre')
+    expect(results).toHaveTextContent('Second œuvre')
+    expect(results).toHaveTextContent('23 personnes')
+    expect(results).toHaveTextContent('Ciment 50 kg')
+    expect(results).toHaveTextContent('284,74 sacs × 41 000 Ar')
+    expect(results).toHaveTextContent('11 674 400 Ar')
+    expect(results).not.toHaveTextContent('258 584 000 Ar')
+    expect(results).not.toHaveTextContent('ml_complet_v1')
+  })
+
+  it('conserve les quantités sans inventer de prix ni d’effectif', async () => {
+    server.use(
+      http.post('/api/v1/auth/refresh', () => new HttpResponse(null, { status: 401 })),
+      http.post('/api/v1/ai/simulation', () =>
+        HttpResponse.json(aiResult({ relational: null, labour: null, material_costs: null })),
+      ),
+    )
+    const { user } = renderPage(<SimulationPage />, '/simulation')
+    await user.click(screen.getByRole('button', { name: 'Estimer' }))
+    const results = await screen.findByRole('region', { name: 'Résultat de l’estimation' })
+    expect(results).toHaveTextContent('671 sacs de 50 kg')
+    expect(results).toHaveTextContent('Prix unitaires indisponibles')
+    expect(results).toHaveTextContent('Non estimée')
   })
 
   it('simulation : hors du domaine de l’IA, l’erreur est affichée sur le champ', async () => {

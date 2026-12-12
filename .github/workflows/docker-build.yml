@@ -23,11 +23,13 @@ jobs:
       matrix:
         include:
           - service: api
-            context: ./backend
+            context: .
+            dockerfile: backend/Dockerfile
             image: ghcr.io/anj-rajean/iolty-api
 
           - service: web
             context: ./frontend
+            dockerfile: frontend/Dockerfile
             image: ghcr.io/anj-rajean/iolty-web
 
     steps:
@@ -48,6 +50,7 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: ${{ matrix.context }}
+          file: ${{ matrix.dockerfile }}
           push: true
           platforms: linux/amd64
           tags: |

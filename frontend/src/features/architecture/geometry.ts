@@ -4,7 +4,18 @@ const stone = 0xb9afa0,
   wood = 0xa4673c,
   steel = 0x333c3d,
   white = 0xf3efe3,
-  glass = 0x48616a
+  glass = 0x48616a,
+  brick = 0xb7684d,
+  tile = 0xb76342,
+  lawn = 0x819361,
+  zinc = 0x586366,
+  concrete = 0x908d86,
+  paving = 0xd8d3c8
+
+// Identifiants des matériaux utilisés par le fragment shader.
+const materials = new Map(
+  [glass, wood, brick, zinc, tile, lawn, concrete, stone, paving, steel].map((color, i) => [color, i + 1]),
+)
 export function mesh(o: Design) {
   const vertices: number[] = []
   function face(c: number, a: Point, b: Point, d: Point, e?: Point) {
@@ -17,7 +28,7 @@ export function mesh(o: Design) {
       (c >> 16) / 255,
       ((c >> 8) & 255) / 255,
       (c & 255) / 255,
-      c === glass ? 1 : c === wood ? 2 : c === brick ? 3 : c === steel ? 4 : c === tile ? 5 : 0,
+      materials.get(c) ?? 0,
     ]
     for (const p of e ? [a, b, d, a, d, e] : [a, b, d]) vertices.push(...p, ...attrs)
   }
@@ -34,16 +45,14 @@ export function mesh(o: Design) {
     face(c, [l, t, f], [r, t, f], [r, t, b], [l, t, b])
     face(c, [l, y, b], [r, y, b], [r, y, f], [l, y, f])
   }
-  const { plan, form, height: H } = o,
-    brick = 0xbc6747,
-    tile = 0xa45737
+  const { plan, form, height: H } = o
   const wings = layout(plan, form.surface, form.levels, o.ratio)
   const wall = { bois: wood, beton_arme: white, mixte: 0xd8cbbb, maconnerie_briques: brick }[
     form.construction_type
   ]
   const size = Math.max(...wings.map((a) => Math.max(Math.abs(a.x) * 2 + a.w, Math.abs(a.z) * 2 + a.d)))
   const yard = Math.max(size + (o.garage ? 11 : 7), Math.sqrt(o.land))
-  box(0xabb692, 0, -0.08, 0, yard, 0.08, yard)
+  box(lawn, 0, -0.08, 0, yard, 0.08, yard)
   let top = 0
   wings.forEach(({ x, z, w, d, n, pitch }, i) => {
     const f = z + d / 2,
@@ -86,6 +95,11 @@ export function mesh(o: Design) {
           )
           if (door && front) box(steel, cx + width * 0.33, y + 0.85, Z + 0.15, 0.04, 0.46, 0.06)
           else box(steel, cx, y + sill, Z + side * 0.14, 0.05, 2.36 - sill, 0.05)
+          if (!door || !front) {
+            box(stone, cx, y + sill - 0.055, Z + side * 0.1, width + 0.1, 0.065, 0.24)
+            for (const edge of [-1, 1])
+              box(steel, cx + edge * (width / 2 - 0.035), y + sill, Z + side * 0.13, 0.07, 2.36 - sill, 0.07)
+          }
           box(white, cx, y + 2.36, Z + side * 0.12, width + 0.14, 0.09, 0.32)
         }
         if (plan.feature === 'screen' && !i && j === bays - 1)
@@ -97,6 +111,7 @@ export function mesh(o: Design) {
           const cz = b + (d * (q + 0.5)) / count,
             sy = y + (q < o.baths ? 1.57 : 0.78)
           box(steel, x + s * (w / 2 + 0.03), sy, cz, 0.09, y + 2.31 - sy, Math.min(1.52, (d / count) * 0.75))
+          box(stone, x + s * (w / 2 + 0.07), sy - 0.045, cz, 0.18, 0.06, Math.min(1.6, (d / count) * 0.8))
           box(
             glass,
             x + s * (w / 2 + 0.09),
@@ -138,21 +153,32 @@ export function mesh(o: Design) {
           (2 *
             Math.min(Math.max(1, Math.floor(w / 1.8)), Math.max(2, Math.ceil((form.rooms + o.beds) / n / 2))))
       box(stone, entry, 0, f + depth + 0.2, 1.6, 0.18, 0.4)
-      for (let a = f + depth + 0.75; a < yard / 2; a += 0.74) box(0xd8d3c8, entry, 0, a, 1.48, 0.045, 0.67)
+      for (let a = f + depth + 0.75; a < yard / 2; a += 0.74) box(paving, entry, 0, a, 1.48, 0.045, 0.67)
     }
     const flat = form.roof_type === 'dalle',
       p = flat ? 0 : pitch || 0.34
     const rise = Math.min(3.8, (Math.abs(p) * w) / (p < 0 ? 1 : 2))
     top = Math.max(top, h + rise + 0.24)
     const over = wings.length === 1 ? 0.55 : 0.12
-    const roof = flat ? white : form.roof_type === 'tuiles' ? tile : steel
+    const roof = flat ? white : form.roof_type === 'tuiles' ? tile : zinc
     if (flat) {
       box(white, x, h, z, w + over * 2, 0.24, d + 1.1)
-      box(steel, x, h + 0.24, z, w, 0.045, d)
+      box(concrete, x, h + 0.24, z, w, 0.045, d)
+      for (const side of [-1, 1]) {
+        box(white, x, h + 0.24, z + side * (d / 2 + 0.04), w + 0.18, 0.17, 0.1)
+        box(white, x + side * (w / 2 + 0.04), h + 0.24, z, 0.1, 0.17, d)
+      }
     } else {
       if (p < 0) box(roof, r, h + rise, z, 0.1, 0.14, d + 1.24)
       const peak = p < 0 ? r : x
-      for (const Z of [f, b]) face(wall, [l, h, Z], [r, h, Z], [peak, h + rise, Z])
+      if (p > 0) box(roof, peak, h + rise + 0.105, z, 0.19, 0.105, d + 1.26)
+      for (const Z of [f, b])
+        face(
+          i && form.construction_type === 'mixte' ? brick : wall,
+          [l, h, Z],
+          [r, h, Z],
+          [peak, h + rise, Z],
+        )
       if (p < 0) box(wall, r - 0.05, h, z, 0.1, rise, d)
       for (const edge of p < 0 ? [l] : [l, r]) {
         const end = edge + (edge === l ? -over : over)
@@ -177,13 +203,6 @@ export function mesh(o: Design) {
     }
     box(steel, r + 0.055, 0, b + 0.09, 0.09, h, 0.09)
     if (flat) box(steel, r + 0.04, h, b + 0.09, 0.14, 0.28, 0.15)
-    // Écran végétal bas au pied des vitrages
-    if (i > 0 || !o.deck) {
-      const length = Math.min(w * 0.38, 3)
-      box(stone, r - length / 2, 0, f + 0.55, length, 0.33, 0.56)
-      for (let j = 0; j < length / 0.2; j++)
-        box(0x51653b, r - 0.11 - j * 0.19, 0.33, f + 0.55, 0.2, 0.31 + 0.09 * Math.sin(j * 3), 0.45)
-    }
   })
   const left = Math.min(...wings.map((a) => a.x - a.w / 2))
   if (o.garage) {
@@ -192,23 +211,12 @@ export function mesh(o: Design) {
     box(white, left - 1.76, 2.84, 0, 3.74, 0.21, 6.1)
     box(stone, left - 1.76, 0, 2.85 + (yard / 2 - 2.85) / 2, 3, 0.03, yard / 2 - 2.85)
   }
-  // Arbres à couronnes facettées
-  for (let j = 0; j < 8; j++) {
-    const x = (j % 2 ? 1 : -1) * (yard / 2 - 1.25),
-      z = yard * (j * 0.095 - 0.42),
-      s = 0.65 + 0.36 * Math.cos(j * 7)
-    box(wood, x, 0, z, 0.16, 2 * s, 0.16)
-    for (let a = 0; a < 9; a++) {
-      const pt = (t: number, y: number, r: number): Point => [
-        x + Math.cos(t * 0.698132) * r * s,
-        y * s,
-        z + Math.sin(t * 0.698132) * r * s,
-      ]
-      const radius = (v: number) => 1 + 0.16 * Math.sin(v * 7 + j)
-      face(0x648552, pt(a, 2, 1.2), pt(a + 1, 2, 1.2), pt(a + 1, 3.35, radius(a + 1)), pt(a, 3.35, radius(a)))
-      face(0x78955c, pt(a, 3.35, radius(a)), pt(a + 1, 3.35, radius(a + 1)), pt(0, 4, 0))
-      face(0x425c38, pt(a, 2, 1.2), pt(a + 1, 2, 1.2), pt(0, 1.25, 0))
-    }
+  const footprints = wings.map(({ x, z, w, d }) => [x, z, w / 2, d / 2])
+  if (o.garage) footprints.push([left - 1.76, 0, 1.75, 2.85])
+  return {
+    footprints,
+    data: new Float32Array(vertices),
+    size: Math.max(size + (o.garage ? 5 : 0), top * 1.4),
+    top,
   }
-  return { data: new Float32Array(vertices), size: Math.max(size + (o.garage ? 5 : 0), top * 1.4), top }
 }

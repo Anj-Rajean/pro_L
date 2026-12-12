@@ -6,7 +6,7 @@ import type { Design } from './models'
 import type { createRenderer } from './renderer'
 
 const views: Record<string, [number, number]> = {
-  Perspective: [0.56, 0.38],
+  Perspective: [0.56, 0.31],
   Face: [0, 0.04],
   Arrière: [Math.PI, 0.04],
   Côté: [Math.PI / 2, 0.04],
@@ -131,7 +131,7 @@ export function Viewer({ design }: { design: Design }) {
       animation.current?.(true)
       renderer.current?.drawNow()
       const a = document.createElement('a')
-      a.download = design.plan.name + '.png'
+      a.download = design.plan.style + '.png'
       a.href = canvas.current.toDataURL()
       a.click()
     }
@@ -145,7 +145,7 @@ export function Viewer({ design }: { design: Design }) {
       <canvas
         ref={canvas}
         hidden={fallback}
-        aria-label={'Perspective interactive de ' + design.plan.name}
+        aria-label="Perspective interactive de votre maison"
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId)
           drag.current = [e.clientX, e.clientY]

@@ -20,6 +20,24 @@ Les deux images sont construites depuis le dépôt :
 | API | `backend/Dockerfile` | Python 3.12 slim, dépendances figées (`requirements.prod.lock`, sans outils de développement), utilisateur `iolty`, contrôle de santé `/api/v1/health`. Au démarrage : `alembic upgrade head`, puis le seed idempotent, puis uvicorn |
 | Interface | `frontend/Dockerfile` | Build Vite (Node 22), puis Caddy 2 qui sert `dist/`, relaie `/api` et applique la CSP (`frontend/deploy/Caddyfile`) |
 
+## Prédiction IA dans l’image API
+
+Construire l’image depuis la racine du dépôt avec `docker compose --profile full build api` ou `docker build -f backend/Dockerfile -t iolty-api:local .`.
+Le fichier `backend/Dockerfile.dockerignore` limite le contexte au backend et aux six fichiers Joblib nécessaires.
+L’image contient les modèles dans `/opt/models`, chemin défini par `ML_MODELS_DIR`. Aucun montage supplémentaire n’est nécessaire.
+
+La construction exécute `python -m app.ai.check_models` sous le compte de l’application. Ce contrôle charge les modèles et vérifie une prédiction complète, y compris les matériaux. Pour le relancer sur l’image locale sans démarrer PostgreSQL, utiliser `docker run --rm --network none --entrypoint python iolty-api:local -m app.ai.check_models`.
+
+Avec `docker-compose.prod.yml`, le serveur récupère l’image publiée sur GHCR. Une fois la nouvelle image API publiée par le workflow *Build and Publish IOLTY*, exécuter sur le serveur configuré, avec les mêmes paramètres de projet et d’environnement que lors du déploiement initial, les commandes suivantes.
+
+```bash
+docker compose -f docker-compose.prod.yml pull api
+docker compose -f docker-compose.prod.yml up -d --no-deps --wait api
+docker compose -f docker-compose.prod.yml exec -T api python -m app.ai.check_models
+```
+
+Le point d’accès `GET /api/v1/ai/catalog` indique la présence des fichiers. Confirmer le fonctionnement de bout en bout en lançant une estimation depuis la simulation publique, qui appelle `POST /api/v1/ai/simulation`.
+
 ## Essai local de la pile complète
 
 ```bash

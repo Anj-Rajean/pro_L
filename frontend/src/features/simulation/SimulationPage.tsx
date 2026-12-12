@@ -25,7 +25,7 @@ import {
 } from '../ai/aiDetails'
 import { ApiError } from '@/lib/api'
 import { AiDetailsFields } from '../ai/AiDetailsFields'
-import { AiEstimateView } from '../ai/AiResultParts'
+import { EstimateSummary } from './EstimateSummary'
 import { useAiCatalog } from '../ai/queries'
 import type { AiProjectResult } from '../ai/types'
 import { CharacteristicsFields } from '../business/CharacteristicsFields'
@@ -249,12 +249,6 @@ export function SimulationPage() {
           ) : null}
           <div className="estimate-actions">
             <div className="min-w-0">
-              <p className="truncate text-sm font-semibold">
-                {plan.name}{' '}
-                <span className="text-label-2 font-normal">
-                  · {formState.isSubmitting ? 'Calcul en cours…' : 'Estimation IA'}
-                </span>
-              </p>
               <Link to="/simulation/ia" className="text-accent text-footnote font-medium hover:underline">
                 Simulation avancée
               </Link>
@@ -281,13 +275,9 @@ export function SimulationPage() {
         className="flex scroll-mt-28 flex-col gap-4 empty:hidden focus:outline-none"
       >
         {general ? <Alert>{general}</Alert> : null}
-        <Compare current={result ? { name: plan.name, form: getValues(), result } : null} />
         {result ? (
           <Card>
-            <p className="text-label-2 text-footnote mb-3">
-              Source · Simulation IA expérimentale {result.model_version} · {plan.name}
-            </p>
-            <AiEstimateView result={result} />
+            <EstimateSummary result={result} surface={getValues('surface')} />
             {canSave ? (
               <div className="border-separator mt-6 border-t pt-6">
                 <p className="text-footnote text-label-2 mb-3">
@@ -324,6 +314,7 @@ export function SimulationPage() {
             ) : null}
           </Card>
         ) : null}
+        <Compare current={result ? { name: plan.style, form: getValues(), result } : null} />
       </div>
     </div>
   )

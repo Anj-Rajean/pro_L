@@ -6,7 +6,7 @@ import { useWatch, type Control } from 'react-hook-form'
 import { Select } from '@/components/ui/Select'
 import type { CharacteristicsForm } from '../business/schemas'
 import type { AiProjectResult } from '../ai/types'
-import { constructionLabel, roofLabel, formatNumber } from '../business/labels'
+import { constructionLabel, roofLabel, levelsLabel, formatNumber } from '../business/labels'
 import { layout, plans } from './models'
 import { Viewer } from './Viewer'
 
@@ -56,7 +56,7 @@ export function Studio({
         <summary>
           Construction{' '}
           <span className="text-accent text-sm md:hidden">
-            {form.surface} m² · {form.rooms} pièces
+            {levelsLabel(form.levels)} · {form.rooms} pièces
           </span>
         </summary>
         <div className="studio-fields">{children}</div>
@@ -67,7 +67,10 @@ export function Studio({
             label="Architecture"
             className="min-w-0 flex-1"
             value={plan.name}
-            options={plans.map((p) => ({ value: p.name, label: mobile ? p.name : p.name + ' · ' + p.style }))}
+            options={plans.map((p) => ({
+              value: p.name,
+              label: p.style,
+            }))}
             onChange={(e) => {
               const next = plans.find((p) => p.name === e.target.value)
               if (next) {
@@ -92,8 +95,8 @@ export function Studio({
           <div className="flex items-center gap-3">
             <Footprint plan={{ ...plan, ...form, ratio: options.ratio }} />
             <div>
-              <strong className="text-title2">{form.surface} m²</strong>
-              <p className="text-label-2">{plan.name}</p>
+              <strong className="text-headline">{plan.style}</strong>
+              <p className="text-label-2">{levelsLabel(form.levels)}</p>
             </div>
           </div>
           <p>
@@ -104,7 +107,7 @@ export function Studio({
           </p>
           {result ? (
             <p role="status" className="text-accent font-semibold">
-              IA · {formatNumber(result.cost_mga / 1000000)} M Ar · {result.duration_total_days} jours
+              {formatNumber(result.cost_mga / 1000000)} M Ar · {result.duration_total_days} jours
             </p>
           ) : (
             <p className="text-label-2">Lancez l’estimation pour chiffrer ce projet.</p>

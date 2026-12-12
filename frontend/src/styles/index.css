@@ -721,10 +721,6 @@
   font-size: 0.82rem;
   color: var(--c-label-2);
 }
-.atelier-spread figcaption span:first-child {
-  color: var(--atelier-clay);
-  font: italic 1.1rem var(--atelier-serif);
-}
 .atelier-spread figcaption a {
   color: var(--atelier-ink);
   display: inline-flex;
@@ -735,9 +731,6 @@
 }
 .atelier-spread figcaption a:hover {
   text-decoration: underline;
-}
-.atelier-spread figcaption span:last-child {
-  margin-left: auto;
 }
 .atelier-heading,
 .atelier-dashboard > header h1 {
@@ -759,15 +752,59 @@
   width: 2.4rem;
   height: 2.4rem;
 }
+
+.model-plate,
+.estimate-overview {
+  border-radius: 1.65rem;
+  border: 1px solid color-mix(in srgb, var(--c-label) 9%, transparent);
+  box-shadow:
+    0 8px 32px rgb(39 46 55 / 5%),
+    inset 0 1px rgb(255 255 255 / 16%);
+  background: color-mix(in srgb, var(--c-surface) 84%, transparent);
+}
+.model-plate {
+  padding: 0.6rem 0.6rem 0.8rem;
+}
+.model-plate > div:not(:first-child) {
+  padding-inline: 0.55rem;
+}
+.model-badge {
+  position: absolute;
+  bottom: 0.75rem;
+  left: 0.75rem;
+  background: color-mix(in srgb, var(--c-surface) 80%, transparent);
+  backdrop-filter: blur(16px) saturate(145%);
+  border-radius: 2rem;
+  padding: 0.38rem 0.85rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.estimate-overview {
+  background:
+    radial-gradient(
+      ellipse at top right,
+      color-mix(in srgb, var(--c-accent) 14%, transparent),
+      transparent 75%
+    ),
+    var(--atelier-paper);
+  padding: clamp(1rem, 3vw, 2rem);
+  color: var(--atelier-ink);
+}
+.estimate-overview p {
+  font: 650 clamp(1.5rem, 6vw, 3rem)/1.18 var(--font-display);
+  letter-spacing: -0.025em;
+  word-spacing: 0.07em;
+  margin-block: 0.35rem;
+}
 .model-plate img {
-  border-radius: var(--radius-control);
+  border-radius: 1.1rem;
   transition: filter 0.2s;
 }
 .model-plate:has(a:hover) img {
   filter: brightness(1.04);
 }
 .model-plate h3 {
-  font: 400 1.85rem/1.1 var(--atelier-serif);
+  font: 600 1.15rem/1.25 var(--font-display);
   letter-spacing: -0.04em;
   color: var(--atelier-ink);
 }
@@ -895,10 +932,6 @@
     font-size: 0.86rem;
     padding-inline: 0.7rem;
   }
-  .atelier-spread figcaption span:last-child {
-    margin: 0;
-    flex-basis: 100%;
-  }
   .office-link {
     grid-template-columns: 2.75rem 1fr;
     gap: 0.25rem 0.8rem;
@@ -906,8 +939,5 @@
   }
   .office-link > div {
     grid-row: span 2;
-  }
-  .model-plate h3 {
-    font-size: 1.5rem;
   }
 }

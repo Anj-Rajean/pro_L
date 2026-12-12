@@ -33,11 +33,10 @@ export function HeroSection() {
         <figure ref={figure}>
           <Highlands stage={step} />
           <figcaption>
-            <span>Fig. 01</span>
             <Link to="/simulation?modele=Imerina">
-              Imerina <ArrowUpRight size={16} aria-hidden="true" />
+              Adapter cette maison <ArrowUpRight size={16} aria-hidden="true" />
             </Link>
-            <span>Maison à galerie · Hautes Terres</span>
+            <span className="ml-auto">Tradition malgache</span>
           </figcaption>
         </figure>
       </div>

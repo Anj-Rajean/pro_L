@@ -1,0 +1,17 @@
+# Contexte à la racine du dépôt. Limiter les fichiers envoyés à BuildKit.
+**
+!backend/requirements.prod.lock
+!backend/pyproject.toml
+!backend/app/**
+!backend/alembic.ini
+!backend/alembic/**
+!backend/docker-entrypoint.sh
+**/__pycache__/
+**/*.pyc
+**/.env*
+!models/ml_complet/complet/modeles_complets.joblib
+!models/ml_complet/ml02_v2_materiaux/materiaux_lightgbm.joblib
+!models/ml_complet/relationnel/modeles_mada.joblib
+!models/ml_complet/ml04_stage_duration/ml04_stage_duration.joblib
+!models/ml_complet/ml05_task_duration/ml05_task_duration.joblib
+!models/ml_complet/ml06_task_materials/ml06_task_materials.joblib

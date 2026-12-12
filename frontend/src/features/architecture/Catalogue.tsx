@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { AI_DEFAULT_REGION, v2Initial, v2Payload } from '../ai/aiDetails'
 import type { AiCatalog, AiProjectResult } from '../ai/types'
-import { constructionLabel, roofLabel, levelsLabel, formatAr } from '../business/labels'
+import { levelsLabel, formatAr } from '../business/labels'
 import { plans, preset } from './models'
 
 const empty = { style: '', surface: '', beds: '', levels: '', budget: '' }
@@ -166,31 +166,25 @@ export function Catalogue() {
                 height="480"
                 className="rounded-card w-full"
                 src={'/maisons/' + String(plans.indexOf(p)) + '.webp'}
-                alt={'Perspective de ' + p.name}
+                alt=""
               />
-              <span className="bg-surface text-label rounded-control absolute bottom-3 left-3 px-3 py-1.5 text-sm font-semibold tabular-nums">
-                {p.surface} m²
-              </span>
+              <span className="model-badge">{levelsLabel(p.levels)}</span>
             </div>
-            <div className="mt-3 flex items-center justify-between gap-3">
-              <h3 className="text-title3 flex items-center gap-2 font-semibold">
-                <Footprint plan={p} />
-                {p.name}
-              </h3>
-              <span className="text-label-2 text-sm">
-                {levelsLabel(p.levels)} · {p.beds} ch.
-              </span>
+            <div className="mt-3 flex items-center gap-3">
+              <Footprint plan={p} />
+              <div>
+                <h3>{p.style}</h3>
+                <p className="text-label-2 mt-1 text-sm">
+                  {p.beds} chambre{p.beds > 1 ? 's' : ''}
+                </p>
+              </div>
             </div>
-            <p>{p.style}</p>
-            <p className="text-label-2 text-footnote my-2">
-              {constructionLabel(p.construction_type)} · {roofLabel(p.roof_type)}
-            </p>
             <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-2">
               <Link
                 className="text-accent after:rounded-card inline-flex min-h-11 items-center gap-1 font-semibold after:absolute after:inset-0 hover:underline focus-visible:after:ring-2"
                 to={'/simulation?modele=' + p.name}
               >
-                Personnaliser <span className="sr-only">{p.name}</span>
+                Personnaliser <span className="sr-only">{p.style}</span>
                 <ArrowUpRight size={17} aria-hidden="true" />
               </Link>
               {prices[p.name] !== undefined ? (

@@ -29,9 +29,7 @@ export function Compare({ current }: { current: Snapshot | null }) {
       <div className="grid gap-4 md:grid-cols-3">
         {items.map(({ name, form, result }, i) => (
           <article key={i} className="border-separator border-t py-3 text-sm">
-            <h3 className="text-headline font-semibold">
-              {name} · {form.surface} m²
-            </h3>
+            <h3 className="text-headline font-semibold">{name}</h3>
             <p>
               {form.region} · {form.rooms} pièces · {form.levels} niv.
             </p>
