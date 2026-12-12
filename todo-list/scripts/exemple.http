@@ -1,0 +1,22 @@
+# Exemples pour un client HTTP compatible avec les fichiers .http
+# Remplacer la valeur de id par celle que renvoie le POST.
+@api = http://127.0.0.1:8010/api/v1/todos
+@id = remplacer-ici
+
+### Lire
+GET {{api}}
+
+### Ajouter
+POST {{api}}
+Content-Type: application/json
+
+{"title":"Relire mon devis"}
+
+### Renommer et terminer
+PUT {{api}}/{{id}}
+Content-Type: application/json
+
+{"title":"Vérifier mon devis","done":true}
+
+### Supprimer cette tâche
+DELETE {{api}}/{{id}}
