@@ -60,30 +60,26 @@ export function SpacePage() {
     </Link>
   ) : null
   return (
-    <div className="atelier-dashboard flex flex-col gap-8">
+    <div className="flex flex-col gap-8">
       {client ? null : (
         <>
-          <PageHeader
-            eyebrow="Bureau d’études"
-            title={`Bonjour, ${user.first_name}`}
-            description="Votre activité d’ingénieur."
-          />
+          <PageHeader title={`Bonjour, ${user.first_name}`} description="Votre activité d’ingénieur." />
           {notice}
         </>
       )}
       {client ? (
         <ClientDashboard firstName={user.first_name} notice={notice} />
       ) : (
-        <ul className="office-index">
+        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {tiles.map(({ icon: Icon, title, text, to }) => (
             <li key={title}>
-              <Link to={to} className="office-link">
+              <Link
+                to={to}
+                className="rounded-card border-separator bg-surface shadow-card hover:border-accent/50 flex h-full flex-col gap-3 border p-6 transition-colors"
+              >
                 <div className="flex items-center justify-between">
-                  <Icon
-                    className="text-accent bg-accent-soft rounded-control mb-3 size-11 p-2.5"
-                    aria-hidden="true"
-                  />
-                  <ArrowRight className="text-label-3 group-hover:text-accent size-5" aria-hidden="true" />
+                  <Icon className="text-accent size-6" aria-hidden="true" />
+                  <ArrowRight className="text-label-3 size-5" aria-hidden="true" />
                 </div>
                 <h2 className="text-headline font-semibold">{title}</h2>
                 <p className="text-body text-label-2">{text}</p>

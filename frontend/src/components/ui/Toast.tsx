@@ -33,7 +33,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             key={toast.id}
             role={toast.tone === 'error' ? 'alert' : 'status'}
             className={cn(
-              'animate-toast-in rounded-card bg-surface text-body shadow-raised pointer-events-auto flex max-w-sm items-start gap-2.5 px-4 py-3',
+              'animate-toast-in rounded-card bg-surface text-body shadow-overlay pointer-events-auto flex max-w-sm items-center gap-2.5 px-4 py-3',
               'border-separator border',
             )}
           >

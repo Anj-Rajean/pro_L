@@ -170,5 +170,5 @@ function PlanDrawing({ className }: { className?: string }) {
  * décalerait un élément fixe.
  */
 export function GridBackground() {
-  return createPortal(<PlanDrawing className="fixed -z-10 opacity-30" />, document.body)
+  return createPortal(<PlanDrawing className="fixed -z-10" />, document.body)
 }

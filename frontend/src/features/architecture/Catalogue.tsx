@@ -67,8 +67,8 @@ export function Catalogue() {
     >
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="atelier-index mb-3">Collection · Madagascar</p>
-          <h2 id="catalogue-title" className="atelier-heading">
+          <p className="text-footnote text-accent mb-3 font-semibold">Collection · Madagascar</p>
+          <h2 id="catalogue-title" className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
             Maisons à personnaliser
           </h2>
           <p className="text-label-2 mt-2">
@@ -158,7 +158,10 @@ export function Catalogue() {
       )}
       <div className="grid gap-x-6 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">
         {visible.slice(0, limit).map((p) => (
-          <article key={p.name} className="model-plate relative flex min-w-0 flex-col">
+          <article
+            key={p.name}
+            className="model-plate rounded-card border-separator bg-surface shadow-card relative flex min-w-0 flex-col border"
+          >
             <div className="relative">
               <img
                 loading="lazy"
@@ -168,7 +171,7 @@ export function Catalogue() {
                 src={'/maisons/' + String(plans.indexOf(p)) + '.webp'}
                 alt=""
               />
-              <span className="model-badge">{levelsLabel(p.levels)}</span>
+              <span className="model-badge glass glass-strong">{levelsLabel(p.levels)}</span>
             </div>
             <div className="mt-3 flex items-center gap-3">
               <Footprint plan={p} />

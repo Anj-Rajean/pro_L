@@ -182,7 +182,7 @@ export function SimulationPage() {
   }
 
   return (
-    <div className="atelier-studio flex flex-col gap-4">
+    <div className="flex flex-col gap-4">
       <GridBackground />
       {user ? (
         <>
@@ -204,8 +204,7 @@ export function SimulationPage() {
         </>
       ) : (
         <div>
-          <p className="atelier-index mb-2">Atelier de conception</p>
-          <h1 className="atelier-heading">Simuler ma construction</h1>
+          <h1 className="text-title3 sm:text-title2 font-bold">Simuler ma construction</h1>
           <p className="text-body text-label-2 mt-1">
             Ajustez votre maison, puis estimez le budget, les délais et les matériaux.
           </p>

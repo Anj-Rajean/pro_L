@@ -78,7 +78,7 @@ export function EstimateSummary({ result, surface }: { result: AiProjectResult; 
   }
   return (
     <section aria-label="Résultat de l’estimation" className="grid min-w-0 gap-5 tabular-nums">
-      <header className="estimate-overview">
+      <header className="estimate-overview rounded-card bg-accent-soft">
         <h2 className="font-medium">Budget estimé pour {formatNumber(surface)} m²</h2>
         <p>{formatAr(result.cost_mga)}</p>
         <span>{formatAr(result.cost_m2_mga)} / m²</span>

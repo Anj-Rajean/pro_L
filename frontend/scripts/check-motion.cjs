@@ -1,3 +1,4 @@
+const base = process.env.VITE_URL || 'http://localhost:5197'
 const { chromium } = require('playwright')
 const assert = require('node:assert/strict')
 ;(async () => {
@@ -11,18 +12,18 @@ const assert = require('node:assert/strict')
       if (m.type() === 'error') errors.push(m.text())
     })
     await page.route('**/api/**', (r) => r.fulfill({ json: null }))
-    await page.goto('http://localhost:5197/')
-    const hero = page.locator('#accueil .highlands')
+    await page.goto(base + '/')
+    const hero = page.locator('#accueil svg[data-stage]')
     await hero.waitFor()
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.waitForTimeout(100)
     console.log('Réduction activée', await hero.getAttribute('data-stage'))
     assert.equal(await hero.getAttribute('data-stage'), '6')
     assert.deepEqual(
-      await hero
-        .locator('.plate-layer')
+      await page
+        .locator('#accueil figure .glass')
         .evaluateAll((nodes) => nodes.map((el) => getComputedStyle(el).opacity)),
-      Array(5).fill('1'),
+      Array(3).fill('1'),
     )
     await page.emulateMedia({ reducedMotion: 'no-preference' })
     await page.waitForTimeout(150)
@@ -52,7 +53,7 @@ const assert = require('node:assert/strict')
     await page.waitForTimeout(300)
     assert.ok(await faq.locator('p').isVisible())
     await page.setViewportSize({ width: 375, height: 380 })
-    await page.goto('http://localhost:5197/?motion=mobile')
+    await page.goto(base + '/?motion=mobile')
     await page.locator('main').waitFor()
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
     await page.reload()
@@ -66,7 +67,7 @@ const assert = require('node:assert/strict')
     await page.waitForSelector('#accueil svg[data-stage="6"]')
     console.log('Démarrage à l’écran validé')
     await page.setViewportSize({ width: 1024, height: 768 })
-    await page.goto('http://localhost:5197/simulation')
+    await page.goto(base + '/simulation')
     await page.getByRole('button', { name: 'Nuit' }).waitFor()
     await page.waitForTimeout(300)
     await page.emulateMedia({ reducedMotion: 'reduce' })

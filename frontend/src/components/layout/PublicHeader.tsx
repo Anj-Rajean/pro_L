@@ -63,7 +63,7 @@ export function PublicHeader({ section }: { section?: string | null }) {
   const ref = useEnter<HTMLElement>(undefined, { y: -12, duration: 0.4 })
   return (
     <GlassHeader ref={ref} wide strong>
-      <Brand className="atelier-brand shrink-0" />
+      <Brand className="shrink-0" compact />
       <nav aria-label="Navigation principale" className="mx-auto hidden lg:block">
         <ul className="relative flex items-center">
           <NavPill active={active} />

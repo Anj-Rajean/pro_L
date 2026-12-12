@@ -1,4 +1,3 @@
-import { Highlands } from '@/components/house-illustration/Highlands'
 import { ArrowRight, CalendarDays, Calculator, ClipboardList, FileText, HardHat } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
@@ -43,8 +42,7 @@ const START_STEPS = [
 
 function Welcome() {
   return (
-    <Card className="atelier-welcome flex flex-col gap-8 sm:p-10">
-      <Highlands />
+    <Card className="flex flex-col gap-8 sm:p-10">
       <div className="max-w-2xl">
         <h2 className="text-title2 font-semibold">Votre future maison commence ici.</h2>
         <p className="text-body text-label-2 mt-2">Trois étapes, à votre rythme.</p>
@@ -354,7 +352,6 @@ export function ClientDashboard({ firstName, notice }: { firstName: string; noti
   return (
     <>
       <PageHeader
-        eyebrow="Carnet de chantier"
         title={`Bonjour, ${firstName}`}
         description="Retrouvez vos projets et suivez chaque étape de votre construction."
         actions={

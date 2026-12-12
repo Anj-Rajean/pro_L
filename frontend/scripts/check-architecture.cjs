@@ -33,7 +33,7 @@ const base = process.env.VITE_URL || 'http://localhost:5197'
       await page.waitForTimeout(300)
       await page.screenshot({ path: '/tmp/accueil' + width + '.png' })
       assert.equal(await page.evaluate(() => document.body.scrollWidth), width)
-      assert.equal(await page.locator('#accueil').evaluate((el) => el.scrollWidth), width)
+      assert.equal(await page.locator('#accueil').evaluate((el) => el.scrollWidth), Math.min(width, 1280))
     }
     await page.goto(base + '/simulation')
     await page.getByRole('button', { name: 'Nuit' }).waitFor()

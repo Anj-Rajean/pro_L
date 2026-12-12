@@ -19,7 +19,7 @@ export function ProjectCover({ project, className }: { project: ProjectSummary; 
           <HouseIllustration
             {...specOf(project)}
             progress={project.progress}
-            className={`atelier-cover ${className}`}
+            className={`bg-surface-2 ${className}`}
           />
           <span className="bg-surface/90 text-caption text-label-2 absolute top-3 left-3 rounded-full px-2 py-0.5">
             Illustration indicative <span aria-hidden="true">· {project.progress} %</span>

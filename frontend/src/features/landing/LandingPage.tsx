@@ -39,7 +39,7 @@ export function LandingPage() {
         Aller au contenu
       </a>
       <PublicHeader section={section} />
-      <main className="atelier-landing" id="contenu">
+      <main id="contenu">
         <HeroSection />
         <Catalogue />
         <ProductOverview />
