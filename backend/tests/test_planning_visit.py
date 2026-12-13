@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Any
 
 import pytest
@@ -56,11 +56,14 @@ def test_visit_lifecycle(
     err(plan(at + timedelta(minutes=90), target=second), 409, "visit_conflict")
     ok(plan(at + timedelta(hours=2), target=second))
 
-    moved = ok(plan(at - timedelta(days=1)))
+    new_time = at - timedelta(days=1)
+    moved = ok(plan(new_time))
     assert "reportée au" in moved["events"][-1]["note"]
     # Le client voit le rendez-vous.
     seen = ok(client.get(f"{API}/demands/{did}", headers=actors.client))
-    assert seen["visit_planned_at"] == moved["visit_planned_at"]
+    # PostgreSQL peut restituer le même instant avec le décalage local au lieu de UTC.
+    assert datetime.fromisoformat(moved["visit_planned_at"]) == new_time
+    assert datetime.fromisoformat(seen["visit_planned_at"]) == new_time
     assert ok(plan(None))["visit_planned_at"] is None
 
 

@@ -113,9 +113,11 @@ describe('Accueil', () => {
   it('intelligence artificielle : état réel des modèles et mention obligatoire', async () => {
     open()
     const ai = await section(/L’intelligence au service/)
-    expect(ai.getAllByText('Disponible')).toHaveLength(2)
-    expect(ai.getAllByText('Calcul par référentiel')).toHaveLength(3)
-    expect(ai.getAllByText('En préparation')).toHaveLength(1)
+    expect(ai.getAllByText('Simulation expérimentale')).toHaveLength(3)
+    expect(ai.getAllByText('Aide à la planification')).toHaveLength(3)
+    expect(ai.getByText(/modèles entraînés sur des données synthétiques/)).toHaveTextContent(
+      'recalcule le budget et la durée',
+    )
     expect(ai.getByText(/ne remplacent pas l’expertise/)).toBeInTheDocument()
   })
 

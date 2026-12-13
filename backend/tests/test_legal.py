@@ -558,6 +558,8 @@ class TestPrivacyPreferences:
         db.add(
             ReferenceProject(**rows[40], source="projet", project_id=uuid.UUID(str(project["id"])))
         )
+        # Le projet d'origine a été supprimé. Son consentement est désormais invérifiable.
+        db.add(ReferenceProject(**rows[40], source="projet", project_id=None))
         db.commit()
 
         def samples() -> int:

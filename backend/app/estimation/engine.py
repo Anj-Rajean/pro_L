@@ -226,6 +226,21 @@ def regression_metrics(actual: Sequence[float], predicted: Sequence[float]) -> d
     return {"mae": round(mae, 4), "mape": round(mape, 2), "r2": round(r2, 4)}
 
 
+def better_than_rules(metrics: Mapping[str, Any]) -> bool:
+    """RG22 : améliorer la MAPE du coût sans dégrader celle de la durée."""
+    try:
+        baseline = metrics["baseline_rules"]
+        cost, duration = metrics["cost"]["mape"], metrics["duration"]["mape"]
+        rule_cost, rule_duration = baseline["cost"]["mape"], baseline["duration"]["mape"]
+    except (KeyError, TypeError):
+        # Une version historique sans les deux comparaisons ne peut pas être recommandée.
+        return False
+    values = (cost, duration, rule_cost, rule_duration)
+    if not all(type(v) in (int, float) and math.isfinite(v) and v >= 0 for v in values):
+        return False
+    return bool(cost < rule_cost and duration <= rule_duration)
+
+
 def cross_validate(
     x: Sequence[Sequence[float]], y: Sequence[float], folds: int = 5, alpha: float = 1.0
 ) -> list[float]:

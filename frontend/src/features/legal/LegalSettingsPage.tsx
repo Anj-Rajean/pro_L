@@ -19,7 +19,7 @@ const PURPOSES: Record<string, { label: string; description: string }> = {
   AI_MODEL_IMPROVEMENT: {
     label: 'Améliorer les modèles d’estimation',
     description:
-      'Facultatif. Les caractéristiques, le coût et la durée de vos chantiers clôturés servent à entraîner l’estimation, sans votre nom ni vos coordonnées.',
+      'Avec votre accord, les prochains entraînements utiliseront les caractéristiques, le devis accepté et la durée de vos chantiers clôturés, sans votre nom ni vos coordonnées. Le retrait exclut ces projets des entraînements futurs. Votre dossier et les modèles déjà entraînés restent inchangés.',
   },
 }
 

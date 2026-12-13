@@ -6,6 +6,7 @@ import { useForm } from 'react-hook-form'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 
 import { GridBackground } from '@/components/layout/GridBackground'
+import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Card, PageHeader } from '@/components/ui/Settings'
@@ -286,12 +287,27 @@ export function SimulationPage() {
         {general ? <Alert>{general}</Alert> : null}
         {result ? (
           <Card>
+            <div className="mb-4 flex flex-wrap items-center gap-2">
+              <Badge tone="info">Simulation expérimentale</Badge>
+              <p className="text-footnote text-label-2">
+                Budget indicatif. Après étude du terrain, l’ingénieur vous proposera un devis.
+              </p>
+            </div>
             <EstimateSummary result={result} surface={getValues('surface')} />
+            <details className="text-label-2 mt-3 text-sm">
+              <summary className="cursor-pointer font-medium">Comment lire ces chiffres ?</summary>
+              <p className="mt-2 break-words">
+                Le modèle {result.model_version} prévoit le prix au m² et la durée de chaque phase. Les
+                dépenses finales dépendent des travaux et des achats réalisés.
+              </p>
+              {result.labour && <p className="mt-2">Calcul de l’effectif moyen. {result.labour.basis}</p>}
+            </details>
             {canSave ? (
               <div className="border-separator mt-6 border-t pt-6">
                 <p className="text-footnote text-label-2 mb-3">
-                  La sauvegarde conserve les caractéristiques de construction. Le style, les options visuelles
-                  et les détails IA restent dans cette page.
+                  <strong>À l’enregistrement, le budget et la durée sont recalculés.</strong> Votre dossier
+                  utilise le référentiel ou le modèle actif, sans les détails IA. Les montants peuvent donc
+                  changer. Le style et les options visuelles restent sur cette page.
                 </p>
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
                   <Input

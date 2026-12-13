@@ -1,5 +1,7 @@
 # IOLTY
 
+[**Soutenance du 20 janvier 2027**](nancy/soutenance/README.md) · Mémoire, présentation, 24 questions du jury et vérifications reproductibles.
+
 IOLTY est une plateforme web de simulation, de gestion et de suivi de projets de construction de maisons individuelles à Madagascar. Ce dépôt contient :
 
 **Les modules métier** ([détail](docs/modules-metier.md)) :

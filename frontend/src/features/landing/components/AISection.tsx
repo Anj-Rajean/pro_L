@@ -10,11 +10,9 @@ import { Bar } from './JourneyPreview'
 import { order, panelClass } from './styles'
 import { Example, Play, Section } from './ui'
 
-/* État réel de chaque estimation dans l'application. À mettre à jour quand un modèle est livré. */
-const STATE: Record<'model' | 'rules' | 'soon', { label: string; tone: BadgeTone }> = {
-  model: { label: 'Disponible', tone: 'success' },
-  rules: { label: 'Calcul par référentiel', tone: 'neutral' },
-  soon: { label: 'En préparation', tone: 'warning' },
+const STATE: Record<'simulation' | 'planning', { label: string; tone: BadgeTone }> = {
+  simulation: { label: 'Simulation expérimentale', tone: 'accent' },
+  planning: { label: 'Aide à la planification', tone: 'neutral' },
 }
 
 const columns = [55, 80, 40, 95, 65]
@@ -28,8 +26,8 @@ const MODELS: {
 }[] = [
   {
     title: 'Budget global',
-    text: 'Coût prévisionnel à partir des caractéristiques de la maison.',
-    state: 'model',
+    text: 'Prix estimé au m² multiplié par la surface habitable.',
+    state: 'simulation',
     span: 'lg:col-span-7',
     visual: (
       <p className="a-rise text-accent font-display text-[clamp(1.75rem,3.4vw,2.75rem)] font-bold tabular-nums">
@@ -39,8 +37,8 @@ const MODELS: {
   },
   {
     title: 'Durée du projet',
-    text: 'Nombre de mois de travaux.',
-    state: 'model',
+    text: 'Durées du gros œuvre et du second œuvre.',
+    state: 'simulation',
     span: 'lg:col-span-5',
     visual: (
       <div className="grid grid-cols-5 gap-1.5">
@@ -61,7 +59,7 @@ const MODELS: {
   {
     title: 'Matériaux du projet',
     text: 'Ciment, sable, acier, briques, bois, couverture.',
-    state: 'rules',
+    state: 'simulation',
     span: 'lg:col-span-6',
     visual: (
       <div className="flex h-20 items-end gap-3">
@@ -78,7 +76,7 @@ const MODELS: {
   {
     title: 'Durée des étapes',
     text: 'Répartition proposée à l’ingénieur.',
-    state: 'rules',
+    state: 'planning',
     span: 'lg:col-span-3',
     visual: (
       <div className="flex flex-col gap-2">
@@ -91,7 +89,7 @@ const MODELS: {
   {
     title: 'Durée des tâches',
     text: 'Jours ouvrés par tâche.',
-    state: 'rules',
+    state: 'planning',
     span: 'lg:col-span-3',
     visual: (
       <div className="flex flex-col gap-2">
@@ -102,9 +100,9 @@ const MODELS: {
     ),
   },
   {
-    title: 'Matériaux nécessaires à chaque tâche',
-    text: 'Quantités détaillées tâche par tâche. Aujourd’hui, l’ingénieur peut les saisir.',
-    state: 'soon',
+    title: 'Matériaux par tâche',
+    text: 'Pour les tâches couvertes, l’ingénieur peut consulter les quantités proposées avant de saisir ses besoins.',
+    state: 'planning',
     span: 'sm:col-span-2 lg:col-span-12',
     visual: null,
   },
@@ -112,7 +110,7 @@ const MODELS: {
 
 const FLOW = [
   ['Caractéristiques du projet', 'Surface, niveaux, structure, finition'],
-  ['Calcul prédictif', 'Modèle entraîné ou référentiel de prix'],
+  ['Simulation', 'Modèles expérimentaux'],
   ['Estimation', 'Coût, durée, matériaux'],
   ['Validation de l’ingénieur', 'Uniquement pour un projet réel'],
 ]
@@ -171,8 +169,9 @@ export function AISection() {
           ))}
         </ol>
         <p className="text-body text-label-2 mt-6 max-w-3xl">
-          Le modèle entraîné n’est utilisé que s’il fait mieux que le référentiel ; chaque résultat indique la
-          méthode employée. Les modèles des matériaux, des étapes et des tâches ne sont pas encore en service.
+          Le simulateur utilise des modèles entraînés sur des données synthétiques. À l’enregistrement, IOLTY
+          recalcule le budget et la durée avec le référentiel ou le modèle actif du dossier. L’ingénieur
+          vérifie les hypothèses sur le terrain avant de préparer le devis.
         </p>
       </Play>
       <p className="border-amber text-headline mt-8 border-l-4 pl-4 font-medium">

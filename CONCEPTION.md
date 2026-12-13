@@ -1,6 +1,6 @@
 # IOLTY : conception, tables des utilisateurs et dictionnaire des données
 
-Établi le 7 décembre 2026 à partir du code et de la base PostgreSQL de développement. Les diagrammes sont dans `boky-conception-corrigee.docx` (chapitres 5 et 6, annexe A).
+Voir le [mémoire de soutenance](nancy/soutenance/Memoire-IOLTY.pdf) et le [guide des preuves](nancy/soutenance/README.md).
 
 1. [Récapitulatif de la conception](#1-récapitulatif-de-la-conception)
 2. [Tables des utilisateurs](#2-tables-des-utilisateurs)
@@ -79,9 +79,9 @@ RG01 à RG17 viennent du livre d’origine. RG18 à RG22 ont été ajoutées, ca
 - **RG17** : Un projet ne peut être clôturé qu'après l'achèvement des travaux et la validation de leur réception.
 - **RG18** : L’utilisateur doit accepter la version en vigueur des conditions d’utilisation pour créer ou modifier des données. La consultation reste possible.
 - **RG19** : La double authentification est obligatoire pour les ingénieurs et les administrateurs.
-- **RG20** : Deux visites techniques d’un même ingénieur doivent être espacées d’au moins deux heures.
-- **RG21** : Le projet d’un client ne sert à l’apprentissage des modèles que si ce client a donné son accord.
-- **RG22** : Un modèle de prédiction est entraîné sur au moins quinze chantiers de référence. Il n’est activé automatiquement que s’il fait mieux que le calcul par règles.
+- **RG20** : Deux visites techniques d’un même ingénieur sont espacées d’au moins deux heures. Ce choix de conception reste à évaluer sur le terrain.
+- **RG21** : À chaque entraînement local, seuls les projets dont le client a donné et maintenu son accord sont admissibles. Les références issues de projets supprimés sont exclues.
+- **RG22** : Il faut au moins quinze références admissibles pour entraîner la régression locale. L’activation automatique, si demandée, exige une MAPE du coût strictement inférieure à celle des règles et une MAPE de durée inférieure ou égale, sur les mêmes dossiers.
 
 ### 1.3 Modules et relations principales
 
@@ -139,13 +139,11 @@ stateDiagram-v2
 
 ### 1.5 Conception de l’IA
 
-- Le module estime le coût, la durée, l’effectif et les matériaux. L’ingénieur valide toute proposition de planning avant son application.
-- Entrées : surface, niveaux, pièces, type de construction, toiture et finition. La région est enregistrée mais n’intervient pas encore.
-- Sorties apprises : coût au m² et durée. L’effectif et les matériaux sont calculés avec le référentiel.
-- Algorithme : régression ridge, à partir de 15 chantiers de référence, avec validation croisée (MAE, MAPE, R²).
-- Activation automatique seulement si l’erreur sur le coût est plus faible que celle des règles.
-- Repli sur les règles si aucun modèle n’est actif ou si le résultat est incohérent.
-- État actuel : aucun modèle n’est entraîné dans la base de développement. Les estimations utilisent donc les règles, avec des valeurs de démonstration à ajuster.
+L’aperçu public (`POST /ai/simulation`) fait appel à des modèles préentraînés avec des données en grande partie synthétiques. Il exploite notamment la région et les détails du bâtiment. Les montants restent indicatifs.
+
+La sauvegarde (`POST /simulations`) recalcule le dossier. Six caractéristiques donnent dix variables après codage. La région est conservée mais exclue de cette régression. Si le modèle local est indisponible ou incohérent, le serveur utilise le référentiel. Les effectifs et matériaux du dossier reposent sur des ratios. La proposition de planning requiert une décision de l’ingénieur.
+
+La régression ridge apprend le coût au m² et la durée. Une référence de projet clôturé reprend le budget issu du devis accepté. Les dépenses finales demanderaient un relevé séparé. Les blocs de validation croisée sont constitués par répartition cyclique après tri par surface puis identifiant. La règle RG22 détermine l’éligibilité à l’activation automatique. Le retrait d’accord porte sur les entraînements futurs, sans recalcul rétroactif des coefficients.
 
 ## 2. Tables des utilisateurs
 

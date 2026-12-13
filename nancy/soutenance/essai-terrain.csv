@@ -1,0 +1,5 @@
+Participant anonyme;Ordre;Dossier;Méthode;Temps de mise à jour (s);Erreur de version (0 ou 1);Dépendances oubliées (nombre);Observations
+P1;1;A;Méthode habituelle;;;;
+P1;2;B;IOLTY;;;;
+P2;1;A;IOLTY;;;;
+P2;2;B;Méthode habituelle;;;;

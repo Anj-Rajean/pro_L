@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
-from datetime import date
+import uuid
+from datetime import UTC, date, datetime
 from decimal import Decimal
 
 import pytest
 
 from app.estimation import engine
 from app.estimation.defaults import REFERENCES
+from app.estimation.schemas import PredictionModelOut
 from app.projects import cpm, planning
 
 REFS = {r.code: r.value for r in REFERENCES}
@@ -72,6 +74,45 @@ class TestRules:
 
 
 class TestRidge:
+    @pytest.mark.parametrize(
+        ("cost", "duration", "eligible"),
+        [
+            (20, 42, False),  # le coût s'améliore mais la durée se dégrade
+            (20, 15, True),
+            (20, 12, True),
+            (24, 10, False),
+            (25, 10, False),
+            (20, None, False),
+        ],
+    )
+    def test_auto_activation(self, cost: int, duration: int | None, eligible: bool) -> None:
+        metrics = {
+            "cost": {"mape": cost},
+            "duration": {"mape": duration},
+            "baseline_rules": {"cost": {"mape": 24}, "duration": {"mape": 15}},
+        }
+        assert engine.better_than_rules(metrics) is eligible
+
+    def test_current_criteria_on_historical_model(self) -> None:
+        metrics = {
+            "cost": {"mape": 20},
+            "duration": {"mape": 42},
+            "baseline_rules": {"cost": {"mape": 24}, "duration": {"mape": 15}},
+            "better_than_rules": True,
+        }
+        model = PredictionModelOut(
+            id=uuid.uuid4(),
+            version=1,
+            algorithm="ridge",
+            sample_count=40,
+            metrics=metrics,
+            active=True,
+            created_at=datetime.now(UTC),
+        )
+        assert model.metrics["better_than_rules"] is False
+        assert model.active and metrics["better_than_rules"] is True
+        assert not engine.better_than_rules({"better_than_rules": True})
+
     def test_recovers_linear_relation(self) -> None:
         x = [[float(i), float(i % 3)] for i in range(1, 30)]
         y = [3 * a + 7 * b + 11 for a, b in x]

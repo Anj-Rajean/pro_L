@@ -11,7 +11,10 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.audit.models import AuditLog
+from app.estimation import engine
+from app.estimation.defaults import REFERENCES
 from app.estimation.models import Prediction, ReferenceProject
+from app.estimation.service import to_characteristics
 from tests.factories import API, auth_headers
 
 SIM = {
@@ -279,6 +282,7 @@ class TestEstimationAdministration:
         # Les données synthétiques suivent une loi que les règles par défaut ignorent :
         # le modèle doit faire mieux qu'elles en validation croisée, et il est activé.
         assert metrics["cost"]["mape"] < metrics["baseline_rules"]["cost"]["mape"]
+        assert metrics["duration"]["mape"] <= metrics["baseline_rules"]["duration"]["mape"]
         assert metrics["better_than_rules"] is True and model["active"] is True
 
         estimate = _estimate(client, construction_type="beton_arme").json()
@@ -296,3 +300,27 @@ class TestEstimationAdministration:
         )
         assert activated.json()["active"] is True
         assert len(client.get(f"{API}/admin/estimation/models", headers=headers).json()) == 1
+
+    def test_worse_duration_prevents_auto_activation(
+        self, client: TestClient, make_user: Any, db: Session
+    ) -> None:
+        headers = auth_headers(client, make_user("ADMIN", with_mfa=True))
+        refs = {ref.code: ref.value for ref in REFERENCES}
+        for row in _reference_rows(40):
+            # Coût synthétique prévisible par ridge, durée des règles exacte par construction.
+            sample = ReferenceProject(**row, source="saisie")
+            sample.duration_months = engine.estimate_rules(
+                to_characteristics(sample), refs
+            ).duration_months
+            db.add(sample)
+        db.commit()
+        response = client.post(
+            f"{API}/admin/estimation/models/train", json={"alpha": 0.1}, headers=headers
+        )
+        assert response.status_code == 201, response.text
+        model = response.json()
+        metrics = model["metrics"]
+        assert metrics["cost"]["mape"] < metrics["baseline_rules"]["cost"]["mape"]
+        assert metrics["duration"]["mape"] > metrics["baseline_rules"]["duration"]["mape"]
+        assert not metrics["better_than_rules"] and not model["active"]
+        assert _estimate(client).json()["method"] == "regles"

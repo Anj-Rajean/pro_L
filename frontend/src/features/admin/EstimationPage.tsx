@@ -3,6 +3,8 @@ import { useRef, useState } from 'react'
 
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
+import { Checkbox } from '@/components/ui/Checkbox'
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { Input } from '@/components/ui/Input'
 import { PageHeader, SettingsSection } from '@/components/ui/Settings'
 import { PageSkeleton } from '@/components/ui/Skeleton'
@@ -41,6 +43,7 @@ function ReferencesSection({ references }: { references: CostReference[] }) {
   const categories = [...new Set(references.map((r) => r.category))]
   const submit = () => {
     setError(null)
+    if (changed.some((r) => !values[r.code]?.trim())) return setError('Complétez les valeurs manquantes.')
     const items = changed.map((r) => ({ code: r.code, value: Number(values[r.code]) }))
     const invalid = items.find((i) => !Number.isFinite(i.value) || i.value < 0)
     if (invalid) return setError('Toutes les valeurs doivent être des nombres positifs.')
@@ -53,7 +56,7 @@ function ReferencesSection({ references }: { references: CostReference[] }) {
     <SettingsSection
       padded
       title="Référentiel d’estimation"
-      description="Valeurs utilisées par le calcul par règles. Les valeurs initiales sont des ordres de grandeur de démonstration : ajustez-les aux prix du marché."
+      description="Les tarifs et ratios initiaux servent à la démonstration. Vérifiez les unités, les prix et les coefficients auprès de professionnels locaux avant de les utiliser."
     >
       <div className="flex flex-col gap-6">
         {error ? <Alert>{error}</Alert> : null}
@@ -133,7 +136,7 @@ function ReferenceDataSection() {
     <SettingsSection
       padded
       title="Chantiers de référence"
-      description="Données réelles servant à entraîner le modèle : saisies, importées en CSV, ou issues des projets clôturés. L’import est tout ou rien."
+      description="Pour un projet clôturé, le montant de référence correspond au devis accepté. Les dépenses finales ne sont pas enregistrées. Seuls les projets dont le client a donné son accord sont retenus lors de l’entraînement."
     >
       <div className="flex flex-col gap-4">
         {errors.length ? (
@@ -194,7 +197,7 @@ function ReferenceDataSection() {
                     Caractéristiques
                   </th>
                   <th scope="col" className="py-2 text-right font-medium">
-                    Coût réel
+                    Montant de référence
                   </th>
                   <th scope="col" className="hidden py-2 text-right font-medium sm:table-cell">
                     Durée
@@ -250,18 +253,51 @@ function ReferenceDataSection() {
   )
 }
 
+// Des versions historiques peuvent manquer de mesures pour l’une des deux cibles.
+type Scores = Partial<PredictionModel['metrics']['baseline_rules']>
+type HistoricalMetrics = Scores & { baseline_rules?: Scores }
+
+function validMape(value: number | undefined): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0
+}
+
+function activationReason(m: HistoricalMetrics) {
+  const cost = m.cost?.mape
+  const duration = m.duration?.mape
+  const ruleCost = m.baseline_rules?.cost?.mape
+  const ruleDuration = m.baseline_rules?.duration?.mape
+  if (!validMape(cost) || !validMape(duration) || !validMape(ruleCost) || !validMape(ruleDuration)) {
+    return 'Mesures incomplètes. La comparaison avec les règles est indisponible pour cette version.'
+  }
+  return [
+    cost >= ruleCost && 'L’erreur sur le coût ne diminue pas.',
+    duration > ruleDuration && 'L’erreur sur la durée augmente.',
+  ]
+    .filter(Boolean)
+    .join(' ')
+}
+
 function Metrics({ model }: { model: PredictionModel }) {
-  const m = model.metrics
-  const row = (label: string, a: { mape: number; r2: number }, b: { mape: number; r2: number }) => (
-    <tr className="border-separator border-t">
-      <th scope="row" className="py-1.5 text-left font-medium">
-        {label}
-      </th>
-      <td className="py-1.5 text-right tabular-nums">{formatNumber(a.mape)} %</td>
-      <td className="py-1.5 text-right tabular-nums">{formatNumber(a.r2)}</td>
-      <td className="py-1.5 text-right tabular-nums">{formatNumber(b.mape)} %</td>
-    </tr>
-  )
+  const m: HistoricalMetrics = model.metrics
+  const row = (label: string, key: 'cost' | 'duration') => {
+    const score = m[key]?.mape
+    const r2 = m[key]?.r2
+    const baseline = m.baseline_rules?.[key]?.mape
+    return (
+      <tr className="border-separator border-t">
+        <th scope="row" className="py-1.5 text-left font-medium">
+          {label}
+        </th>
+        <td className="py-1.5 text-right tabular-nums">
+          {validMape(score) ? `${formatNumber(score)} %` : '—'}
+        </td>
+        <td className="py-1.5 text-right tabular-nums">{Number.isFinite(r2) ? formatNumber(r2) : '—'}</td>
+        <td className="py-1.5 text-right tabular-nums">
+          {validMape(baseline) ? `${formatNumber(baseline)} %` : '—'}
+        </td>
+      </tr>
+    )
+  }
   return (
     <table className="text-footnote w-full [&_tr>*+*]:pl-3">
       <caption className="sr-only">Métriques de validation croisée du modèle v{model.version}</caption>
@@ -271,7 +307,7 @@ function Metrics({ model }: { model: PredictionModel }) {
             Cible
           </th>
           <th scope="col" className="py-1 text-right font-medium">
-            Erreur moyenne (MAPE)
+            MAPE du modèle
           </th>
           <th scope="col" className="py-1 text-right font-medium">
             R²
@@ -282,8 +318,8 @@ function Metrics({ model }: { model: PredictionModel }) {
         </tr>
       </thead>
       <tbody>
-        {row('Coût', m.cost, m.baseline_rules.cost)}
-        {row('Durée', m.duration, m.baseline_rules.duration)}
+        {row('Coût', 'cost')}
+        {row('Durée', 'duration')}
       </tbody>
     </table>
   )
@@ -293,9 +329,11 @@ function ModelsSection() {
   const query = useModels()
   const { notify } = useToast()
   const [alpha, setAlpha] = useState('1')
+  const [automatic, setAutomatic] = useState(true)
+  const [manualModel, setManualModel] = useState<PredictionModel | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const train = useApiMutation<PredictionModel, number>(
-    (a) => ({ path: '/admin/estimation/models/train', method: 'POST', body: { alpha: a } }),
+  const train = useApiMutation<PredictionModel, { alpha: number; activate_if_better: boolean }>(
+    (body) => ({ path: '/admin/estimation/models/train', method: 'POST', body }),
     {
       invalidate: [keys.models],
     },
@@ -313,18 +351,37 @@ function ModelsSection() {
     },
   )
   const active = query.data?.find((m) => m.active)
+  const busy = train.isPending || activate.isPending || deactivate.isPending
+  const activateVersion = async (m: PredictionModel) => {
+    try {
+      await activate.mutateAsync(m.id)
+      notify(`Modèle v${m.version} activé.`)
+      setManualModel(null)
+    } catch (e) {
+      notify(errorMessage(e), 'error')
+    }
+  }
   return (
     <SettingsSection
       padded
       title="Modèle de prédiction"
-      description="Régression ridge entraînée sur les chantiers de référence et évaluée par validation croisée. Elle n’est activée automatiquement que si elle fait mieux que le calcul par règles."
+      description="La régression ridge s’applique aux simulations enregistrées. Elle nécessite au moins 15 chantiers utilisables. Le simulateur public utilise des modèles expérimentaux distincts."
     >
       <div className="flex flex-col gap-5">
         {error ? <Alert>{error}</Alert> : null}
-        <p className="text-body">
-          Méthode en service :{' '}
-          <strong>{active ? `modèle v${active.version}` : 'calcul par référentiel (règles)'}</strong>
-        </p>
+        {query.isSuccess && (
+          <p className="text-body">
+            Méthode en service :{' '}
+            <strong>{active ? `modèle v${active.version}` : 'calcul par référentiel (règles)'}</strong>
+          </p>
+        )}
+        <Checkbox
+          label="Activer automatiquement si les deux critères sont remplis"
+          description="En validation croisée, l’erreur moyenne en pourcentage (MAPE) doit diminuer pour le coût et rester stable ou diminuer pour la durée, par rapport aux règles."
+          checked={automatic}
+          disabled={busy}
+          onChange={(e) => setAutomatic(e.target.checked)}
+        />
         <div className="flex flex-wrap items-end gap-3">
           <Input
             label="Régularisation (alpha)"
@@ -339,20 +396,24 @@ function ModelsSection() {
           <Button
             icon={<Brain className="size-4" aria-hidden="true" />}
             loading={train.isPending}
+            disabled={busy || !query.isSuccess}
             onClick={() => {
               setError(null)
               const a = Number(alpha)
               if (!Number.isFinite(a) || a < 0.001 || a > 1000)
                 return setError('Alpha doit être compris entre 0,001 et 1 000.')
-              train.mutate(a, {
-                onSuccess: (m) =>
-                  notify(
-                    m.active
-                      ? `Modèle v${m.version} entraîné et activé.`
-                      : `Modèle v${m.version} entraîné, non activé (pas meilleur que les règles).`,
-                  ),
-                onError: (e) => setError(errorMessage(e)),
-              })
+              train.mutate(
+                { alpha: a, activate_if_better: automatic },
+                {
+                  onSuccess: (m) =>
+                    notify(
+                      m.active
+                        ? `Modèle v${m.version} entraîné et activé.`
+                        : `Modèle v${m.version} entraîné, non activé.`,
+                    ),
+                  onError: (e) => setError(errorMessage(e)),
+                },
+              )
             }}
           >
             Entraîner
@@ -361,8 +422,12 @@ function ModelsSection() {
             <Button
               variant="secondary"
               loading={deactivate.isPending}
+              disabled={busy}
               onClick={() =>
-                deactivate.mutate(undefined, { onSuccess: () => notify('Retour au calcul par règles.') })
+                deactivate.mutate(undefined, {
+                  onSuccess: () => notify('Retour au calcul par règles.'),
+                  onError: (e) => notify(errorMessage(e), 'error'),
+                })
               }
             >
               Revenir aux règles
@@ -381,17 +446,18 @@ function ModelsSection() {
                   <p className="text-headline font-semibold">
                     Version {m.version} {m.active ? <Badge tone="success">Active</Badge> : null}{' '}
                     {m.metrics.better_than_rules ? (
-                      <Badge tone="accent">Meilleure que les règles</Badge>
+                      <Badge tone="accent">Deux critères remplis</Badge>
                     ) : (
-                      <Badge tone="warning">Moins bonne que les règles</Badge>
+                      <Badge tone="warning">Critères non remplis</Badge>
                     )}
                   </p>
                   {!m.active ? (
                     <Button
                       size="sm"
                       variant="secondary"
+                      disabled={busy}
                       onClick={() =>
-                        activate.mutate(m.id, { onSuccess: () => notify(`Modèle v${m.version} activé.`) })
+                        m.metrics.better_than_rules ? void activateVersion(m) : setManualModel(m)
                       }
                     >
                       Activer
@@ -399,13 +465,31 @@ function ModelsSection() {
                   ) : null}
                 </div>
                 <p className="text-footnote text-label-2">
-                  {m.sample_count} chantiers · validation croisée en {m.metrics.folds} blocs · alpha{' '}
-                  {m.metrics.alpha} · {formatDateTime(m.created_at)}
+                  {m.sample_count} chantiers
+                  {Number.isFinite(m.metrics.folds) && ` · validation croisée en ${m.metrics.folds} blocs`}
+                  {Number.isFinite(m.metrics.alpha) && ` · alpha ${formatNumber(m.metrics.alpha)}`}
+                  {' · '}
+                  {formatDateTime(m.created_at)}
                 </p>
                 <Metrics model={m} />
+                {!m.metrics.better_than_rules && (
+                  <p className="text-footnote text-label-2">{activationReason(m.metrics)}</p>
+                )}
               </li>
             ))}
           </ul>
+        )}
+        {manualModel && (
+          <ConfirmDialog
+            open
+            title={`Activer la version ${manualModel.version} malgré ses résultats ?`}
+            description="Cette version ne remplit pas les critères d’activation automatique. Elle remplacera la méthode actuelle pour les prochaines estimations enregistrées."
+            confirmLabel="Activer manuellement"
+            onConfirm={() => activateVersion(manualModel)}
+            onClose={() => setManualModel(null)}
+          >
+            <Metrics model={manualModel} />
+          </ConfirmDialog>
         )}
       </div>
     </SettingsSection>
@@ -420,6 +504,7 @@ export function EstimationPage() {
         title="Estimation et prédiction"
         description="Référentiel de coûts, données d’apprentissage et modèle de prédiction."
       />
+      <ModelsSection />
       {references.isPending ? (
         <PageSkeleton />
       ) : references.isError ? (
@@ -428,7 +513,6 @@ export function EstimationPage() {
         <ReferencesSection key={references.dataUpdatedAt} references={references.data} />
       )}
       <ReferenceDataSection />
-      <ModelsSection />
     </div>
   )
 }

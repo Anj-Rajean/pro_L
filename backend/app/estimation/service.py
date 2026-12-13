@@ -11,7 +11,7 @@ from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Any, Protocol
 
 from pydantic import ValidationError
-from sqlalchemy import func, or_, select, update
+from sqlalchemy import and_, func, or_, select, update
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.orm import Session
 
@@ -515,19 +515,25 @@ def list_models(db: Session) -> list[PredictionModelOut]:
 
 
 def train(db: Session, actor: User, body: TrainIn, client: ClientInfo) -> PredictionModelOut:
-    """Entraîne une régression ridge, l'évalue par validation croisée face aux règles,
-    et ne l'active que si elle fait mieux (MAPE sur le coût)."""
+    """Compare la régression ridge aux règles sur le coût et la durée en validation croisée."""
     from app.legal.service import consenting_projects
 
     # Les chantiers réels des clients ne servent qu'avec leur accord, actuel et facultatif.
     samples = list(
         db.scalars(
-            select(ReferenceProject).where(
+            select(ReferenceProject)
+            .where(
                 or_(
-                    ReferenceProject.project_id.is_(None),
+                    # La suppression du projet met sa clé à NULL sans changer sa source.
+                    and_(
+                        ReferenceProject.project_id.is_(None),
+                        ReferenceProject.source.in_(("saisie", "import")),
+                    ),
                     ReferenceProject.project_id.in_(consenting_projects()),
                 )
             )
+            # Le découpage cyclique des blocs répartit ainsi les petites et grandes surfaces.
+            .order_by(ReferenceProject.surface, ReferenceProject.id)
         )
     )
     if len(samples) < MIN_TRAINING_SAMPLES:
@@ -561,7 +567,7 @@ def train(db: Session, actor: User, body: TrainIn, client: ClientInfo) -> Predic
             ),
         },
     }
-    better = metrics["cost"]["mape"] < metrics["baseline_rules"]["cost"]["mape"]  # type: ignore[index]
+    better = engine.better_than_rules(metrics)
     metrics["better_than_rules"] = better
 
     version = (db.scalar(select(func.max(PredictionModel.version))) or 0) + 1

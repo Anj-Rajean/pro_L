@@ -12,6 +12,7 @@ from pydantic import Field, field_validator
 from app.core.schemas import InputModel, OutputModel
 from app.core.types import Num
 from app.core.validation import MADAGASCAR_REGIONS, clean_text
+from app.estimation.engine import better_than_rules
 
 ConstructionType = Literal["maconnerie_briques", "beton_arme", "bois", "mixte"]
 RoofType = Literal["tole", "tuiles", "dalle"]
@@ -151,7 +152,19 @@ class PredictionModelOut(OutputModel):
     active: bool
     created_at: datetime
 
+    @field_validator("metrics")
+    @classmethod
+    def _compare_to_rules(cls, metrics: dict[str, Any]) -> dict[str, Any]:
+        # Les anciennes versions ne comparaient que le coût. Garder leur statut historique.
+        return {**metrics, "better_than_rules": better_than_rules(metrics)}
+
 
 class TrainIn(InputModel):
     alpha: float = Field(default=1.0, ge=0.001, le=1000)
-    activate_if_better: bool = True
+    activate_if_better: bool = Field(
+        default=True,
+        description=(
+            "Activer automatiquement si la MAPE du coût diminue et si celle de la durée "
+            "ne dépasse pas celle des règles, sur les mêmes chantiers."
+        ),
+    )

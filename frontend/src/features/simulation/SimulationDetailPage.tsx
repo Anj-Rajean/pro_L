@@ -60,6 +60,11 @@ export function SimulationDetailPage() {
           <div>
             <p className="text-footnote text-label-2">Budget estimé</p>
             <p className="text-title1 font-semibold tabular-nums">{formatAr(estimate.cost)}</p>
+            <p className="text-footnote text-label-2">
+              {estimate.method === 'modele'
+                ? `Régression ridge · version ${estimate.model_version ?? 'inconnue'}`
+                : 'Calcul par règles · référentiel de coûts'}
+            </p>
           </div>
           <div>
             <p className="text-footnote text-label-2">Durée estimée</p>
@@ -189,6 +194,11 @@ export function SimulationDetailPage() {
           {panels[tab.key]}
         </Card>
       ))}
+      <p className="text-footnote text-label-2">
+        Le calcul enregistré utilise la surface, les niveaux, les pièces, la structure, la toiture et la
+        finition. La région reste informative. Les ratios du référentiel servent à estimer l’effectif et les
+        quantités de matériaux.
+      </p>
       {estimate.warnings.length ? (
         <Alert tone="warning" title="Points à vérifier">
           <ul className="list-disc pl-5">

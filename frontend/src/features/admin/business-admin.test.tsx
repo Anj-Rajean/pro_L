@@ -66,6 +66,9 @@ describe('Estimation et prédiction (administration)', () => {
     const input = await screen.findByLabelText('Coût de base (Ar/m²)')
     expect(screen.getByRole('button', { name: /^Enregistrer/ })).toBeDisabled()
     await user.clear(input)
+    await user.click(screen.getByRole('button', { name: 'Enregistrer (1)' }))
+    expect(await screen.findByText('Complétez les valeurs manquantes.')).toBeInTheDocument()
+    expect(body).toBeNull()
     await user.type(input, '950000')
     await user.click(screen.getByRole('button', { name: 'Enregistrer (1)' }))
     expect(await screen.findByText(/Référentiel enregistré/)).toBeInTheDocument()
@@ -99,9 +102,8 @@ describe('Estimation et prédiction (administration)', () => {
   })
 
   it('entraîne, active puis revient aux règles', async () => {
-    let models: PredictionModel[] = [
-      model({ id: 'm-0', version: 1, metrics: { ...model().metrics, better_than_rules: false } }),
-    ]
+    let models: PredictionModel[] = []
+    let trainingRequest: unknown
     const { user } = renderAs(
       adminUser(),
       '/admin/estimation',
@@ -110,7 +112,8 @@ describe('Estimation et prédiction (administration)', () => {
       estimationHandlers(
         () => models,
         [
-          http.post('/api/v1/admin/estimation/models/train', () => {
+          http.post('/api/v1/admin/estimation/models/train', async ({ request }) => {
+            trainingRequest = await request.json()
             const trained = model({ id: 'm-2', version: 2 })
             models = [trained, ...models]
             return HttpResponse.json(trained, { status: 201 })
@@ -126,8 +129,10 @@ describe('Estimation et prédiction (administration)', () => {
         ],
       ),
     )
-    expect(await screen.findByText('Moins bonne que les règles')).toBeInTheDocument()
-    expect(screen.getByText('calcul par référentiel (règles)')).toBeInTheDocument()
+    expect(await screen.findByText('calcul par référentiel (règles)')).toBeInTheDocument()
+    const automatic = screen.getByRole('checkbox', { name: /Activer automatiquement/ })
+    expect(automatic).toBeChecked()
+    await user.click(automatic)
     const alpha = screen.getByLabelText('Régularisation (alpha)')
     await user.clear(alpha)
     await user.type(alpha, '0')
@@ -137,12 +142,74 @@ describe('Estimation et prédiction (administration)', () => {
     await user.type(alpha, '2')
     await user.click(screen.getByRole('button', { name: 'Entraîner' }))
     expect(await screen.findByText(/Modèle v2 entraîné, non activé/)).toBeInTheDocument()
+    expect(trainingRequest).toEqual({ alpha: 2, activate_if_better: false })
+    expect(await screen.findByText('Deux critères remplis')).toBeInTheDocument()
     const v2 = (await screen.findByText(/Version 2/)).closest('li')
     if (!v2) throw new Error('version 2 absente')
     await user.click(within(v2).getByRole('button', { name: 'Activer' }))
     expect(await screen.findByText('modèle v2')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Revenir aux règles' }))
     expect(await screen.findByText('calcul par référentiel (règles)')).toBeInTheDocument()
+  })
+
+  it('conserve une ancienne version sans erreur de durée de référence dans la liste et la confirmation', async () => {
+    const oldVersion = model()
+    oldVersion.metrics.better_than_rules = false
+    Reflect.deleteProperty(oldVersion.metrics.baseline_rules, 'duration')
+    const { user } = renderAs(
+      adminUser(),
+      '/admin/estimation',
+      '/admin/estimation',
+      <EstimationPage />,
+      estimationHandlers(() => [oldVersion]),
+    )
+    expect(await screen.findByText(/Mesures incomplètes/)).toBeInTheDocument()
+    expect(screen.getByRole('row', { name: /Durée/ })).toHaveTextContent('—')
+    expect(screen.queryByText(/L’erreur sur la durée augmente/)).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Activer' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByRole('row', { name: /Durée/ })).toHaveTextContent('—')
+    expect(within(dialog).getByRole('row', { name: /Coût/ })).toHaveTextContent('15 %')
+  })
+
+  it('signale une durée dégradée malgré un coût amélioré et confirme une activation manuelle', async () => {
+    const candidate = model({
+      metrics: {
+        ...model().metrics,
+        cost: metrics(20),
+        duration: metrics(42),
+        baseline_rules: { cost: metrics(24), duration: metrics(15) },
+        better_than_rules: false,
+      },
+    })
+    let calls = 0
+    const { user } = renderAs(
+      adminUser(),
+      '/admin/estimation',
+      '/admin/estimation',
+      <EstimationPage />,
+      estimationHandlers(
+        () => [candidate],
+        [
+          http.post('/api/v1/admin/estimation/models/m-1/activate', () => {
+            calls++
+            candidate.active = true
+            return HttpResponse.json(candidate)
+          }),
+        ],
+      ),
+    )
+    expect(await screen.findByText('Critères non remplis')).toBeInTheDocument()
+    expect(screen.getByText('L’erreur sur la durée augmente.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Activer' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByRole('row', { name: /Durée/ })).toHaveTextContent('42 %')
+    await user.click(within(dialog).getByRole('button', { name: 'Annuler' }))
+    expect(calls).toBe(0)
+    await user.click(screen.getByRole('button', { name: 'Activer' }))
+    await user.click(await screen.findByRole('button', { name: 'Activer manuellement' }))
+    expect(await screen.findByText('modèle v1')).toBeInTheDocument()
+    expect(calls).toBe(1)
   })
 })
 

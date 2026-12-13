@@ -67,9 +67,9 @@ export function AiProjectPage() {
       <div>
         <h1 className="text-title3 sm:text-title2 font-bold">Estimation par intelligence artificielle</h1>
         <p className="text-body text-label-2 mt-1">
-          Prix, durées, quantités de matériaux et nombre d’ouvriers estimés par des modèles d’apprentissage
-          automatique. Tous les champs sont préremplis avec la maison de référence du modèle : modifiez ceux
-          que vous connaissez.
+          Les modèles estiment les prix, les durées et les quantités de matériaux. Le référentiel de
+          main-d’œuvre permet de calculer l’effectif moyen. Adaptez les valeurs de la maison de référence à
+          votre projet.
         </p>
       </div>
       <Alert tone="info" title="Fonction expérimentale">
