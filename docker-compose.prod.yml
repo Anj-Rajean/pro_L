@@ -51,15 +51,10 @@ services:
       WEB_CONCURRENCY: "1"
       TRUSTED_PROXIES: '["172.16.0.0/12"]'
 
-      # Relais Mailjet. STARTTLS chiffre la connexion avant l'authentification.
-      EMAIL_BACKEND: smtp
-      SMTP_HOST: in-v3.mailjet.com
-      SMTP_PORT: "587"
-      SMTP_STARTTLS: "true"
-      SMTP_USE_SSL: "false"
-      SMTP_USERNAME: ${MAILJET_API_KEY:?Clé API Mailjet requise}
-      SMTP_PASSWORD: ${MAILJET_SECRET_KEY:?Clé secrète Mailjet requise}
-      EMAIL_FROM: ${EMAIL_FROM:?Expéditeur validé dans Mailjet requis}
+      EMAIL_BACKEND: sendpulse
+      SENDPULSE_CLIENT_ID: ${SENDPULSE_CLIENT_ID:?Client ID SendPulse requis}
+      SENDPULSE_CLIENT_SECRET: ${SENDPULSE_CLIENT_SECRET:?Client Secret SendPulse requis}
+      EMAIL_FROM: ${EMAIL_FROM:?Expéditeur validé dans SendPulse requis}
 
     depends_on:
       db:

@@ -43,7 +43,9 @@ class Settings(BaseSettings):
     trusted_proxies: list[str] = Field(default_factory=list)
 
     # Email
-    email_backend: Literal["smtp", "memory", "console"] = "smtp"
+    email_backend: Literal["smtp", "sendpulse", "memory", "console"] = "smtp"
+    sendpulse_client_id: str | None = None
+    sendpulse_client_secret: SecretStr | None = None
     smtp_host: str = "localhost"
     smtp_port: int = 1025
     smtp_username: str | None = None
@@ -89,8 +91,12 @@ class Settings(BaseSettings):
         if self.environment == "production":
             if not self.cookie_secure:
                 raise ValueError("COOKIE_SECURE doit être activé en production")
-            if self.email_backend != "smtp":
-                raise ValueError("EMAIL_BACKEND doit être 'smtp' en production")
+            if self.email_backend not in ("smtp", "sendpulse"):
+                raise ValueError("EMAIL_BACKEND doit être smtp ou sendpulse en production")
+        if self.email_backend == "sendpulse" and not (
+            self.sendpulse_client_id and self.sendpulse_client_secret
+        ):
+            raise ValueError("Identifiants SendPulse requis")
         return self
 
     @property

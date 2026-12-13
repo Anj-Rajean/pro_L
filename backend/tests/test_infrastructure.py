@@ -251,3 +251,27 @@ class TestRateLimit:
         for _ in range(5):
             rate_limit.hit(db, "test:off", limit=1, window=timedelta(minutes=1))
         assert db.scalar(select(RateLimitEvent).where(RateLimitEvent.key == "test:off")) is None
+
+
+def test_sendpulse(monkeypatch: pytest.MonkeyPatch) -> None:
+    settings = get_settings()
+    monkeypatch.setattr(settings, "sendpulse_client_id", "client")
+    monkeypatch.setattr(settings, "sendpulse_client_secret", SecretStr("secret"))
+    sender = email_module.SendPulseEmailSender()
+    calls = []
+
+    def post(path: str, payload: dict[str, Any], token: str = "") -> dict[str, Any]:
+        calls.append(path)
+        if path == "/oauth/access_token":
+            assert payload["client_secret"] == "secret"
+            return {"access_token": "access", "expires_in": 3600}
+        assert token == "access"
+        assert payload["email"]["html"] == "w6k="
+        return {"result": len(calls) == 2}
+
+    monkeypatch.setattr(sender, "_post", post)
+    message = email_module.OutgoingEmail("test@example.org", "Test", "é", "é")
+    sender.send(message)
+    with pytest.raises(RuntimeError, match="refusé"):
+        sender.send(message)
+    assert calls == ["/oauth/access_token", "/smtp/emails", "/smtp/emails"]

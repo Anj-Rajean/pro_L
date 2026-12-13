@@ -10,7 +10,7 @@ flowchart LR
         A --> D[("db : PostgreSQL 16<br/>volume pgdata")]
         A --> U[("volume uploads")]
     end
-    A -- "SMTP (TLS)" --> S["Fournisseur d'emails"]
+    A -- "HTTPS" --> S["Fournisseur d'emails"]
 ```
 
 Les deux images sont construites depuis le dépôt :
@@ -20,20 +20,20 @@ Les deux images sont construites depuis le dépôt :
 | API | `backend/Dockerfile` | Python 3.12 slim, dépendances figées (`requirements.prod.lock`, sans outils de développement), utilisateur `iolty`, contrôle de santé `/api/v1/health`. Au démarrage : `alembic upgrade head`, puis le seed idempotent, puis uvicorn |
 | Interface | `frontend/Dockerfile` | Build Vite (Node 22), puis Caddy 2 qui sert `dist/`, relaie `/api` et applique la CSP (`frontend/deploy/Caddyfile`) |
 
-## E-mails de production avec Mailjet
+## E-mails de production avec SendPulse
 
-Le fichier `docker-compose.prod.yml` configure le relais [SMTP de Mailjet](https://dev.mailjet.com/docs/smtp-relay/configuration) sur `in-v3.mailjet.com`, port 587 avec STARTTLS. Le profil local `full` conserve Mailpit.
+Le service API utilise [SendPulse via OAuth](https://sendpulse.com/integrations/api). Le profil local `full` conserve Mailpit.
 
-1. Dans le compte Mailjet, [valider l’adresse ou le domaine d’envoi](https://documentation.mailjet.com/hc/en-us/articles/37251169295003--Quick-Start-with-Mailjet) puis récupérer la paire de clés dans les [paramètres SMTP et API](https://documentation.mailjet.com/hc/en-us/articles/360043229473-How-can-I-configure-my-SMTP-parameters).
-2. Dans les secrets du déploiement ou le fichier `.env` à la racine du serveur, définir `MAILJET_API_KEY`, `MAILJET_SECRET_KEY` et `EMAIL_FROM` avec l'adresse vérifiée, par exemple `IOLTY <notifications@example.org>`. Les anciennes variables `SMTP_USER` et `SMTP_PASSWORD` du serveur sont remplacées par les deux clés. Vérifier aussi que `PUBLIC_URL` correspond à l’adresse HTTPS publique utilisée pour les liens de confirmation.
-3. Depuis la racine du déploiement, valider la configuration sans afficher les secrets, puis recréer uniquement le service API avec PostgreSQL déjà démarré.
+1. Valider l’expéditeur dans SendPulse. Dans **Paramètres > API > Client credentials**, copier le Client ID et le Client Secret.
+2. Dans le fichier `.env` à la racine du serveur, renseigner `SENDPULSE_CLIENT_ID`, `SENDPULSE_CLIENT_SECRET`, `EMAIL_FROM` (ex. `IOLTY <notifications@example.org>`) et `PUBLIC_URL` (adresse HTTPS publique).
+3. Après publication de l’image API contenant le backend SendPulse, depuis la racine du déploiement, valider la configuration sans afficher les secrets, puis recréer uniquement le service API avec PostgreSQL déjà démarré.
 
 ```bash
 docker compose -f docker-compose.prod.yml config --quiet
 docker compose -f docker-compose.prod.yml up -d --no-deps --wait api
 ```
 
-Pour confirmer la livraison, utiliser « Mot de passe oublié » avec un compte de test maîtrisé. Vérifier la réception du message, son expéditeur et le domaine du lien. En cas d’échec, consulter les événements Mailjet et les journaux du service `api`. La réponse HTTP seule ne confirme pas la livraison, car l’envoi est effectué en arrière-plan.
+Pour confirmer la livraison, utiliser « Mot de passe oublié » avec un compte de test maîtrisé. Vérifier la réception du message, son expéditeur et le domaine du lien. En cas d’échec, consulter les événements SendPulse et les journaux du service `api`. La réponse HTTP seule ne confirme pas la livraison, car l’envoi est effectué en arrière-plan.
 
 ## Prédiction IA dans l’image API
 
@@ -77,14 +77,14 @@ Le profil `full` de `docker-compose.yml` lance l'API en mode `production` : cook
 
 | Variable | Obligatoire | Description |
 |---|---|---|
-| `ENVIRONMENT` | oui | `production` (impose `COOKIE_SECURE=true` et `EMAIL_BACKEND=smtp`) |
+| `ENVIRONMENT` | oui | `production` (impose `COOKIE_SECURE=true` et `EMAIL_BACKEND=sendpulse` ou `smtp`) |
 | `DATABASE_URL` | oui | `postgresql+psycopg://utilisateur:motdepasse@db:5432/iolty` |
 | `JWT_SECRET` | oui | ≥ 32 octets aléatoires : `python -c "import secrets;print(secrets.token_urlsafe(48))"` |
 | `MFA_ENCRYPTION_KEY` | oui | 32 octets en base64 URL : `python -c "import base64,os;print(base64.urlsafe_b64encode(os.urandom(32)).decode())"`. **À sauvegarder** : la perdre rend toutes les MFA inutilisables (il faudrait alors les réinitialiser) |
 | `FRONTEND_URL` | oui | URL publique, utilisée dans les liens des emails |
 | `COOKIE_SECURE` | oui | `true` |
 | `TRUSTED_PROXIES` | oui derrière Caddy | Réseau du proxy, par exemple `["172.16.0.0/12"]` |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_STARTTLS` ou `SMTP_USE_SSL`, `EMAIL_FROM` | oui | Serveur d'envoi |
+| `SENDPULSE_CLIENT_ID`, `SENDPULSE_CLIENT_SECRET`, `EMAIL_FROM` | oui | Envoi via SendPulse |
 | `CORS_ORIGINS` | non | Vide (`[]`) : même origine |
 | `UPLOAD_DIR` | non | `/data/uploads` dans le conteneur |
 | `ACCESS_TOKEN_MINUTES`, `REFRESH_TOKEN_DAYS`, `SESSION_IDLE_HOURS`… | non | Durées (valeurs par défaut sûres, bornées) |
