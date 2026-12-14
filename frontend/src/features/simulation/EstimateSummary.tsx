@@ -35,6 +35,7 @@ export function EstimateSummary({ result, surface }: { result: AiProjectResult; 
   )
   const unpricedWall = wall && !priced.some((m) => m.code === wallCode)
   const materials = priced.length ? (unpricedWall ? [wall, ...priced] : priced) : quantities
+  const difference = costs ? costs.total_mga - (costs.structural_mga + costs.finishing_mga) : 0
   const metrics = [
     [
       'Durée totale',
@@ -94,9 +95,18 @@ export function EstimateSummary({ result, surface }: { result: AiProjectResult; 
       </dl>
       <div className="border-separator border-t pt-4">
         <h3 className="flex flex-wrap justify-between gap-1 text-lg font-semibold">
-          Matériaux principaux
+          Budget des matériaux
           {costs && <span>{formatAr(costs.total_mga)}</span>}
         </h3>
+        {costs && (
+          <p className="text-footnote mt-2">
+            {difference === 0
+              ? 'Ce montant correspond à la somme des deux phases.'
+              : `Ce montant est estimé séparément, soit ${formatAr(Math.abs(difference))} de ${difference > 0 ? 'plus' : 'moins'} que la somme des deux phases.`}{' '}
+            Le budget global est calculé au m², matériaux compris. N’y ajoutez pas ces montants.
+          </p>
+        )}
+        <h4 className="mt-4 font-medium">Matériaux principaux</h4>
         <p className="text-label-2 text-footnote">
           {priced.length
             ? 'Le détail des achats est estimé séparément et peut différer du budget matériaux.'

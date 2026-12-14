@@ -275,3 +275,88 @@ def test_sendpulse(monkeypatch: pytest.MonkeyPatch) -> None:
     with pytest.raises(RuntimeError, match="refusé"):
         sender.send(message)
     assert calls == ["/oauth/access_token", "/smtp/emails", "/smtp/emails"]
+
+
+def test_email_template_escapes_all_dynamic_content() -> None:
+    from app.notifications.templates import Action, render
+
+    url = "https://example.org/projets?vue=1&jour=2"
+    email = render(
+        MESSAGE.to,
+        "Étude <maison>",
+        "Zoé & Léo",
+        ["<b>Visite</b>"],
+        Action("Voir l'étude", url),
+        footer="A & B",
+    )
+    assert "Étude &lt;maison&gt;" in email.html
+    assert "Zoé &amp; Léo" in email.html and "A &amp; B" in email.html
+    assert "&lt;b&gt;Visite&lt;/b&gt;" in email.html
+    assert "Voir l&#x27;étude" in email.html and "vue=1&amp;jour=2" in email.html
+    assert url in email.text and "Zoé & Léo" in email.text
+    assert "<a " not in render(MESSAGE.to, "Alerte", None, ["Information"]).html
+
+
+def test_smtp_reconnects_before_sending_only_once(
+    fake_smtp: type[FakeSmtp], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from unittest.mock import Mock
+
+    connection = fake_smtp("localhost", 1025, 10)
+    monkeypatch.setattr(get_settings(), "smtp_use_ssl", False)
+    monkeypatch.setattr(email_module.time, "sleep", lambda _: None)
+    factory = Mock(side_effect=[ConnectionRefusedError(), connection])
+    monkeypatch.setattr(email_module.smtplib, "SMTP", factory)
+    SmtpEmailSender().send(MESSAGE)
+    assert factory.call_count == 2
+    assert connection.calls.count("send") == 1
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {"frontend_url": "http://example.org"},
+        {"cors_origins": ["*"]},
+        {"cors_origins": ["https://*.example.org"]},
+        {"smtp_starttls": True, "smtp_use_ssl": True},
+        {"smtp_username": "client"},
+        {"smtp_username": "client", "smtp_password": "example"},
+    ],
+)
+def test_production_settings_reject_invalid_origins_and_smtp(overrides: dict[str, Any]) -> None:
+    from app.core.config import Settings
+
+    values = get_settings().model_dump()
+    values.update(
+        environment="production",
+        frontend_url="https://example.org",
+        cookie_secure=True,
+        email_backend="smtp",
+        smtp_username=None,
+        smtp_password=None,
+        smtp_use_ssl=False,
+        smtp_starttls=False,
+    )
+    Settings.model_validate(values)
+    with pytest.raises(ValueError):
+        Settings.model_validate({**values, **overrides})
+
+
+def test_local_docker_mailpit_configuration() -> None:
+    from app.core.config import Settings
+
+    values = get_settings().model_dump()
+    values.update(
+        environment="production",
+        frontend_url="http://localhost:8080",
+        cookie_secure=True,
+        email_backend="smtp",
+        smtp_host="mailpit",
+        smtp_username="",
+        smtp_password="",
+        smtp_starttls=False,
+        smtp_use_ssl=False,
+    )
+    Settings.model_validate(values)
+    with pytest.raises(ValueError, match="HTTPS"):
+        Settings.model_validate({**values, "cors_origins": ["http://localhost:8080"]})

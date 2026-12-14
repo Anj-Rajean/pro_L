@@ -7,6 +7,10 @@ test.describe('Parcours client', () => {
   test('inscription, vérification email, connexion, profil, déconnexion', async ({ page }) => {
     const email = uniqueEmail('client')
     await registerClient(page, email)
+    const message = await waitForEmail(email, /Confirmez/i)
+    const verification = linkFrom(message.text, '/verifier-email')
+    expect(message.html.includes(verification)).toBe(true)
+    expect(message.html.includes('Confirmer mon adresse')).toBe(true)
 
     await fillLogin(page, email, PASSWORD)
     await expect(page).toHaveURL(/\/espace$/)

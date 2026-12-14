@@ -8,6 +8,7 @@ import { authenticated, renderPage, renderRoutes, setCsrfCookie } from '@/test/r
 import { server } from '@/test/server'
 import type { SessionUser } from '@/lib/types'
 
+import { EstimateSummary } from './EstimateSummary'
 import { CompareSimulationsPage } from './CompareSimulationsPage'
 import { MySimulationsPage } from './MySimulationsPage'
 import { SimulationLayout } from './SimulationLayout'
@@ -15,6 +16,21 @@ import { SimulationDetailPage } from './SimulationDetailPage'
 import { SimulationPage } from './SimulationPage'
 
 describe('Simulation publique', () => {
+  it.each([
+    [1000, '1 000 Ar de plus'],
+    [-1000, '1 000 Ar de moins'],
+    [0, 'correspond à la somme des deux phases'],
+  ] as const)('explique un écart matériaux de %i Ar', (delta, expected) => {
+    const result = aiResult()
+    const costs = result.material_costs
+    if (!costs) throw new Error('Coûts attendus')
+    costs.total_mga = costs.structural_mga + costs.finishing_mga + delta
+    renderPage(<EstimateSummary result={result} surface={150} />, '/simulation')
+    const summary = screen.getByRole('region', { name: 'Résultat de l’estimation' })
+    expect(summary).toHaveTextContent(expected)
+    expect(summary).toHaveTextContent('matériaux compris')
+  })
+
   it('propose trois types et écarte les prix régionaux de briques pour un mur en parpaings', async () => {
     const result = aiResult()
     result.quantities = [{ code: 'total_parpaings_pcs', label: 'Parpaings', unit: 'pièces', quantity: 800 }]

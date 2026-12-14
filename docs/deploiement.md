@@ -111,3 +111,18 @@ Avant une mise à jour qui contient une migration, faire une sauvegarde de la ba
 - `GET /api/v1/health` (contrôle de santé Docker).
 - Journaux : `docker compose logs -f api web`. Les secrets y sont masqués automatiquement.
 - Le journal d'audit (*Administration → Journal d'audit*) trace les actions des administrateurs et les événements de sécurité, comme la détection de rejeu d'un jeton ou les échecs MFA.
+
+## Recette des emails et de la configuration
+
+[Aperçu de l’email de confirmation](email-confirmation-iolty.png). Le modèle commun produit un message HTML sans ressources externes et une version texte. Les liens d’action utilisent `FRONTEND_URL`.
+
+- Avec `make api`, configurer le SMTP dans `backend/.env` en suivant [le fichier exemple](../backend/.env.example). Utiliser le port et le mode de chiffrement indiqués par le fournisseur. Une authentification nécessite le couple identifiant et mot de passe ainsi qu’un seul mode de chiffrement, STARTTLS ou TLS implicite. Redémarrer l’API après modification.
+- Avec `make stack`, les messages restent dans Mailpit même si des identifiants externes existent dans le fichier local. Pour Playwright, utiliser les services de test dédiés. Si une API tourne déjà sur le port 8000, vérifier qu’elle utilise bien Mailpit avant de la réutiliser. Le lanceur définit les variables SMTP uniquement pour l’API qu’il démarre lui-même.
+- Si le premier établissement de connexion SMTP est refusé ou expire, le backend réessaie une fois après une seconde. Il ne répète pas automatiquement une transmission déjà amorcée. Après une interruption prolongée, demander un nouveau lien depuis l’application.
+- Le déploiement avec `docker-compose.prod.yml` utilise SendPulse. Les variables SMTP du poste de développement n’affectent pas ce service.
+
+### Vérification sur une préproduction autorisée
+
+1. Configurer une adresse HTTPS pour l’interface et des origines HTTPS explicites, ou `CORS_ORIGINS=[]` en origine unique. L’exception HTTP est limitée à la démonstration Docker avec Mailpit sur `http://localhost:8080`. Vérifier que les liens reçus pointent sur le domaine de recette.
+2. Avec une boîte de recette dédiée, vérifier confirmation, réinitialisation et invitation, versions HTML et texte. Confirmer qu’un lien à usage unique est refusé après utilisation. Ne pas joindre les messages réels ou leurs liens aux rapports.
+3. Vérifier dans le navigateur les attributs Secure, HttpOnly et SameSite du cookie de renouvellement, puis la déconnexion. Contrôler l’affichage au clavier et au lecteur d’écran. Le collecteur local ne mesure pas la délivrabilité du fournisseur.

@@ -46,7 +46,18 @@ class SmtpEmailSender:
         context = ssl.create_default_context()
         smtp_cls = smtplib.SMTP_SSL if settings.smtp_use_ssl else smtplib.SMTP
         kwargs = {"context": context} if settings.smtp_use_ssl else {}
-        with smtp_cls(settings.smtp_host, settings.smtp_port, timeout=10, **kwargs) as smtp:  # type: ignore[arg-type]
+
+        # Réessayer seulement la connexion. Après l’envoi, le serveur peut déjà
+        # avoir accepté le message même si la confirmation ne nous parvient pas.
+        def connect() -> smtplib.SMTP:
+            return smtp_cls(settings.smtp_host, settings.smtp_port, timeout=10, **kwargs)  # type: ignore[arg-type]
+
+        try:
+            connection = connect()
+        except (ConnectionRefusedError, TimeoutError):
+            time.sleep(1)
+            connection = connect()
+        with connection as smtp:
             if settings.smtp_starttls:
                 smtp.starttls(context=context)
             if settings.smtp_username and settings.smtp_password:
@@ -90,11 +101,11 @@ def deliver(message: OutgoingEmail) -> None:
 class SendPulseEmailSender:
     def __init__(self) -> None:
         self._lock = Lock()
-        self._token = ""
+        self._token: str | None = None
         self._expires = 0.0
 
     @staticmethod
-    def _post(path: str, payload: dict[str, object], token: str = "") -> dict[str, object]:
+    def _post(path: str, payload: dict[str, object], token: str | None = None) -> dict[str, object]:
         headers = {"Content-Type": "application/json"}
         if token:
             headers["Authorization"] = f"Bearer {token}"
@@ -113,7 +124,7 @@ class SendPulseEmailSender:
 
     def _access_token(self) -> str:
         with self._lock:
-            if time.monotonic() >= self._expires:
+            if self._token is None or time.monotonic() >= self._expires:
                 settings = get_settings()
                 secret = settings.sendpulse_client_secret
                 if not secret:

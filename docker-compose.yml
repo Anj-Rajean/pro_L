@@ -36,6 +36,11 @@ services:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-iolty}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-iolty}
       SMTP_HOST: mailpit
       SMTP_PORT: "1025"
+      # Le profil local utilise exclusivement Mailpit, sans identifiants externes.
+      SMTP_USERNAME: ""
+      SMTP_PASSWORD: ""
+      SMTP_STARTTLS: "false"
+      SMTP_USE_SSL: "false"
       EMAIL_BACKEND: smtp
       UPLOAD_DIR: /data/uploads
       FRONTEND_URL: ${PUBLIC_URL:-http://localhost:8080}

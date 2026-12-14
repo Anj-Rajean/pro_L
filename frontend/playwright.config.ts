@@ -38,7 +38,17 @@ export default defineConfig({
           // La limitation de débit est couverte par les tests backend ; elle gênerait ici les inscriptions répétées.
           command: '.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000',
           cwd: '../backend',
-          env: { RATE_LIMIT_ENABLED: 'false' },
+          // L'API de test ne doit pas utiliser les identifiants SMTP du développeur.
+          env: {
+            RATE_LIMIT_ENABLED: 'false',
+            EMAIL_BACKEND: 'smtp',
+            SMTP_HOST: '127.0.0.1',
+            SMTP_PORT: process.env.MAILPIT_SMTP_PORT ?? '1025',
+            SMTP_USERNAME: '',
+            SMTP_PASSWORD: '',
+            SMTP_STARTTLS: 'false',
+            SMTP_USE_SSL: 'false',
+          },
           url: 'http://127.0.0.1:8000/api/v1/health',
           reuseExistingServer: true,
           timeout: 60_000,

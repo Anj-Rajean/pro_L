@@ -1,0 +1,31 @@
+@media (prefers-reduced-motion: no-preference) {
+  .journey-sun {
+    transition: transform 1.4s ease-in-out;
+  }
+  .journey-layer {
+    transition: opacity 850ms ease;
+  }
+  .journey-sketch {
+    stroke-dasharray: 1;
+    animation: sketch-villa 1.8s ease both;
+  }
+  .journey-arm {
+    transform-origin: 196px 417px;
+    animation: show-villa 3.6s ease-in-out both;
+  }
+}
+@keyframes sketch-villa {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes show-villa {
+  0%,
+  100% {
+    transform: rotate(12deg);
+  }
+  40%,
+  65% {
+    transform: rotate(0deg);
+  }
+}

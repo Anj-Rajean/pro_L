@@ -1,0 +1,23 @@
+digraph IOLTY {
+graph [bgcolor=white, pad=0.12, nodesep=0.38, ranksep=0.58, dpi=210, splines=polyline]
+node [shape=plain fontname="DejaVu Sans" fontsize=12]
+edge [fontname="DejaVu Sans" fontsize=10 arrowsize=0.8 labelfontsize=10 labeldistance=1.6 dir=none]
+Utilisateur [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#eeeeee"><B><I>Utilisateur</I></B></TD></TR><HR/><TR><TD ALIGN="LEFT">− id : UUID<BR ALIGN="LEFT"/>− courriel : Texte<BR ALIGN="LEFT"/>− nom : Texte<BR ALIGN="LEFT"/>− prenom : Texte<BR ALIGN="LEFT"/>− statut : Texte<BR ALIGN="LEFT"/></TD></TR><HR/><TR><TD ALIGN="LEFT">+ modifierProfil()<BR ALIGN="LEFT"/>+ changerMotDePasse()<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
+Client [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#eeeeee"><B>Client</B></TD></TR><HR/><TR><TD ALIGN="LEFT">− adresse : Texte<BR ALIGN="LEFT"/>− ville : Texte<BR ALIGN="LEFT"/></TD></TR><HR/><TR><TD ALIGN="LEFT">+ soumettreDemande()<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
+Ingenieur [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#eeeeee"><B>Ingenieur</B></TD></TR><HR/><TR><TD ALIGN="LEFT">− specialite : Texte<BR ALIGN="LEFT"/></TD></TR><HR/><TR><TD ALIGN="LEFT">+ elaborerDevis()<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
+Administrateur [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#eeeeee"><B>Administrateur</B></TD></TR><HR/><TR><TD ALIGN="LEFT">+ affecterIngenieur()<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
+Role [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#eeeeee"><B>Role</B></TD></TR><HR/><TR><TD ALIGN="LEFT">− nom : Texte<BR ALIGN="LEFT"/>− code : Texte<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
+Permission [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#eeeeee"><B>Permission</B></TD></TR><HR/><TR><TD ALIGN="LEFT">− code : Texte<BR ALIGN="LEFT"/>− categorie : Texte<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
+RolePermission [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#eeeeee"><B>RolePermission</B></TD></TR><HR/><TR><TD ALIGN="LEFT">− idRole : UUID<BR ALIGN="LEFT"/>− idPermission : UUID<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
+Session [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#eeeeee"><B>Session</B></TD></TR><HR/><TR><TD ALIGN="LEFT">− dateExpiration : Date<BR ALIGN="LEFT"/></TD></TR><HR/><TR><TD ALIGN="LEFT">+ fermer()<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
+DoubleAuthentification [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#eeeeee"><B>DoubleAuthentification</B></TD></TR><HR/><TR><TD ALIGN="LEFT">− dateActivation : Date<BR ALIGN="LEFT"/></TD></TR><HR/><TR><TD ALIGN="LEFT">+ verifierCode()<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
+Utilisateur -> Client [dir=back arrowtail=empty];
+Utilisateur -> Ingenieur [dir=back arrowtail=empty];
+Utilisateur -> Administrateur [dir=back arrowtail=empty];
+Role -> Utilisateur [taillabel="1" headlabel="0..*"];
+Role -> RolePermission [taillabel="1" headlabel="0..*"];
+Permission -> RolePermission [taillabel="1" headlabel="0..*"];
+Utilisateur -> Session [taillabel="1" headlabel="0..*" dir=back arrowtail=diamond];
+Utilisateur -> DoubleAuthentification [taillabel="1" headlabel="0..1" dir=back arrowtail=diamond];
+{rank=same;Permission;Role;Utilisateur;Session;} Permission -> Role [style=invis,weight=100]; Role -> Utilisateur [weight=100,style=invis]; Utilisateur -> Session [style=invis,weight=100]; {rank=same;RolePermission;Client;Ingenieur;Administrateur;DoubleAuthentification;} RolePermission -> Client -> Ingenieur -> Administrateur -> DoubleAuthentification [style=invis,weight=100];
+}

@@ -4,28 +4,30 @@ PostgreSQL 16, schéma géré par **Alembic** (`backend/alembic/versions`). Iden
 
 ## Modèle relationnel
 
+Les entités utilisent les [noms français de conception](../guide-IOLTY-fr.md). Les colonnes et les valeurs techniques gardent leur nom PostgreSQL.
+
 ```mermaid
 erDiagram
-    roles ||--o{ users : "attribué à"
-    roles ||--o{ role_permissions : ""
-    permissions ||--o{ role_permissions : ""
-    roles ||--o{ user_invitations : "proposé par"
-    users ||--o| client_profiles : ""
-    users ||--o| engineer_profiles : ""
-    users ||--o| user_mfa : ""
-    users ||--o{ mfa_recovery_codes : ""
-    users ||--o{ mfa_challenges : ""
-    users ||--o{ user_sessions : ""
-    user_sessions ||--o{ refresh_tokens : "rotation"
-    users ||--o{ login_attempts : ""
-    users ||--o{ known_devices : ""
-    users ||--o{ email_verification_tokens : ""
-    users ||--o{ password_reset_tokens : ""
-    users ||--o| notification_preferences : ""
-    users ||--o{ audit_logs : "acteur"
-    users ||--o{ user_invitations : "invite"
+    Role ||--o{ Utilisateur : "attribué à"
+    Role ||--o{ RolePermission : ""
+    Permission ||--o{ RolePermission : ""
+    Role ||--o{ Invitation : "proposé par"
+    Utilisateur ||--o| Client : ""
+    Utilisateur ||--o| Ingenieur : ""
+    Utilisateur ||--o| DoubleAuthentification : ""
+    Utilisateur ||--o{ CodeSecours : ""
+    Utilisateur ||--o{ Verification : ""
+    Utilisateur ||--o{ Session : ""
+    Session ||--o{ JetonRenouvellement : "rotation"
+    Utilisateur ||--o{ TentativeConnexion : ""
+    Utilisateur ||--o{ Appareil : ""
+    Utilisateur ||--o{ JetonVerification : ""
+    Utilisateur ||--o{ JetonReinitialisation : ""
+    Utilisateur ||--o| Preference : ""
+    Utilisateur ||--o{ Journal : "acteur"
+    Utilisateur ||--o{ Invitation : "invite"
 
-    users {
+    Utilisateur {
         uuid id PK
         varchar email UK "normalisée en minuscules"
         timestamptz email_verified_at
@@ -41,7 +43,7 @@ erDiagram
         timestamptz password_changed_at
         timestamptz deleted_at "suppression logique"
     }
-    roles {
+    Role {
         uuid id PK
         varchar code UK
         varchar name UK
@@ -49,24 +51,24 @@ erDiagram
         bool is_system
         bool mfa_required
     }
-    permissions {
+    Permission {
         uuid id PK
         varchar code UK
         varchar category
         varchar description
     }
-    role_permissions {
+    RolePermission {
         uuid role_id PK,FK
         uuid permission_id PK,FK
     }
-    client_profiles {
+    Client {
         uuid user_id PK,FK
         varchar address
         varchar city
         varchar region "22 régions de Madagascar"
         varchar postal_code "3 chiffres"
     }
-    engineer_profiles {
+    Ingenieur {
         uuid user_id PK,FK
         varchar specialization
         varchar qualification
@@ -77,20 +79,20 @@ erDiagram
         varchar availability "available | busy | unavailable"
         varchar availability_note
     }
-    user_mfa {
+    DoubleAuthentification {
         uuid user_id PK,FK
         bytea secret_encrypted "AES-256-GCM"
         timestamptz enabled_at
         bytea pending_secret_encrypted
         bigint last_used_step "anti-rejeu"
     }
-    mfa_recovery_codes {
+    CodeSecours {
         uuid id PK
         uuid user_id FK
         varchar code_hash UK
         timestamptz used_at
     }
-    mfa_challenges {
+    Verification {
         uuid id PK
         uuid user_id FK
         varchar token_hash UK
@@ -99,7 +101,7 @@ erDiagram
         timestamptz expires_at
         timestamptz consumed_at
     }
-    user_sessions {
+    Session {
         uuid id PK
         uuid user_id FK
         varchar device
@@ -110,13 +112,13 @@ erDiagram
         timestamptz revoked_at
         varchar revoked_reason
     }
-    refresh_tokens {
+    JetonRenouvellement {
         uuid id PK
         uuid session_id FK
         varchar token_hash UK
         timestamptz used_at "rejeu = révocation"
     }
-    login_attempts {
+    TentativeConnexion {
         uuid id PK
         varchar email
         uuid user_id FK
@@ -124,13 +126,13 @@ erDiagram
         bool success
         varchar reason
     }
-    known_devices {
+    Appareil {
         uuid id PK
         uuid user_id FK
         varchar fingerprint "unique par utilisateur"
         bool trusted
     }
-    email_verification_tokens {
+    JetonVerification {
         uuid id PK
         uuid user_id FK
         varchar email
@@ -139,7 +141,7 @@ erDiagram
         timestamptz expires_at
         timestamptz used_at
     }
-    password_reset_tokens {
+    JetonReinitialisation {
         uuid id PK
         uuid user_id FK
         varchar token_hash UK
@@ -147,7 +149,7 @@ erDiagram
         timestamptz used_at
         inet requested_ip
     }
-    user_invitations {
+    Invitation {
         uuid id PK
         varchar email "unique tant qu'ouverte"
         uuid role_id FK
@@ -158,14 +160,14 @@ erDiagram
         timestamptz revoked_at
         uuid accepted_user_id FK
     }
-    notification_preferences {
+    Preference {
         uuid user_id PK,FK
         bool demand_updates
         bool quote_updates
         bool project_updates
         bool product_news
     }
-    audit_logs {
+    Journal {
         uuid id PK
         uuid actor_id FK
         varchar action
@@ -174,7 +176,7 @@ erDiagram
         inet ip_address
         jsonb details "jamais de secret"
     }
-    security_policy {
+    RegleSecurite {
         int id PK "ligne unique (1)"
         int password_min_length "10 à 64"
         int lockout_threshold "3 à 20"
@@ -182,7 +184,7 @@ erDiagram
         bool require_email_verification
         bool notify_new_device
     }
-    rate_limit_events {
+    LimitationAcces {
         uuid id PK
         varchar key
         timestamptz created_at

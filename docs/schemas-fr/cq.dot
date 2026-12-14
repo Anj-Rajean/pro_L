@@ -1,0 +1,19 @@
+digraph IOLTY {
+graph [bgcolor=white, pad=0.12, nodesep=0.38, ranksep=0.58, dpi=210, splines=polyline]
+node [shape=plain fontname="DejaVu Sans" fontsize=12]
+edge [fontname="DejaVu Sans" fontsize=10 arrowsize=0.8 labelfontsize=10 labeldistance=1.6 dir=none]
+Ingenieur [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#eeeeee"><B>Ingenieur</B></TD></TR></TABLE>>];
+Demande [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#eeeeee"><B>Demande</B></TD></TR><HR/><TR><TD ALIGN="LEFT">− numero : Entier<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
+Client [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#eeeeee"><B>Client</B></TD></TR></TABLE>>];
+Devis [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#eeeeee"><B>Devis</B></TD></TR><HR/><TR><TD ALIGN="LEFT">− version : Entier<BR ALIGN="LEFT"/>− dateFinValidite : Date<BR ALIGN="LEFT"/>− total : Décimal<BR ALIGN="LEFT"/>− statut : Texte<BR ALIGN="LEFT"/></TD></TR><HR/><TR><TD ALIGN="LEFT">+ calculerTotal()<BR ALIGN="LEFT"/>+ transmettre()<BR ALIGN="LEFT"/>+ exporterPDF()<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
+DetailDevis [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#eeeeee"><B>DetailDevis</B></TD></TR><HR/><TR><TD ALIGN="LEFT">− designation : Texte<BR ALIGN="LEFT"/>− unite : Texte<BR ALIGN="LEFT"/>− quantite : Décimal<BR ALIGN="LEFT"/>− prixUnitaire : Décimal<BR ALIGN="LEFT"/>− montant : Décimal<BR ALIGN="LEFT"/></TD></TR><HR/><TR><TD ALIGN="LEFT">+ calculerMontant()<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
+Projet [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#eeeeee"><B>Projet</B></TD></TR><HR/><TR><TD ALIGN="LEFT">− numero : Entier<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
+Prestation [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#eeeeee"><B>Prestation</B></TD></TR><HR/><TR><TD ALIGN="LEFT">− designation : Texte<BR ALIGN="LEFT"/>− prixUnitaire : Décimal<BR ALIGN="LEFT"/>− actif : Booléen<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
+Ingenieur -> Devis [taillabel="1" headlabel="0..*" label=" établit "];
+Demande -> Devis [taillabel="1" headlabel="0..*"];
+Client -> Devis [taillabel="1" headlabel="0..*" label=" examine "];
+Devis -> DetailDevis [taillabel="1" headlabel="1..*" dir=back arrowtail=diamond];
+Devis -> Projet [taillabel="1" headlabel="0..1" label=" engage "];
+DetailDevis -> Prestation [taillabel="0..*" headlabel="0..1"];
+
+}

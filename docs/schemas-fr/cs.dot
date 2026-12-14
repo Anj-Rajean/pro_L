@@ -1,0 +1,13 @@
+digraph IOLTY {
+graph [bgcolor=white, pad=0.12, nodesep=0.38, ranksep=0.58, dpi=210, splines=polyline]
+node [shape=plain fontname="DejaVu Sans" fontsize=12]
+edge [fontname="DejaVu Sans" fontsize=10 arrowsize=0.8 labelfontsize=10 labeldistance=1.6 dir=none]
+Utilisateur [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#eeeeee"><B>Utilisateur</B></TD></TR></TABLE>>];
+Simulation [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#eeeeee"><B>Simulation</B></TD></TR><HR/><TR><TD ALIGN="LEFT">− id : UUID<BR ALIGN="LEFT"/>− libelle : Texte<BR ALIGN="LEFT"/>− dateCreation : Date<BR ALIGN="LEFT"/></TD></TR><HR/><TR><TD ALIGN="LEFT">+ simuler()<BR ALIGN="LEFT"/>+ consulterResultats()<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
+Caracteristiques [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#eeeeee"><B>Caracteristiques</B></TD></TR><HR/><TR><TD ALIGN="LEFT">− surface : Décimal<BR ALIGN="LEFT"/>− niveaux : Entier<BR ALIGN="LEFT"/>− pieces : Entier<BR ALIGN="LEFT"/>− typeConstruction : Texte<BR ALIGN="LEFT"/>− typeToiture : Texte<BR ALIGN="LEFT"/>− finition : Texte<BR ALIGN="LEFT"/>− region : Texte<BR ALIGN="LEFT"/></TD></TR><HR/><TR><TD ALIGN="LEFT">+ verifierCoherence()<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
+Prediction [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#eeeeee"><B>Prediction</B></TD></TR><HR/><TR><TD ALIGN="LEFT">− methode : Texte<BR ALIGN="LEFT"/>− cout : Décimal<BR ALIGN="LEFT"/>− duree : Décimal<BR ALIGN="LEFT"/>− ressources : JSON<BR ALIGN="LEFT"/>− statut : Texte<BR ALIGN="LEFT"/></TD></TR><HR/><TR><TD ALIGN="LEFT">+ consulterResultats()<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
+Utilisateur -> Simulation [taillabel="1" headlabel="0..*" label=" effectue "];
+Simulation -> Caracteristiques [taillabel="1" headlabel="1" dir=back arrowtail=diamond label=" définit "];
+Simulation -> Prediction [taillabel="0..1" headlabel="0..1" dir=back arrowtail=diamond label=" produit "];
+
+}

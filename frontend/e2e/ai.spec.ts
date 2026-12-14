@@ -2,13 +2,14 @@ import { readFileSync } from 'node:fs'
 
 import { expect, test } from '@playwright/test'
 
-import { fillLogin, typeOtp } from './support/fixtures'
+import { invitedEngineer } from './support/engineer'
+import { fillLogin, loginAdmin, typeOtp } from './support/fixtures'
 
 /** Estimation par IA (modèles v2 et ML04 à ML06 du dossier models/) contre l'API réelle. */
 test.describe('Estimation par IA', () => {
   test('page publique : champs préremplis, prix, durées et coût des matériaux', async ({ page }) => {
     await page.goto('/simulation')
-    await page.getByRole('link', { name: 'Saisir toutes les variables du modèle' }).click()
+    await page.getByRole('link', { name: 'Simulation avancée' }).click()
     await expect(page).toHaveURL(/\/simulation\/ia$/)
     await expect(
       page.getByRole('heading', { name: 'Estimation par intelligence artificielle' }),
@@ -48,14 +49,16 @@ test.describe('Estimation par IA', () => {
     await page.getByLabel(/Surface habitable/).fill('120')
     await page.getByLabel(/Nombre de niveaux/).fill('2')
     await page.getByText('Détails du projet', { exact: true }).click()
-    await page.getByLabel(/Saison de démarrage/).selectOption('pluies')
+    await page.getByLabel(/Mois de démarrage/).selectOption('1')
     await page.getByRole('button', { name: 'Estimer' }).click()
     const results = page.getByRole('region', { name: 'Résultat de l’estimation' })
     await expect(results).toContainText(/\d[\d\s ]* Ar/)
-    await expect(page.getByRole('table', { name: 'Coût des matériaux estimé' })).toBeVisible()
-    await expect(page.getByText(/nombre de pièces n'est pas utilisé/)).toBeVisible()
-    await expect(page.getByRole('table', { name: 'Bon de commande' })).toBeVisible()
-    await expect(results).toContainText(/\d+ ouvriers/)
+    await expect(results.getByRole('heading', { name: /Budget des matériaux/ })).toBeVisible()
+    await expect(results).toContainText('matériaux compris')
+    await expect(results).toContainText('Ciment')
+    await expect(results).toContainText(/\d+ personnes/)
+    await results.getByText('Hypothèses de calcul').click()
+    await expect(results).toContainText(/nombre de pièces n.est pas utilisé/i)
     await expect(page.getByRole('table', { name: 'Estimation classique et estimation par IA' })).toHaveCount(
       0,
     )
@@ -81,20 +84,29 @@ test.describe('Estimation par IA', () => {
 
   test('outils IA : réservés aux ingénieurs, la tâche et l’étape sont estimées sans rien créer', async ({
     page,
+    browser,
   }) => {
     await page.goto('/outils-ia')
     await expect(page).toHaveURL(/\/connexion/)
 
     const file = process.env.E2E_ENGINEER_FILE
-    test.skip(!file, 'E2E_ENGINEER_FILE absent (compte ingénieur de test)')
-    const eng = JSON.parse(readFileSync(file!, 'utf8')) as { email: string; password: string; secret: string }
-    await fillLogin(page, eng.email, eng.password)
-    await expect(page.getByRole('heading', { name: 'Vérification en deux étapes' })).toBeVisible()
-    await typeOtp(page, eng.secret)
-    await expect(page).not.toHaveURL(/\/connexion/)
-    const accept = page.getByRole('button', { name: 'Accepter et continuer' })
-    if (await accept.isVisible().catch(() => false)) await accept.click()
-
+    if (!file) {
+      const admin = await browser.newPage()
+      await loginAdmin(admin)
+      page = await invitedEngineer(admin, browser, 'Estimation')
+    } else {
+      const eng = JSON.parse(readFileSync(file, 'utf8')) as {
+        email: string
+        password: string
+        secret: string
+      }
+      await fillLogin(page, eng.email, eng.password)
+      await expect(page.getByRole('heading', { name: 'Vérification en deux étapes' })).toBeVisible()
+      await typeOtp(page, eng.secret)
+      await expect(page).not.toHaveURL(/\/connexion/)
+      const accept = page.getByRole('button', { name: 'Accepter et continuer' })
+      if (await accept.isVisible().catch(() => false)) await accept.click()
+    }
     await page.getByRole('link', { name: 'Outils IA' }).first().click()
     await expect(page.getByRole('heading', { name: 'Outils d’estimation par IA' })).toBeVisible()
 

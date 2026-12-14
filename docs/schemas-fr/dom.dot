@@ -1,0 +1,42 @@
+digraph IOLTY {
+graph [bgcolor=white, pad=0.12, nodesep=0.38, ranksep=0.58, dpi=210, splines=polyline]
+node [shape=plain fontname="DejaVu Sans" fontsize=12]
+edge [fontname="DejaVu Sans" fontsize=10 arrowsize=0.8 labelfontsize=10 labeldistance=1.6 dir=none]
+Utilisateur [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#eeeeee"><B><I>Utilisateur</I></B></TD></TR><HR/><TR><TD ALIGN="LEFT">− nom<BR ALIGN="LEFT"/>− courriel<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
+Client [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#eeeeee"><B>Client</B></TD></TR></TABLE>>];
+Ingenieur [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#eeeeee"><B>Ingenieur</B></TD></TR><HR/><TR><TD ALIGN="LEFT">− specialite<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
+Administrateur [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#eeeeee"><B>Administrateur</B></TD></TR></TABLE>>];
+Simulation [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#eeeeee"><B>Simulation</B></TD></TR><HR/><TR><TD ALIGN="LEFT">− surface<BR ALIGN="LEFT"/>− niveaux<BR ALIGN="LEFT"/>− pieces<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
+Prediction [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#eeeeee"><B>Prediction</B></TD></TR><HR/><TR><TD ALIGN="LEFT">− cout<BR ALIGN="LEFT"/>− duree<BR ALIGN="LEFT"/>− ressources<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
+Demande [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#eeeeee"><B>Demande</B></TD></TR><HR/><TR><TD ALIGN="LEFT">− numero<BR ALIGN="LEFT"/>− statut<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
+EtudeTechnique [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#eeeeee"><B>EtudeTechnique</B></TD></TR><HR/><TR><TD ALIGN="LEFT">− dateVisite<BR ALIGN="LEFT"/>− realisable<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
+Devis [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#eeeeee"><B>Devis</B></TD></TR><HR/><TR><TD ALIGN="LEFT">− version<BR ALIGN="LEFT"/>− total<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
+DetailDevis [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#eeeeee"><B>DetailDevis</B></TD></TR><HR/><TR><TD ALIGN="LEFT">− quantite<BR ALIGN="LEFT"/>− prixUnitaire<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
+Prestation [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#eeeeee"><B>Prestation</B></TD></TR><HR/><TR><TD ALIGN="LEFT">− designation<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
+Projet [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#eeeeee"><B>Projet</B></TD></TR><HR/><TR><TD ALIGN="LEFT">− nom<BR ALIGN="LEFT"/>− budget<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
+Etape [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#eeeeee"><B>Etape</B></TD></TR><HR/><TR><TD ALIGN="LEFT">− nom<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
+Tache [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#eeeeee"><B>Tache</B></TD></TR><HR/><TR><TD ALIGN="LEFT">− nom<BR ALIGN="LEFT"/>− progression<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
+Materiau [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#eeeeee"><B>Materiau</B></TD></TR><HR/><TR><TD ALIGN="LEFT">− nom<BR ALIGN="LEFT"/>− quantitePrevue<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
+Avancement [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#eeeeee"><B>Avancement</B></TD></TR><HR/><TR><TD ALIGN="LEFT">− observation<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
+Utilisateur -> Client [dir=back arrowtail=empty];
+Utilisateur -> Ingenieur [dir=back arrowtail=empty];
+Utilisateur -> Administrateur [dir=back arrowtail=empty];
+Client -> Demande [taillabel="1" headlabel="0..*" label=" dépose "];
+Ingenieur -> Demande [taillabel="0..1" headlabel="0..*" label=" traite "];
+Administrateur -> Demande [taillabel="0..1" headlabel="0..*" label=" affecte "];
+Utilisateur -> Simulation [taillabel="1" headlabel="0..*" label=" effectue "];
+Simulation -> Prediction [taillabel="0..1" headlabel="0..1" dir=back arrowtail=diamond];
+Simulation -> Demande [taillabel="0..1" headlabel="0..*" label=" inspire "];
+Demande -> EtudeTechnique [taillabel="1" headlabel="0..1" dir=back arrowtail=diamond];
+Demande -> Devis [taillabel="1" headlabel="0..*"];
+Devis -> DetailDevis [taillabel="1" headlabel="1..*" dir=back arrowtail=diamond];
+DetailDevis -> Prestation [taillabel="0..*" headlabel="0..1"];
+Devis -> Projet [taillabel="1" headlabel="0..1"];
+Projet -> Etape [taillabel="1" headlabel="0..*" dir=back arrowtail=diamond];
+Projet -> Materiau [taillabel="1" headlabel="0..*"];
+Etape -> Tache [taillabel="1" headlabel="0..*" dir=back arrowtail=diamond];
+Tache -> Materiau [taillabel="0..1" headlabel="0..*"];
+Tache -> Avancement [taillabel="1" headlabel="0..*" dir=back arrowtail=diamond];
+Projet -> Prediction [taillabel="0..1" headlabel="0..*"];
+
+}

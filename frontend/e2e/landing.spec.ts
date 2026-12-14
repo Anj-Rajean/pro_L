@@ -72,7 +72,10 @@ test('planning et démonstration : vues, tâche, filtres et réinitialisation', 
     await expect(demo.getByRole('tabpanel').last()).toContainText(/Murs|juillet/)
   }
   await demo.getByRole('searchbox').fill('enduits')
-  await demo.getByRole('button', { name: /^Enduits/ }).click()
+  await demo.locator('.play-gantt').scrollIntoViewIfNeeded()
+  const task = demo.getByRole('button', { name: /^Enduits/ })
+  await expect(task).toBeVisible()
+  await task.click()
   await expect(page.getByRole('dialog')).toContainText('Électricité')
   await page.keyboard.press('Escape')
   await demo.getByRole('button', { name: 'Réinitialiser la démonstration' }).click()
@@ -110,3 +113,18 @@ test('clavier et réduction des animations', async ({ page }) => {
   await page.keyboard.press('ArrowRight')
   await expect(region(page, /Une plateforme/).getByRole('tabpanel')).toContainText('sur invitation')
 })
+
+for (const width of [390, 768]) {
+  test(`parcours mobile à ${width} px : le titre actif reste visible`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 850 })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto('/#parcours')
+    const journey = region(page, /De votre première idée/)
+    for (let i = 1; i <= 8; i++) {
+      const button = journey.getByRole('button', { name: `Étape 0${i} :` })
+      await button.click()
+      await expect(button).toHaveAttribute('aria-current', 'step')
+      await expect(journey.getByRole('heading', { level: 3 })).toBeInViewport({ ratio: 1 })
+    }
+  })
+}

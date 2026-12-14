@@ -107,6 +107,7 @@ class Notifier:
                 name,
                 [sentence],
                 Action("Ouvrir dans IOLTY", url),
+                category="Suivi de votre projet",
                 footer="Vous pouvez désactiver ces emails dans Mon compte › Notifications.",
             )
         )
@@ -135,12 +136,14 @@ class Notifier:
                     "et vos données sont conservés.",
                 ],
                 Action("Lire le document", f"{get_settings().frontend_url.rstrip('/')}{path}"),
+                category="Documents juridiques",
+                footer="Retrouvez vos documents et vos décisions dans votre espace IOLTY.",
             )
         )
 
     # --- Sécurité (toujours envoyées) ------------------------------------------------------
     def security_event(self, to: str, name: str, subject: str, sentence: str) -> None:
-        self._send(render(to, subject, name, [sentence]))
+        self._send(render(to, subject, name, [sentence], category="Sécurité du compte"))
 
     def password_changed(self, to: str, name: str) -> None:
         self.security_event(

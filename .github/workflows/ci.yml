@@ -174,9 +174,14 @@ jobs:
         env:
           E2E_BROWSERS: chromium,firefox,webkit
         run: cd frontend && npx playwright test
+      - name: CGU sur la base éphémère de CI
+        env:
+          E2E_LEGAL: '1'
+        run: cd frontend && npx playwright test legal.spec.ts
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
+          retention-days: 3
           name: rapport-playwright
           path: frontend/playwright-report
 

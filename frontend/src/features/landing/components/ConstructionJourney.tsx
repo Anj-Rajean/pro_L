@@ -2,11 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 
 import { cn } from '@/lib/cn'
 
-import { MODELS } from '../data/house'
 import { JOURNEY } from '../data/journey'
-import { House } from './House'
+import { JourneyScene } from './JourneyScene'
 import { JourneyPreview } from './JourneyPreview'
-import { panelClass } from './styles'
 import { Example, Section } from './ui'
 
 const isWide = () =>
@@ -18,8 +16,8 @@ const isWide = () =>
  */
 export function ConstructionJourney() {
   const [index, setIndex] = useState(0)
+  const active = JOURNEY[index] ?? JOURNEY[0]
   const list = useRef<HTMLOListElement>(null)
-  const step = JOURNEY[index] ?? JOURNEY[0]
 
   useEffect(() => {
     if (!list.current || typeof IntersectionObserver === 'undefined') return
@@ -46,22 +44,22 @@ export function ConstructionJourney() {
       id="parcours"
       spy="parcours"
       title="De votre première idée à votre nouvelle maison."
-      text="Découvrez comment IOLTY vous accompagne à chaque étape de votre projet de construction."
-      className="bg-surface border-separator border-y"
+      text="Huit étapes pour concevoir votre maison avec un ingénieur et suivre le chantier jusqu’à la remise des clés."
+      className="bg-background border-separator border-y lg:py-20 [&_h2]:font-serif [&_h2]:text-[clamp(2.3rem,5vw,4.5rem)] [&_h2]:font-normal"
     >
-      <div className="mt-10 grid grid-cols-1 gap-8 lg:mt-0 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-20">
+      <div className="mt-6 grid grid-cols-1 gap-0 lg:mt-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-20">
         <ol ref={list} className="max-lg:order-last lg:pb-32">
           {JOURNEY.map(({ id, name, title, text }, i) => (
             <li
               key={id}
               className={cn(
-                'flex flex-col justify-center lg:min-h-[64vh]',
+                'flex flex-col justify-center lg:min-h-[78vh] lg:py-6',
                 i === index ? '' : 'max-lg:hidden',
               )}
             >
               <p
                 className={cn(
-                  'text-footnote font-semibold tabular-nums transition-colors duration-[400ms]',
+                  'text-xs font-semibold tracking-[.2em] uppercase tabular-nums transition-colors duration-[400ms] max-lg:hidden',
                   i === index ? 'text-accent' : 'text-label-2',
                 )}
               >
@@ -69,18 +67,24 @@ export function ConstructionJourney() {
               </p>
               <h3
                 className={cn(
-                  'mt-3 text-[clamp(1.5rem,2.6vw,2rem)] leading-tight font-semibold text-balance transition-colors duration-[400ms]',
+                  'mt-3 font-serif text-[clamp(1.5rem,3vw,2.6rem)] leading-tight text-balance transition-colors duration-[400ms] max-lg:hidden',
                   i !== index && 'text-label-2',
                 )}
               >
                 {title}
               </h3>
               <p className="text-label-2 mt-3 max-w-md text-[1.0625rem] leading-relaxed">{text}</p>
+              <div aria-hidden="true" className="border-separator mt-6 border-t pt-5">
+                <JourneyPreview id={id} />
+                <div className="mt-3">
+                  <Example />
+                </div>
+              </div>
             </li>
           ))}
         </ol>
-        <div className="lg:sticky lg:top-24 lg:flex lg:h-[calc(100vh-7rem)] lg:max-h-[46rem] lg:flex-col lg:justify-center">
-          <div role="group" aria-label="Étapes du parcours" className="grid grid-cols-4 gap-1 sm:grid-cols-8">
+        <div className="lg:sticky lg:top-24 lg:w-full lg:max-w-[min(100%,calc(120vh-14rem))] lg:self-start lg:justify-self-center">
+          <div role="group" aria-label="Étapes du parcours" className="grid grid-cols-8 gap-1">
             {JOURNEY.map(({ id, name }, i) => (
               <button
                 key={id}
@@ -89,34 +93,28 @@ export function ConstructionJourney() {
                 aria-current={i === index ? 'step' : undefined}
                 onClick={() => select(i)}
                 className={cn(
-                  'text-footnote min-h-11 rounded-xl font-semibold tabular-nums transition-colors',
-                  i === index ? 'bg-accent text-on-accent' : 'text-label-2 hover:bg-fill hover:text-label',
+                  'text-footnote min-h-11 rounded-full font-semibold tabular-nums transition-colors',
+                  i === index ? 'bg-[#173e38] text-[#ffebc7]' : 'text-label-2 hover:bg-fill hover:text-label',
                 )}
               >
                 0{i + 1}
               </button>
             ))}
           </div>
-          <div aria-hidden="true" className="bg-fill mt-3 h-1 overflow-hidden rounded-full">
+          <div aria-hidden="true" className="bg-fill mt-3 h-px overflow-hidden rounded-full">
             <div
-              className="bg-accent h-full origin-left rounded-full transition-transform duration-[400ms]"
+              className="h-full origin-left rounded-full bg-[#b48848] transition-transform duration-[400ms]"
               style={{ transform: `scaleX(${(index + 1) / JOURNEY.length})` }}
             />
           </div>
-          <div
-            aria-hidden="true"
-            data-testid="apercu-etape"
-            className="bg-background border-separator mt-4 rounded-[1.75rem] border p-4 sm:p-6"
-          >
-            <House model={MODELS.terrasses} stage={step.house} className="mx-auto h-44 sm:h-56" />
-            <div className={cn(panelClass, '-mt-2 min-h-[16.5rem] p-4 sm:mx-6 sm:p-5')}>
-              <div key={step.id}>
-                <JourneyPreview id={step.id} />
-              </div>
-            </div>
+          <div aria-live="polite" aria-atomic="true" className="mt-5 lg:hidden">
+            <p className="text-accent text-xs font-semibold tracking-widest uppercase">
+              0{index + 1} — {active.name}
+            </p>
+            <h3 className="mt-2 font-serif text-2xl leading-tight text-balance">{active.title}</h3>
           </div>
-          <div className="mt-2 text-center">
-            <Example />
+          <div aria-hidden="true" data-testid="apercu-etape" className="mt-4 max-lg:mx-auto max-lg:max-w-md">
+            <JourneyScene index={index} />
           </div>
         </div>
       </div>

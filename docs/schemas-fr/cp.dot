@@ -1,0 +1,24 @@
+digraph IOLTY {
+graph [bgcolor=white, pad=0.12, nodesep=0.38, ranksep=0.58, dpi=210, splines=polyline]
+node [shape=plain fontname="DejaVu Sans" fontsize=12]
+edge [fontname="DejaVu Sans" fontsize=10 arrowsize=0.8 labelfontsize=10 labeldistance=1.6 dir=none]
+Projet [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#eeeeee"><B>Projet</B></TD></TR><HR/><TR><TD ALIGN="LEFT">− numero : Entier<BR ALIGN="LEFT"/>− nom : Texte<BR ALIGN="LEFT"/>− budget : Décimal<BR ALIGN="LEFT"/>− progression : Décimal<BR ALIGN="LEFT"/></TD></TR><HR/><TR><TD ALIGN="LEFT">+ calculerAvancement()<BR ALIGN="LEFT"/>+ calculerCheminCritique()<BR ALIGN="LEFT"/>+ cloturer()<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
+Prediction [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#eeeeee"><B>Prediction</B></TD></TR><HR/><TR><TD ALIGN="LEFT">− cout : Décimal<BR ALIGN="LEFT"/>− duree : Décimal<BR ALIGN="LEFT"/>− ressources : JSON<BR ALIGN="LEFT"/></TD></TR><HR/><TR><TD ALIGN="LEFT">+ valider()<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
+Etape [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#eeeeee"><B>Etape</B></TD></TR><HR/><TR><TD ALIGN="LEFT">− nom : Texte<BR ALIGN="LEFT"/>− position : Entier<BR ALIGN="LEFT"/>− progression : Décimal<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
+Materiau [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#eeeeee"><B>Materiau</B></TD></TR><HR/><TR><TD ALIGN="LEFT">− nom : Texte<BR ALIGN="LEFT"/>− quantitePrevue : Décimal<BR ALIGN="LEFT"/>− quantiteUtilisee : Décimal<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
+Tache [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#eeeeee"><B>Tache</B></TD></TR><HR/><TR><TD ALIGN="LEFT">− nom : Texte<BR ALIGN="LEFT"/>− dateDebut : Date<BR ALIGN="LEFT"/>− dateFin : Date<BR ALIGN="LEFT"/>− dureeJours : Entier<BR ALIGN="LEFT"/>− effectifPrevu : Entier<BR ALIGN="LEFT"/>− progression : Décimal<BR ALIGN="LEFT"/></TD></TR><HR/><TR><TD ALIGN="LEFT">+ ajouterSousTache()<BR ALIGN="LEFT"/>+ actualiserAvancement()<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
+Dependance [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#eeeeee"><B>Dependance</B></TD></TR><HR/><TR><TD ALIGN="LEFT">− idTache : UUID<BR ALIGN="LEFT"/>− idTachePrealable : UUID<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
+Avancement [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#eeeeee"><B>Avancement</B></TD></TR><HR/><TR><TD ALIGN="LEFT">− observation : Texte<BR ALIGN="LEFT"/>− progression : Décimal<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
+Photo [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#eeeeee"><B>Photo</B></TD></TR><HR/><TR><TD ALIGN="LEFT">− cleFichier : Texte<BR ALIGN="LEFT"/>− legende : Texte<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
+Projet -> Prediction [taillabel="0..1" headlabel="0..*"];
+Projet -> Etape [taillabel="1" headlabel="0..*" dir=back arrowtail=diamond];
+Projet -> Materiau [taillabel="1" headlabel="0..*"];
+Etape -> Tache [taillabel="1" headlabel="0..*" dir=back arrowtail=diamond];
+Materiau -> Tache [taillabel="0..*" headlabel="0..1"];
+Tache -> Tache [taillabel="0..1" headlabel="0..*" label=" sous-tâches "];
+Tache -> Avancement [taillabel="1" headlabel="0..*" dir=back arrowtail=diamond];
+Tache -> Photo [taillabel="1" headlabel="0..*" dir=back arrowtail=diamond];
+Tache -> Dependance [taillabel="1" headlabel="0..*" label=" dépend "];
+Tache -> Dependance [taillabel="1" headlabel="0..*" label=" précède "];
+
+}

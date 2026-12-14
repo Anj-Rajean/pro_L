@@ -6,6 +6,7 @@ import base64
 from datetime import timedelta
 from functools import lru_cache
 from typing import Literal
+from urllib.parse import urlsplit
 
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -93,6 +94,36 @@ class Settings(BaseSettings):
                 raise ValueError("COOKIE_SECURE doit être activé en production")
             if self.email_backend not in ("smtp", "sendpulse"):
                 raise ValueError("EMAIL_BACKEND doit être smtp ou sendpulse en production")
+            origins = list(self.cors_origins)
+            # Le profil Docker local « full » reproduit la production avec Mailpit.
+            local_demo = (
+                self.email_backend == "smtp"
+                and self.smtp_host == "mailpit"
+                and self.frontend_url == "http://localhost:8080"
+            )
+            if not local_demo:
+                origins.append(self.frontend_url)
+            for origin in origins:
+                parsed = urlsplit(origin)
+                if (
+                    parsed.scheme != "https"
+                    or not parsed.hostname
+                    or "*" in parsed.netloc
+                    or parsed.username is not None
+                    or parsed.query
+                    or parsed.fragment
+                    or parsed.path not in ("", "/")
+                ):
+                    raise ValueError(
+                        "FRONTEND_URL et CORS_ORIGINS exigent des origines HTTPS explicites"
+                    )
+        if self.email_backend == "smtp":
+            if self.smtp_starttls and self.smtp_use_ssl:
+                raise ValueError("Choisissez SMTP_STARTTLS ou SMTP_USE_SSL")
+            if bool(self.smtp_username) != bool(self.smtp_password):
+                raise ValueError("SMTP_USERNAME et SMTP_PASSWORD doivent être fournis ensemble")
+            if self.smtp_username and not (self.smtp_starttls or self.smtp_use_ssl):
+                raise ValueError("Authentification SMTP sans chiffrement interdite")
         if self.email_backend == "sendpulse" and not (
             self.sendpulse_client_id and self.sendpulse_client_secret
         ):

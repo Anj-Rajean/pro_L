@@ -7,20 +7,23 @@ interface Summary {
   Created: string
 }
 
-/** Attend le dernier email reçu par `to` (optionnellement filtré par sujet) et renvoie son texte. */
+/** Attend le dernier email reçu par `to` (optionnellement filtré par sujet) et renvoie les versions texte et HTML. */
 export async function waitForEmail(
   to: string,
   subject?: RegExp,
   timeoutMs = 15_000,
-): Promise<{ subject: string; text: string }> {
+): Promise<{ subject: string; text: string; html: string }> {
   const deadline = Date.now() + timeoutMs
   while (Date.now() < deadline) {
     const res = await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:"${to}"`)}&limit=20`)
     const body = (await res.json()) as { messages: Summary[] }
     const match = body.messages.find((m) => !subject || subject.test(m.Subject))
     if (match) {
-      const full = (await (await fetch(`${MAILPIT}/api/v1/message/${match.ID}`)).json()) as { Text: string }
-      return { subject: match.Subject, text: full.Text }
+      const full = (await (await fetch(`${MAILPIT}/api/v1/message/${match.ID}`)).json()) as {
+        Text: string
+        HTML: string
+      }
+      return { subject: match.Subject, text: full.Text, html: full.HTML }
     }
     await new Promise((r) => setTimeout(r, 300))
   }

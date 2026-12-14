@@ -376,8 +376,16 @@
   animation: land-fade var(--motion-normal) min(300ms, calc(var(--i, 0) * 22ms)) both;
 }
 .play-gantt [data-gantt='barre'] {
-  animation: land-grow 360ms min(430ms, calc(120ms + var(--i, 0) * 30ms)) var(--motion-ease) both;
-  transform-origin: left;
+  /* La cible de clic garde sa largeur, même avant l’entrée dans le champ de vision. */
+  animation: gantt-reveal 360ms min(430ms, calc(120ms + var(--i, 0) * 30ms)) var(--motion-ease) both;
+}
+@keyframes gantt-reveal {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
 }
 .play-gantt [data-gantt='lien'] {
   animation: land-fade var(--motion-normal) 610ms both;

@@ -1,0 +1,19 @@
+digraph IOLTY {
+graph [bgcolor=white, pad=0.12, nodesep=0.38, ranksep=0.58, dpi=210, splines=polyline]
+node [shape=plain fontname="DejaVu Sans" fontsize=12]
+edge [fontname="DejaVu Sans" fontsize=10 arrowsize=0.8 labelfontsize=10 labeldistance=1.6 dir=none]
+Client [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#eeeeee"><B>Client</B></TD></TR></TABLE>>];
+Administrateur [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#eeeeee"><B>Administrateur</B></TD></TR></TABLE>>];
+Ingenieur [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#eeeeee"><B>Ingenieur</B></TD></TR></TABLE>>];
+Demande [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#eeeeee"><B>Demande</B></TD></TR><HR/><TR><TD ALIGN="LEFT">− numero : Entier<BR ALIGN="LEFT"/>− titre : Texte<BR ALIGN="LEFT"/>− adresse : Texte<BR ALIGN="LEFT"/>− budget : Décimal<BR ALIGN="LEFT"/>− statut : Texte<BR ALIGN="LEFT"/></TD></TR><HR/><TR><TD ALIGN="LEFT">+ soumettre()<BR ALIGN="LEFT"/>+ affecter()<BR ALIGN="LEFT"/>+ annuler()<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
+Caracteristiques [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#eeeeee"><B>Caracteristiques</B></TD></TR><HR/><TR><TD ALIGN="LEFT">− surface : Décimal<BR ALIGN="LEFT"/>− niveaux : Entier<BR ALIGN="LEFT"/>− pieces : Entier<BR ALIGN="LEFT"/>− typeConstruction : Texte<BR ALIGN="LEFT"/>− typeToiture : Texte<BR ALIGN="LEFT"/>− finition : Texte<BR ALIGN="LEFT"/>− region : Texte<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
+EtudeTechnique [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#eeeeee"><B>EtudeTechnique</B></TD></TR><HR/><TR><TD ALIGN="LEFT">− dateVisite : Date<BR ALIGN="LEFT"/>− typeSol : Texte<BR ALIGN="LEFT"/>− realisable : Booléen<BR ALIGN="LEFT"/></TD></TR><HR/><TR><TD ALIGN="LEFT">+ valider()<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
+HistoriqueDemande [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#eeeeee"><B>HistoriqueDemande</B></TD></TR><HR/><TR><TD ALIGN="LEFT">− statutInitial : Texte<BR ALIGN="LEFT"/>− statutFinal : Texte<BR ALIGN="LEFT"/>− dateCreation : Date<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
+Client -> Demande [taillabel="1" headlabel="0..*" label=" dépose "];
+Administrateur -> Demande [taillabel="0..1" headlabel="0..*" label=" affecte "];
+Ingenieur -> Demande [taillabel="0..1" headlabel="0..*" label=" traite "];
+Demande -> Caracteristiques [taillabel="1" headlabel="1" dir=back arrowtail=diamond];
+Demande -> EtudeTechnique [taillabel="1" headlabel="0..1" dir=back arrowtail=diamond];
+Demande -> HistoriqueDemande [taillabel="1" headlabel="1..*" dir=back arrowtail=diamond];
+
+}
