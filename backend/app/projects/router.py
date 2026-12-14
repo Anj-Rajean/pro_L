@@ -19,6 +19,7 @@ from app.projects.schemas import (
     DependenciesIn,
     MaterialIn,
     PhotoOut,
+    PlanningPredictionIn,
     PredictionReviewIn,
     ProgressIn,
     ProgressUpdateOut,
@@ -348,9 +349,15 @@ def delete_material(
     summary="Proposer un planning (module de prédiction)",
 )
 def propose(
-    project_id: uuid.UUID, auth: TaskCreateAuth, db: DbSession, client: Client
+    project_id: uuid.UUID,
+    auth: TaskCreateAuth,
+    db: DbSession,
+    client: Client,
+    body: PlanningPredictionIn | None = None,
 ) -> ProjectDetailOut:
-    return service.propose_planning(db, auth, project_id, client)
+    return service.propose_planning(
+        db, auth, project_id, client, body.ai_parameters if body else None
+    )
 
 
 @router.post(

@@ -16,12 +16,13 @@ from app.estimation.models import Simulation
 from app.mfa.models import UserMfa
 from app.notifications.email import MemoryEmailSender
 from app.users.models import User
-from tests.factories import API, PASSWORD, auth_headers, login
+from tests.factories import AI_PARAMETERS, API, PASSWORD, auth_headers, login
 from tests.test_workflow import Actors, accepted_project, actors, ok, submit
 
 __all__ = ["actors"]  # fixture réutilisée
 
 SIMULATION = {
+    "ai_parameters": AI_PARAMETERS,
     "label": "Ma maison",
     "surface": 100,
     "levels": 1,

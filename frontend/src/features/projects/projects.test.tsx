@@ -415,6 +415,7 @@ describe('Projet — ingénieur', () => {
       ),
     )
     await user.click(await screen.findByRole('button', { name: 'Proposer un planning' }))
+    await user.click(await screen.findByRole('button', { name: 'Générer le planning' }))
     expect(await screen.findByText('À valider')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Examiner' }))
     const dialog = await screen.findByRole('dialog')

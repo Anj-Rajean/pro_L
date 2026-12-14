@@ -17,7 +17,7 @@ from app.notifications.email import MemoryEmailSender
 from app.projects.cpm import is_working_day
 from app.projects.models import ProgressUpdate
 from app.quotes.models import Quote
-from tests.factories import API, Account, auth_headers
+from tests.factories import AI_PARAMETERS, API, Account, auth_headers
 
 DEMAND = {
     "title": "Maison familiale à Ivato",
@@ -168,8 +168,18 @@ class TestDemands:
             client.post(
                 f"{API}/simulations",
                 json={
-                    k: DEMAND[k]
-                    for k in ("surface", "levels", "rooms", "construction_type", "roof_type")
+                    **{
+                        k: DEMAND[k]
+                        for k in (
+                            "surface",
+                            "levels",
+                            "rooms",
+                            "construction_type",
+                            "roof_type",
+                            "region",
+                        )
+                    },
+                    "ai_parameters": AI_PARAMETERS,
                 },
                 headers=actors.client,
             ),
@@ -695,7 +705,11 @@ class TestProjects:
         project = accepted_project(client, actors)
         pid = project["id"]
         proposed = ok(
-            client.post(f"{API}/projects/{pid}/planning/propose", headers=actors.engineer)
+            client.post(
+                f"{API}/projects/{pid}/planning/propose",
+                json={"ai_parameters": AI_PARAMETERS},
+                headers=actors.engineer,
+            )
         )
         prediction = proposed["predictions"][0]
         assert prediction["status"] == "proposee" and prediction["resources"]["stages"]
@@ -725,7 +739,7 @@ class TestProjects:
             )
         )
         assert applied["predictions"][0]["status"] == "validee"
-        assert len(applied["stages"]) == 6 and len(applied["tasks"]) >= 15
+        assert len(applied["stages"]) == 14 and len(applied["tasks"]) == 14
         assert applied["materials"] and applied["planned_end_date"] > start
         assert applied["warnings"] == []
         first = applied["tasks"][0]
@@ -739,7 +753,13 @@ class TestProjects:
             409,
             "already_reviewed",
         )
-        again = ok(client.post(f"{API}/projects/{pid}/planning/propose", headers=actors.engineer))
+        again = ok(
+            client.post(
+                f"{API}/projects/{pid}/planning/propose",
+                json={"ai_parameters": AI_PARAMETERS},
+                headers=actors.engineer,
+            )
+        )
         new_review = f"{API}/projects/{pid}/predictions/{again['predictions'][0]['id']}/review"
         err(
             client.post(new_review, json={"decision": "valider"}, headers=actors.engineer),

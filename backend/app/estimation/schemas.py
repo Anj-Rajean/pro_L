@@ -41,6 +41,8 @@ class CharacteristicsIn(InputModel):
 
 
 class SimulationIn(CharacteristicsIn):
+    ai_parameters: dict[str, Any] | None = None
+
     label: str | None = Field(default=None, max_length=200)
 
     @field_validator("label")
@@ -50,6 +52,8 @@ class SimulationIn(CharacteristicsIn):
 
 
 class MaterialEstimate(OutputModel):
+    label: str | None = None
+
     code: str
     unit: str
     quantity: Num
@@ -62,6 +66,8 @@ class ResourcesOut(OutputModel):
 
 
 class EstimateOut(OutputModel):
+    model_name: str | None = None
+
     method: Literal["regles", "modele"]
     model_version: int | None
     cost: Num
@@ -88,6 +94,8 @@ class LinkedDemandOut(OutputModel):
 
 
 class SimulationOut(CharacteristicsOut):
+    ai_parameters: dict[str, Any] | None = None
+
     id: uuid.UUID
     label: str | None
     created_at: datetime

@@ -7,6 +7,7 @@ from collections import defaultdict
 from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
+from typing import Any
 
 from sqlalchemy import delete, exists, false, func, or_, select, update
 from sqlalchemy.dialects.postgresql import distinct_on
@@ -1407,7 +1408,11 @@ def delete_material(
 
 
 def propose_planning(
-    db: Session, auth: AuthContext, project_id: uuid.UUID, client: ClientInfo
+    db: Session,
+    auth: AuthContext,
+    project_id: uuid.UUID,
+    client: ClientInfo,
+    ai_parameters: dict[str, Any] | None = None,
 ) -> ProjectDetailOut:
     project = get_visible(db, auth, project_id, lock=True)
     _require(auth, project, "tasks.create")
@@ -1415,7 +1420,13 @@ def propose_planning(
     if req is None:  # pragma: no cover — invariant : clé étrangère obligatoire
         raise RuntimeError("Projet sans demande d'origine.")
     c = estimation.to_characteristics(req)
-    method, version, est = estimation.compute(db, c)
+    method, version, est = estimation.compute(
+        db,
+        req,
+        ai_parameters
+        if ai_parameters is not None
+        else estimation.simulation_parameters(db, req.simulation_id),
+    )
     proposal = planning.propose(
         c, est.duration_months, est.resources, estimation.reference_values(db)
     )

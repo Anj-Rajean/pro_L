@@ -49,7 +49,11 @@ function EditDialog({ sim, onClose }: { sim: Simulation; onClose: () => void }) 
     defaultValues: formOf(sim),
   })
   const save = useApiMutation<Simulation, SimulationForm>(
-    (values) => ({ path: `/simulations/${sim.id}`, method: 'PUT', body: payload(values) }),
+    (values) => ({
+      path: `/simulations/${sim.id}`,
+      method: 'PUT',
+      body: { ...payload(values), ai_parameters: sim.ai_parameters },
+    }),
     { invalidate: [keys.simulations] },
   )
   const submit = handleSubmit(async (values) => {
@@ -111,7 +115,10 @@ export function SimulationActions({ sim, onDeleted }: { sim: Simulation; onDelet
     () => ({
       path: '/simulations',
       method: 'POST',
-      body: payload({ ...formOf(sim), label: `${simulationName(sim)} (copie)`.slice(0, 120) }),
+      body: {
+        ...payload({ ...formOf(sim), label: `${simulationName(sim)} (copie)`.slice(0, 120) }),
+        ai_parameters: sim.ai_parameters,
+      },
     }),
     options,
   )

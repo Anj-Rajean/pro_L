@@ -15,7 +15,7 @@ from app.estimation import engine
 from app.estimation.models import PredictionModel
 from app.quotes.models import Quote, QuoteLine
 from app.quotes.pdf import format_ar
-from tests.factories import API
+from tests.factories import AI_PARAMETERS, API
 from tests.test_qa_regressions import Site
 from tests.test_quote_pdf import compact, shown_strings
 from tests.test_workflow import (  # noqa: F401 - fixture partagée
@@ -41,8 +41,17 @@ KEYS = ("surface", "levels", "rooms", "construction_type", "roof_type", "finish_
 
 @pytest.mark.parametrize("house", HOUSES)
 def test_scenario_06_house_profiles(client: TestClient, house: tuple[Any, ...]) -> None:
-    body = ok(client.post(f"{API}/simulations/estimate", json=dict(zip(KEYS, house, strict=True))))
-    assert body["method"] == "regles" and body["model_version"] is None
+    body = ok(
+        client.post(
+            f"{API}/simulations/estimate",
+            json={
+                **dict(zip(KEYS, house, strict=True)),
+                "region": "Analamanga",
+                "ai_parameters": AI_PARAMETERS,
+            },
+        )
+    )
+    assert body["method"] == "modele" and body["model_name"] == "ml_complet_v1"
     assert body["cost"] > 0 and body["duration_months"] > 0 and body["disclaimer"]
     assert round(body["cost"] / house[0]) == round(body["cost_per_m2"])
 
@@ -176,21 +185,31 @@ def _constant(value: float, size: int = SIZE) -> dict[str, Any]:
         ),
     ],
 )
-def test_scenario_37_broken_model_falls_back_to_rules(
+def test_scenario_37_legacy_model_does_not_replace_trained_models(
     client: TestClient, db: Session, parameters: dict[str, Any]
 ) -> None:
-    body = dict(zip(KEYS, HOUSES[1], strict=True))
+    body = {
+        **dict(zip(KEYS, HOUSES[1], strict=True)),
+        "region": "Analamanga",
+        "ai_parameters": AI_PARAMETERS,
+    }
     rules = ok(client.post(f"{API}/simulations/estimate", json=body))
     db.add(_model(**parameters))
     db.commit()
     assert ok(client.post(f"{API}/simulations/estimate", json=body)) == rules
 
 
-def test_scenario_35_valid_model_is_used(client: TestClient, db: Session) -> None:
+def test_scenario_35_legacy_model_does_not_override_catalog(
+    client: TestClient, db: Session
+) -> None:
     """Témoin : le repli ne masque pas un modèle correct (modèle de test, pas une vraie IA)."""
-    body = dict(zip(KEYS, HOUSES[1], strict=True))
+    body = {
+        **dict(zip(KEYS, HOUSES[1], strict=True)),
+        "region": "Analamanga",
+        "ai_parameters": AI_PARAMETERS,
+    }
     rules = ok(client.post(f"{API}/simulations/estimate", json=body))
     db.add(_model(cost_m2=_constant(rules["cost_per_m2"] * 1.1), duration=_constant(6.0)))
     db.commit()
     estimate = ok(client.post(f"{API}/simulations/estimate", json=body))
-    assert estimate["method"] == "modele" and estimate["duration_months"] == 6
+    assert estimate == rules

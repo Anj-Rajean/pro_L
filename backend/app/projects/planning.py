@@ -11,6 +11,7 @@ from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
+from app.core.errors import bad_request
 from app.estimation.defaults import MATERIAL_LABELS
 from app.estimation.engine import Characteristics
 from app.projects import cpm
@@ -79,6 +80,41 @@ def propose(
     prices: Mapping[str, Decimal],
 ) -> dict[str, Any]:
     """Étapes, tâches (durée en jours calendaires, effectif) et matériaux prévus."""
+    if "ai_result" in resources:
+        result = resources["ai_result"]
+        detail = result.get("relational")
+        if detail is None:
+            raise bad_request(
+                "planning_model_unavailable",
+                "Le modèle de planning ne couvre pas ce projet ou est indisponible.",
+            )
+        workers = int(resources["workers"])
+        return {
+            "model_name": result["model_version"],
+            "ai_parameters": resources.get("ai_parameters"),
+            "warnings": [*result["warnings"], *detail["warnings"]],
+            "total_days": sum(s["days"] for s in detail["stages"]),
+            "workers": workers,
+            "stages": [
+                {
+                    "name": s["label"],
+                    "parallel": False,
+                    "tasks": [{"name": s["label"], "days": s["days"], "workers": workers}],
+                }
+                for s in detail["stages"]
+                if s["days"] > 0
+            ],
+            "materials": [
+                {
+                    "code": m["code"],
+                    "name": m["name"],
+                    "unit": m["unit"],
+                    "quantity": str(m["quantity"]),
+                    "unit_price": str(m["unit_price_mga"]),
+                }
+                for m in detail["materials"]
+            ],
+        }
     total_days = max(14, int((duration_months * 30).to_integral_value(ROUND_HALF_UP)))
     workers = int(resources.get("workers", 4))
     stages: list[dict[str, Any]] = []

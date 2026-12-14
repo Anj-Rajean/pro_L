@@ -26,6 +26,8 @@ from fastapi.testclient import TestClient
 from PIL import Image
 from sqlalchemy import text
 
+from app.ai.schemas import V2DetailsIn
+from app.ai.v2_catalog import DEFAULTS
 from app.core import clock
 from app.core.config import get_settings
 from app.core.security import hash_password
@@ -289,7 +291,17 @@ def main() -> int:
     engineers = [Actor(http, "ENGINEER", i, password) for i in range(10)]
     clients = [Actor(http, "CLIENT", i, password) for i in range(30)]
     for i in range(150):
-        clients[i % 30].call("POST", "/simulations", characteristics())
+        clients[i % 30].call(
+            "POST",
+            "/simulations",
+            {
+                **characteristics(),
+                "ai_parameters": {
+                    "details": {k: DEFAULTS[k] for k in V2DetailsIn.model_fields},
+                    "materiau_mur_principal": "brique_cuite",
+                },
+            },
+        )
 
     works: list[dict[str, Any]] = []
     for i in range(60):

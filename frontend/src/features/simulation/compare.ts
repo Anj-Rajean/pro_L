@@ -50,10 +50,15 @@ export function compareSimulations(sims: Simulation[]): { title: string; rows: C
     {
       title: 'Matériaux',
       rows: codes.map((code) =>
-        row(MATERIAL_LABELS[code] ?? code, (s) => {
-          const m = s.estimate.resources.materials.find((x) => x.code === code)
-          return m ? `${formatNumber(m.quantity)} ${m.unit}` : '—'
-        }),
+        row(
+          sims.flatMap((s) => s.estimate.resources.materials).find((m) => m.code === code)?.label ??
+            MATERIAL_LABELS[code] ??
+            code,
+          (s) => {
+            const m = s.estimate.resources.materials.find((x) => x.code === code)
+            return m ? `${formatNumber(m.quantity)} ${m.unit}` : '—'
+          },
+        ),
       ),
     },
   ]

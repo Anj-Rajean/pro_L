@@ -116,6 +116,7 @@ test('parcours complet : simulation, demande, étude, devis, projet, réception,
   // 7. L'ingénieur examine une proposition de planning (RG15), la rejette et planifie lui-même.
   await engineer.goto(projectPath)
   await engineer.getByRole('button', { name: 'Proposer un planning' }).click()
+  await engineer.getByRole('dialog').getByRole('button', { name: 'Générer le planning' }).click()
   await expect(engineer.getByText('À valider')).toBeVisible()
   await engineer.getByRole('button', { name: 'Examiner' }).click()
   await engineer.getByRole('dialog').getByLabel('Note (facultatif)').fill('Planning fait à la main.')

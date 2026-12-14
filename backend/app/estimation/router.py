@@ -13,7 +13,6 @@ from app.auth.deps import AuthContext, Client, DbSession, require_permission
 from app.core.errors import bad_request
 from app.estimation import service
 from app.estimation.schemas import (
-    CharacteristicsIn,
     EstimateOut,
     ImportResultOut,
     PredictionModelOut,
@@ -42,7 +41,7 @@ CatalogAuth = Annotated[AuthContext, Depends(require_permission("catalog.manage"
         429: {"description": "Trop de simulations"},
     },
 )
-def estimate(body: CharacteristicsIn, db: DbSession, client: Client) -> EstimateOut:
+def estimate(body: SimulationIn, db: DbSession, client: Client) -> EstimateOut:
     rate_limit.hit(db, f"simulate:ip:{client.ip}", limit=60, window=timedelta(hours=1))
     return service.estimate(db, body)
 

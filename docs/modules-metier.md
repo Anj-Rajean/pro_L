@@ -56,15 +56,30 @@ Contrôle d'accès : une ressource invisible pour l'utilisateur renvoie **404** 
 
 ## Estimation et prédiction
 
-**Calcul par règles** (par défaut) : coût = surface × coût au m² de base × coefficients (type de construction, toiture, finition, région), avec une majoration par niveau supplémentaire. Ce calcul donne aussi la durée, la main-d'œuvre et les quantités de matériaux (ciment, briques, sable, gravier, fer, tôle…). Toutes les valeurs viennent du **référentiel** (`cost_references`), modifiable par l'administrateur (`/admin/estimation`).
+Les nouvelles simulations utilisent les modèles entraînés `ml_complet` (prix, durées, quantités), `ml02_v2` (coûts des matériaux) et le modèle relationnel (coûts par poste, durées et matériaux par étape). Elles ne reviennent jamais au calcul par règles : modèle indisponible → erreur 503 ; détails manquants ou projet hors domaine → erreur explicite. Les modèles sont entraînés sur des données synthétiques, avec leurs limites affichées dans l'estimation.
 
-> Les valeurs initiales sont des **ordres de grandeur de démonstration**, pas des prix du marché vérifiés. Elles doivent être ajustées avant toute utilisation réelle. Le seed ne les crée que si elles manquent et ne réécrit jamais une valeur modifiée.
+L'écran envoie les mêmes caractéristiques et `ai_parameters` à la prévisualisation et à l'enregistrement. Les détails, la version du modèle et le résultat sont conservés dans `predictions.resources`. Modification, duplication et nouvelle estimation reprennent ces détails. Renommer ne recalcule rien. Les anciennes simulations restent consultables ; une ancienne simulation sans détails IA doit être recréée depuis le formulaire pour être recalculée.
 
-**Modèle appris** (facultatif) : régression ridge écrite en Python pur (aucune dépendance numérique), entraînée sur les chantiers de référence. Ces chantiers sont saisis, importés par CSV (import tout ou rien, erreurs listées par ligne) ou ajoutés automatiquement à la clôture d'un projet. Un chantier issu d'un projet IOLTY ne sert à l'entraînement que si son client a donné, et n'a pas retiré, l'accord facultatif « Améliorer les modèles d'estimation ». L'entraînement exige au moins 15 chantiers. Le modèle est évalué par validation croisée (5 blocs, ou 3 en dessous de 25 chantiers) **contre le calcul par règles** (MAE, MAPE, R²). Il n'est activé automatiquement que s'il fait mieux. À l'usage, si le coût au m² prédit sort de l'intervalle 0,3 à 3 fois celui du calcul par règles, ou si la durée sort de 0,5 à 60 mois, le calcul par règles est utilisé à la place. L'administrateur peut activer une autre version ou revenir aux règles.
+`POST /simulations/estimate` et `POST /simulations` attendent les caractéristiques et `ai_parameters` : `{ "details": { ...variables V2DetailsIn... }, "materiau_mur_principal": "brique_cuite", "type_toiture": "tole_bac_prelaquee" }`. Les précisions murs/toiture sont facultatives ; elles suivent sinon les correspondances explicites du formulaire. La région doit être renseignée.
 
-**Planning proposé** : à partir des caractéristiques et de la durée estimée, un gabarit d'étapes (installation, fondations, élévation, toiture, second œuvre, finitions…) répartit les jours ouvrés, les effectifs et les matériaux par tâche, avec leurs dépendances. Il n'est appliqué au projet (étapes, tâches datées, dépendances, matériaux) qu'après validation par l'ingénieur (RG15).
+**Planning proposé** : les durées des étapes et les quantités par étape viennent du modèle relationnel. Une tâche est créée par étape non nulle ; l'ingénieur peut ensuite la détailler. Le bouton « Proposer un planning » permet de vérifier les détails IA, y compris pour une demande créée sans simulation. L'API accepte `{ "ai_parameters": { ... } }` ; sans corps elle réutilise les paramètres de la simulation liée. La région de la demande est prioritaire. Le planning reste une proposition jusqu'à sa validation par l'ingénieur. Les dates, conversions d'unités, arrondis et effectifs moyens restent des calculs de gestion ; l'effectif utilise le référentiel de main-d'œuvre. Les prix unitaires du modèle relationnel suivent son barème régional, ce ne sont pas des prix d'achat réels.
 
-Chaque estimation indique sa méthode (`regles` ou `modele` avec sa version), d'éventuels avertissements de cohérence et la mention « estimation indicative, non contractuelle ».
+Le Ridge entraînable de l'administration est conservé pour l'évaluation des chantiers de référence, mais n'intervient plus dans les simulations ou les propositions de planning. Son activation ne remplace pas les modèles du catalogue. Les données issues d'un chantier IOLTY restent soumises au consentement du client pour l'entraînement.
+
+### Consommations réelles et dépassements
+
+Dans l'onglet « Matériaux », l'ingénieur renseigne la quantité prévue, la quantité utilisée cumulée et le prix unitaire. La saisie remplace le cumul ; elle n'ajoute pas une nouvelle sortie de stock. Par exemple, après 20 sacs puis 15 sacs utilisés, saisir 35 sacs consommés.
+
+- Quantité utilisée supérieure à la quantité prévue : signalement sur la ligne et filtre des dépassements.
+- Coût prévu = quantité prévue × prix unitaire ; coût utilisé = quantité utilisée × ce même prix.
+- Total des coûts utilisés supérieur au budget du projet : alerte visible. Elle ne bloque pas la saisie et n'envoie pas automatiquement d'email.
+- Un matériau déjà consommé ne peut pas être supprimé.
+
+Limite actuelle : un seul prix par ligne, sans historique d'achats, ni prix prévu distinct du prix réel. Modifier le prix change donc les deux coûts. Le total concerne les matériaux et ne constitue pas un suivi complet des dépenses de main-d'œuvre, transport et autres frais. Il n'y a pas de circuit d'avenant automatique pour un dépassement.
+
+### Emails
+
+SMTP est intégré : vérification d'adresse, invitations, réinitialisation, sécurité et notifications métier selon les préférences. En développement, Mailpit reçoit les messages. En production, configurer `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `EMAIL_FROM` et le transport (`SMTP_STARTTLS=true` pour STARTTLS, ou `SMTP_USE_SSL=true` et `SMTP_STARTTLS=false` pour TLS implicite). Le compose conserve `SMTP_USER` comme alias de compatibilité. Une panne SMTP est journalisée ; aucun réessai persistant n'est prévu. L'intégration ne prouve pas la délivrabilité : un envoi réel avec le fournisseur configuré reste nécessaire.
 
 ## Données
 

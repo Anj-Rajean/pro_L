@@ -47,6 +47,7 @@ export function SimulationPage() {
   const { user, can } = useAuth()
   const navigate = useNavigate()
   const { notify } = useToast()
+  const [predictionInput, setPredictionInput] = useState<Record<string, unknown> | null>(null)
   const [result, setResult] = useState<AiProjectResult | null>(null)
   const aiCatalog = useAiCatalog()
   // « Détails du projet » pour l'IA : préremplis dès que le catalogue est chargé, puis modifiés.
@@ -73,6 +74,7 @@ export function SimulationPage() {
     revision.abort()
     renew(new AbortController())
     setResult(null)
+    setPredictionInput(null)
   }
   const [given] = useState(() => characteristicsFromParams(params))
   const { reset, register, handleSubmit, setError, getValues, formState, control } =
@@ -90,7 +92,7 @@ export function SimulationPage() {
     () => ({
       path: '/simulations',
       method: 'POST',
-      body: { ...characteristicsPayload(getValues()), label: label.trim() || null },
+      body: { ...predictionInput, label: label.trim() || null },
     }),
     { invalidate: [keys.simulations] },
   )
@@ -123,12 +125,16 @@ export function SimulationPage() {
     }
 
     try {
+      const input = { ...characteristicsPayload(values), ai_parameters: { ...overrides, details: rest } }
       const prediction = await api<AiProjectResult>('/ai/simulation', {
         method: 'POST',
         body: { ...characteristicsPayload(values), ...overrides, details: rest },
         auth: false,
       })
-      if (!revision.signal.aborted) setResult(prediction)
+      if (!revision.signal.aborted) {
+        setResult(prediction)
+        setPredictionInput(input)
+      }
     } catch (error) {
       if (revision.signal.aborted) return
       setResult(null)
@@ -172,6 +178,7 @@ export function SimulationPage() {
     }
   }, [formState.isSubmitting, formState.submitCount, general, result])
   const onSave = async (next: 'list' | 'request') => {
+    if (!predictionInput || !result) return
     try {
       const sim = await save.mutateAsync(undefined)
       notify('Simulation enregistrée.')

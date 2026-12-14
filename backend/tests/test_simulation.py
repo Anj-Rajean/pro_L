@@ -12,9 +12,10 @@ from sqlalchemy.orm import Session
 
 from app.audit.models import AuditLog
 from app.estimation.models import Prediction, ReferenceProject
-from tests.factories import API, auth_headers
+from tests.factories import AI_PARAMETERS, API, auth_headers
 
 SIM = {
+    "ai_parameters": AI_PARAMETERS,
     "surface": 120,
     "levels": 1,
     "rooms": 6,
@@ -34,10 +35,11 @@ class TestVisitorSimulation:
         response = _estimate(client)
         assert response.status_code == 200, response.text
         body = response.json()
-        assert body["method"] == "regles"
-        assert body["cost"] == 120 * 900000
-        assert body["cost_per_m2"] == 900000
-        assert body["duration_months"] == 5.0
+        assert body["method"] == "modele"
+        assert body["model_name"] == "ml_complet_v1"
+        assert body["cost"] == body["cost_per_m2"] * 120
+        assert body["cost_per_m2"] > 0
+        assert body["duration_months"] > 0
         assert body["resources"]["workers"] >= 2
         assert "non contractuelle" in body["disclaimer"]
 
@@ -47,8 +49,9 @@ class TestVisitorSimulation:
         assert db.scalar(select(Prediction.id).limit(1)) == before
 
     def test_warnings_returned(self, client: TestClient) -> None:
-        body = _estimate(client, surface=30, rooms=12).json()
-        assert any("6 m²" in w for w in body["warnings"])
+        response = _estimate(client, surface=30, rooms=12)
+        assert response.status_code == 400
+        assert response.json()["error"]["code"] == "out_of_domain"
 
     def test_input_validation(self, client: TestClient) -> None:
         cases = [
@@ -85,7 +88,8 @@ class TestClientSimulations:
         assert created.status_code == 201, created.text
         sim = created.json()
         assert sim["label"] == "Maison familiale"
-        assert sim["estimate"]["cost"] == 120 * 900000
+        assert sim["estimate"] == _estimate(client).json()
+        assert sim["ai_parameters"] == AI_PARAMETERS
         listed = client.get(f"{API}/simulations", headers=headers).json()
         assert [s["id"] for s in listed] == [sim["id"]]
         assert client.get(f"{API}/simulations/{sim['id']}", headers=headers).status_code == 200
@@ -153,7 +157,7 @@ class TestEstimationAdministration:
             headers=headers,
         )
         assert response.status_code == 200, response.text
-        assert _estimate(client).json()["cost"] == 120 * 1000000
+        assert _estimate(client).json()["method"] == "modele"
         assert db.scalar(select(AuditLog).where(AuditLog.action == "estimation.references_updated"))
 
     def test_reference_bounds(self, client: TestClient, make_user: Any) -> None:
@@ -282,17 +286,66 @@ class TestEstimationAdministration:
         assert metrics["better_than_rules"] is True and model["active"] is True
 
         estimate = _estimate(client, construction_type="beton_arme").json()
-        assert estimate["method"] == "modele" and estimate["model_version"] == model["version"]
-        # Coût au m² proche de la loi synthétique (béton armé standard : 1,4 M Ar/m²).
-        assert abs(estimate["cost_per_m2"] - 1_400_000) / 1_400_000 < 0.15
+        assert estimate["method"] == "modele" and estimate["model_name"] == "ml_complet_v1"
+        # Le catalogue entraîné reste la source des simulations, indépendamment du Ridge historique.
+        assert estimate["cost_per_m2"] > 0
 
         assert (
             client.post(f"{API}/admin/estimation/models/deactivate", headers=headers).status_code
             == 204
         )
-        assert _estimate(client).json()["method"] == "regles"
+        assert _estimate(client).json()["method"] == "modele"
         activated = client.post(
             f"{API}/admin/estimation/models/{model['id']}/activate", headers=headers
         )
         assert activated.json()["active"] is True
         assert len(client.get(f"{API}/admin/estimation/models", headers=headers).json()) == 1
+
+
+class TestTrainedPredictionPersistence:
+    def test_missing_details_never_uses_rules(self, client: TestClient) -> None:
+        response = _estimate(client, ai_parameters=None)
+        assert response.status_code == 400
+        assert response.json()["error"]["code"] == "ai_details_required"
+
+    def test_unavailable_model_never_uses_rules(self, client: TestClient, monkeypatch: Any) -> None:
+        from app.ai import v2
+        from app.ai.predictor import ModelUnavailableError
+
+        def unavailable(*args: Any, **kwargs: Any) -> Any:
+            raise ModelUnavailableError("Modèle absent")
+
+        monkeypatch.setattr(v2, "predict_from_characteristics", unavailable)
+        response = _estimate(client)
+        assert response.status_code == 503
+        assert response.json()["error"]["code"] == "model_unavailable"
+
+    def test_same_details_survive_save_modify_and_refresh(
+        self, client: TestClient, make_user: Any
+    ) -> None:
+        params = {
+            **AI_PARAMETERS,
+            "details": {**AI_PARAMETERS["details"], "nb_chambres": 4, "mois_demarrage": 7},
+        }
+        body = {**SIM, "ai_parameters": params}
+        shown = client.post(
+            f"{API}/ai/simulation",
+            json={
+                **{k: v for k, v in body.items() if k != "ai_parameters"},
+                **params,
+            },
+        ).json()
+        headers = auth_headers(client, make_user("CLIENT"))
+        response = client.post(f"{API}/simulations", json=body, headers=headers)
+        assert response.status_code == 201, response.text
+        saved = response.json()
+        assert saved["estimate"]["cost"] == shown["cost_mga"]
+        assert saved["estimate"]["duration_months"] == shown["duration_months"]
+        assert saved["ai_parameters"] == params
+        path = f"{API}/simulations/{saved['id']}"
+        # Le client peut modifier le nom sans relancer l'IA.
+        renamed = client.put(path, json={**body, "label": "Villa"}, headers=headers).json()
+        assert renamed["estimated_at"] == saved["estimated_at"]
+        fresh = client.post(f"{path}/estimate", headers=headers).json()
+        assert fresh["estimate"] == saved["estimate"]
+        assert fresh["ai_parameters"] == params

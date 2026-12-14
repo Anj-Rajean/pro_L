@@ -16,7 +16,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
-from tests.factories import API, auth_headers
+from tests.factories import AI_PARAMETERS, API, auth_headers
 from tests.test_qa_regressions import Site, png, site  # noqa: F401
 from tests.test_workflow import DEMAND, LINES, actors, ok  # noqa: F401
 
@@ -126,9 +126,23 @@ def ids(site: Site) -> dict[str, str]:  # noqa: F811
     )
     material = {"name": "Ciment", "unit": "sac", "planned_quantity": 1, "unit_price": 1}
     ok(http.post(f"{API}/projects/{site.pid}/materials", json=material, headers=eng), 201)
-    view = ok(http.post(f"{API}/projects/{site.pid}/planning/propose", headers=eng))
+    view = ok(
+        http.post(
+            f"{API}/projects/{site.pid}/planning/propose",
+            json={"ai_parameters": AI_PARAMETERS},
+            headers=eng,
+        )
+    )
     keys = ("surface", "levels", "rooms", "construction_type", "roof_type")
-    sim = http.post(f"{API}/simulations", json={k: DEMAND[k] for k in keys}, headers=site.a.client)
+    sim = http.post(
+        f"{API}/simulations",
+        json={
+            **{k: DEMAND[k] for k in keys},
+            "region": "Analamanga",
+            "ai_parameters": AI_PARAMETERS,
+        },
+        headers=site.a.client,
+    )
     return {
         "project_id": site.pid,
         "request_id": view["request_id"],

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import csv
 import io
-import logging
 import uuid
 from collections import defaultdict
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
@@ -18,7 +17,7 @@ from sqlalchemy.orm import Session
 from app.audit import service as audit
 from app.construction.models import ConstructionRequest
 from app.core import clock
-from app.core.errors import bad_request, conflict, not_found
+from app.core.errors import AppError, bad_request, conflict, not_found
 from app.core.request_meta import ClientInfo
 from app.estimation import engine
 from app.estimation.defaults import REFERENCES
@@ -30,7 +29,6 @@ from app.estimation.models import (
     Simulation,
 )
 from app.estimation.schemas import (
-    CharacteristicsIn,
     EstimateOut,
     ImportResultOut,
     LinkedDemandOut,
@@ -46,8 +44,6 @@ from app.estimation.schemas import (
     TrainIn,
 )
 from app.users.models import User
-
-logger = logging.getLogger("iolty.estimation")
 
 DISCLAIMER = (
     "Estimation indicative, non contractuelle : seul le devis établi par un ingénieur "
@@ -157,39 +153,83 @@ def active_model(db: Session) -> PredictionModel | None:
     return db.scalar(select(PredictionModel).where(PredictionModel.active.is_(True)))
 
 
-def _model_estimate(
-    model: PredictionModel, c: engine.Characteristics, rules: engine.Estimate
-) -> engine.Estimate | None:
-    """Coût au m² et durée prédits par le modèle ; ressources recalculées sur ces valeurs."""
-    x = engine.features(c)
+def compute(
+    db: Session, source: HasCharacteristics, ai_parameters: dict[str, Any] | None = None
+) -> tuple[str, int | None, engine.Estimate]:
+    """Modèles entraînés uniquement ; aucune estimation de remplacement par formules."""
+    from app.ai import v2
+    from app.ai.predictor import ModelUnavailableError
+    from app.ai.schemas import AiSimulationIn
+
+    if ai_parameters is None:
+        raise bad_request(
+            "ai_details_required",
+            "Renseignez les détails du projet dans une nouvelle simulation IA.",
+            "ai_parameters",
+        )
+    characteristics = {
+        k: getattr(source, k, None)
+        for k in (
+            "surface",
+            "levels",
+            "rooms",
+            "construction_type",
+            "roof_type",
+            "finish_level",
+            "region",
+        )
+    }
+    if characteristics["region"] is None:
+        characteristics["region"] = ai_parameters.get("region")
+    # Les caractéristiques principales font autorité sur les paramètres conservés.
     try:
-        cost_m2 = engine.RidgeModel.from_json(model.parameters["cost_m2"]).predict(x)
-        duration = engine.RidgeModel.from_json(model.parameters["duration"]).predict(x)
-    except (KeyError, TypeError, ValueError, ArithmeticError):
-        # Modèle enregistré dans un format incompatible : l'estimation par règles prend le relais.
-        logger.exception("Modèle de prédiction v%s inutilisable", model.version)
-        return None
-    # Contrôle de cohérence : une prédiction aberrante est écartée (repli sur les règles).
-    rules_m2 = float(rules.cost / c.surface)
-    if not (0.3 * rules_m2 <= cost_m2 <= 3 * rules_m2) or not (0.5 <= duration <= 60):
-        return None
-    cost = (Decimal(str(cost_m2)) * c.surface).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
-    months = Decimal(str(duration)).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
-    return engine.Estimate(cost=cost, duration_months=months, warnings=list(rules.warnings))
+        body = AiSimulationIn.model_validate({**ai_parameters, **characteristics})
+    except ValidationError as exc:
+        raise bad_request("invalid_ai_details", "Détails IA invalides.", "ai_parameters") from exc
+    try:
+        result = v2.predict_from_characteristics(body, reference_values(db))
+    except v2.OutOfDomainError as exc:
+        raise bad_request("out_of_domain", str(exc), exc.field) from exc
+    except ModelUnavailableError as exc:
+        raise AppError(503, "model_unavailable", str(exc)) from exc
+    labour = result["labour"]
+    return (
+        "modele",
+        None,
+        engine.Estimate(
+            cost=Decimal(str(result["cost_mga"])),
+            duration_months=Decimal(str(result["duration_months"])),
+            resources={
+                "workers": labour["workers"],
+                "worker_days": labour["worker_days"],
+                "materials": [
+                    {
+                        "code": q["code"],
+                        "label": q["label"],
+                        "unit": q["unit"],
+                        "quantity": q["quantity"],
+                    }
+                    for q in result["quantities"]
+                ],
+                "ai_parameters": ai_parameters,
+                "model_name": result["model_version"],
+                "ai_result": result,
+            },
+            warnings=[*result["warnings"], *result["adaptations"]],
+        ),
+    )
 
 
-def compute(db: Session, c: engine.Characteristics) -> tuple[str, int | None, engine.Estimate]:
-    refs = reference_values(db)
-    rules = engine.estimate_rules(c, refs)
-    model = active_model(db)
-    if model is not None:
-        predicted = _model_estimate(model, c, rules)
-        if predicted is not None:
-            predicted.resources = engine.estimate_resources(
-                c, refs, predicted.cost, predicted.duration_months
-            )
-            return "modele", model.version, predicted
-    return "regles", None, rules
+def simulation_parameters(db: Session, sim_id: uuid.UUID | None) -> dict[str, Any] | None:
+    if sim_id is None:
+        return None
+    latest = db.scalar(
+        select(Prediction)
+        .where(Prediction.simulation_id == sim_id)
+        .order_by(Prediction.created_at.desc(), Prediction.id.desc())
+        .limit(1)
+    )
+    return latest.resources.get("ai_parameters") if latest is not None else None
 
 
 def _estimate_out(
@@ -199,6 +239,7 @@ def _estimate_out(
     return EstimateOut(
         method=method,
         model_version=version,
+        model_name=res.get("model_name"),
         cost=est.cost,
         cost_per_m2=(est.cost / surface).quantize(Decimal("1"), rounding=ROUND_HALF_UP),
         duration_months=est.duration_months,
@@ -212,11 +253,10 @@ def _estimate_out(
     )
 
 
-def estimate(db: Session, body: CharacteristicsIn) -> EstimateOut:
+def estimate(db: Session, body: SimulationIn) -> EstimateOut:
     """Simulation d'un visiteur : calculée, jamais enregistrée."""
-    c = to_characteristics(body)
-    method, version, est = compute(db, c)
-    return _estimate_out(method, version, est, c.surface)
+    method, version, est = compute(db, body, body.ai_parameters)
+    return _estimate_out(method, version, est, body.surface)
 
 
 def _present(db: Session, sims: list[Simulation]) -> list[SimulationOut]:
@@ -251,6 +291,7 @@ def _present(db: Session, sims: list[Simulation]) -> list[SimulationOut]:
             SimulationOut(
                 id=sim.id,
                 label=sim.label,
+                ai_parameters=prediction.resources.get("ai_parameters"),
                 created_at=sim.created_at,
                 estimated_at=prediction.created_at,
                 demands=linked[sim.id],
@@ -269,8 +310,9 @@ def _present(db: Session, sims: list[Simulation]) -> list[SimulationOut]:
     return out
 
 
-def _predict(db: Session, sim: Simulation) -> None:
-    method, version, est = compute(db, to_characteristics(sim))
+def _predict(db: Session, sim: Simulation, ai_parameters: dict[str, Any] | None = None) -> None:
+    parameters = ai_parameters if ai_parameters is not None else simulation_parameters(db, sim.id)
+    method, version, est = compute(db, sim, parameters)
     db.add(
         Prediction(
             kind="simulation",
@@ -292,10 +334,10 @@ def create_simulation(db: Session, user: User, body: SimulationIn) -> Simulation
     )
     if (count or 0) >= 200:
         raise conflict("too_many_simulations", "200 simulations au maximum : supprimez-en.")
-    sim = Simulation(user_id=user.id, **body.model_dump())
+    sim = Simulation(user_id=user.id, **body.model_dump(exclude={"ai_parameters"}))
     db.add(sim)
     db.flush()
-    _predict(db, sim)
+    _predict(db, sim, body.ai_parameters)
     db.commit()
     return _present(db, [sim])[0]
 
@@ -312,14 +354,17 @@ def update_simulation(
     db: Session, user: User, sim_id: uuid.UUID, body: SimulationIn
 ) -> SimulationOut:
     sim = own_simulation(db, user, sim_id)
-    values = body.model_dump()
+    values = body.model_dump(exclude={"ai_parameters"})
     # Un simple changement de nom garde l'estimation affichée.
     changed = any(getattr(sim, k) != v for k, v in values.items() if k != "label")
     for key, value in values.items():
         setattr(sim, key, value)
+    changed = changed or (
+        body.ai_parameters is not None and body.ai_parameters != simulation_parameters(db, sim.id)
+    )
     if changed:
         db.flush()
-        _predict(db, sim)
+        _predict(db, sim, body.ai_parameters)
     db.commit()
     return _present(db, [sim])[0]
 

@@ -49,7 +49,7 @@ export function SimulationDetailPage() {
   const { active, items } = paramTabs(params, 'onglet', TABS)
   const method =
     estimate.method === 'modele'
-      ? `Modèle de prédiction, version ${estimate.model_version ?? 'inconnue'}`
+      ? `Modèle de prédiction, version ${estimate.model_name ?? estimate.model_version ?? 'inconnue'}`
       : 'Référentiel de coûts de la plateforme'
 
   const panels: Record<(typeof TABS)[number]['key'], ReactNode> = {
@@ -133,7 +133,7 @@ export function SimulationDetailPage() {
         <tbody>
           {estimate.resources.materials.map((m) => (
             <tr key={m.code} className="border-separator border-t">
-              <td className="py-2.5">{MATERIAL_LABELS[m.code] ?? m.code}</td>
+              <td className="py-2.5">{m.label ?? MATERIAL_LABELS[m.code] ?? m.code}</td>
               <td className="py-2.5 text-right tabular-nums">
                 {formatNumber(m.quantity)} {m.unit}
               </td>

@@ -340,3 +340,7 @@ class CriticalPathOut(OutputModel):
     start_date: date | None
     end_date: date | None
     tasks: list[CriticalTaskOut]
+
+
+class PlanningPredictionIn(InputModel):
+    ai_parameters: dict[str, Any]

@@ -11,6 +11,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.ai.schemas import V2DetailsIn
+from app.ai.v2_catalog import DEFAULTS
 from app.core import clock
 from app.core.security import decrypt_secret, hash_password
 from app.legal.models import LegalDocument, LegalDocumentVersion
@@ -23,6 +25,11 @@ from app.users.models import User
 
 PASSWORD = "Construire2026!"
 API = "/api/v1"
+AI_PARAMETERS = {
+    "details": {k: DEFAULTS[k] for k in V2DetailsIn.model_fields},
+    "materiau_mur_principal": "brique_cuite",
+    "region": "Analamanga",
+}
 
 
 @dataclass

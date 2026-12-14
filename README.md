@@ -8,7 +8,7 @@ IOLTY est une plateforme web de simulation, de gestion et de suivi de projets de
 - demandes de construction, affectation à un ingénieur, études techniques ;
 - devis versionnés, accepter, refuser ou réviser, export PDF ;
 - projets : étapes, tâches, dépendances, avancement, photos, matériaux, réception, clôture ;
-- prédiction : planning proposé et validé par l'ingénieur, modèle de régression entraînable.
+- prédiction : modèles entraînés de coûts, durées et matériaux ; planning validé par l'ingénieur.
 
 **Le module de gestion des utilisateurs** :
 

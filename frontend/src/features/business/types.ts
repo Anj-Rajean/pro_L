@@ -11,12 +11,14 @@ export interface Characteristics {
 }
 
 export interface MaterialEstimate {
+  label?: string | null
   code: string
   unit: string
   quantity: number
 }
 
 export interface Estimate {
+  model_name?: string | null
   method: 'regles' | 'modele'
   model_version: number | null
   cost: number
@@ -28,6 +30,7 @@ export interface Estimate {
 }
 
 export interface Simulation extends Characteristics {
+  ai_parameters?: Record<string, unknown> | null
   id: string
   label: string | null
   created_at: string
@@ -200,6 +203,8 @@ export interface Material {
 }
 
 export interface PlanningProposal {
+  model_name?: string
+  warnings?: string[]
   total_days: number
   workers: number
   stages: { name: string; parallel: boolean; tasks: { name: string; days: number; workers: number }[] }[]

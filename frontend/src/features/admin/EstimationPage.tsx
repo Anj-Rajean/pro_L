@@ -45,7 +45,8 @@ function ReferencesSection({ references }: { references: CostReference[] }) {
     const invalid = items.find((i) => !Number.isFinite(i.value) || i.value < 0)
     if (invalid) return setError('Toutes les valeurs doivent être des nombres positifs.')
     save.mutate(items, {
-      onSuccess: () => notify('Référentiel enregistré. Les nouvelles simulations l’utilisent.'),
+      onSuccess: () =>
+        notify('Référentiel enregistré. Les effectifs moyens utilisent les paramètres de main-d’œuvre.'),
       onError: (e) => setError(errorMessage(e)),
     })
   }
@@ -53,7 +54,7 @@ function ReferencesSection({ references }: { references: CostReference[] }) {
     <SettingsSection
       padded
       title="Référentiel d’estimation"
-      description="Valeurs utilisées par le calcul par règles. Les valeurs initiales sont des ordres de grandeur de démonstration : ajustez-les aux prix du marché."
+      description="Paramètres de main-d’œuvre et valeurs historiques de comparaison. Les coûts, durées et quantités des simulations viennent des modèles entraînés."
     >
       <div className="flex flex-col gap-6">
         {error ? <Alert>{error}</Alert> : null}
@@ -316,14 +317,14 @@ function ModelsSection() {
   return (
     <SettingsSection
       padded
-      title="Modèle de prédiction"
-      description="Régression ridge entraînée sur les chantiers de référence et évaluée par validation croisée. Elle n’est activée automatiquement que si elle fait mieux que le calcul par règles."
+      title="Évaluation du modèle historique"
+      description="Régression ridge évaluée sur les chantiers de référence. Ces réglages servent à la comparaison ; les simulations et plannings utilisent les modèles du catalogue IA."
     >
       <div className="flex flex-col gap-5">
         {error ? <Alert>{error}</Alert> : null}
         <p className="text-body">
-          Méthode en service :{' '}
-          <strong>{active ? `modèle v${active.version}` : 'calcul par référentiel (règles)'}</strong>
+          Version de comparaison :{' '}
+          <strong>{active ? `modèle v${active.version}` : 'aucune version sélectionnée'}</strong>
         </p>
         <div className="flex flex-wrap items-end gap-3">
           <Input
@@ -362,10 +363,12 @@ function ModelsSection() {
               variant="secondary"
               loading={deactivate.isPending}
               onClick={() =>
-                deactivate.mutate(undefined, { onSuccess: () => notify('Retour au calcul par règles.') })
+                deactivate.mutate(undefined, {
+                  onSuccess: () => notify('Version de comparaison désactivée.'),
+                })
               }
             >
-              Revenir aux règles
+              Désactiver la comparaison
             </Button>
           ) : null}
         </div>

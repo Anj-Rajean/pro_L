@@ -141,7 +141,7 @@ describe('Simulation publique', () => {
     await user.type(screen.getByLabelText(/Nom de la simulation/), '  Villa  ')
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/simulations'))
-    expect(saved).toMatchObject({ label: 'Villa', surface: 100 })
+    expect(saved).toMatchObject({ label: 'Villa', surface: 100, ai_parameters: { details: { annee: 2026 } } })
   })
 })
 

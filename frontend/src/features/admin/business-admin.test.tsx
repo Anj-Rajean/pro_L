@@ -127,7 +127,7 @@ describe('Estimation et prédiction (administration)', () => {
       ),
     )
     expect(await screen.findByText('Moins bonne que les règles')).toBeInTheDocument()
-    expect(screen.getByText('calcul par référentiel (règles)')).toBeInTheDocument()
+    expect(screen.getByText('aucune version sélectionnée')).toBeInTheDocument()
     const alpha = screen.getByLabelText('Régularisation (alpha)')
     await user.clear(alpha)
     await user.type(alpha, '0')
@@ -141,8 +141,8 @@ describe('Estimation et prédiction (administration)', () => {
     if (!v2) throw new Error('version 2 absente')
     await user.click(within(v2).getByRole('button', { name: 'Activer' }))
     expect(await screen.findByText('modèle v2')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Revenir aux règles' }))
-    expect(await screen.findByText('calcul par référentiel (règles)')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Désactiver la comparaison' }))
+    expect(await screen.findByText('aucune version sélectionnée')).toBeInTheDocument()
   })
 })
 

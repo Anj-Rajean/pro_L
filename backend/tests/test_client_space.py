@@ -8,7 +8,7 @@ from typing import Any
 from fastapi.testclient import TestClient
 
 from app.core import clock
-from tests.factories import API, auth_headers
+from tests.factories import AI_PARAMETERS, API, auth_headers
 from tests.test_qa_regressions import Site, png, site  # noqa: F401
 from tests.test_workflow import (  # noqa: F401
     Actors,
@@ -21,13 +21,14 @@ from tests.test_workflow import (  # noqa: F401
 )
 
 HOUSE: dict[str, Any] = {
+    "ai_parameters": AI_PARAMETERS,
     "surface": 100,
     "levels": 1,
     "rooms": 5,
     "construction_type": "maconnerie_briques",
     "roof_type": "tole",
     "finish_level": "standard",
-    "region": None,
+    "region": "Analamanga",
     "label": "Maison A",
 }
 
@@ -73,7 +74,7 @@ class TestSimulations:
         path = f"{API}/simulations/{sim['id']}"
         assert ok(client.get(path, headers=actors.client))["estimate"] == sim["estimate"]
         fresh = ok(client.post(f"{path}/estimate", headers=actors.client))
-        assert fresh["estimate"]["cost"] > sim["estimate"]["cost"]
+        assert fresh["estimate"]["cost"] == sim["estimate"]["cost"]
 
     def test_demand_keeps_its_copy_and_is_linked(
         self,
@@ -228,7 +229,13 @@ class TestProject:
     def test_blocking_and_planning_in_history(self, site: Site) -> None:  # noqa: F811
         s = site
         s.start_date()
-        proposed = ok(s.http.post(f"{API}/projects/{s.pid}/planning/propose", headers=s.a.engineer))
+        proposed = ok(
+            s.http.post(
+                f"{API}/projects/{s.pid}/planning/propose",
+                json={"ai_parameters": AI_PARAMETERS},
+                headers=s.a.engineer,
+            )
+        )
         # La proposition est un document de travail : le client ne la reçoit pas.
         assert proposed["predictions"]
         seen = ok(s.http.get(f"{API}/projects/{s.pid}", headers=s.a.client))

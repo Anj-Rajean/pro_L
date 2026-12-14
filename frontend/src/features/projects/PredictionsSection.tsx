@@ -15,6 +15,9 @@ import { errorMessage } from '@/lib/forms'
 import { formatAr, formatNumber, PREDICTION_STATUS } from '../business/labels'
 import { StatusBadge } from '../business/StatusBadge'
 import type { Prediction, ProjectDetail } from '../business/types'
+import { AiDetailsFields } from '../ai/AiDetailsFields'
+import { V2_OVERRIDES, v2Initial, v2Payload, v2Errors, type V2Values } from '../ai/aiDetails'
+import { useAiCatalog } from '../ai/queries'
 import { useProjectAction } from './useProjectAction'
 
 function ProposalSummary({ prediction }: { prediction: Prediction }) {
@@ -37,6 +40,11 @@ function ProposalSummary({ prediction }: { prediction: Prediction }) {
           <dd className="text-headline font-semibold">{p.workers} ouvriers</dd>
         </div>
       </dl>
+      {p.warnings?.map((warning) => (
+        <Alert key={warning} tone="warning">
+          {warning}
+        </Alert>
+      ))}
       <details>
         <summary className="text-accent text-body cursor-pointer font-semibold">
           {p.stages.length} étapes, {p.stages.reduce((n, s) => n + s.tasks.length, 0)} tâches,{' '}
@@ -149,14 +157,74 @@ function ReviewDialog({
   )
 }
 
-export function PredictionsSection({ project }: { project: ProjectDetail }) {
-  const { can, user } = useAuth()
+function PlanningDialog({ project, onClose }: { project: ProjectDetail; onClose: () => void }) {
+  const catalog = useAiCatalog()
   const { notify } = useToast()
-  const [reviewing, setReviewing] = useState<Prediction | null>(null)
-  const propose = useProjectAction<undefined>(project.id, () => ({
+  const [edited, setEdited] = useState<V2Values | null>(null)
+  const [errors, setErrors] = useState<Record<string, string>>({})
+  const [error, setError] = useState<string | null>(null)
+  const [open, setOpen] = useState(true)
+  const values =
+    edited ??
+    (catalog.data
+      ? v2Initial(catalog.data, ['region', ...catalog.data.v2_detail_fields, ...V2_OVERRIDES], V2_OVERRIDES)
+      : {})
+  const propose = useProjectAction<Record<string, unknown>>(project.id, (body) => ({
     path: `/projects/${project.id}/planning/propose`,
     method: 'POST',
+    body,
   }))
+  const submit = () => {
+    if (!catalog.data) return
+    const found = v2Errors(catalog.data, values)
+    setErrors(found)
+    if (Object.keys(found).length) return
+    const payload = v2Payload(catalog.data, values)
+    const { region, materiau_mur_principal, type_toiture, ...details } = payload
+    propose.mutate(
+      { ai_parameters: { region, materiau_mur_principal, type_toiture, details } },
+      {
+        onSuccess: () => {
+          notify('Proposition de planning générée.')
+          onClose()
+        },
+        onError: (e) => setError(errorMessage(e)),
+      },
+    )
+  }
+  return (
+    <Dialog
+      open
+      onClose={onClose}
+      title="Détails pour le planning IA"
+      size="lg"
+      description="Vérifiez ces valeurs proposées avant de générer le planning. La région de la demande est utilisée lorsqu’elle est renseignée."
+      footer={
+        <Button onClick={submit} loading={propose.isPending} disabled={!catalog.data}>
+          Générer le planning
+        </Button>
+      }
+    >
+      {error ? <Alert>{error}</Alert> : null}
+      {catalog.isError ? <Alert>Les modèles sont indisponibles. Réessayez plus tard.</Alert> : null}
+      {catalog.data ? (
+        <AiDetailsFields
+          catalog={catalog.data}
+          values={values}
+          onChange={setEdited}
+          errors={errors}
+          open={open}
+          onToggle={setOpen}
+        />
+      ) : null}
+    </Dialog>
+  )
+}
+
+export function PredictionsSection({ project }: { project: ProjectDetail }) {
+  const { can, user } = useAuth()
+  const [planning, setPlanning] = useState(false)
+  const [reviewing, setReviewing] = useState<Prediction | null>(null)
   const canReview = project.can_manage && can('predictions.validate') && project.engineer.id === user?.id
   if (!project.can_manage && project.predictions.length === 0) return null
   return (
@@ -172,8 +240,10 @@ export function PredictionsSection({ project }: { project: ProjectDetail }) {
               <div className="flex items-center gap-2">
                 <StatusBadge map={PREDICTION_STATUS} status={p.status} />
                 <span className="text-footnote text-label-2">
-                  {p.method === 'modele' ? `Modèle v${p.model_version ?? '?'}` : 'Référentiel'} ·{' '}
-                  {formatDateTime(p.created_at)}
+                  {p.method === 'modele'
+                    ? `Modèle ${p.resources.model_name ?? p.model_version ?? '?'}`
+                    : 'Référentiel'}{' '}
+                  · {formatDateTime(p.created_at)}
                 </span>
               </div>
               {p.status === 'proposee' && canReview ? (
@@ -191,19 +261,14 @@ export function PredictionsSection({ project }: { project: ProjectDetail }) {
             <Button
               variant="secondary"
               icon={<Sparkles className="size-4" aria-hidden="true" />}
-              loading={propose.isPending}
-              onClick={() =>
-                propose.mutate(undefined, {
-                  onSuccess: () => notify('Proposition de planning générée.'),
-                  onError: (e) => notify(errorMessage(e), 'error'),
-                })
-              }
+              onClick={() => setPlanning(true)}
             >
               Proposer un planning
             </Button>
           </div>
         ) : null}
       </div>
+      {planning ? <PlanningDialog project={project} onClose={() => setPlanning(false)} /> : null}
       {reviewing ? (
         <ReviewDialog project={project} prediction={reviewing} onClose={() => setReviewing(null)} />
       ) : null}
