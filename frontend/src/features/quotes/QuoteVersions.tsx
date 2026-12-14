@@ -7,9 +7,10 @@ import { ToolbarSelect } from '@/components/ui/Toolbar'
 import { cn } from '@/lib/cn'
 import { formatDateTime } from '@/lib/format'
 
-import { formatAr, formatNumber, QUOTE_STATUS } from '../business/labels'
+import { formatNumber, QUOTE_STATUS } from '../business/labels'
 import { StatusBadge } from '../business/StatusBadge'
 import type { Quote, QuoteLine } from '../business/types'
+import { formatQuoteAr } from './amounts'
 import { compareQuotes } from './versions'
 
 const KINDS = {
@@ -19,15 +20,15 @@ const KINDS = {
 } as const
 
 const signed = (value: number) =>
-  value > 0 ? `+${formatAr(value)}` : value < 0 ? `−${formatAr(-value)}` : 'Aucun'
+  value > 0 ? `+${formatQuoteAr(value)}` : value < 0 ? `−${formatQuoteAr(-value)}` : 'Aucun'
 
 function Line({ line }: { line: QuoteLine | null }) {
   if (!line) return <span className="text-label-3">—</span>
   return (
     <>
-      {formatAr(line.amount)}
+      {formatQuoteAr(line.amount)}
       <span className="text-footnote text-label-2 block">
-        {formatNumber(line.quantity)} {line.unit} × {formatAr(line.unit_price)}
+        {formatNumber(line.quantity)} {line.unit} × {formatQuoteAr(line.unit_price)}
       </span>
     </>
   )
@@ -88,8 +89,8 @@ export function QuoteComparison({ quote, older }: { quote: Quote; older: Quote[]
               <th scope="row" className="px-4 py-3 text-left">
                 Total
               </th>
-              <td className={cell}>{formatAr(previous.total)}</td>
-              <td className={cell}>{formatAr(quote.total)}</td>
+              <td className={cell}>{formatQuoteAr(previous.total)}</td>
+              <td className={cell}>{formatQuoteAr(quote.total)}</td>
               <td className={cn(cell, 'text-right whitespace-nowrap')}>
                 {signed(quote.total - previous.total)}
               </td>
@@ -144,7 +145,7 @@ export function QuoteHistory({ quote, versions }: { quote: Quote; versions: Quot
                 )}
                 <StatusBadge map={QUOTE_STATUS} status={v.is_expired ? 'expire' : v.status} />
               </span>
-              <span className="tabular-nums">{formatAr(v.total)}</span>
+              <span className="tabular-nums">{formatQuoteAr(v.total)}</span>
             </div>
             {v.sent_at ? (
               <p className="text-footnote text-label-2">Transmise le {formatDateTime(v.sent_at)}</p>

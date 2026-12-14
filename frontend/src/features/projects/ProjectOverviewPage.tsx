@@ -11,8 +11,6 @@ import { milestonesOf } from '../business/journey'
 import { formatAr, formatPercent } from '../business/labels'
 import { usePhotos } from '../business/queries'
 import { ProgressBar } from '../business/StatusBadge'
-import { PredictionsSection } from './PredictionsSection'
-import { ProjectSettings } from './ProjectSettings'
 import { ProtectedImage } from './ProtectedImage'
 import { StageTimeline } from './StageTimeline'
 import { useProjectContext } from './useProjectContext'
@@ -154,8 +152,6 @@ export function ProjectOverviewPage() {
           </SettingsSection>
         </div>
       </div>
-      {project.can_manage ? <ProjectSettings key={project.id} project={project} /> : null}
-      {project.can_manage || project.predictions.length ? <PredictionsSection project={project} /> : null}
     </div>
   )
 }

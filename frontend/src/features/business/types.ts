@@ -138,7 +138,40 @@ export interface QuoteLine {
   amount: number
 }
 
+export interface QuoteDetails {
+  client_name: string
+  client_email: string
+  client_phone: string
+  client_address: string
+  engineer_name: string
+  engineer_email: string
+  engineer_phone: string
+  site_address: string
+  site_city: string
+  site_region: string
+  description: string
+  characteristics?: Characteristics | null
+}
+export interface QuoteFinancials {
+  subtotal_ht: number
+  discount_amount: number
+  total_ht: number
+  tax_amount: number
+  total_ttc: number
+  deposit_amount: number
+  balance_after_deposit: number
+}
+
 export interface Quote {
+  details?: QuoteDetails | null
+  financials?: QuoteFinancials | null
+  tax_rate?: number | null
+  discount_kind?: 'percent' | 'amount'
+  discount_value?: number
+  deposit_kind?: 'percent' | 'amount'
+  deposit_value?: number
+  proposed_start?: string | null
+  proposed_end?: string | null
   id: string
   reference: string
   request_id: string
@@ -227,6 +260,8 @@ export interface Prediction {
 }
 
 export interface ProjectSummary {
+  can_edit_dates?: boolean
+  can_cancel?: boolean
   id: string
   reference: string
   name: string
@@ -263,6 +298,8 @@ export interface ProjectEvent {
 }
 
 export interface ProjectDetail extends ProjectSummary {
+  cancelled_at?: string | null
+  cancellation_reason?: string | null
   actual_start_date: string | null
   actual_end_date: string | null
   reception_validated_at: string | null

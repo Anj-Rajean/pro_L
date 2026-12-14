@@ -15,6 +15,8 @@ from app.quotes.schemas import (
     QuoteCreateIn,
     QuoteOut,
     QuoteResponseIn,
+    QuoteSettingsIn,
+    QuoteSettingsOut,
     QuoteUpdateIn,
     ServiceIn,
     ServiceOut,
@@ -140,3 +142,23 @@ def admin_update(
     service_id: uuid.UUID, body: ServiceIn, auth: CatalogAuth, db: DbSession, client: Client
 ) -> ServiceOut:
     return service.save_service(db, auth, body, client, service_id)
+
+
+@router.get(
+    "/admin/quotes/settings",
+    response_model=QuoteSettingsOut,
+    summary="Taux de TVA proposé pour les nouveaux devis",
+)
+def quote_settings(auth: CatalogAuth, db: DbSession) -> QuoteSettingsOut:
+    return service.quote_settings(db, auth)
+
+
+@router.put(
+    "/admin/quotes/settings",
+    response_model=QuoteSettingsOut,
+    summary="Configurer le taux de TVA proposé",
+)
+def update_quote_settings(
+    body: QuoteSettingsIn, auth: CatalogAuth, db: DbSession, client: Client
+) -> QuoteSettingsOut:
+    return service.update_quote_settings(db, auth, body, client)

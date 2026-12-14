@@ -278,6 +278,7 @@ export function SimulationPage() {
               <Button
                 type="submit"
                 loading={formState.isSubmitting}
+                disabled={aiCatalog.isPending}
                 icon={<Calculator size={17} aria-hidden="true" />}
               >
                 Estimer

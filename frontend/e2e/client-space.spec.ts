@@ -155,6 +155,7 @@ test('espace client : de la première simulation à la clôture', async ({ page:
     const quote = await ok(asEngineer('POST', `/demands/${id}/quotes`, { copy_previous: true }))
     await ok(
       asEngineer('PUT', `/quotes/${quote.id}`, {
+        tax_rate: 0,
         valid_until: inDays(30),
         notes: 'Conditions de test.',
         lines,

@@ -235,3 +235,37 @@ Onglet `/projets/:id/planning` : vue d'ensemble, tableau, Gantt, calendrier, Kan
 - **Dates réelles** : première saisie au-dessus de 0 % et passage à 100 %, d'après l'historique.
 - **Marge libre** : retard possible sans décaler la tâche suivante. **Marge totale** : sans décaler la fin du projet.
 - **Priorité** : faible, normale, élevée ou urgente. Elle sert à filtrer et à repérer ; elle ne change pas le calcul des dates.
+
+### Devis détaillé et cycle du projet (décembre 2026)
+
+L’ingénieur prépare le devis en quatre vues : informations du dossier, prestations regroupées par lot,
+conditions et montants, puis aperçu. Les coordonnées et le chantier sont préremplis et conservés dans
+la version du devis. Une version envoyée est figée ; une révision crée une nouvelle version.
+L’administrateur règle le taux de TVA proposé dans le catalogue des prestations. Le réglage initial
+est vide : l’ingénieur doit choisir explicitement un taux avant transmission, y compris zéro.
+Un changement de réglage ne modifie aucun devis existant.
+
+Les montants suivent cet ordre : somme des lignes HT arrondies au centime, remise en pourcentage ou
+en ariary sur le HT, TVA sur le HT net, total TTC, acompte en pourcentage ou en ariary sur le TTC.
+L’acompte est demandé ; il ne représente pas un paiement enregistré. L’aperçu et le PDF utilisent
+les mêmes montants. Les anciens devis conservent leur total avec la mention « détail fiscal non
+renseigné ». Le client peut accepter, refuser ou demander une révision ; ses remarques sont obligatoires
+pour une révision. L’acceptation crée un seul projet, reprend le TTC et les dates proposées.
+
+La page Projet s’ouvre en liste, avec recherche, filtres, dates et actions directes. Le dossier utilise
+quatre rubriques permanentes : Résumé, Planning, Finances (Budget, Matériaux), Dossier (Documents,
+Photographies, Historique). Réception apparaît au stade concerné. Sur mobile, un sélecteur remplace
+la navigation latérale. Les liens directs existants restent valables.
+
+Avant démarrage, l’ingénieur peut modifier le début prévu. Si des tâches sont déjà datées, il choisit
+explicitement entre conserver leurs dates et décaler le planning. Le décalage utilise les jours ouvrés
+du planning et conserve les écarts entre tâches ; les tâches sans dates restent sans dates. Après
+le démarrage, la date de début est protégée. Les changements sont historisés et le client est averti.
+
+Seul un administrateur disposant de `projects.cancel` peut annuler un projet non démarré, avec un
+motif obligatoire. L’annulation est définitive : le projet devient consultable en lecture seule, avec
+son devis, ses tâches et son historique conservés. Le client et l’ingénieur sont avertis.
+
+Décisions UX : Gestalt regroupe finances et pièces du dossier ; Hick limite les choix simultanés aux
+sous-rubriques actives ; Tesler préremplit les informations et propose le report ; Fitts donne une
+place stable à l’action principale ; Jakob conserve liste, fil d’Ariane et navigation familière.

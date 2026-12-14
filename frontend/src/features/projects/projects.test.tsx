@@ -394,7 +394,7 @@ describe('Projet — ingénieur', () => {
     const reviews: unknown[] = []
     const { user } = renderProject(
       engineerUser(),
-      '',
+      '/planning',
       route(
         () => current,
         [
@@ -519,9 +519,10 @@ describe('Projet — ingénieur', () => {
         ],
       ),
     )
-    await user.click(await screen.findByRole('button', { name: 'Rouvrir les travaux' }))
+    await user.click(await screen.findByRole('button', { name: 'Autres actions du projet' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Rouvrir les travaux' }))
     await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Confirmer' }))
-    expect(await screen.findByRole('button', { name: 'Déclarer les travaux achevés' })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'Mettre à jour l’avancement' })).toBeInTheDocument()
     expect(action).toBe('rouvrir')
   })
 
@@ -597,5 +598,60 @@ describe('Projet — ingénieur', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Coulage' })
     expect(within(dialog).getByRole('button', { name: 'Suivante' })).toBeDisabled()
     expect(within(dialog).getByRole('button', { name: 'Télécharger' })).toBeEnabled()
+  })
+})
+
+describe('Dates et consultation du projet', () => {
+  it('exige le choix du report et transmet le choix explicite', async () => {
+    let body: Record<string, unknown> = {}
+    const current = project({ can_manage: true, can_edit_dates: true })
+    const { user } = renderProject(
+      engineerUser(),
+      '',
+      route(
+        () => current,
+        [
+          http.put('/api/v1/projects/p-1', async ({ request }) => {
+            body = (await request.json()) as Record<string, unknown>
+            return HttpResponse.json({ ...current, start_date: body.start_date })
+          }),
+        ],
+      ),
+    )
+    await user.click(await screen.findByRole('button', { name: 'Modifier les dates' }))
+    const dialog = await screen.findByRole('dialog')
+    await user.clear(within(dialog).getByLabelText('Début des travaux'))
+    await user.type(within(dialog).getByLabelText('Début des travaux'), '2027-01-11')
+    await user.click(within(dialog).getByRole('button', { name: 'Enregistrer' }))
+    expect(
+      await within(dialog).findByText('Choisissez de conserver ou décaler le planning.'),
+    ).toBeInTheDocument()
+    expect(body).toEqual({})
+    await user.selectOptions(within(dialog).getByLabelText('Planning existant'), 'shift')
+    expect(within(dialog).getByLabelText('Fin prévue')).toBeDisabled()
+    await user.click(within(dialog).getByRole('button', { name: 'Enregistrer' }))
+    await waitFor(() => expect(body).toMatchObject({ start_date: '2027-01-11', planning_action: 'shift' }))
+  })
+
+  it('montre le motif d’annulation et conserve la navigation sans action de gestion', async () => {
+    renderProject(
+      engineerUser(),
+      '',
+      route(() =>
+        project({
+          status: 'annule',
+          can_manage: false,
+          can_reopen: false,
+          cancellation_reason: 'Financement interrompu',
+          cancelled_at: '2026-12-14T08:00:00Z',
+        }),
+      ),
+    )
+    expect(await screen.findByText('Financement interrompu')).toBeInTheDocument()
+    expect(screen.getByRole('navigation', { name: 'Rubriques du projet' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Finances' })).toHaveAttribute('href', '/projets/p-1/budget')
+    expect(screen.queryByRole('button', { name: 'Modifier les dates' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Autres actions du projet' })).not.toBeInTheDocument()
+    expect(screen.getAllByRole('link', { name: 'Devis accepté' }).length).toBeGreaterThan(0)
   })
 })

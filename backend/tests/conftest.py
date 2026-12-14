@@ -78,6 +78,13 @@ def engine() -> Iterator[Engine]:
     migrate(engine)
     with Session(engine) as db:
         seed(db)
+        # Explicit test setting; development starts without an assumed tax rate.
+        from decimal import Decimal
+
+        from app.quotes.models import QuoteSettings
+
+        db.get(QuoteSettings, 1).default_tax_rate = Decimal("0")
+        db.commit()
     yield engine
     engine.dispose()
 

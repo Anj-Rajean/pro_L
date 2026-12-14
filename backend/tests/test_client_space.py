@@ -135,7 +135,7 @@ def test_quote_lines_carry_their_lot(client: TestClient, actors: Actors) -> None
             headers=actors.engineer,
         )
     )
-    assert [x["category"] for x in saved["lines"]] == [service["category"], None]
+    assert [x["category"] for x in saved["lines"]] == [service["category"], "Autres prestations"]
 
 
 class TestProject:
@@ -209,6 +209,7 @@ class TestProject:
         events = ok(s.http.get(path, headers=s.a.client))
         assert [e["title"] for e in reversed(events)] == [
             "Devis accepté, projet créé",
+            "Dates du projet modifiées",
             "Travaux démarrés",
             "Tâche commencée : Murs",
             "Avancement actualisé : Murs",

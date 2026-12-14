@@ -18,6 +18,7 @@ import { useUrlParams } from '@/lib/useUrlParams'
 
 import { formatNumber } from '../business/labels'
 import { useCriticalPath, useProject } from '../business/queries'
+import { PredictionsSection } from '../projects/PredictionsSection'
 import { PlanningDialogs, type PlanningAction } from '../projects/PlanningDialogs'
 import { useProjectAction } from '../projects/useProjectAction'
 import { CalendarView } from './CalendarView'
@@ -139,6 +140,9 @@ export function PlanningPage() {
           ) : null}
         </div>
       </div>
+      {project.status !== 'annule' && (manage || project.predictions.length > 0) ? (
+        <PredictionsSection project={project} />
+      ) : null}
       <Card>
         <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">
           <Figure label="Fin prévue" value={formatDate(project.planned_end_date)} />

@@ -23,6 +23,7 @@ from app.projects.schemas import (
     PredictionReviewIn,
     ProgressIn,
     ProgressUpdateOut,
+    ProjectCancelIn,
     ProjectDetailOut,
     ProjectEventOut,
     ProjectSummaryOut,
@@ -74,9 +75,14 @@ def project_history(project_id: uuid.UUID, auth: Auth, db: DbSession) -> list[Pr
 
 @router.put("/projects/{project_id}", response_model=ProjectDetailOut, summary="Modifier le projet")
 def update_project(
-    project_id: uuid.UUID, body: ProjectUpdateIn, auth: ManageAuth, db: DbSession
+    project_id: uuid.UUID,
+    body: ProjectUpdateIn,
+    auth: ManageAuth,
+    db: DbSession,
+    client: Client,
+    notifier: NotifierDep,
 ) -> ProjectDetailOut:
-    return service.update_project(db, auth, project_id, body)
+    return service.update_project(db, auth, project_id, body, client, notifier)
 
 
 @router.post(
@@ -374,3 +380,22 @@ def review(
     client: Client,
 ) -> ProjectDetailOut:
     return service.review_prediction(db, auth, project_id, prediction_id, body, client)
+
+
+CancelAuth = Annotated[AuthContext, Depends(require_permission("projects.cancel"))]
+
+
+@router.post(
+    "/projects/{project_id}/cancel",
+    response_model=ProjectDetailOut,
+    summary="Annuler définitivement un projet avant démarrage (administrateur)",
+)
+def cancel_project(
+    project_id: uuid.UUID,
+    body: ProjectCancelIn,
+    auth: CancelAuth,
+    db: DbSession,
+    client: Client,
+    notifier: NotifierDep,
+) -> ProjectDetailOut:
+    return service.cancel_project(db, auth, project_id, body, client, notifier)

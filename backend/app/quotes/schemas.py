@@ -11,7 +11,8 @@ from pydantic import Field, field_validator, model_validator
 
 from app.core.schemas import InputModel, OutputModel
 from app.core.types import Num
-from app.core.validation import clean_text
+from app.core.validation import clean_text, normalize_email
+from app.estimation.schemas import CharacteristicsOut
 
 Unit = Literal["m²", "m³", "ml", "kg", "t", "u", "ens", "forfait", "jour", "h", "sac", "l"]
 
@@ -50,7 +51,54 @@ class ServiceOut(OutputModel):
     active: bool
 
 
+MoneyKind = Literal["percent", "amount"]
+
+
+class QuoteSettingsIn(InputModel):
+    default_tax_rate: Decimal | None = Field(default=None, ge=0, le=100, decimal_places=2)
+
+
+class QuoteSettingsOut(OutputModel):
+    default_tax_rate: Num | None
+
+
+class QuoteDetailsIn(InputModel):
+    client_name: str = Field(min_length=1, max_length=160)
+    client_email: str = Field(default="", max_length=254)
+    client_phone: str = Field(default="", max_length=50)
+    client_address: str = Field(default="", max_length=255)
+    engineer_name: str = Field(min_length=1, max_length=160)
+    engineer_email: str = Field(default="", max_length=254)
+    engineer_phone: str = Field(default="", max_length=50)
+    site_address: str = Field(min_length=1, max_length=255)
+    site_city: str = Field(min_length=1, max_length=100)
+    site_region: str = Field(default="", max_length=100)
+    description: str = Field(default="", max_length=4000)
+    characteristics: CharacteristicsOut | None = None
+
+    @field_validator("client_email", "engineer_email")
+    @classmethod
+    def _email(cls, value: str) -> str:
+        return normalize_email(value) if value.strip() else ""
+
+    @field_validator("client_name", "engineer_name", "site_address", "site_city")
+    @classmethod
+    def _required(cls, value: str) -> str:
+        return _text(value, 255)
+
+
+class QuoteFinancialsOut(OutputModel):
+    subtotal_ht: Num
+    discount_amount: Num
+    total_ht: Num
+    tax_amount: Num
+    total_ttc: Num
+    deposit_amount: Num
+    balance_after_deposit: Num
+
+
 class QuoteLineIn(InputModel):
+    category: str | None = Field(default=None, max_length=60)
     service_id: uuid.UUID | None = None
     designation: str = Field(max_length=300)
     unit: Unit
@@ -68,6 +116,14 @@ class QuoteCreateIn(InputModel):
 
 
 class QuoteUpdateIn(InputModel):
+    details: QuoteDetailsIn | None = None
+    tax_rate: Decimal | None = Field(default=None, ge=0, le=100, decimal_places=2)
+    discount_kind: MoneyKind = "percent"
+    discount_value: Decimal = Field(default=Decimal(0), ge=0, le=Decimal("1e13"), decimal_places=2)
+    deposit_kind: MoneyKind = "percent"
+    deposit_value: Decimal = Field(default=Decimal(0), ge=0, le=Decimal("1e13"), decimal_places=2)
+    proposed_start: date | None = None
+    proposed_end: date | None = None
     valid_until: date | None = None
     notes: str | None = Field(default=None, max_length=6000)
     lines: list[QuoteLineIn] = Field(max_length=200)
@@ -110,6 +166,15 @@ class QuoteLineOut(OutputModel):
 
 
 class QuoteOut(OutputModel):
+    details: QuoteDetailsIn | None = None
+    tax_rate: Num | None = None
+    discount_kind: str = "percent"
+    discount_value: Num = Decimal(0)
+    deposit_kind: str = "percent"
+    deposit_value: Num = Decimal(0)
+    financials: QuoteFinancialsOut | None = None
+    proposed_start: date | None = None
+    proposed_end: date | None = None
     id: uuid.UUID
     reference: str
     request_id: uuid.UUID

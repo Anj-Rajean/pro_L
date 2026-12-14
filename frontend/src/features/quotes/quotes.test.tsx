@@ -56,8 +56,8 @@ describe('Éditeur de devis (ingénieur)', () => {
     expect(within(line2).getByLabelText('Désignation')).toHaveValue('Couverture en tôle')
     await user.clear(within(line2).getByLabelText('Quantité'))
     await user.type(within(line2).getByLabelText('Quantité'), '130')
-    // Affichage arrondi à l’ariary ; le montant exact (au centime) est calculé et envoyé.
-    expect(screen.getByText('Total : 22 522 572 Ar', { exact: false })).toBeInTheDocument()
+    // L’aperçu conserve les centimes comme le PDF.
+    expect(screen.getByText('Total : 22 522 571,5 Ar', { exact: false })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Transmettre au client' })).toBeDisabled()
     await user.click(screen.getByRole('button', { name: 'Enregistrer le brouillon' }))
     expect(await screen.findByText('Devis enregistré.')).toBeInTheDocument()
@@ -123,7 +123,7 @@ describe('Réponse du client (RG09, RG10)', () => {
     const dialog = await screen.findByRole('dialog')
     const confirm = within(dialog).getByRole('button', { name: 'Accepter le devis' })
     expect(within(dialog).getByText('DEV-00001-V1')).toBeInTheDocument()
-    expect(within(dialog).getByText('16 282 500 Ar')).toBeInTheDocument()
+    expect(within(dialog).getAllByText('16 282 500 Ar')).toHaveLength(2)
     expect(confirm).toBeDisabled()
     await user.click(within(dialog).getByLabelText(/J’ai lu ce devis/))
     await user.click(confirm)
@@ -265,4 +265,27 @@ describe('Liste des devis', () => {
     expect(await screen.findByText('Une version plus récente existe')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Accepter le devis' })).not.toBeInTheDocument()
   })
+})
+
+it('prépare les conditions financières et conserve les lignes entre les vues', async () => {
+  let saved: Record<string, unknown> = {}
+  const current = quote({ can_edit: true })
+  const { user } = renderAs(engineerUser(), '/devis/q-1', '/devis/:id', <QuoteDetailPage />, [
+    http.get('/api/v1/quotes/q-1', () => HttpResponse.json(current)),
+    http.get('/api/v1/services', () => HttpResponse.json([])),
+    http.put('/api/v1/quotes/q-1', async ({ request }) => {
+      saved = (await request.json()) as Record<string, unknown>
+      return HttpResponse.json({ ...current, ...saved })
+    }),
+  ])
+  await user.click(await screen.findByRole('button', { name: 'Conditions et montants' }))
+  await user.clear(screen.getByLabelText('TVA (%)'))
+  await user.type(screen.getByLabelText('TVA (%)'), '17.5')
+  await user.click(screen.getByRole('button', { name: 'Aperçu' }))
+  expect(screen.getByText('Total TTC')).toBeInTheDocument()
+  expect(screen.getByText('Maçonnerie de briques')).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Enregistrer le brouillon' }))
+  await waitFor(() =>
+    expect(saved).toMatchObject({ tax_rate: 17.5, lines: [{ designation: 'Maçonnerie de briques' }] }),
+  )
 })

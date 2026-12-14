@@ -17,12 +17,14 @@ import { formatDate, formatDateTime } from '@/lib/format'
 import { errorMessage } from '@/lib/forms'
 import { HouseIllustration, specOf } from '@/components/house-illustration'
 
-import { formatAr, QUOTE_STATUS } from '../business/labels'
+import { QUOTE_STATUS } from '../business/labels'
 import { keys, useApiMutation, useDemand, useQuote, useQuotes } from '../business/queries'
 import { StatusBadge } from '../business/StatusBadge'
 import type { Quote } from '../business/types'
+import { formatQuoteAr } from './amounts'
 import { PdfButton } from './PdfButton'
 import { QuoteEditor } from './QuoteEditor'
+import { QuoteDocumentDetails, QuoteFinancialSummary } from './QuoteDocument'
 import { QuoteLots } from './QuoteLots'
 import { QuoteComparison, QuoteHistory } from './QuoteVersions'
 
@@ -77,7 +79,7 @@ function RespondDialogs({
     <>
       <ConfirmDialog
         open={decision === 'accepter'}
-        title={`Accepter le devis de ${formatAr(quote.total)} ?`}
+        title={`Accepter le devis de ${formatQuoteAr(quote.total)} ?`}
         description="L’acceptation est définitive : les autres versions ne pourront plus être acceptées et le projet de construction est créé."
         confirmLabel="Accepter le devis"
         confirmDisabled={!agreed || respond.isPending}
@@ -90,7 +92,7 @@ function RespondDialogs({
             facts={[
               ['Devis', quote.reference],
               ['Version', String(quote.version)],
-              ['Montant total', formatAr(quote.total)],
+              ['Montant total', formatQuoteAr(quote.total)],
               ['Valable jusqu’au', formatDate(quote.valid_until)],
             ]}
           />
@@ -100,6 +102,14 @@ function RespondDialogs({
               <p className="text-body whitespace-pre-line">{quote.notes}</p>
             </div>
           ) : null}
+          <QuoteFinancialSummary quote={quote} />
+          <Textarea
+            label="Remarques à l’ingénieur (facultatif)"
+            rows={3}
+            maxLength={1000}
+            value={comment}
+            onChange={(e) => setComment(e.target.value)}
+          />
           <Checkbox
             label="J’ai lu ce devis et j’accepte son montant et ses conditions."
             checked={agreed}
@@ -226,15 +236,19 @@ export function QuoteDetailPage() {
         </Alert>
       ) : null}
       {quote.can_edit ? (
-        <SettingsSection padded title="Lignes du devis" description="Montant = quantité × prix unitaire.">
+        <SettingsSection
+          padded
+          title="Élaborer le devis"
+          description="Informations préremplies, prestations HT, conditions et aperçu du document."
+        >
           <QuoteEditor
             key={quote.id}
             quote={quote}
             actions={(dirty) => (
               <>
                 <Button
-                  variant="secondary"
-                  disabled={dirty || !quote.lines.length}
+                  variant={dirty ? 'secondary' : 'primary'}
+                  disabled={dirty || !quote.lines.length || quote.tax_rate == null}
                   onClick={() => setConfirmSend(true)}
                 >
                   Transmettre au client
@@ -249,6 +263,7 @@ export function QuoteDetailPage() {
       ) : (
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
           <div className="flex min-w-0 flex-col gap-6">
+            <QuoteDocumentDetails quote={quote} />
             <QuoteLots quote={quote} />
             {quote.notes ? (
               <SettingsSection padded title="Conditions et observations">
@@ -262,11 +277,8 @@ export function QuoteDetailPage() {
           </div>
           <aside aria-label="Récapitulatif" className="max-lg:order-first lg:sticky lg:top-28">
             <Card className="flex flex-col gap-5">
-              <QuoteHouse requestId={quote.request_id} />
-              <div>
-                <p className="text-footnote text-label-2">Montant total</p>
-                <p className="text-title2 font-semibold tabular-nums">{formatAr(quote.total)}</p>
-              </div>
+              <QuoteHouse quote={quote} />
+              <QuoteFinancialSummary quote={quote} />
               <dl className="text-body flex flex-col gap-3">
                 {(
                   [
@@ -309,7 +321,7 @@ export function QuoteDetailPage() {
       <ConfirmDialog
         open={confirmSend}
         title="Transmettre le devis au client ?"
-        description={`Total : ${formatAr(quote.total)}. Le devis ne sera plus modifiable ; le client est prévenu par email.`}
+        description={`Total : ${formatQuoteAr(quote.total)}. Le devis ne sera plus modifiable ; le client est prévenu par email.`}
         confirmLabel="Transmettre"
         onClose={() => setConfirmSend(false)}
         onConfirm={async () => {
@@ -345,7 +357,19 @@ export function QuoteDetailPage() {
 }
 
 /** Maison décrite par la demande : un devis reprend ses caractéristiques, quelle que soit la version. */
-function QuoteHouse({ requestId }: { requestId: string }) {
+function QuoteHouse({ quote }: { quote: Quote }) {
+  if (quote.details?.characteristics)
+    return (
+      <HouseIllustration
+        {...specOf(quote.details.characteristics)}
+        size="medium"
+        note
+        className="bg-surface-2 -mx-1 h-44 rounded-xl p-2"
+      />
+    )
+  return <LegacyQuoteHouse requestId={quote.request_id} />
+}
+function LegacyQuoteHouse({ requestId }: { requestId: string }) {
   const demand = useDemand(requestId)
   if (!demand.data) return null
   return (

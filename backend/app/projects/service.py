@@ -47,6 +47,7 @@ from app.projects.schemas import (
     PredictionReviewIn,
     ProgressIn,
     ProgressUpdateOut,
+    ProjectCancelIn,
     ProjectDetailOut,
     ProjectSummaryOut,
     ProjectUpdateIn,
@@ -62,7 +63,7 @@ from app.quotes.models import Quote
 from app.users.models import User
 
 # « termine » est figé aussi : le client réceptionne exactement ce qui a été déclaré achevé.
-LOCKED_STATUSES = ("termine", "receptionne", "cloture")
+LOCKED_STATUSES = ("termine", "receptionne", "cloture", "annule")
 MAX_DEPTH = 3
 _PATH = "/projets/{id}"
 _HUNDRED = Decimal(100)
@@ -82,7 +83,8 @@ def create_from_quote(db: Session, req: ConstructionRequest, quote: Quote) -> Pr
         name=req.title,
         budget=quote.total,
         status="planifie",
-        start_date=req.desired_start,
+        start_date=quote.proposed_start or req.desired_start,
+        planned_end_date=quote.proposed_end,
     )
     db.add(project)
     db.flush()
@@ -121,7 +123,7 @@ def _require(
         raise forbidden("not_assigned", "Seul l'ingénieur responsable peut effectuer cette action.")
     if editable and project.status in LOCKED_STATUSES:
         raise conflict(
-            "project_locked", "Les travaux sont achevés : le projet n'est plus modifiable."
+            "project_locked", "Ce projet est en lecture seule ; il n’est plus modifiable."
         )
 
 
@@ -189,7 +191,7 @@ def recompute(db: Session, project: Project) -> None:
 # --- Lecture ----------------------------------------------------------------------------
 
 
-def _summaries(db: Session, projects: list[Project]) -> list[dict[str, object]]:
+def _summaries(db: Session, projects: list[Project], auth: AuthContext) -> list[dict[str, object]]:
     """Résumés, avec les repères du chantier calculés en une fois pour toute la liste."""
     ids = [p.id for p in projects]
     requests = {
@@ -269,7 +271,15 @@ def _summaries(db: Session, projects: list[Project]) -> list[dict[str, object]]:
                 "finish_level": req.finish_level,
                 "land_area": req.land_area,
                 "current_stage": current.get(project.id),
-                "late_tasks": late.get(project.id, 0),
+                "late_tasks": late.get(project.id, 0) if project.status != "annule" else 0,
+                "can_edit_dates": project.status == "planifie"
+                and project.actual_start_date is None
+                and auth.can("projects.manage_assigned")
+                and project.engineer_id == auth.user.id,
+                "can_cancel": project.status == "planifie"
+                and project.actual_start_date is None
+                and auth.user.role.kind == "ADMIN"
+                and auth.can("projects.cancel"),
                 "cover_photo_id": cover[0] if cover else None,
                 "last_activity_at": max(m for m in moments if m is not None),
             }
@@ -290,7 +300,9 @@ def list_projects(db: Session, auth: AuthContext) -> list[ProjectSummaryOut]:
             return []
         stmt = stmt.where(or_(*conditions))
     stmt = stmt.order_by(Project.created_at.desc()).limit(500)
-    return [ProjectSummaryOut.model_validate(p) for p in _summaries(db, list(db.scalars(stmt)))]
+    return [
+        ProjectSummaryOut.model_validate(p) for p in _summaries(db, list(db.scalars(stmt)), auth)
+    ]
 
 
 def _material_out(m: Material) -> MaterialOut:
@@ -418,12 +430,14 @@ def detail(db: Session, auth: AuthContext, project_id: uuid.UUID) -> ProjectDeta
     )
     return ProjectDetailOut.model_validate(
         {
-            **_summaries(db, [project])[0],
+            **_summaries(db, [project], auth)[0],
             "actual_start_date": project.actual_start_date,
             "actual_end_date": project.actual_end_date,
             "reception_validated_at": project.reception_validated_at,
             "reception_note": project.reception_note,
             "closed_at": project.closed_at,
+            "cancelled_at": project.cancelled_at,
+            "cancellation_reason": project.cancellation_reason,
             "stages": [StageOut.model_validate(s) for s in stages],
             "tasks": [
                 TaskOut(
@@ -444,7 +458,12 @@ def detail(db: Session, auth: AuthContext, project_id: uuid.UUID) -> ProjectDeta
                     actual_start_date=actual[t.id][0],
                     actual_end_date=actual[t.id][1],
                     has_children=t.id in parents,
-                    is_late=bool(t.end_date and t.end_date < today and t.progress < _HUNDRED),
+                    is_late=bool(
+                        project.status != "annule"
+                        and t.end_date
+                        and t.end_date < today
+                        and t.progress < _HUNDRED
+                    ),
                     photo_count=photo_counts.get(t.id, 0),
                 )
                 for t in tasks
@@ -471,18 +490,146 @@ def detail(db: Session, auth: AuthContext, project_id: uuid.UUID) -> ProjectDeta
 # --- Projet -----------------------------------------------------------------------------
 
 
+def _working_offset(start: date, finish: date) -> int:
+    low, high = min(start, finish), max(start, finish)
+    if (high - low).days > 365 * 20:
+        raise conflict("dates_out_of_range", "Le planning s'étend sur plus de 20 ans.")
+    count = sum(cpm.is_working_day(low + timedelta(days=i)) for i in range((high - low).days))
+    return count if finish >= start else -count
+
+
+def _move_working(day: date, amount: int) -> date:
+    step = 1 if amount >= 0 else -1
+    remaining = abs(amount)
+    while remaining:
+        day += timedelta(days=step)
+        if cpm.is_working_day(day):
+            remaining -= 1
+    while not cpm.is_working_day(day):
+        day += timedelta(days=step)
+    return day
+
+
 def update_project(
-    db: Session, auth: AuthContext, project_id: uuid.UUID, body: ProjectUpdateIn
+    db: Session,
+    auth: AuthContext,
+    project_id: uuid.UUID,
+    body: ProjectUpdateIn,
+    client: ClientInfo,
+    notifier: Notifier,
 ) -> ProjectDetailOut:
     project = get_visible(db, auth, project_id, lock=True)
     _require(auth, project, "projects.manage_assigned")
-    if project.status != "planifie" and body.start_date != project.start_date:
+    changed = body.start_date != project.start_date
+    if project.status != "planifie" and changed:
         raise conflict(
             "already_started", "La date de début ne change plus une fois les travaux démarrés."
         )
+    old_start = project.start_date
+    tasks = list(db.scalars(select(Task).where(Task.project_id == project.id))) if changed else []
+    dated = [t for t in tasks if t.start_date or t.end_date]
+    if dated and body.planning_action is None:
+        raise bad_request(
+            "planning_choice_required",
+            "Choisissez de conserver ou décaler les tâches.",
+            "planning_action",
+        )
+    end = body.planned_end_date
+    if changed and body.planning_action == "shift":
+        if body.start_date is None:
+            raise bad_request(
+                "start_date_required", "Indiquez la nouvelle date de début.", "start_date"
+            )
+        anchor = old_start or min((t.start_date for t in dated if t.start_date), default=None)
+        if anchor:
+            old_base = _move_working(anchor, 0)
+            new_base = _move_working(body.start_date, 0)
+            for task in dated:
+                if task.start_date:
+                    task.start_date = _move_working(
+                        new_base, _working_offset(old_base, _move_working(task.start_date, 0))
+                    )
+                if task.end_date:
+                    task.end_date = _move_working(
+                        new_base, _working_offset(old_base, _move_working(task.end_date, 0))
+                    )
+            _fit_groups(tasks)
+            end = max((t.end_date for t in tasks if t.end_date), default=None)
+            if end is None and project.planned_end_date:
+                end = _move_working(new_base, _working_offset(old_base, project.planned_end_date))
+    if body.start_date and end and end < body.start_date:
+        raise bad_request("invalid_dates", "La fin prévue précède le début.", "planned_end_date")
     project.name = body.name
     project.start_date = body.start_date
-    project.planned_end_date = body.planned_end_date
+    project.planned_end_date = end
+    if changed:
+        note = (
+            f"Début prévu : {old_start or 'non renseigné'} → {body.start_date or 'non renseigné'}. "
+        )
+        note += (
+            "Tâches décalées."
+            if body.planning_action == "shift"
+            else "Dates des tâches conservées."
+        )
+        audit.record(
+            db,
+            "project.dates_updated",
+            actor_id=auth.user.id,
+            client=client,
+            target_type="project",
+            target_id=project.id,
+            details={"note": note},
+        )
+        business.notify(
+            db,
+            notifier,
+            project.client,
+            "project_updates",
+            "Dates du projet modifiées",
+            note,
+            _PATH.format(id=project.id),
+        )
+    db.commit()
+    return detail(db, auth, project.id)
+
+
+def cancel_project(
+    db: Session,
+    auth: AuthContext,
+    project_id: uuid.UUID,
+    body: ProjectCancelIn,
+    client: ClientInfo,
+    notifier: Notifier,
+) -> ProjectDetailOut:
+    if auth.user.role.kind != "ADMIN" or not auth.can("projects.cancel"):
+        raise forbidden("admin_required", "Seul l'administrateur peut annuler un projet.")
+    project = get_visible(db, auth, project_id, lock=True)
+    if project.status == "annule":
+        return detail(db, auth, project.id)
+    if project.status != "planifie" or project.actual_start_date is not None:
+        raise conflict("project_started", "Seul un projet non démarré peut être annulé.")
+    project.status = "annule"
+    project.cancelled_at = clock.utcnow()
+    project.cancellation_reason = body.reason
+    audit.record(
+        db,
+        "project.cancelled",
+        actor_id=auth.user.id,
+        client=client,
+        target_type="project",
+        target_id=project.id,
+        details={"note": body.reason},
+    )
+    for user in (project.client, project.engineer):
+        business.notify(
+            db,
+            notifier,
+            user,
+            "project_updates",
+            "Projet annulé",
+            f"Le projet {project.reference} a été annulé : {body.reason}",
+            _PATH.format(id=project.id),
+        )
     db.commit()
     return detail(db, auth, project.id)
 

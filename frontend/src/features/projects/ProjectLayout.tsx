@@ -1,9 +1,20 @@
-import { useState } from 'react'
-import { Link, Outlet, useLocation, useParams } from 'react-router'
+import {
+  CalendarDays,
+  Ellipsis,
+  FolderOpen,
+  LayoutDashboard,
+  Wallet,
+  CheckCircle2,
+  type LucideIcon,
+} from 'lucide-react'
+import { useState, type ReactNode } from 'react'
+import { Link, Outlet, useLocation, useNavigate, useParams } from 'react-router'
 
 import { Breadcrumb } from '@/components/ui/Breadcrumb'
 import { Button, buttonClass } from '@/components/ui/Button'
 import { Dialog } from '@/components/ui/Dialog'
+import { Dropdown, type DropdownItem } from '@/components/ui/Dropdown'
+import { Select } from '@/components/ui/Select'
 import { Textarea } from '@/components/ui/Input'
 import { PageHeader } from '@/components/ui/Settings'
 import { PageSkeleton } from '@/components/ui/Skeleton'
@@ -12,6 +23,9 @@ import { TabNav } from '@/components/ui/TabNav'
 import { useToast } from '@/components/ui/Toast'
 import { useAuth } from '@/lib/auth'
 import { errorMessage } from '@/lib/forms'
+import { formatDate, formatDateTime } from '@/lib/format'
+import { PersonDetailsButton } from '../demands/PersonDetailsButton'
+import { ProjectEditDialog, ProjectCancelDialog } from './ProjectDialogs'
 
 import { PROJECT_STATUS } from '../business/labels'
 import { useProject } from '../business/queries'
@@ -126,27 +140,118 @@ function TransitionDialog({
 }
 
 /** En-tête, fil d'Ariane et onglets communs à toutes les pages d'un projet. */
+
+type ProjectGroup = { key: string; label: string; to: string; icon: LucideIcon; children: [string, string][] }
+const GROUPS: [ProjectGroup, ...ProjectGroup[]] = [
+  { key: 'summary', label: 'Résumé', to: '', icon: LayoutDashboard, children: [] },
+  { key: 'planning', label: 'Planning', to: 'planning', icon: CalendarDays, children: [] },
+  {
+    key: 'finance',
+    label: 'Finances',
+    to: 'budget',
+    icon: Wallet,
+    children: [
+      ['budget', 'Budget'],
+      ['materiaux', 'Matériaux'],
+    ],
+  },
+  {
+    key: 'file',
+    label: 'Dossier',
+    to: 'documents',
+    icon: FolderOpen,
+    children: [
+      ['documents', 'Documents'],
+      ['photos', 'Photographies'],
+      ['historique', 'Historique'],
+    ],
+  },
+  { key: 'reception', label: 'Réception', to: 'reception', icon: CheckCircle2, children: [] },
+]
+
 export function ProjectLayout() {
   const { id = '' } = useParams()
+  const navigate = useNavigate()
   const { pathname } = useLocation()
   const { user } = useAuth()
   const query = useProject(id)
   const [transition, setTransition] = useState<(typeof TRANSITIONS)[string][number] | null>(null)
+  const [editing, setEditing] = useState(false)
+  const [canceling, setCanceling] = useState(false)
   if (query.isPending) return <PageSkeleton />
   if (query.isError) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />
-  const project = query.data
-  const base = `/projets/${project.id}`
-  const current = pathname.slice(base.length + 1).replace(/\/$/, '')
+  const project = query.data,
+    base = `/projets/${project.id}`,
+    current = pathname.slice(base.length + 1).replace(/\/$/, '')
   const tab = TABS.find(([key]) => key === current) ?? TABS[0]
+  const group =
+    GROUPS.find((g) => g.to === current || g.children.some(([key]) => key === current)) ?? GROUPS[0]
+  const groups = GROUPS.filter(
+    (g) =>
+      g.key !== 'reception' ||
+      ['termine', 'receptionne', 'cloture'].includes(project.status) ||
+      current === 'reception',
+  )
   const isClient = project.client.id === user?.id
   const engineerActions = project.can_manage || project.can_reopen ? (TRANSITIONS[project.status] ?? []) : []
+  let primary: ReactNode = null
+  let selectedAction: Transition | undefined
+  const transitionButton = (action: Transition) => {
+    const found = engineerActions.find((t) => t.action === action)
+    if (!found) return null
+    selectedAction = action
+    return <Button onClick={() => setTransition(found)}>{found.label}</Button>
+  }
+  // Fitts : une seule action principale, adaptée à l'état et aux prérequis du projet.
+  if (project.can_receive || project.can_close)
+    primary = (
+      <Link to={`${base}/reception`} className={buttonClass()}>
+        {project.can_receive ? 'Réceptionner les travaux' : 'Clôturer le projet'}
+      </Link>
+    )
+  else if (project.can_manage) {
+    if (project.status === 'planifie') {
+      if (!project.start_date)
+        primary = <Button onClick={() => setEditing(true)}>Définir le début prévu</Button>
+      else if (project.tasks.length === 0)
+        primary = (
+          <Link to={`${base}/planning`} className={buttonClass()}>
+            Établir le planning
+          </Link>
+        )
+      else primary = transitionButton('demarrer')
+    } else if (project.status === 'en_cours')
+      primary =
+        project.progress >= 100 ? (
+          transitionButton('terminer')
+        ) : (
+          <Link to={`${base}/planning`} className={buttonClass()}>
+            Mettre à jour l’avancement
+          </Link>
+        )
+    else if (project.status === 'suspendu') primary = transitionButton('reprendre')
+  }
+  const secondary: DropdownItem[] = engineerActions
+    .filter((t) => t.action !== selectedAction)
+    .map((t) => ({
+      label: t.label,
+      onSelect: () => setTransition(t),
+      disabled: t.action === 'terminer' && project.progress < 100,
+    }))
+  if (project.can_cancel)
+    secondary.push({
+      label: 'Annuler le projet',
+      onSelect: () => setCanceling(true),
+      destructive: true,
+      separated: true,
+    })
   return (
     <div className="flex flex-col gap-6">
       <Breadcrumb
         items={[
           ...(isClient ? [{ label: 'Mon espace', to: '/espace' }] : []),
           { label: 'Projets', to: '/projets' },
-          ...(tab[0]
+          ...(current
             ? [{ label: project.reference, to: base }, { label: tab[1] }]
             : [{ label: project.reference }]),
         ]}
@@ -154,43 +259,115 @@ export function ProjectLayout() {
       <PageHeader
         title={project.name}
         description={
-          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span className="flex flex-wrap items-center gap-2">
             <StatusBadge map={PROJECT_STATUS} status={project.status} />
             <span>
-              {project.city} ·{' '}
-              {isClient
-                ? `Ingénieur : ${project.engineer.first_name} ${project.engineer.last_name}`
-                : `Client : ${project.client.first_name} ${project.client.last_name}`}
+              {project.reference} · {project.city}
             </span>
           </span>
         }
         actions={
-          <div className="flex flex-wrap gap-2 print:hidden">
-            {engineerActions.map((t) => (
-              <Button
-                key={t.action}
-                variant={t.action === 'suspendre' || t.action === 'rouvrir' ? 'secondary' : 'primary'}
-                onClick={() => setTransition(t)}
-              >
-                {t.label}
+          <div className="flex flex-wrap items-center gap-2 print:hidden">
+            {primary}
+            {project.can_manage && !(project.status === 'planifie' && !project.start_date) ? (
+              <Button variant="secondary" onClick={() => setEditing(true)}>
+                {project.status === 'planifie' ? 'Modifier les dates' : 'Paramètres'}
               </Button>
-            ))}
-            {(project.can_receive || project.can_close) && tab[0] !== 'reception' ? (
-              <Link to={`${base}/reception`} className={buttonClass()}>
-                {project.can_receive ? 'Réceptionner les travaux' : 'Clôturer le projet'}
-              </Link>
+            ) : null}
+            <Link to={`/devis/${project.quote_id}`} className={buttonClass('secondary')}>
+              Devis accepté
+            </Link>
+            {secondary.length ? (
+              <Dropdown
+                label="Autres actions du projet"
+                trigger={<Ellipsis className="size-5" />}
+                items={secondary}
+              />
             ) : null}
           </div>
         }
       />
-      <TabNav
-        label="Rubriques du projet"
-        items={TABS.map((t) => ({ to: t[0] ? `${base}/${t[0]}` : base, label: t[1], active: t === tab }))}
-      />
-      <Outlet context={project} />
+      <div className="bg-fill/50 text-body flex flex-wrap gap-x-8 gap-y-2 rounded-xl px-4 py-3">
+        <p>
+          <span className="text-label-2">{project.actual_start_date ? 'Début réel' : 'Début prévu'} : </span>
+          <strong>{formatDate(project.actual_start_date ?? project.start_date)}</strong>
+        </p>
+        <p>
+          <span className="text-label-2">{project.actual_end_date ? 'Fin réelle' : 'Fin prévue'} : </span>
+          <strong>{formatDate(project.actual_end_date ?? project.planned_end_date)}</strong>
+        </p>
+      </div>
+      {project.status === 'annule' ? (
+        <Alert tone="warning" title="Projet annulé — consultation uniquement">
+          <p>{project.cancellation_reason}</p>
+          <p className="text-footnote mt-2">
+            Annulé le {formatDateTime(project.cancelled_at ?? null)}. Le devis et l’historique sont conservés.
+          </p>
+        </Alert>
+      ) : null}
+      {/* Jakob et Gestalt : repères stables, regroupement des finances et du dossier. */}
+      <div className="grid items-start gap-6 lg:grid-cols-[12rem_minmax(0,1fr)]">
+        <aside className="lg:sticky lg:top-28 print:hidden">
+          <div className="lg:hidden">
+            <Select
+              label="Rubrique du projet"
+              value={group.to}
+              options={groups.map((g) => ({ value: g.to, label: g.label }))}
+              onChange={(e) => {
+                const link = base + (e.target.value ? `/${e.target.value}` : '')
+                void navigate(link)
+              }}
+            />
+          </div>
+          <nav
+            aria-label="Rubriques du projet"
+            className="border-separator bg-surface hidden flex-col gap-1 rounded-xl border p-2 lg:flex"
+          >
+            {groups.map((g) => {
+              const Icon = g.icon
+              return (
+                <Link
+                  key={g.key}
+                  to={g.to ? `${base}/${g.to}` : base}
+                  aria-current={group === g ? 'page' : undefined}
+                  className={`rounded-control text-body flex min-h-11 items-center gap-3 px-3 py-3 font-semibold ${group === g ? 'bg-accent-soft text-accent' : 'hover:bg-fill'}`}
+                >
+                  <Icon className="size-4 shrink-0" />
+                  {g.label}
+                </Link>
+              )
+            })}
+          </nav>
+          <div className="mt-4 hidden flex-col items-start gap-1 lg:flex">
+            <p className="text-footnote text-label-2 mb-1">Contacts du dossier</p>
+            {user?.role_kind !== 'CLIENT' ? (
+              <PersonDetailsButton requestId={project.request_id} person={project.client} kind="client" />
+            ) : null}
+            {user?.role_kind !== 'ENGINEER' ? (
+              <PersonDetailsButton requestId={project.request_id} person={project.engineer} kind="engineer" />
+            ) : null}
+          </div>
+        </aside>
+        <div className="flex min-w-0 flex-col gap-5">
+          {/* Hick : seuls les sous-onglets du groupe choisi sont affichés. */}
+          {group.children.length ? (
+            <TabNav
+              label={group.key === 'finance' ? 'Rubriques financières' : 'Rubriques du dossier'}
+              items={group.children.map(([key, label]) => ({
+                to: `${base}/${key}`,
+                label,
+                active: current === key,
+              }))}
+            />
+          ) : null}
+          <Outlet context={project} />
+        </div>
+      </div>
       {transition ? (
         <TransitionDialog project={project} transition={transition} onClose={() => setTransition(null)} />
       ) : null}
+      {editing ? <ProjectEditDialog id={project.id} onClose={() => setEditing(false)} /> : null}
+      {canceling ? <ProjectCancelDialog project={project} onClose={() => setCanceling(false)} /> : null}
     </div>
   )
 }

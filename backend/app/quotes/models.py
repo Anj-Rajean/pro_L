@@ -5,6 +5,7 @@ from __future__ import annotations
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
+from typing import Any
 
 from sqlalchemy import (
     Boolean,
@@ -18,6 +19,7 @@ from sqlalchemy import (
     UniqueConstraint,
     text,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core import clock
@@ -39,6 +41,16 @@ class Service(UUIDPrimaryKey, Timestamps, Base):
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="true")
 
 
+class QuoteSettings(Base):
+    __tablename__ = "quote_settings"
+    __table_args__ = (
+        CheckConstraint("id = 1", name="singleton"),
+        CheckConstraint("default_tax_rate BETWEEN 0 AND 100", name="tax_range"),
+    )
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    default_tax_rate: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
+
+
 class Quote(UUIDPrimaryKey, Timestamps, Base):
     __tablename__ = "quotes"
     __table_args__ = (
@@ -49,6 +61,12 @@ class Quote(UUIDPrimaryKey, Timestamps, Base):
             name="status_valid",
         ),
         CheckConstraint("version >= 1", name="version_positive"),
+        CheckConstraint("tax_rate BETWEEN 0 AND 100", name="tax_rate_range"),
+        CheckConstraint(
+            "discount_kind IN ('percent', 'amount') AND deposit_kind IN ('percent', 'amount') "
+            "AND discount_value >= 0 AND deposit_value >= 0",
+            name="adjustments_valid",
+        ),
         CheckConstraint("total >= 0", name="total_positive"),
         CheckConstraint("status = 'brouillon' OR sent_at IS NOT NULL", name="sent_consistent"),
         # RG07 : une seule version acceptée par demande.
@@ -71,6 +89,19 @@ class Quote(UUIDPrimaryKey, Timestamps, Base):
     valid_until: Mapped[date | None]
     total: Mapped[Decimal] = mapped_column(Numeric(15, 2), nullable=False, server_default="0")
     notes: Mapped[str | None] = mapped_column(Text)
+    tax_rate: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
+    discount_kind: Mapped[str] = mapped_column(String(7), nullable=False, server_default="percent")
+    discount_value: Mapped[Decimal] = mapped_column(
+        Numeric(15, 2), nullable=False, server_default="0"
+    )
+    deposit_kind: Mapped[str] = mapped_column(String(7), nullable=False, server_default="percent")
+    deposit_value: Mapped[Decimal] = mapped_column(
+        Numeric(15, 2), nullable=False, server_default="0"
+    )
+    financials: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    details: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    proposed_start: Mapped[date | None]
+    proposed_end: Mapped[date | None]
     client_comment: Mapped[str | None] = mapped_column(String(1000))
     sent_at: Mapped[datetime | None]
     responded_at: Mapped[datetime | None]
@@ -105,6 +136,7 @@ class QuoteLine(UUIDPrimaryKey, Base):
     service_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("services.id", ondelete="SET NULL")
     )
+    lot: Mapped[str | None] = mapped_column(String(60))
     position: Mapped[int] = mapped_column(Integer, nullable=False)
     designation: Mapped[str] = mapped_column(String(160), nullable=False)
     unit: Mapped[str] = mapped_column(String(20), nullable=False)
@@ -117,4 +149,4 @@ class QuoteLine(UUIDPrimaryKey, Base):
     @property
     def category(self) -> str | None:
         """Lot de la prestation ; vide pour une ligne saisie hors catalogue."""
-        return self.service.category if self.service else None
+        return self.lot or (self.service.category if self.service else None)

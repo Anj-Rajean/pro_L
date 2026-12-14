@@ -29,6 +29,7 @@ def _opt(v: str | None, max_length: int, *, multiline: bool = True) -> str | Non
 
 
 class ProjectUpdateIn(InputModel):
+    planning_action: Literal["keep", "shift"] | None = None
     name: str = Field(max_length=200)
     start_date: date | None = None
     planned_end_date: date | None = None
@@ -40,7 +41,12 @@ class ProjectUpdateIn(InputModel):
 
     @model_validator(mode="after")
     def _dates(self) -> ProjectUpdateIn:
-        if self.start_date and self.planned_end_date and self.planned_end_date < self.start_date:
+        if (
+            self.planning_action != "shift"
+            and self.start_date
+            and self.planned_end_date
+            and self.planned_end_date < self.start_date
+        ):
             raise ValueError("La fin prévue précède le début.")
         return self
 
@@ -260,6 +266,8 @@ class PredictionOut(OutputModel):
 
 
 class ProjectSummaryOut(OutputModel):
+    can_edit_dates: bool = False
+    can_cancel: bool = False
     id: uuid.UUID
     reference: str
     name: str
@@ -299,6 +307,8 @@ class ProjectEventOut(OutputModel):
 
 
 class ProjectDetailOut(ProjectSummaryOut):
+    cancelled_at: datetime | None = None
+    cancellation_reason: str | None = None
     actual_start_date: date | None
     actual_end_date: date | None
     reception_validated_at: datetime | None
@@ -344,3 +354,12 @@ class CriticalPathOut(OutputModel):
 
 class PlanningPredictionIn(InputModel):
     ai_parameters: dict[str, Any]
+
+
+class ProjectCancelIn(InputModel):
+    reason: str = Field(min_length=1, max_length=1000)
+
+    @field_validator("reason")
+    @classmethod
+    def _reason(cls, value: str) -> str:
+        return _req(value, 1000)

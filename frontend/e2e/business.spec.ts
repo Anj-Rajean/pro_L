@@ -99,6 +99,12 @@ test('parcours complet : simulation, demande, étude, devis, projet, réception,
   await line.getByLabel('Quantité').fill('250')
   await line.getByLabel('Prix unitaire (Ar)').fill('65000')
   await expect(engineer.getByText(/Total : 16\s250\s000\sAr/)).toBeVisible()
+  await engineer.getByRole('button', { name: 'Conditions et montants' }).click()
+  await engineer.getByLabel('TVA (%)', { exact: true }).fill('17.5')
+  await engineer.getByLabel('Remise (%)', { exact: true }).fill('10')
+  await engineer.getByLabel('Acompte demandé (%)', { exact: true }).fill('30')
+  await engineer.getByRole('button', { name: 'Aperçu', exact: true }).click()
+  await expect(engineer.getByText('17 184 375 Ar', { exact: true }).first()).toBeVisible()
   await engineer.getByRole('button', { name: 'Enregistrer le brouillon' }).click()
   await expect(engineer.getByText('Devis enregistré.')).toBeVisible()
   await engineer.getByRole('button', { name: 'Transmettre au client' }).click()
@@ -119,9 +125,17 @@ test('parcours complet : simulation, demande, étude, devis, projet, réception,
   await confirmDialog(client, 'Accepter le devis')
   await expect(client).toHaveURL(/\/projets\//)
   const projectPath = new URL(client.url()).pathname
+  // La navigation mobile conserve les mêmes rubriques et les liens directs.
+  await client.setViewportSize({ width: 375, height: 812 })
+  await client.getByLabel('Rubrique du projet').selectOption('budget')
+  await expect(client).toHaveURL(/\/budget$/)
+  expect(await client.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+  await client.getByLabel('Rubrique du projet').selectOption('documents')
+  await expect(client).toHaveURL(/\/documents$/)
+  await client.setViewportSize({ width: 1440, height: 1000 })
 
   // 7. L'ingénieur examine une proposition de planning (RG15), la rejette et planifie lui-même.
-  await engineer.goto(projectPath)
+  await engineer.goto(`${projectPath}/planning`)
   await engineer.getByRole('button', { name: 'Proposer un planning' }).click()
   await engineer.getByRole('dialog').getByRole('button', { name: 'Générer le planning' }).click()
   await expect(engineer.getByText('À valider')).toBeVisible()
@@ -172,12 +186,13 @@ test('parcours complet : simulation, demande, étude, devis, projet, réception,
 
   // Un oubli : le chantier est rouvert, puis déclaré achevé de nouveau.
   await expect(engineer.getByRole('button', { name: 'Proposer un planning' })).toHaveCount(0)
-  await engineer.getByRole('button', { name: 'Rouvrir les travaux' }).click()
+  await engineer.getByRole('button', { name: 'Autres actions du projet' }).click()
+  await engineer.getByRole('menuitem', { name: 'Rouvrir les travaux' }).click()
   await confirmDialog(engineer, 'Confirmer')
-  await expect(engineer.getByRole('button', { name: 'Proposer un planning' })).toBeVisible()
+  await expect(engineer.getByRole('button', { name: 'Déclarer les travaux achevés' })).toBeVisible()
   await engineer.getByRole('button', { name: 'Déclarer les travaux achevés' }).click()
   await confirmDialog(engineer, 'Confirmer')
-  await expect(engineer.getByRole('button', { name: 'Rouvrir les travaux' })).toBeVisible()
+  await expect(engineer.getByRole('button', { name: 'Autres actions du projet' })).toBeVisible()
 
   // 9. Réception par le client (RG17), puis clôture par l'ingénieur.
   await client.goto(projectPath)

@@ -41,7 +41,7 @@ from app.projects.models import (
     TaskDependency,
     TaskPhoto,
 )
-from app.quotes.models import Quote, QuoteLine, Service
+from app.quotes.models import Quote, QuoteLine, QuoteSettings, Service
 from app.rbac.models import Permission, Role, role_permissions
 from app.users.models import ClientProfile, EngineerProfile, NotificationPreference, User
 
@@ -71,6 +71,7 @@ __all__ = [
     "Project",
     "Quote",
     "QuoteLine",
+    "QuoteSettings",
     "RateLimitEvent",
     "ReferenceProject",
     "RefreshToken",

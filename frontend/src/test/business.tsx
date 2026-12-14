@@ -198,6 +198,11 @@ export const demand = (overrides: Partial<DemandDetail> = {}): DemandDetail => (
 })
 
 export const quote = (overrides: Partial<Quote> = {}): Quote => ({
+  tax_rate: 0,
+  discount_kind: 'percent',
+  discount_value: 0,
+  deposit_kind: 'percent',
+  deposit_value: 0,
   id: 'q-1',
   reference: 'DEV-00001-V1',
   request_id: 'dem-1',

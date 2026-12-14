@@ -1,3 +1,7 @@
+import { useState } from 'react'
+import { Button } from '@/components/ui/Button'
+import { PersonDetailsButton } from '../demands/PersonDetailsButton'
+import { ProjectEditDialog, ProjectCancelDialog } from './ProjectDialogs'
 import { HardHat, LayoutGrid, List } from 'lucide-react'
 import { Link, useNavigate } from 'react-router'
 
@@ -29,6 +33,7 @@ const FILTERS: Record<string, string[]> = {
   en_cours: ['en_cours'],
   suspendus: ['suspendu'],
   termines: ['termine', 'receptionne', 'cloture'],
+  annules: ['annule'],
 }
 const SORTS: Record<string, { label: string; compare: (a: ProjectSummary, b: ProjectSummary) => number }> = {
   '': {
@@ -39,7 +44,8 @@ const SORTS: Record<string, { label: string; compare: (a: ProjectSummary, b: Pro
   avancement: { label: 'Avancement décroissant', compare: (a, b) => b.progress - a.progress },
 }
 /** Retard, suspension ou réception attendue. */
-const needsAttention = (p: ProjectSummary) => p.late_tasks > 0 || ['suspendu', 'termine'].includes(p.status)
+const needsAttention = (p: ProjectSummary) =>
+  p.status !== 'annule' && (p.late_tasks > 0 || ['suspendu', 'termine'].includes(p.status))
 
 function ProjectCard({ project: p, isClient }: { project: ProjectSummary; isClient: boolean }) {
   const person = isClient ? p.engineer : p.client
@@ -93,6 +99,36 @@ export function ProjectsPage() {
   const { user, can } = useAuth()
   const navigate = useNavigate()
   const query = useProjects()
+  const [editing, setEditing] = useState<string | null>(null)
+  const [canceling, setCanceling] = useState<ProjectSummary | null>(null)
+  const actions = (p: ProjectSummary) => (
+    <div className="flex flex-wrap gap-2">
+      {p.can_edit_dates ? (
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={(e) => {
+            e.stopPropagation()
+            setEditing(p.id)
+          }}
+        >
+          Modifier les dates
+        </Button>
+      ) : null}
+      {p.can_cancel ? (
+        <Button
+          variant="plain"
+          size="sm"
+          onClick={(e) => {
+            e.stopPropagation()
+            setCanceling(p)
+          }}
+        >
+          Annuler le projet
+        </Button>
+      ) : null}
+    </div>
+  )
   const [params, update] = useUrlParams()
   const isClient = user?.role_kind === 'CLIENT'
   const get = (key: string) => params.get(key) ?? ''
@@ -108,6 +144,7 @@ export function ProjectsPage() {
     { key: 'en_cours', label: 'En cours' },
     { key: 'suspendus', label: 'Suspendus' },
     { key: 'termines', label: 'Terminés' },
+    { key: 'annules', label: 'Annulés' },
   ])
   const count = (key: string) => all.filter((p) => FILTERS[key]?.includes(p.status)).length
   const cities = [...new Set(all.map((p) => p.city))].sort((a, b) => a.localeCompare(b, 'fr'))
@@ -120,7 +157,8 @@ export function ProjectsPage() {
         includesAll(get('q'), p.reference, p.name, p.city, person(p).first_name, person(p).last_name),
     )
     .sort((SORTS[get('tri')] ?? SORTS[''])?.compare)
-  const list = get('vue') === 'liste'
+  // Jakob : une liste comparable par défaut, avec accès direct aux actions.
+  const list = get('vue') !== 'grille'
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -177,11 +215,15 @@ export function ProjectsPage() {
             />
             <Segmented
               label="Affichage"
-              value={list ? 'liste' : ''}
+              value={list ? '' : 'grille'}
               onChange={(v) => set('vue', v)}
               options={[
-                { value: '', label: 'Grille', icon: <LayoutGrid className="size-4" aria-hidden="true" /> },
-                { value: 'liste', label: 'Liste', icon: <List className="size-4" aria-hidden="true" /> },
+                {
+                  value: 'grille',
+                  label: 'Grille',
+                  icon: <LayoutGrid className="size-4" aria-hidden="true" />,
+                },
+                { value: '', label: 'Liste', icon: <List className="size-4" aria-hidden="true" /> },
               ]}
             />
           </Toolbar>
@@ -210,33 +252,56 @@ export function ProjectsPage() {
                       <span className="text-footnote text-label-2 block">
                         {p.reference} · {p.city}
                       </span>
+                      {p.late_tasks > 0 && p.status !== 'annule' ? (
+                        <span className="text-danger text-footnote">
+                          {p.late_tasks} tâche{p.late_tasks > 1 ? 's' : ''} en retard
+                        </span>
+                      ) : null}
                     </>
                   ),
                 },
                 {
-                  key: 'etape',
-                  header: 'Étape actuelle',
+                  key: 'contact',
+                  header: isClient ? 'Ingénieur' : 'Client',
                   hideBelow: 'lg',
-                  cell: (p) => p.current_stage ?? '—',
+                  cell: (p) => (
+                    <PersonDetailsButton
+                      requestId={p.request_id}
+                      person={person(p)}
+                      kind={isClient ? 'engineer' : 'client'}
+                    />
+                  ),
                 },
                 {
                   key: 'avancement',
                   header: 'Avancement',
                   hideBelow: 'sm',
                   className: 'tabular-nums',
-                  cell: (p) => formatPercent(p.progress),
+                  cell: (p) => (
+                    <div className="flex items-center gap-2">
+                      <ProgressBar value={p.progress} label={`Avancement de ${p.name}`} />
+                      <span>{formatPercent(p.progress)}</span>
+                    </div>
+                  ),
                 },
                 {
                   key: 'fin',
-                  header: 'Fin prévue',
+                  header: 'Dates prévues',
                   hideBelow: 'md',
-                  cell: (p) => formatDate(p.planned_end_date),
+                  cell: (p) => (
+                    <span className="text-footnote">
+                      Début : {formatDate(p.start_date)}
+                      <br />
+                      Fin : {formatDate(p.planned_end_date)}
+                    </span>
+                  ),
                 },
                 {
                   key: 'statut',
                   header: 'Statut',
                   cell: (p) => <StatusBadge map={PROJECT_STATUS} status={p.status} />,
                 },
+                { key: 'actions', header: 'Actions', cell: actions },
               ]}
             />
           ) : (
@@ -244,12 +309,15 @@ export function ProjectsPage() {
               {shown.map((p) => (
                 <li key={p.id} className="min-w-0">
                   <ProjectCard project={p} isClient={isClient} />
+                  <div className="mt-2">{actions(p)}</div>
                 </li>
               ))}
             </ul>
           )}
         </>
       )}
+      {editing ? <ProjectEditDialog id={editing} onClose={() => setEditing(null)} /> : null}
+      {canceling ? <ProjectCancelDialog project={canceling} onClose={() => setCanceling(null)} /> : null}
     </div>
   )
 }

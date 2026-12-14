@@ -1,7 +1,8 @@
 import { ChevronDown } from 'lucide-react'
 
-import { formatAr, formatNumber } from '../business/labels'
+import { formatNumber } from '../business/labels'
 import type { Quote } from '../business/types'
+import { formatQuoteAr } from './amounts'
 import { lotsOf } from './versions'
 
 const num = 'py-2.5 pl-4 text-right whitespace-nowrap tabular-nums'
@@ -24,7 +25,7 @@ export function QuoteLots({ quote }: { quote: Quote }) {
               />
               {lot.name}
             </span>
-            <span className="font-semibold whitespace-nowrap tabular-nums">{formatAr(lot.total)}</span>
+            <span className="font-semibold whitespace-nowrap tabular-nums">{formatQuoteAr(lot.total)}</span>
           </summary>
           <div className="relative overflow-x-auto px-5 pb-4">
             <table className="text-body w-full">
@@ -52,14 +53,14 @@ export function QuoteLots({ quote }: { quote: Quote }) {
                       {l.designation}
                       {/* Sur mobile, quantité et prix passent sous la désignation : le montant reste visible. */}
                       <span className="text-footnote text-label-2 block tabular-nums sm:hidden">
-                        {`${formatNumber(l.quantity)} ${l.unit} × ${formatAr(l.unit_price)}`}
+                        {`${formatNumber(l.quantity)} ${l.unit} × ${formatQuoteAr(l.unit_price)}`}
                       </span>
                     </td>
                     <td className={`hidden sm:table-cell ${num}`}>
                       {formatNumber(l.quantity)} {l.unit}
                     </td>
-                    <td className={`hidden sm:table-cell ${num}`}>{formatAr(l.unit_price)}</td>
-                    <td className={num}>{formatAr(l.amount)}</td>
+                    <td className={`hidden sm:table-cell ${num}`}>{formatQuoteAr(l.unit_price)}</td>
+                    <td className={num}>{formatQuoteAr(l.amount)}</td>
                   </tr>
                 ))}
               </tbody>

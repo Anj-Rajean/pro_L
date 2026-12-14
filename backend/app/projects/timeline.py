@@ -19,6 +19,8 @@ from app.users.models import User
 MAX_ENTRIES = 300
 
 _TRANSITIONS = {
+    "project.cancelled": "Projet annulé",
+    "project.dates_updated": "Dates du projet modifiées",
     "project.demarrer": "Travaux démarrés",
     "project.suspendre": "Travaux suspendus",
     "project.reprendre": "Travaux repris",

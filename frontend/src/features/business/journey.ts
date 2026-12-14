@@ -38,7 +38,7 @@ export function journeyOf(
   project?: Pick<ProjectSummary, 'status'>,
 ): Step[] {
   const current = rank(demand, project)
-  const stopped = ['annulee', 'non_faisable'].includes(demand.status)
+  const stopped = ['annulee', 'non_faisable'].includes(demand.status) || project?.status === 'annule'
   return LABELS.map((label, i) => ({
     key: label,
     label,

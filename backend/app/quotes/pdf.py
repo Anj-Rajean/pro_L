@@ -105,6 +105,42 @@ def render_quote_pdf(quote: QuoteOut) -> bytes:
         [_p("Transmis le", small), _p(_date(quote.sent_at), body)],
         [_p("Valable jusqu'au", small), _p(_date(quote.valid_until), body)],
     ]
+    if quote.details:
+        details = quote.details
+        info += [
+            [
+                _p("Contact client", small),
+                _p(" · ".join(v for v in (details.client_email, details.client_phone) if v), body),
+            ],
+            [_p("Adresse client", small), _p(details.client_address or "Non renseignée", body)],
+            [
+                _p("Contact ingénieur", small),
+                _p(
+                    " · ".join(v for v in (details.engineer_email, details.engineer_phone) if v),
+                    body,
+                ),
+            ],
+            [
+                _p("Chantier", small),
+                _p(f"{details.site_address}, {details.site_city} · {details.site_region}", body),
+            ],
+            [_p("Objet des travaux", small), _p(details.description, body)],
+            [_p("Début proposé", small), _p(_date(quote.proposed_start), body)],
+            [_p("Fin estimée", small), _p(_date(quote.proposed_end), body)],
+        ]
+        if details.characteristics:
+            c = details.characteristics
+            info.append(
+                [
+                    _p("Maison", small),
+                    _p(
+                        f"{format_number(c.surface)} m² · {c.levels} niveau(x) · "
+                        f"{c.rooms} pièces · "
+                        f"{c.construction_type} · {c.roof_type} · {c.finish_level}",
+                        body,
+                    ),
+                ]
+            )
     info_table = Table(info, colWidths=[38 * mm, None])
     info_table.setStyle(
         TableStyle(
@@ -118,13 +154,16 @@ def render_quote_pdf(quote: QuoteOut) -> bytes:
     )
     story += [info_table, Spacer(1, 6 * mm), _p("Détail des prestations", h2), Spacer(1, 2 * mm)]
 
-    header = ["N°", "Désignation", "Unité", "Quantité", "Prix unitaire", "Montant"]
+    header = ["N°", "Désignation", "Unité", "Quantité", "Prix unitaire HT", "Montant HT"]
     rows: list[list[object]] = [[_p(h, cell_bold) for h in header]]
     for line in quote.lines:
         rows.append(
             [
                 _p(str(line.position), body),
-                _p(line.designation, body),
+                _p(
+                    f"{line.category} — {line.designation}" if line.category else line.designation,
+                    body,
+                ),
                 _p(line.unit, body),
                 _p(format_number(line.quantity, decimals=3), right),
                 _p(format_ar(line.unit_price), right),
@@ -133,7 +172,16 @@ def render_quote_pdf(quote: QuoteOut) -> bytes:
         )
     if not quote.lines:
         rows.append([_p("", body), _p("Aucune ligne.", small), "", "", "", ""])
-    rows.append(["", _p("Total", cell_bold), "", "", "", _p(format_ar(quote.total), cell_bold)])
+    rows.append(
+        [
+            "",
+            _p("Total TTC" if quote.financials else "Total", cell_bold),
+            "",
+            "",
+            "",
+            _p(format_ar(quote.total), cell_bold),
+        ]
+    )
     table = Table(
         rows,
         colWidths=[10 * mm, None, 16 * mm, 24 * mm, 32 * mm, 34 * mm],
@@ -153,6 +201,32 @@ def render_quote_pdf(quote: QuoteOut) -> bytes:
     )
     story.append(table)
 
+    if quote.financials:
+        f = quote.financials
+        breakdown = [
+            ("Sous-total HT", f.subtotal_ht),
+            ("Remise", f.discount_amount),
+            ("Total HT net", f.total_ht),
+            (
+                f"TVA {format_number(quote.tax_rate)} %"
+                if quote.tax_rate is not None
+                else "TVA à renseigner",
+                f.tax_amount,
+            ),
+            ("Total TTC", f.total_ttc),
+            ("Acompte demandé (non enregistré comme payé)", f.deposit_amount),
+            ("Solde prévu après acompte", f.balance_after_deposit),
+        ]
+        amounts = Table(
+            [[_p(label, body), _p(format_ar(value), right)] for label, value in breakdown],
+            colWidths=[None, 50 * mm],
+        )
+        amounts.setStyle(
+            TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("TOPPADDING", (0, 0), (-1, -1), 4)])
+        )
+        story += [Spacer(1, 4 * mm), amounts]
+    else:
+        story.append(_p("Montant historique conservé ; détail fiscal non renseigné.", small))
     if quote.notes:
         story += [Spacer(1, 6 * mm), _p("Conditions et remarques", h2), _p(quote.notes, body)]
     if quote.client_comment:

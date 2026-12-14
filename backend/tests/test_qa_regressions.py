@@ -107,7 +107,7 @@ class Site:
         ok(
             self.http.put(
                 f"{API}/projects/{self.pid}",
-                json={"name": "Maison", "start_date": day},
+                json={"name": "Maison", "start_date": day, "planning_action": "keep"},
                 headers=self.a.engineer,
             )
         )

@@ -19,6 +19,7 @@ import { applyApiErrors } from '@/lib/forms'
 import { formatAr, QUOTE_UNITS } from '../business/labels'
 import { keys, useAdminServices, useApiMutation } from '../business/queries'
 import type { Service } from '../business/types'
+import { QuoteSettingsSection } from './QuoteSettingsSection'
 
 const serviceSchema = z.object({
   designation: z.string().trim().min(1, 'Ce champ est obligatoire.').max(160, '160 caractères au maximum.'),
@@ -148,6 +149,7 @@ export function ServicesPage() {
           </Button>
         }
       />
+      <QuoteSettingsSection />
       {query.isError ? (
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />
       ) : (

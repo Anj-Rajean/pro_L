@@ -84,6 +84,7 @@ export const QUOTE_STATUS: Record<string, StatusDef> = {
 }
 
 export const PROJECT_STATUS: Record<string, StatusDef> = {
+  annule: { label: 'Annulé', tone: 'danger' },
   planifie: { label: 'Planifié', tone: 'neutral' },
   en_cours: { label: 'En cours', tone: 'accent' },
   suspendu: { label: 'Suspendu', tone: 'warning' },

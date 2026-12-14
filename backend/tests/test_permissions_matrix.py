@@ -41,6 +41,7 @@ RESOURCES: dict[str, tuple[str, Any]] = {
     "POST /quotes/{quote_id}/respond": ("C", {"decision": "accepter"}),
     "DELETE /quotes/{quote_id}": ("I", None),
     "GET /projects/{project_id}": (READ, None),
+    "POST /projects/{project_id}/cancel": ("A", {"reason": "Abandon"}),
     "GET /projects/{project_id}/critical-path": (READ, None),
     "GET /projects/{project_id}/history": (READ, None),
     "GET /projects/{project_id}/photos": (READ, None),

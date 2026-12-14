@@ -188,3 +188,22 @@ describe('Catalogue des prestations', () => {
     })
   })
 })
+
+it('configure le taux proposé aux nouveaux devis sans valeur implicite', async () => {
+  let rate: number | null = null
+  const { user } = renderAs(adminUser(), '/admin/prestations', '/admin/prestations', <ServicesPage />, [
+    http.get('/api/v1/admin/services', () => HttpResponse.json([])),
+    http.get('/api/v1/admin/quotes/settings', () => HttpResponse.json({ default_tax_rate: rate })),
+    http.put('/api/v1/admin/quotes/settings', async ({ request }) => {
+      rate = ((await request.json()) as { default_tax_rate: number | null }).default_tax_rate
+      return HttpResponse.json({ default_tax_rate: rate })
+    }),
+  ])
+  const input = await screen.findByLabelText('Taux de TVA par défaut (%)')
+  await waitFor(() => expect(input).toBeEnabled())
+  expect(input).toHaveValue(null)
+  await user.type(input, '17.5')
+  await user.click(screen.getByRole('button', { name: 'Enregistrer le taux' }))
+  expect(await screen.findByText('Taux proposé enregistré.')).toBeInTheDocument()
+  expect(rate).toBe(17.5)
+})

@@ -21,7 +21,15 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.db.base import Base, CreatedAt, Timestamps, UUIDPrimaryKey
 from app.users.models import User
 
-PROJECT_STATUSES = ("planifie", "en_cours", "suspendu", "termine", "receptionne", "cloture")
+PROJECT_STATUSES = (
+    "planifie",
+    "en_cours",
+    "suspendu",
+    "termine",
+    "receptionne",
+    "cloture",
+    "annule",
+)
 TASK_STATUSES = ("a_faire", "en_cours", "terminee", "bloquee")
 TASK_PRIORITIES = ("faible", "normale", "elevee", "urgente")
 
@@ -32,10 +40,17 @@ class Project(UUIDPrimaryKey, Timestamps, Base):
     __tablename__ = "projects"
     __table_args__ = (
         CheckConstraint(
-            "status IN ('planifie', 'en_cours', 'suspendu', 'termine', 'receptionne', 'cloture')",
+            "status IN ('planifie', 'en_cours', 'suspendu', 'termine', "
+            "'receptionne', 'cloture', 'annule')",
             name="status_valid",
         ),
         CheckConstraint("progress BETWEEN 0 AND 100", name="progress_range"),
+        CheckConstraint(
+            "(status = 'annule') = (cancelled_at IS NOT NULL) AND "
+            "(status <> 'annule' OR (actual_start_date IS NULL "
+            "AND cancellation_reason IS NOT NULL))",
+            name="cancelled_consistent",
+        ),
         CheckConstraint(
             "status <> 'cloture' OR reception_validated_at IS NOT NULL",
             name="closure_after_reception",
@@ -68,6 +83,8 @@ class Project(UUIDPrimaryKey, Timestamps, Base):
     reception_validated_at: Mapped[datetime | None]
     reception_note: Mapped[str | None] = mapped_column(String(1000))
     closed_at: Mapped[datetime | None]
+    cancelled_at: Mapped[datetime | None]
+    cancellation_reason: Mapped[str | None] = mapped_column(String(1000))
 
     client: Mapped[User] = relationship(foreign_keys=[client_id], lazy="joined")
     engineer: Mapped[User] = relationship(foreign_keys=[engineer_id], lazy="joined")
