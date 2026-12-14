@@ -1,3 +1,4 @@
+
 services:
   db:
     image: postgres:16
@@ -7,17 +8,24 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-iolty}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB:-iolty}
-      
+
     command:
       - postgres
       - -c
-      - shared_buffers=32MB
+      - shared_buffers=64MB
       - -c
       - work_mem=2MB
       - -c
       - maintenance_work_mem=32MB
       - -c
-      - max_connections=30
+      - max_connections=20
+      - -c
+      - effective_cache_size=256MB
+      - -c
+      - autovacuum_work_mem=16MB
+
+    mem_limit: 320m
+    cpus: 0.50
 
     volumes:
       - pgdata:/var/lib/postgresql/data
@@ -30,6 +38,12 @@ services:
       interval: 10s
       timeout: 5s
       retries: 20
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "2"
 
   api:
     image: ghcr.io/anj-rajean/iolty-api:latest
@@ -60,6 +74,9 @@ services:
       SMTP_USE_SSL: ${SMTP_USE_SSL:-false}
       EMAIL_FROM: ${EMAIL_FROM:-IOLTY <no-reply@iolty.local>}
 
+    mem_limit: 512m
+    cpus: 1.00
+
     depends_on:
       db:
         condition: service_healthy
@@ -70,6 +87,12 @@ services:
     expose:
       - "8000"
 
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "2"
+
   web:
     image: ghcr.io/anj-rajean/iolty-web:latest
     pull_policy: always
@@ -78,12 +101,21 @@ services:
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS:-:80}
 
+    mem_limit: 96m
+    cpus: 0.50
+
     expose:
       - "80"
 
     depends_on:
       api:
         condition: service_healthy
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"
 
 volumes:
   pgdata:
