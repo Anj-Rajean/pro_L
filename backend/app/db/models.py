@@ -32,6 +32,7 @@ from app.legal.models import (
 from app.mfa.models import MfaChallenge, MfaRecoveryCode, UserMfa
 from app.notifications.models import Notification
 from app.policy.models import SecurityPolicy
+from app.projects.estimates import ProjectEstimate
 from app.projects.models import (
     Material,
     ProgressUpdate,
@@ -69,6 +70,7 @@ __all__ = [
     "PredictionModel",
     "ProgressUpdate",
     "Project",
+    "ProjectEstimate",
     "Quote",
     "QuoteLine",
     "QuoteSettings",

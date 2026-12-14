@@ -1,17 +1,13 @@
 import { useState, type SyntheticEvent } from 'react'
-
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { MetricCard, MetricGrid } from '@/components/ui/MetricCard'
 import { Select } from '@/components/ui/Select'
-import { Card, PageHeader } from '@/components/ui/Settings'
-import { Alert, ErrorState } from '@/components/ui/States'
-import { api } from '@/lib/api'
+import { Card } from '@/components/ui/Settings'
+import { Alert } from '@/components/ui/States'
 import { errorMessage } from '@/lib/forms'
-
 import { formatNumber } from '../business/labels'
-import { AiMaterialsTable, AiNotices } from './AiResultParts'
-import { useAiCatalog } from './queries'
+import { AiMaterialsTable, AiNotices } from '../ai/AiResultParts'
 import {
   MONTHS,
   optionalNumber,
@@ -19,9 +15,18 @@ import {
   type AiCatalog,
   type AiStageResult,
   type AiTaskResult,
-} from './types'
+} from '../ai/types'
 
 type Values = Record<string, string>
+type ToolProps = {
+  catalog: AiCatalog
+  defaults: Values
+  onEdit: () => void
+  predict: (body: {
+    kind: 'task' | 'stage'
+    parameters: Record<string, unknown>
+  }) => Promise<AiTaskResult | AiStageResult>
+}
 const useValues = (initial: Values) => {
   const [values, setValues] = useState(initial)
   const set = (name: string) => (e: { target: { value: string } }) =>
@@ -29,39 +34,15 @@ const useValues = (initial: Values) => {
   return { values, setValues, set }
 }
 
-/** Aides de l'ingénieur : durée d'une étape (ML04), main-d'œuvre et matériaux d'une tâche (ML05, ML06).
- * Les résultats sont seulement affichés : aucune tâche n'est créée, l'ingénieur décide. */
-export function AiPlanningToolsPage() {
-  const catalog = useAiCatalog()
-  if (catalog.isError) return <ErrorState error={catalog.error} onRetry={() => void catalog.refetch()} />
-  return (
-    <div className="flex flex-col gap-6">
-      <PageHeader
-        title="Outils d’estimation par IA"
-        description="Ordres de grandeur pour préparer un planning. Rien n’est créé ni modifié dans vos projets : vous restez seul juge des durées et quantités retenues."
-      />
-      <Alert tone="info" title="Fonction expérimentale">
-        Modèles entraînés sur des données en majorité synthétiques : à confronter à votre expérience du
-        chantier.
-      </Alert>
-      {catalog.data ? (
-        <>
-          <TaskTool catalog={catalog.data} />
-          <StageTool catalog={catalog.data} />
-        </>
-      ) : null}
-    </div>
-  )
-}
-
-function TaskTool({ catalog }: { catalog: AiCatalog }) {
+export function TaskTool({ catalog, defaults, predict, onEdit }: ToolProps) {
   const { values, setValues, set } = useValues({
-    task_type: 'T03',
-    material_type: catalog.task_materials.T03?.[0] ?? '',
-    stage_code: 'E02',
+    task_type: '',
+    material_type: '',
+    stage_code: '',
     work_quantity: '10',
     workers: '6',
     hours_per_day: '8',
+    ...defaults,
   })
   const [result, setResult] = useState<AiTaskResult | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -86,9 +67,9 @@ function TaskTool({ catalog }: { catalog: AiCatalog }) {
     setError(null)
     try {
       setResult(
-        await api<AiTaskResult>('/ai/task', {
-          method: 'POST',
-          body: {
+        (await predict({
+          kind: 'task',
+          parameters: {
             task_type: task,
             material_type: values.material_type,
             stage_code: values.stage_code,
@@ -96,7 +77,7 @@ function TaskTool({ catalog }: { catalog: AiCatalog }) {
             workers: Number(values.workers),
             hours_per_day: Number(values.hours_per_day),
           },
-        }),
+        })) as AiTaskResult,
       )
     } catch (err) {
       setResult(null)
@@ -108,7 +89,14 @@ function TaskTool({ catalog }: { catalog: AiCatalog }) {
 
   return (
     <Card>
-      <form onSubmit={(e) => void onSubmit(e)} className="flex flex-col gap-4">
+      <form
+        onChange={() => {
+          setResult(null)
+          onEdit()
+        }}
+        onSubmit={(e) => void onSubmit(e)}
+        className="flex flex-col gap-4"
+      >
         <div>
           <h2 className="text-headline font-semibold">Une tâche : main-d’œuvre et matériaux</h2>
           <p className="text-footnote text-label-2">
@@ -117,16 +105,25 @@ function TaskTool({ catalog }: { catalog: AiCatalog }) {
         </div>
         {error ? <Alert>{error}</Alert> : null}
         <div className="grid gap-4 sm:grid-cols-2">
-          <Select label="Tâche" required options={toOptions(catalog.tasks)} value={task} onChange={onTask} />
+          <Select
+            label="Type de tâche du modèle"
+            placeholder="Choisir le type de travaux"
+            required
+            options={toOptions(catalog.tasks)}
+            value={task}
+            onChange={onTask}
+          />
           <Select
             label="Matériau ou ouvrage"
+            placeholder="Choisir le matériau"
             required
             options={(catalog.task_materials[task] ?? []).map((m) => ({ value: m, label: m }))}
             value={values.material_type}
             onChange={set('material_type')}
           />
           <Select
-            label="Étape"
+            label="Type d’étape du modèle"
+            placeholder="Choisir le type d’étape"
             required
             options={(catalog.task_stages[task] ?? []).map((s) => ({
               value: s,
@@ -203,9 +200,9 @@ const QUANTITIES: [string, string][] = [
   ['quantity_point', 'Points électriques'],
 ]
 
-function StageTool({ catalog }: { catalog: AiCatalog }) {
+export function StageTool({ catalog, defaults, predict, onEdit }: ToolProps) {
   const { values, set } = useValues({
-    stage_code: 'E03',
+    stage_code: '',
     tasks: '3',
     quantity_m3: '0',
     quantity_m2: '0',
@@ -218,6 +215,7 @@ function StageTool({ catalog }: { catalog: AiCatalog }) {
     region: 'Analamanga',
     start_year: String(new Date().getFullYear()),
     start_month: '',
+    ...defaults,
   })
   const [result, setResult] = useState<AiStageResult | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -239,7 +237,7 @@ function StageTool({ catalog }: { catalog: AiCatalog }) {
     }
     for (const [name] of QUANTITIES) body[name] = optionalNumber(values[name] ?? '') ?? 0
     try {
-      setResult(await api<AiStageResult>('/ai/stage', { method: 'POST', body }))
+      setResult(await predict({ kind: 'stage', parameters: body }))
     } catch (err) {
       setResult(null)
       setError(errorMessage(err))
@@ -250,7 +248,14 @@ function StageTool({ catalog }: { catalog: AiCatalog }) {
 
   return (
     <Card>
-      <form onSubmit={(e) => void onSubmit(e)} className="flex flex-col gap-4">
+      <form
+        onChange={() => {
+          setResult(null)
+          onEdit()
+        }}
+        onSubmit={(e) => void onSubmit(e)}
+        className="flex flex-col gap-4"
+      >
         <div>
           <h2 className="text-headline font-semibold">Une étape : durée</h2>
           <p className="text-footnote text-label-2">
@@ -260,7 +265,8 @@ function StageTool({ catalog }: { catalog: AiCatalog }) {
         {error ? <Alert>{error}</Alert> : null}
         <div className="grid gap-4 sm:grid-cols-2">
           <Select
-            label="Étape"
+            label="Type d’étape du modèle"
+            placeholder="Choisir le type d’étape"
             required
             options={toOptions(catalog.stages)}
             value={values.stage_code}
@@ -271,6 +277,7 @@ function StageTool({ catalog }: { catalog: AiCatalog }) {
             type="number"
             min={1}
             max={5}
+            hint="Modèle prévu pour 1 à 5 tâches ; une étape plus grande reste à planifier manuellement."
             required
             value={values.tasks}
             onChange={set('tasks')}
@@ -302,6 +309,7 @@ function StageTool({ catalog }: { catalog: AiCatalog }) {
             type="number"
             min={1}
             max={5}
+            hint="Modèle prévu pour 1 à 5 tâches ; une étape plus grande reste à planifier manuellement."
             required
             value={values.num_floors}
             onChange={set('num_floors')}

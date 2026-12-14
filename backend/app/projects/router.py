@@ -12,7 +12,7 @@ from fastapi.responses import FileResponse
 from app.auth import rate_limit
 from app.auth.deps import Auth, AuthContext, Client, DbSession, NotifierDep, require_permission
 from app.core.validation import clean_text
-from app.projects import service, timeline
+from app.projects import estimates, service, timeline
 from app.projects.schemas import (
     BlockIn,
     CriticalPathOut,
@@ -399,3 +399,36 @@ def cancel_project(
     notifier: NotifierDep,
 ) -> ProjectDetailOut:
     return service.cancel_project(db, auth, project_id, body, client, notifier)
+
+
+# Estimations ML04–ML06 contextualisées ; l’ancienne API sans projet reste compatible.
+@router.get("/projects/{project_id}/estimates", response_model=list[estimates.EstimateOut])
+def list_estimates(project_id: uuid.UUID, auth: Auth, db: DbSession) -> list[estimates.EstimateOut]:
+    return estimates.list_estimates(db, auth, project_id)
+
+
+@router.post(
+    "/projects/{project_id}/estimates", response_model=estimates.EstimateOut, status_code=201
+)
+def create_estimate(
+    project_id: uuid.UUID,
+    body: estimates.EstimateIn,
+    auth: TaskCreateAuth,
+    db: DbSession,
+    client: Client,
+) -> estimates.EstimateOut:
+    return estimates.create_estimate(db, auth, project_id, body, client)
+
+
+@router.post(
+    "/projects/{project_id}/estimates/{estimate_id}/apply", response_model=ProjectDetailOut
+)
+def apply_estimate(
+    project_id: uuid.UUID,
+    estimate_id: uuid.UUID,
+    body: estimates.ApplyEstimateIn,
+    auth: PredictAuth,
+    db: DbSession,
+    client: Client,
+) -> ProjectDetailOut:
+    return estimates.apply_estimate(db, auth, project_id, estimate_id, body, client)

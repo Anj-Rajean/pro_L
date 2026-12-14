@@ -15,6 +15,7 @@ import {
   TaskFormDialog,
   type TaskDialogState,
 } from './TaskDialogs'
+import { ProjectEstimateDialog, type EstimateTarget } from '../planning/ProjectEstimates'
 import { useProjectAction } from './useProjectAction'
 
 function StageDialog({
@@ -97,6 +98,7 @@ function StageDialog({
 }
 
 export type PlanningAction =
+  | { kind: 'estimate'; target: EstimateTarget }
   | { kind: 'task'; state: TaskDialogState }
   | { kind: 'progress'; task: Task; value?: number }
   | { kind: 'block'; task: Task }
@@ -120,6 +122,9 @@ export function PlanningDialogs({
   const canProgress = project.can_manage && project.status === 'en_cours'
   return (
     <>
+      {pending?.kind === 'estimate' ? (
+        <ProjectEstimateDialog project={project} target={pending.target} onClose={onClose} />
+      ) : null}
       {pending?.kind === 'task' ? (
         <TaskFormDialog project={project} state={pending.state} onClose={onClose} />
       ) : null}

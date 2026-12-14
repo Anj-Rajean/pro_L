@@ -81,6 +81,16 @@ export function TableView({ project, rows, onOpen, onAction }: ViewProps) {
                         <Button
                           size="sm"
                           variant="plain"
+                          aria-label={`Estimer l’étape ${stage.name}`}
+                          onClick={() =>
+                            onAction({ kind: 'estimate', target: { kind: 'stage', id: stage.id } })
+                          }
+                        >
+                          Estimer
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="plain"
                           aria-label={`Ajouter une tâche à ${stage.name}`}
                           icon={<Plus className="size-4" aria-hidden="true" />}
                           onClick={() =>

@@ -88,6 +88,14 @@ export function TaskSheet({
           </section>
         ) : null}
         <div className="flex flex-wrap gap-2">
+          {manage && !task.has_children ? (
+            <Button
+              variant="secondary"
+              onClick={() => onAction({ kind: 'estimate', target: { kind: 'task', id: task.id } })}
+            >
+              Estimer cette tâche
+            </Button>
+          ) : null}
           <Button
             variant={track ? 'primary' : 'secondary'}
             onClick={() => onAction({ kind: 'progress', task })}

@@ -6,6 +6,7 @@ import { terms } from './legal'
 
 /** Gestionnaires présents dans tous les tests (restaurés après chaque test). */
 export const defaultHandlers = [
+  http.get('/api/v1/projects/:id/estimates', () => HttpResponse.json([])),
   // Connexion Google désactivée par défaut, comme sur un serveur sans identifiants Google.
   http.get('/api/v1/auth/providers', () => HttpResponse.json({ google: false })),
   http.get('/api/v1/legal/documents/terms/current', () => HttpResponse.json(terms())),

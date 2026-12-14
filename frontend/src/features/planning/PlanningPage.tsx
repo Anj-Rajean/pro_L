@@ -21,6 +21,7 @@ import { useCriticalPath, useProject } from '../business/queries'
 import { PredictionsSection } from '../projects/PredictionsSection'
 import { PlanningDialogs, type PlanningAction } from '../projects/PlanningDialogs'
 import { useProjectAction } from '../projects/useProjectAction'
+import { ProjectEstimatesSection } from './ProjectEstimates'
 import { CalendarView } from './CalendarView'
 import { GanttView } from './GanttView'
 import { KanbanView } from './KanbanView'
@@ -143,6 +144,10 @@ export function PlanningPage() {
       {project.status !== 'annule' && (manage || project.predictions.length > 0) ? (
         <PredictionsSection project={project} />
       ) : null}
+      <ProjectEstimatesSection
+        project={project}
+        onOpen={(target) => setPending({ kind: 'estimate', target })}
+      />
       <Card>
         <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">
           <Figure label="Fin prévue" value={formatDate(project.planned_end_date)} />

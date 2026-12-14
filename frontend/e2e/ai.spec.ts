@@ -79,41 +79,15 @@ test.describe('Estimation par IA', () => {
     expect(calls).toBe(0)
   })
 
-  test('outils IA : réservés aux ingénieurs, la tâche et l’étape sont estimées sans rien créer', async ({
-    page,
-  }) => {
-    await page.goto('/outils-ia')
-    await expect(page).toHaveURL(/\/connexion/)
-
+  test('ancienne page des outils : redirection vers les projets', async ({ page }) => {
     const file = process.env.E2E_ENGINEER_FILE
-    test.skip(!file, 'E2E_ENGINEER_FILE absent (compte ingénieur de test)')
+    test.skip(!file, 'E2E_ENGINEER_FILE absent')
     const eng = JSON.parse(readFileSync(file!, 'utf8')) as { email: string; password: string; secret: string }
     await fillLogin(page, eng.email, eng.password)
-    await expect(page.getByRole('heading', { name: 'Vérification en deux étapes' })).toBeVisible()
     await typeOtp(page, eng.secret)
     await expect(page).not.toHaveURL(/\/connexion/)
-    const accept = page.getByRole('button', { name: 'Accepter et continuer' })
-    if (await accept.isVisible().catch(() => false)) await accept.click()
-
-    await page.getByRole('link', { name: 'Outils IA' }).first().click()
-    await expect(page.getByRole('heading', { name: 'Outils d’estimation par IA' })).toBeVisible()
-
-    await page.getByLabel(/^Tâche/).selectOption('T04')
-    await expect(page.getByLabel(/Quantité de travaux \(m²\)/)).toBeVisible()
-    await page.getByLabel('Matériau ou ouvrage').selectOption('bloc AAC')
-    await page.getByLabel(/Quantité de travaux/).fill('100')
-    await page.getByRole('button', { name: 'Estimer la tâche' }).click()
-    await expect(page.getByText('Main-d’œuvre', { exact: true })).toBeVisible()
-    await expect(page.getByRole('table')).toContainText(/Ciment|Sable/)
-    await expect(page.getByText(/barème de référence \(APSR\)/)).toBeVisible()
-
-    await page.getByLabel(/^Tâche/).selectOption('T10')
-    await page.getByRole('button', { name: 'Estimer la tâche' }).click()
-    await expect(page.getByText(/non couverte par ML06/)).toBeVisible()
-
-    await page.getByLabel(/^Volume/).fill('30')
-    await page.getByRole('button', { name: 'Estimer l’étape' }).click()
-    await expect(page.getByText('Durée estimée de l’étape')).toBeVisible()
-    await page.screenshot({ path: process.env.E2E_SHOT ?? 'test-results/outils-ia.png', fullPage: true })
+    await page.goto('/outils-ia')
+    await expect(page).toHaveURL(/\/projets$/)
+    await expect(page.getByRole('link', { name: 'Outils IA' })).toHaveCount(0)
   })
 })

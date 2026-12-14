@@ -8,7 +8,8 @@ import { renderPage } from '@/test/render'
 import { server } from '@/test/server'
 
 import { SimulationPage } from '../simulation/SimulationPage'
-import { AiPlanningToolsPage } from './AiPlanningToolsPage'
+import { TaskTool } from '../planning/EstimateForms'
+import type { AiTaskResult } from './types'
 import { AiProjectPage } from './AiProjectPage'
 
 const catalog = aiCatalog()
@@ -109,8 +110,24 @@ describe('Estimation par IA', () => {
         })
       }),
     )
-    const { user } = renderAs(engineerUser(), '/outils-ia', '/outils-ia', <AiPlanningToolsPage />)
-    await user.selectOptions(await screen.findByLabelText(/^Tâche/), 'T10')
+    const { user } = renderAs(
+      engineerUser(),
+      '/outils-ia',
+      '/outils-ia',
+      <TaskTool
+        catalog={catalog}
+        defaults={{}}
+        onEdit={() => {}}
+        predict={async ({ parameters }) => {
+          const response = await fetch('/api/v1/ai/task', {
+            method: 'POST',
+            body: JSON.stringify(parameters),
+          })
+          return (await response.json()) as AiTaskResult
+        }}
+      />,
+    )
+    await user.selectOptions(await screen.findByLabelText(/Type de tâche du modèle/), 'T10')
     expect(screen.getByLabelText(/Quantité de travaux \(points\)/)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Estimer la tâche' }))
     expect(await screen.findByText('48 h')).toBeInTheDocument()

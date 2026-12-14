@@ -41,6 +41,16 @@ RESOURCES: dict[str, tuple[str, Any]] = {
     "POST /quotes/{quote_id}/respond": ("C", {"decision": "accepter"}),
     "DELETE /quotes/{quote_id}": ("I", None),
     "GET /projects/{project_id}": (READ, None),
+    "GET /projects/{project_id}/estimates": ("IA", None),
+    "POST /projects/{project_id}/estimates": (
+        "I",
+        {
+            "kind": "stage",
+            "target_id": str(uuid.uuid4()),
+            "parameters": {"stage_code": "E02", "tasks": 1, "surface_m2": 110, "num_floors": 1},
+        },
+    ),
+    "POST /projects/{project_id}/estimates/{estimate_id}/apply": ("I", {"duration_days": 1}),
     "POST /projects/{project_id}/cancel": ("A", {"reason": "Abandon"}),
     "GET /projects/{project_id}/critical-path": (READ, None),
     "GET /projects/{project_id}/history": (READ, None),
@@ -150,6 +160,7 @@ def ids(site: Site) -> dict[str, str]:  # noqa: F811
         headers=site.a.client,
     )
     return {
+        "estimate_id": str(uuid.uuid4()),
         "project_id": site.pid,
         "request_id": view["request_id"],
         "quote_id": view["quote_id"],

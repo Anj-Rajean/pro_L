@@ -53,7 +53,6 @@ const PermissionsPage = page('PermissionsPage')
 const PersonalInfoPage = page('PersonalInfoPage')
 const PhotosPage = page('PhotosPage')
 const PlanningPage = page('PlanningPage')
-const AiPlanningToolsPage = page('AiPlanningToolsPage')
 const AiProjectPage = page('AiProjectPage')
 const PolicyPage = page('PolicyPage')
 const ProjectLayout = page('ProjectLayout')
@@ -148,7 +147,7 @@ export const routes = [
                 path: '/outils-ia',
                 element: (
                   <RequirePermission permission="tasks.create">
-                    <AiPlanningToolsPage />
+                    <Navigate to="/projets" replace />
                   </RequirePermission>
                 ),
               },
