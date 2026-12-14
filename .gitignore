@@ -42,3 +42,6 @@ ml/.venv/
 
 # Identifiants de test locaux (mots de passe en clair : ne jamais versionner)
 test.md
+
+# Comptes locaux persistants (indépendants des rapports Playwright)
+/comptes-dev.local/
