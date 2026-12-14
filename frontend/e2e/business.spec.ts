@@ -129,7 +129,9 @@ test('parcours complet : simulation, demande, étude, devis, projet, réception,
   await client.setViewportSize({ width: 375, height: 812 })
   await client.getByLabel('Rubrique du projet').selectOption('budget')
   await expect(client).toHaveURL(/\/budget$/)
-  expect(await client.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+  expect(await client.evaluate<boolean>('document.documentElement.scrollWidth <= window.innerWidth')).toBe(
+    true,
+  )
   await client.getByLabel('Rubrique du projet').selectOption('documents')
   await expect(client).toHaveURL(/\/documents$/)
   await client.setViewportSize({ width: 1440, height: 1000 })

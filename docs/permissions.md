@@ -85,6 +85,7 @@ Créée par le seed lors de la première installation. Le seed ne réécrit **ja
 | Projets | `projects.read_own` | Consulter ses propres projets | ✔ |  |  |
 | Projets | `projects.read_assigned` | Consulter les projets attribués |  | ✔ |  |
 | Projets | `projects.manage_assigned` | Gérer les projets attribués |  | ✔ |  |
+| Projets | `projects.cancel` | Annuler définitivement un projet non démarré avec motif |  |  | ✔ |
 | Projets | `projects.receive` | Valider la réception des travaux de son projet | ✔ |  |  |
 | Planification | `tasks.create` | Créer étapes, tâches et sous-tâches |  | ✔ |  |
 | Planification | `tasks.update` | Mettre à jour les tâches |  | ✔ |  |
