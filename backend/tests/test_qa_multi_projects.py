@@ -10,22 +10,24 @@ from datetime import timedelta
 from typing import Any
 
 from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session
 
 from app.core import clock
-from tests.factories import API, auth_headers
+from tests.factories import API, auth_headers, next_visit
 from tests.test_qa_regressions import Site, jwt_follows_clock
-from tests.test_workflow import Actors, ok, sent_quote, submit, to_feasible
+from tests.test_workflow import Actors, ok, sent_quote, submit, to_feasible, visit_started
 
 __all__ = ["jwt_follows_clock"]  # fixture automatique réutilisée
 
 
-def test_p01_to_p15_together(client: TestClient, make_user: Any) -> None:
+def test_p01_to_p15_together(client: TestClient, make_user: Any, db: Session) -> None:
     admin = auth_headers(client, make_user("ADMIN", with_mfa=True))
     people: list[Actors] = []
     for _ in range(3):
         c, e = make_user("CLIENT"), make_user("ENGINEER", with_mfa=True)
         people.append(
             Actors(
+                db=db,
                 client=auth_headers(client, c),
                 engineer=auth_headers(client, e),
                 admin=admin,
@@ -68,10 +70,11 @@ def test_p01_to_p15_together(client: TestClient, make_user: Any) -> None:
     did = submit(client, a)["id"]
     ok(client.post(f"{API}/demands/{did}/assign", json=assign, headers=admin))
     for days in (3, 6):
-        at = (clock.utcnow() + timedelta(days=days)).isoformat()
+        at = next_visit(days).isoformat()
         url = f"{API}/demands/{did}/visit"
         p09 = ok(client.put(url, json={"planned_at": at}, headers=a.engineer))
     assert "reportée" in p09["events"][-1]["note"]
+    visit_started(a, did)
     study = {
         "visit_date": clock.today().isoformat(),
         "soil_type": "Marécage",

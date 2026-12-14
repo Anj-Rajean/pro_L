@@ -13,7 +13,7 @@ import { TabNav } from '@/components/ui/TabNav'
 import { NoMatch, Toolbar } from '@/components/ui/Toolbar'
 import { useAuth } from '@/lib/auth'
 import { cn } from '@/lib/cn'
-import { formatDate, formatDateTime, formatRelative } from '@/lib/format'
+import { formatDateTime, formatRelative } from '@/lib/format'
 import { includesAll } from '@/lib/text'
 import { useMediaQuery } from '@/lib/useMediaQuery'
 import { useUrlParams } from '@/lib/useUrlParams'
@@ -22,6 +22,7 @@ import { ConstructionStepper } from '../business/ConstructionStepper'
 import { demandAction, journeyOf, type NextAction } from '../business/journey'
 import { constructionLabel, DEMAND_STATUS, formatNumber, levelsLabel } from '../business/labels'
 import { useDemands, useProjects, useQuotes } from '../business/queries'
+import { PersonDetailsButton } from './PersonDetailsButton'
 import { StatusBadge } from '../business/StatusBadge'
 import type { DemandSummary, Person } from '../business/types'
 
@@ -52,6 +53,7 @@ function DemandCard({
   action: NextAction
   hasProject: boolean
 }) {
+  const { user } = useAuth()
   return (
     <article className={cn(cardClass, 'flex flex-col gap-4 p-5')}>
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -66,10 +68,16 @@ function DemandCard({
           {demand.city} · {formatNumber(demand.surface)} m² · {levelsLabel(demand.levels)}
         </p>
       </div>
-      {demand.engineer ? (
+      {user?.role_kind !== 'CLIENT' ? (
+        <div className="flex items-center gap-2">
+          <span className="text-label-2 text-footnote">Client</span>
+          <PersonDetailsButton requestId={demand.id} person={demand.client} kind="client" />
+        </div>
+      ) : null}
+      {demand.engineer && user?.role_kind !== 'ENGINEER' ? (
         <p className="text-body flex items-center gap-2">
           <Avatar firstName={demand.engineer.first_name} lastName={demand.engineer.last_name} size="sm" />
-          {name(demand.engineer)}
+          <PersonDetailsButton requestId={demand.id} person={demand.engineer} kind="engineer" />
         </p>
       ) : null}
       <details className="group text-footnote">
@@ -162,22 +170,33 @@ export function DemandsPage() {
           {
             key: 'client',
             header: 'Client',
-            cell: (d: DemandSummary) => name(d.client),
+            cell: (d: DemandSummary) => (
+              <PersonDetailsButton requestId={d.id} person={d.client} kind="client" />
+            ),
             hideBelow: 'md' as const,
           },
         ]),
-    {
-      key: 'engineer',
-      header: 'Ingénieur',
-      hideBelow: 'lg',
-      cell: (d) => (d.engineer ? name(d.engineer) : 'À affecter'),
-    },
+    ...(user?.role_kind !== 'ENGINEER'
+      ? [
+          {
+            key: 'engineer',
+            header: 'Ingénieur',
+            hideBelow: 'lg' as const,
+            cell: (d: DemandSummary) =>
+              d.engineer ? (
+                <PersonDetailsButton requestId={d.id} person={d.engineer} kind="engineer" />
+              ) : (
+                'À affecter'
+              ),
+          },
+        ]
+      : []),
     {
       key: 'created_at',
       header: 'Déposée le',
       className: 'whitespace-nowrap',
       hideBelow: 'lg',
-      cell: (d) => formatDate(d.created_at),
+      cell: (d) => formatDateTime(d.created_at),
     },
     {
       key: 'visit',

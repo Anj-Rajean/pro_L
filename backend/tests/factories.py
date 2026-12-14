@@ -157,3 +157,15 @@ def token_from_outbox(outbox: MemoryEmailSender, path: str) -> str:
         if match:
             return match.group(1)
     raise AssertionError(f"Aucun lien {path} dans les emails envoyés")
+
+
+def next_visit(days: int = 1):
+    """Premier rendez-vous ouvrable à partir d'un jour futur."""
+    from datetime import timedelta
+
+    from app.construction import visits
+
+    day = clock.today() + timedelta(days=days)
+    while not visits.slots(day):
+        day += timedelta(days=1)
+    return visits.slots(day)[0]

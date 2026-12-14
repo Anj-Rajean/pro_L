@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
+from app.construction.models import ConstructionRequest
 from app.core import clock
 from app.estimation.models import ReferenceProject
 from app.notifications.email import MemoryEmailSender
@@ -47,6 +48,7 @@ LINES = [
 
 @dataclass
 class Actors:
+    db: Session
     client: dict[str, str]
     engineer: dict[str, str]
     admin: dict[str, str]
@@ -55,10 +57,11 @@ class Actors:
 
 
 @pytest.fixture
-def actors(client: TestClient, make_user: Any) -> Actors:
+def actors(client: TestClient, make_user: Any, db: Session) -> Actors:
     client_account = make_user("CLIENT")
     engineer_account = make_user("ENGINEER", with_mfa=True, first_name="Hery", last_name="Rabe")
     return Actors(
+        db=db,
         client=auth_headers(client, client_account),
         engineer=auth_headers(client, engineer_account),
         admin=auth_headers(client, make_user("ADMIN", with_mfa=True)),
@@ -81,6 +84,15 @@ def submit(client: TestClient, a: Actors, **overrides: Any) -> dict[str, Any]:
     return ok(client.post(f"{API}/demands", json={**DEMAND, **overrides}, headers=a.client), 201)
 
 
+def visit_started(a: Actors, request_id: str) -> None:
+    from uuid import UUID
+
+    req = a.db.get(ConstructionRequest, UUID(request_id))
+    assert req is not None
+    req.visit_planned_at = clock.utcnow() - timedelta(seconds=1)
+    a.db.commit()
+
+
 def to_feasible(client: TestClient, a: Actors) -> dict[str, Any]:
     demand = submit(client, a)
     did = demand["id"]
@@ -91,12 +103,11 @@ def to_feasible(client: TestClient, a: Actors) -> dict[str, Any]:
             headers=a.admin,
         )
     )
-    today = clock.today().isoformat()
+    visit_started(a, did)
     ok(
         client.put(
             f"{API}/demands/{did}/study",
             json={
-                "visit_date": today,
                 "soil_type": "Latérite compacte",
                 "observations": "Terrain stable.",
             },
@@ -408,6 +419,7 @@ class TestStudy:
                 headers=actors.admin,
             )
         )
+        visit_started(actors, did)
         future = (clock.today() + timedelta(days=3)).isoformat()
         err(
             client.put(
@@ -416,7 +428,7 @@ class TestStudy:
                 headers=actors.engineer,
             ),
             400,
-            "invalid_date",
+            "visit_date_mismatch",
         )
         draft = ok(client.put(f"{API}/demands/{did}/study", json=study, headers=actors.engineer))
         assert draft["status"] == "etude" and draft["study"]["status"] == "brouillon"

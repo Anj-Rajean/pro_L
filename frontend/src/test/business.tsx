@@ -152,6 +152,8 @@ export const simulation = (overrides: Partial<Simulation> = {}): Simulation => (
 })
 
 export const demand = (overrides: Partial<DemandDetail> = {}): DemandDetail => ({
+  visit_completed_at: null,
+  study_available: false,
   id: 'dem-1',
   reference: 'DEM-00001',
   title: 'Maison à Ivato',

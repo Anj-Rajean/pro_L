@@ -25,6 +25,8 @@ from tests.test_workflow import DEMAND, LINES, actors, ok  # noqa: F401
 READ = "CIA"
 RESOURCES: dict[str, tuple[str, Any]] = {
     "GET /demands/{request_id}": (READ, None),
+    "GET /demands/{request_id}/people/{kind}": (READ, None),
+    "GET /demands/{request_id}/visit/availability": ("I", None),
     "PUT /demands/{request_id}": ("C", DEMAND),
     "POST /demands/{request_id}/assign": ("A", {"engineer_id": str(uuid.uuid4())}),
     "POST /demands/{request_id}/cancel": ("CA", {"reason": "Abandon"}),
@@ -105,7 +107,10 @@ def call(client: TestClient, route: str, ids: dict[str, str], headers: Any, body
     method, path = route.split(" ")
     for key, value in ids.items():
         path = path.replace(f"{{{key}}}", value)
+    path = path.replace("{kind}", "client")
     kwargs: dict[str, Any] = {"headers": headers}
+    if path.endswith("/visit/availability"):
+        kwargs["params"] = {"start": "2026-12-14"}
     if body == "photo":
         kwargs["files"] = {"file": ("p.png", png(), "image/png")}
     elif body is not None:

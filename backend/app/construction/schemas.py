@@ -194,5 +194,52 @@ class RequestDetailOut(RequestSummaryOut):
     study: StudyOut | None
     quotes: list[QuoteBriefOut]
     project_id: uuid.UUID | None
+    visit_completed_at: datetime | None
+    study_available: bool
     can_edit: bool
     can_cancel: bool
+
+
+class PersonDetailsOut(PersonOut):
+    address: str | None = None
+    city: str | None = None
+    region: str | None = None
+    specialization: str | None = None
+    qualification: str | None = None
+    years_experience: int | None = None
+    availability: str | None = None
+
+
+class VisitBookingOut(OutputModel):
+    request_id: uuid.UUID
+    reference: str
+    title: str
+    address: str
+    city: str
+    project_id: uuid.UUID | None
+    client: PersonOut
+    engineer: PersonOut
+    planned_at: datetime
+    end_at: datetime
+    completed_at: datetime | None
+    editable: bool
+
+
+class VisitSlotOut(OutputModel):
+    starts_at: datetime
+    ends_at: datetime
+    available: bool
+    reason: str | None = None
+
+
+class VisitDayOut(OutputModel):
+    date: date
+    working: bool
+    slots: list[VisitSlotOut]
+    bookings: list[VisitBookingOut]
+
+
+class VisitAgendaOut(OutputModel):
+    engineer: PersonOut
+    server_now: datetime
+    days: list[VisitDayOut]

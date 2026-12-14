@@ -3,18 +3,20 @@
 from __future__ import annotations
 
 import uuid
-from datetime import timedelta
+from datetime import UTC, date, datetime, time, timedelta
 
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.audit import service as audit
 from app.auth.deps import AuthContext
+from app.construction import visits
 from app.construction.models import ConstructionRequest, RequestEvent, TechnicalStudy
 from app.construction.schemas import (
     AssignIn,
     CancelIn,
     EngineerChoiceOut,
+    PersonDetailsOut,
     PersonOut,
     QuoteBriefOut,
     RequestCreateIn,
@@ -25,7 +27,11 @@ from app.construction.schemas import (
     StudyIn,
     StudyOut,
     StudyValidateIn,
+    VisitAgendaOut,
+    VisitBookingOut,
+    VisitDayOut,
     VisitIn,
+    VisitSlotOut,
 )
 from app.core import clock
 from app.core.errors import bad_request, conflict, forbidden, not_found
@@ -186,6 +192,7 @@ def detail(db: Session, auth: AuthContext, request_id: uuid.UUID) -> RequestDeta
     ]
     project_id = db.scalar(select(Project.id).where(Project.request_id == req.id))
     is_owner = req.client_id == auth.user.id
+    visit_ready = _visit_has_started(req)
     return RequestDetailOut.model_validate(
         {
             **_summary_fields(req),
@@ -209,10 +216,12 @@ def detail(db: Session, auth: AuthContext, request_id: uuid.UUID) -> RequestDeta
             ],
             # Le brouillon d'étude n'est visible que de l'ingénieur et de l'administration.
             "study": StudyOut.model_validate(study)
-            if study and (study.status == "validee" or not is_client_only)
+            if study and visit_ready and (study.status == "validee" or not is_client_only)
             else None,
             "quotes": [QuoteBriefOut.model_validate(q) for q in quotes],
             "project_id": project_id,
+            "visit_completed_at": req.visit_completed_at,
+            "study_available": visit_ready,
             "can_edit": is_owner and auth.can("demands.create") and req.status == "soumise",
             "can_cancel": req.status in CANCELLABLE
             and ((is_owner and auth.can("demands.create")) or auth.can("demands.assign")),
@@ -380,12 +389,14 @@ def assign(
     previous = req.engineer
     req.engineer_id = engineer.id
     req.visit_planned_at = None  # rendez-vous du précédent ingénieur : à refixer
+    req.visit_completed_at = None
     req.assigned_at = clock.utcnow()
     new_status = "affectee" if req.status == "soumise" else req.status
     _event(db, req, auth.user, new_status, f"Ingénieur responsable : {engineer.full_name}")
     study = db.scalar(select(TechnicalStudy).where(TechnicalStudy.request_id == req.id))
     if study is not None:
         study.engineer_id = engineer.id
+        study.visit_date = None
     audit.record(
         db,
         "demand.assigned",
@@ -442,7 +453,10 @@ def plan_visit(
     require_assigned_engineer(auth, req, "studies.manage")
     if req.status not in ("affectee", "etude"):
         raise conflict("study_closed", "L'étude technique n'est plus modifiable.")
-    planned, previous = body.planned_at, req.visit_planned_at
+    if req.visit_completed_at is not None:
+        raise conflict("visit_completed", "La visite est terminée ; son rendez-vous est conservé.")
+    planned = body.planned_at.astimezone(UTC) if body.planned_at is not None else None
+    previous = req.visit_planned_at
     if planned == previous:
         return detail(db, auth, req.id)
     if planned is not None:
@@ -451,6 +465,7 @@ def plan_visit(
             raise bad_request(
                 "invalid_date", "Choisissez une date à venir, dans l'année.", "planned_at"
             )
+        visits.validate_start(planned)
         # Verrou sur l'ingénieur : deux rendez-vous simultanés ne peuvent pas se chevaucher.
         db.execute(select(User.id).where(User.id == auth.user.id).with_for_update())
         clash = db.scalar(
@@ -458,7 +473,7 @@ def plan_visit(
             .where(
                 ConstructionRequest.engineer_id == auth.user.id,
                 ConstructionRequest.id != req.id,
-                ConstructionRequest.status.in_(("affectee", "etude")),
+                ConstructionRequest.status != "annulee",
                 ConstructionRequest.visit_planned_at > planned - VISIT_LENGTH,
                 ConstructionRequest.visit_planned_at < planned + VISIT_LENGTH,
             )
@@ -511,16 +526,27 @@ def save_study(
     require_assigned_engineer(auth, req, "studies.manage")
     if req.status not in ("affectee", "etude"):
         raise conflict("study_closed", "L'étude technique n'est plus modifiable.")
-    if body.visit_date is not None and body.visit_date > clock.today():
+    _require_visit_started(req)
+    visit_date = (
+        req.visit_planned_at.astimezone(clock.MADAGASCAR).date()
+        if req.visit_planned_at is not None
+        else None
+    )
+    if body.visit_date is not None and body.visit_date != visit_date:
         raise bad_request(
-            "invalid_date", "La visite ne peut pas être datée dans le futur.", "visit_date"
+            "visit_date_mismatch", "La date est reprise du rendez-vous de visite.", "visit_date"
         )
     study = db.scalar(select(TechnicalStudy).where(TechnicalStudy.request_id == req.id))
     if study is None:
         study = TechnicalStudy(request_id=req.id, engineer_id=auth.user.id, status="brouillon")
         db.add(study)
-    for key, value in body.model_dump().items():
+    for key, value in body.model_dump(exclude={"visit_date"}).items():
         setattr(study, key, value)
+    if visit_date is not None:
+        study.visit_date = visit_date
+    if study.soil_type and study.observations and req.visit_completed_at is None:
+        req.visit_completed_at = clock.utcnow()
+        _event(db, req, auth.user, req.status, "Visite terminée : relevés du terrain enregistrés")
     if req.status == "affectee":
         _event(db, req, auth.user, "etude", "Étude technique commencée")
     db.commit()
@@ -538,6 +564,7 @@ def validate_study(
     req = get_visible(db, auth, request_id, lock=True)
     require_assigned_engineer(auth, req, "studies.manage")
     study = db.scalar(select(TechnicalStudy).where(TechnicalStudy.request_id == req.id))
+    _require_visit_started(req)
     if req.status != "etude" or study is None or study.status != "brouillon":
         raise conflict("study_not_ready", "Aucune étude en cours à valider.")
     missing = [
@@ -583,3 +610,123 @@ def validate_study(
     )
     db.commit()
     return detail(db, auth, req.id)
+
+
+def _visit_has_started(req: ConstructionRequest) -> bool:
+    if req.visit_planned_at is not None:
+        return req.visit_planned_at <= clock.utcnow()
+    return req.visit_completed_at is not None
+
+
+def _require_visit_started(req: ConstructionRequest) -> None:
+    if _visit_has_started(req):
+        return
+    if req.visit_planned_at is None:
+        raise conflict("visit_required", "Planifiez la visite avant de saisir l'étude technique.")
+    if req.visit_planned_at > clock.utcnow():
+        raise conflict(
+            "visit_not_started", "L'étude sera accessible à partir de l'heure de la visite."
+        )
+
+
+def person_details(
+    db: Session, auth: AuthContext, request_id: uuid.UUID, kind: str
+) -> PersonDetailsOut:
+    req = get_visible(db, auth, request_id)
+    user = req.client if kind == "client" else req.engineer
+    if user is None:
+        raise not_found("Aucun ingénieur affecté.")
+    profile = user.client_profile if kind == "client" else user.engineer_profile
+    data = PersonOut.model_validate(user).model_dump()
+    if profile is not None:
+        data.update(
+            {
+                key: getattr(profile, key, None)
+                for key in (
+                    "address",
+                    "city",
+                    "region",
+                    "specialization",
+                    "qualification",
+                    "years_experience",
+                    "availability",
+                )
+            }
+        )
+    return PersonDetailsOut(**data)
+
+
+def visit_agenda(
+    db: Session, auth: AuthContext, request_id: uuid.UUID, start: date, days: int
+) -> VisitAgendaOut:
+    from app.projects.models import Project
+
+    req = get_visible(db, auth, request_id)
+    require_assigned_engineer(auth, req, "studies.manage")
+    if not clock.today() - timedelta(days=365) <= start <= clock.today() + timedelta(days=365):
+        raise bad_request("invalid_date", "Choisissez une date dans l'année.", "start")
+    low = datetime.combine(start, time.min, clock.MADAGASCAR)
+    high = low + timedelta(days=days)
+    rows = db.execute(
+        select(ConstructionRequest, Project.id)
+        .outerjoin(Project, Project.request_id == ConstructionRequest.id)
+        .where(
+            ConstructionRequest.engineer_id == auth.user.id,
+            ConstructionRequest.status != "annulee",
+            ConstructionRequest.visit_planned_at >= low,
+            ConstructionRequest.visit_planned_at < high,
+        )
+        .order_by(ConstructionRequest.visit_planned_at)
+    ).all()
+    bookings = [
+        VisitBookingOut(
+            request_id=r.id,
+            reference=r.reference,
+            title=r.title,
+            address=r.address,
+            city=r.city,
+            project_id=project_id,
+            client=PersonOut.model_validate(r.client),
+            engineer=PersonOut.model_validate(auth.user),
+            planned_at=r.visit_planned_at,
+            end_at=r.visit_planned_at + visits.LENGTH,
+            completed_at=r.visit_completed_at,
+            editable=r.status in ("affectee", "etude") and r.visit_completed_at is None,
+        )
+        for r, project_id in rows
+        if r.visit_planned_at is not None
+    ]
+    now = clock.utcnow()
+    result = []
+    for offset in range(days):
+        day = start + timedelta(days=offset)
+        appointments = [
+            b for b in bookings if b.planned_at.astimezone(clock.MADAGASCAR).date() == day
+        ]
+        slots = []
+        for at in visits.slots(day):
+            busy = any(
+                b.request_id != req.id and b.planned_at < at + visits.LENGTH and b.end_at > at
+                for b in appointments
+            )
+            reason = (
+                "elapsed"
+                if at <= now or at > now + timedelta(days=365)
+                else "occupied"
+                if busy
+                else None
+            )
+            slots.append(
+                VisitSlotOut(
+                    starts_at=at,
+                    ends_at=at + visits.LENGTH,
+                    available=reason is None,
+                    reason=reason,
+                )
+            )
+        result.append(
+            VisitDayOut(
+                date=day, working=visits.working_day(day), slots=slots, bookings=appointments
+            )
+        )
+    return VisitAgendaOut(engineer=PersonOut.model_validate(auth.user), server_now=now, days=result)

@@ -37,7 +37,7 @@ import { keys, useApiMutation, useDemand, useEngineers } from '../business/queri
 import { StatusBadge } from '../business/StatusBadge'
 import type { DemandDetail, Person, Quote } from '../business/types'
 import { StudySection } from './StudySection'
-import { VisitSection } from './VisitSection'
+import { VisitHighlights, VisitSection } from './VisitSection'
 
 const ASSIGNABLE = ['soumise', 'affectee', 'etude']
 
@@ -66,12 +66,20 @@ const PROGRESS_TEXT: Record<string, string> = {
 }
 
 function Summary({ demand, isClient }: { demand: DemandDetail; isClient: boolean }) {
+  const { user } = useAuth()
   const pending = demand.quotes.find((q) => q.status === 'envoye' && !q.is_expired)
   const facts: [string, ReactNode][] = [
     isClient
-      ? ['Déposée le', formatDate(demand.created_at)]
+      ? ['Déposée le', formatDateTime(demand.created_at)]
       : ['Client', `${personName(demand.client)} · ${demand.client.email}`],
-    ['Ingénieur responsable', demand.engineer ? personName(demand.engineer) : 'En attente d’affectation'],
+    ...(user?.role_kind !== 'ENGINEER'
+      ? [
+          [
+            'Ingénieur responsable',
+            demand.engineer ? personName(demand.engineer) : 'En attente d’affectation',
+          ] as [string, ReactNode],
+        ]
+      : []),
     ['Budget envisagé', formatAr(demand.budget)],
     ['Début souhaité', demand.desired_start ? formatDate(demand.desired_start) : 'Non précisé'],
     ['Dernière mise à jour', formatDateTime(demand.updated_at)],
@@ -312,7 +320,7 @@ export function DemandDetailPage() {
     { key: 'resume', label: 'Résumé' },
     { key: 'caracteristiques', label: 'Caractéristiques' },
     { key: 'visite', label: 'Visite' },
-    { key: 'etude', label: 'Étude' },
+    ...(demand.study_available ? [{ key: 'etude', label: 'Étude' }] : []),
     { key: 'devis', label: 'Devis', count: demand.quotes.length },
     { key: 'historique', label: 'Historique' },
   ])
@@ -331,6 +339,7 @@ export function DemandDetailPage() {
           <span className="flex flex-wrap items-center gap-2">
             <StatusBadge map={DEMAND_STATUS} status={demand.status} />
             <span>{demand.city}</span>
+            <span>Déposée le {formatDateTime(demand.created_at)}</span>
           </span>
         }
         actions={
@@ -365,6 +374,13 @@ export function DemandDetailPage() {
           <ArrowRight className="size-5" aria-hidden="true" />
         </Link>
       ) : null}
+      <VisitHighlights demand={demand} />
+      {!demand.study_available && isAssignedEngineer ? (
+        <Alert tone="info">
+          L’étude technique sera accessible après l’heure du rendez-vous. La date sera reprise
+          automatiquement.
+        </Alert>
+      ) : null}
       <TabNav label="Détail de la demande" items={items} />
       {active === 'resume' ? (
         <>
@@ -390,7 +406,7 @@ export function DemandDetailPage() {
           </div>
         </SettingsSection>
       ) : active === 'visite' ? (
-        <VisitSection key={demand.visit_planned_at ?? 'none'} demand={demand} editable={studyEditable} />
+        <VisitSection demand={demand} editable={studyEditable} />
       ) : active === 'etude' ? (
         <StudySection key={demand.study?.updated_at ?? 'new'} demand={demand} editable={studyEditable} />
       ) : active === 'devis' ? (

@@ -151,7 +151,14 @@ describe('Détail d’une demande', () => {
   })
 
   it('l’ingénieur enregistre puis valide l’étude', async () => {
-    let current = demand({ status: 'affectee', engineer: ENGINEER, can_edit: false, can_cancel: false })
+    let current = demand({
+      status: 'affectee',
+      engineer: ENGINEER,
+      can_edit: false,
+      can_cancel: false,
+      study_available: true,
+      visit_planned_at: '2026-12-01T06:00:00Z',
+    })
     const bodies: unknown[] = []
     const { user } = renderAs(
       engineerUser(),
@@ -206,9 +213,10 @@ describe('Détail d’une demande', () => {
     expect(bodies[0]).toMatchObject({
       soil_type: 'Latérite',
       observations: 'Terrain stable',
-      visit_date: null,
       constraints: null,
     })
+    expect(bodies[0]).not.toHaveProperty('visit_date')
+    expect(screen.queryByLabelText('Date de visite')).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Valider : faisable' }))
     await user.click(
       within(await screen.findByRole('dialog')).getByRole('button', { name: 'Valider l’étude' }),
@@ -219,22 +227,23 @@ describe('Détail d’une demande', () => {
     expect(screen.getByRole('button', { name: 'Établir le devis' })).toBeInTheDocument()
   })
 
-  it('refuse une date de visite future', async () => {
-    const { user } = renderAs(
-      engineerUser(),
-      '/demandes/dem-1?onglet=etude',
-      '/demandes/:id',
-      <DemandDetailPage />,
-      [
-        http.get('/api/v1/demands/dem-1', () =>
-          HttpResponse.json(demand({ status: 'affectee', engineer: ENGINEER, can_edit: false })),
+  it('cache l’étude et sa saisie avant la visite, même via son URL directe', async () => {
+    renderAs(engineerUser(), '/demandes/dem-1?onglet=etude', '/demandes/:id', <DemandDetailPage />, [
+      http.get('/api/v1/demands/dem-1', () =>
+        HttpResponse.json(
+          demand({
+            status: 'affectee',
+            engineer: ENGINEER,
+            visit_planned_at: '2099-01-05T06:00:00Z',
+            study_available: false,
+          }),
         ),
-      ],
-    )
-    const input = await screen.findByLabelText('Date de visite')
-    await user.type(input, '2099-01-01')
-    await user.click(screen.getByRole('button', { name: 'Enregistrer le brouillon' }))
-    expect(await screen.findByText('La visite ne peut pas être dans le futur.')).toBeInTheDocument()
+      ),
+    ])
+    expect(await screen.findByText(/L’étude technique sera accessible/)).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Étude' })).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Date de visite')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Type de sol')).not.toBeInTheDocument()
   })
 
   it('l’ingénieur crée une version de devis et y est conduit', async () => {
@@ -291,9 +300,10 @@ describe('Détail d’une demande', () => {
     expect(screen.getByRole('button', { name: 'Nouvelle version du devis' })).toBeEnabled()
   })
 
-  it('planifie la visite à l’heure de Madagascar, puis l’annule', async () => {
+  it('choisit un créneau libre, gère un conflit et confirme l’annulation', async () => {
     const sent: unknown[] = []
     let current = demand({ status: 'affectee', engineer: ENGINEER })
+    const at = '2027-01-05T09:30:00+03:00'
     const { user } = renderAs(
       engineerUser(),
       '/demandes/dem-1?onglet=visite',
@@ -301,6 +311,21 @@ describe('Détail d’une demande', () => {
       <DemandDetailPage />,
       [
         http.get('/api/v1/demands/dem-1', () => HttpResponse.json(current)),
+        http.get('/api/v1/demands/dem-1/visit/availability', () =>
+          HttpResponse.json({
+            server_now: '2027-01-01T06:00:00Z',
+            days: [
+              {
+                date: '2027-01-05',
+                working: true,
+                bookings: [],
+                slots: [
+                  { starts_at: at, ends_at: '2027-01-05T11:30:00+03:00', available: true, reason: null },
+                ],
+              },
+            ],
+          }),
+        ),
         http.put('/api/v1/demands/dem-1/visit', async ({ request }) => {
           const { planned_at } = (await request.json()) as { planned_at: string | null }
           sent.push(planned_at)
@@ -309,20 +334,113 @@ describe('Détail d’une demande', () => {
               { error: { code: 'visit_conflict', message: 'Vous avez déjà une visite.' } },
               { status: 409 },
             )
-          current = { ...current, visit_planned_at: planned_at ? '2027-01-05T06:30:00Z' : null }
+          current = { ...current, visit_planned_at: planned_at }
           return HttpResponse.json(current)
         }),
       ],
     )
-    await user.type(await screen.findByLabelText('Date et heure de la visite'), '2027-01-05T09:30')
-    await user.click(screen.getByRole('button', { name: 'Planifier la visite' }))
+    await user.click(await screen.findByRole('button', { name: '09:30–11:30' }))
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Confirmer le créneau' }),
+    )
     expect(await screen.findByText('Vous avez déjà une visite.')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Planifier la visite' }))
-    expect(await screen.findByText(/Rendez-vous le 5 janv\. 2027.*09:30/)).toBeInTheDocument()
-    expect(screen.getByLabelText('Date et heure de la visite')).toHaveValue('2027-01-05T09:30')
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Confirmer le créneau' }))
+    expect(await screen.findByText('Visite enregistrée. Le client est prévenu.')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Annuler la visite' }))
-    expect(await screen.findByText('Aucun rendez-vous fixé.')).toBeInTheDocument()
-    expect(sent).toEqual(['2027-01-05T09:30:00+03:00', '2027-01-05T09:30:00+03:00', null])
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Annuler la visite' }))
+    expect(await screen.findByText('Visite annulée. Le client est prévenu.')).toBeInTheDocument()
+    expect(sent).toEqual([at, at, null])
+  })
+
+  it('ouvre les coordonnées de l’ingénieur en un clic depuis le dossier', async () => {
+    const { user } = renderAs(clientUser(), '/demandes/dem-1', '/demandes/:id', <DemandDetailPage />, [
+      http.get('/api/v1/demands/dem-1', () => HttpResponse.json(demand({ engineer: ENGINEER }))),
+      http.get('/api/v1/demands/dem-1/people/engineer', () =>
+        HttpResponse.json({ ...ENGINEER, qualification: 'Ingénieur BTP', years_experience: 8 }),
+      ),
+    ])
+    await user.click(await screen.findByRole('button', { name: /Voir l’ingénieur/ }))
+    const dialog = screen.getByRole('dialog')
+    expect(await within(dialog).findByText('Ingénieur BTP')).toBeInTheDocument()
+    expect(within(dialog).getByRole('link', { name: ENGINEER.email })).toHaveAttribute(
+      'href',
+      `mailto:${ENGINEER.email}`,
+    )
+  })
+
+  it.each([
+    { label: 'ingénieur', account: engineerUser(), client: true, engineer: false },
+    { label: 'client', account: clientUser(), client: false, engineer: true },
+    { label: 'administrateur', account: adminUser(), client: true, engineer: true },
+  ])('affiche le bon interlocuteur pour le $label connecté', async ({ account, client, engineer }) => {
+    renderAs(account, '/demandes/dem-1', '/demandes/:id', <DemandDetailPage />, [
+      http.get('/api/v1/demands/dem-1', () => HttpResponse.json(demand({ engineer: ENGINEER }))),
+    ])
+    await screen.findByRole('heading', { name: 'Maison à Ivato' })
+    expect(screen.queryByRole('button', { name: /Voir le client/ }) !== null).toBe(client)
+    expect(screen.queryByRole('button', { name: /Voir l’ingénieur/ }) !== null).toBe(engineer)
+  })
+
+  it('reporte un rendez-vous occupé en trois clics depuis l’agenda', async () => {
+    const at = '2027-01-05T10:00:00+03:00'
+    let occupied = true
+    const saved: unknown[] = []
+    const { user } = renderAs(
+      engineerUser(),
+      '/demandes/dem-1?onglet=visite',
+      '/demandes/:id',
+      <DemandDetailPage />,
+      [
+        http.get('/api/v1/demands/dem-1', () =>
+          HttpResponse.json(demand({ status: 'affectee', engineer: ENGINEER })),
+        ),
+        http.get('/api/v1/demands/dem-1/visit/availability', () =>
+          HttpResponse.json({
+            server_now: '2027-01-01T06:00:00Z',
+            days: [
+              {
+                date: '2027-01-05',
+                working: true,
+                slots: [
+                  { starts_at: at, ends_at: '2027-01-05T12:00:00+03:00', available: true, reason: null },
+                ],
+                bookings: occupied
+                  ? [
+                      {
+                        request_id: 'dem-2',
+                        reference: 'DEM-00002',
+                        title: 'Autre maison',
+                        address: 'Lot deux',
+                        city: 'Antananarivo',
+                        client: demand().client,
+                        engineer: ENGINEER,
+                        planned_at: '2027-01-05T08:00:00+03:00',
+                        end_at: at,
+                        completed_at: null,
+                        project_id: null,
+                        editable: true,
+                      },
+                    ]
+                  : [],
+              },
+            ],
+          }),
+        ),
+        http.put('/api/v1/demands/dem-2/visit', async ({ request }) => {
+          saved.push(await request.json())
+          occupied = false
+          return HttpResponse.json(demand({ id: 'dem-2', visit_planned_at: at }))
+        }),
+      ],
+    )
+    await user.click(await screen.findByRole('button', { name: /DEM-00002/ }))
+    const popup = screen.getByRole('dialog')
+    expect(within(popup).getByRole('button', { name: /Voir le client/ })).toBeInTheDocument()
+    expect(within(popup).queryByRole('button', { name: /Voir l’ingénieur/ })).not.toBeInTheDocument()
+    await user.click(within(popup).getByRole('button', { name: /10:00/ }))
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Confirmer le créneau' }))
+    expect(await screen.findByText('Visite enregistrée. Le client est prévenu.')).toBeInTheDocument()
+    expect(saved).toEqual([{ planned_at: at }])
   })
 
   it('montre le lien vers le projet et l’historique', async () => {

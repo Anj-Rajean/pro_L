@@ -27,7 +27,13 @@ sequenceDiagram
 
 États d'un projet : `planifie → en_cours ⇄ suspendu → termine → receptionne → cloture`. Un projet `termine` est figé ; l'ingénieur peut le rouvrir (`termine → en_cours`) tant que le client ne l'a pas réceptionné.
 
-**Visite technique :** l'ingénieur affecté planifie, reporte ou annule le rendez-vous. Deux visites du même ingénieur à moins de 2 heures sont refusées ; le client est prévenu par email.
+**Visite technique :** agenda de l’ingénieur affecté, à l’heure de Madagascar. Visites de deux heures du lundi au samedi, 8 h–12 h et 14 h–17 h, hors jours fériés du calendrier de l’application. Les départs proposés sont espacés de 30 minutes. Les conflits sont revérifiés à l’enregistrement sous verrou de l’ingénieur ; le client est prévenu par email.
+
+Les rendez-vous occupés affichent le dossier, le client et le lieu. Un clic ouvre les coordonnées ; depuis un rendez-vous occupé, sélectionner un autre créneau puis confirmer prend trois clics. L’annulation suit aussi trois clics (rendez-vous, annulation, confirmation). La date, l’heure et le lieu restent visibles dans le dossier. L’ingénieur connecté accède à la fiche du client ; le client à celle de l’ingénieur affecté ; l’administrateur voit les deux. Cette règle s’applique aux listes, aux dossiers et aux rendez-vous de l’agenda.
+
+L’étude est masquée avant l’heure prévue, et l’API refuse également toute saisie ou validation anticipée. La date est déduite du rendez-vous en heure de Madagascar. L’enregistrement du type de sol et des observations marque la visite comme terminée ; le rendez-vous ne peut alors plus être déplacé ou annulé. Le brouillon reste réservé à l’ingénieur et à l’administration, les conclusions validées sont visibles du client. La migration conserve le suivi des études antérieures.
+
+Routes de consultation : `GET /demands/{id}/people/{client|engineer}` pour les participants autorisés ; `GET /demands/{id}/visit/availability?start=YYYY-MM-DD&days=7` réservé à l’ingénieur affecté. L’agenda est actualisé toutes les 30 secondes.
 
 **Chemin critique :** calculé à la demande sur les durées saisies par l'ingénieur (jours ouvrés, du lundi au vendredi, hors jours fériés malgaches à date calculable ; les fêtes lunaires ne sont pas prises en compte). Un groupe n'a pas de durée propre. Le calcul ne modifie pas le planning et n'optimise pas la main-d'œuvre.
 

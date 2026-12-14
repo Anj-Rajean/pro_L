@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 
 from app.core import clock
 from app.notifications.email import MemoryEmailSender
-from tests.factories import API, auth_headers
+from tests.factories import API, auth_headers, next_visit
 from tests.test_qa_regressions import Site, site  # noqa: F401
 from tests.test_workflow import Actors, actors, err, ok, submit  # noqa: F401
 
@@ -30,7 +30,7 @@ def test_visit_lifecycle(
 ) -> None:
     did = assigned(client, actors)
     url = f"{API}/demands/{did}/visit"
-    at = clock.utcnow() + timedelta(days=3)
+    at = next_visit(3)
 
     def plan(value: Any, headers: dict[str, str] = actors.engineer, target: str = url) -> Any:
         body = {"planned_at": value.isoformat() if value else None}
@@ -56,7 +56,7 @@ def test_visit_lifecycle(
     err(plan(at + timedelta(minutes=90), target=second), 409, "visit_conflict")
     ok(plan(at + timedelta(hours=2), target=second))
 
-    moved = ok(plan(at - timedelta(days=1)))
+    moved = ok(plan(next_visit(10)))
     assert "reportée au" in moved["events"][-1]["note"]
     # Le client voit le rendez-vous.
     seen = ok(client.get(f"{API}/demands/{did}", headers=actors.client))
@@ -70,7 +70,7 @@ def test_visit_cleared_on_reassignment_and_closed_after_study(
     make_user: Any,
 ) -> None:
     did = assigned(client, actors)
-    at = {"planned_at": (clock.utcnow() + timedelta(days=2)).isoformat()}
+    at = {"planned_at": next_visit(2).isoformat()}
     ok(client.put(f"{API}/demands/{did}/visit", json=at, headers=actors.engineer))
     new = make_user("ENGINEER", with_mfa=True)
     body = {"engineer_id": str(new.user.id)}

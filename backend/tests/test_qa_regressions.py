@@ -265,6 +265,9 @@ def test_bug09_today_is_the_date_in_madagascar(
     clock.shift(night - real)
     engineer = auth_headers(client, actors.engineer_account)
     local_today = (night + timedelta(hours=3)).date().isoformat()
+    from tests.test_workflow import visit_started
+
+    visit_started(actors, demand["id"])
     ok(
         client.put(
             f"{url}/study",

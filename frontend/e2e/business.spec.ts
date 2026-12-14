@@ -5,6 +5,7 @@ import { expect, test } from '@playwright/test'
 import { confirmDialog, inDays, invitedEngineer } from './support/engineer'
 import { fillLogin, loginAdmin, PASSWORD, registerClient, uniqueEmail } from './support/fixtures'
 import { waitForEmail } from './support/mailpit'
+import { elapsedVisitForTest } from './support/visit'
 
 test('simulation publique sans compte', async ({ page }) => {
   await page.goto('/')
@@ -68,12 +69,18 @@ test('parcours complet : simulation, demande, étude, devis, projet, réception,
   // 4. L'ingénieur réalise l'étude puis la valide (RG06).
   await engineer.goto(new URL(demandUrl).pathname)
   await engineer.getByRole('link', { name: 'Visite', exact: true }).click()
-  await engineer.getByLabel('Date et heure de la visite').fill(`${inDays(5)}T09:30`)
-  await engineer.getByRole('button', { name: 'Planifier la visite' }).click()
-  await expect(engineer.getByText(/Rendez-vous le .* 09:30/)).toBeVisible()
-  expect((await waitForEmail(clientEmail, /Visite technique prévue/)).text).toContain('à 09:30')
+  await engineer
+    .getByRole('button', { name: /^\d{2}:\d{2}–\d{2}:\d{2}$/ })
+    .first()
+    .click()
+  await engineer.getByRole('dialog').getByRole('button', { name: 'Confirmer le créneau' }).click()
+  await expect(engineer.getByText('Visite programmée', { exact: true })).toBeVisible()
+  expect((await waitForEmail(clientEmail, /Visite technique prévue/)).text).toContain('à ')
+  await expect(engineer.getByRole('link', { name: 'Étude', exact: true })).toHaveCount(0)
+  elapsedVisitForTest(new URL(demandUrl).pathname.split('/').pop() ?? '')
+  await engineer.reload()
   await engineer.getByRole('link', { name: 'Étude', exact: true }).click()
-  await engineer.getByLabel('Date de visite').fill(inDays(0))
+  await expect(engineer.getByLabel('Date de visite', { exact: true })).toHaveCount(0)
   await engineer.getByLabel('Type de sol').fill('Latérite compacte')
   await engineer.getByLabel('Observations').fill('Terrain plat, accès camion possible.')
   await engineer.getByRole('button', { name: 'Enregistrer le brouillon' }).click()

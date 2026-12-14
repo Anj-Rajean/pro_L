@@ -10,7 +10,7 @@ import { Input, Textarea } from '@/components/ui/Input'
 import { SettingsSection } from '@/components/ui/Settings'
 import { Alert } from '@/components/ui/States'
 import { useToast } from '@/components/ui/Toast'
-import { formatDate, formatDateTime, today } from '@/lib/format'
+import { formatDate, formatDateTime } from '@/lib/format'
 import { applyApiErrors, errorMessage } from '@/lib/forms'
 
 import { keys, useApiMutation } from '../business/queries'
@@ -19,7 +19,6 @@ import type { DemandDetail, Study } from '../business/types'
 const text = (max: number) => z.string().trim().max(max, `${max} caractères au maximum.`)
 
 const studySchema = z.object({
-  visit_date: z.string().refine((v) => v === '' || v <= today(), 'La visite ne peut pas être dans le futur.'),
   soil_type: text(120),
   site_access: text(255),
   observations: text(8000),
@@ -27,18 +26,10 @@ const studySchema = z.object({
   recommendations: text(8000),
 })
 type StudyForm = z.infer<typeof studySchema>
-const FIELDS = [
-  'visit_date',
-  'soil_type',
-  'site_access',
-  'observations',
-  'constraints',
-  'recommendations',
-] as const
+const FIELDS = ['soil_type', 'site_access', 'observations', 'constraints', 'recommendations'] as const
 
 function toForm(study: Study | null): StudyForm {
   return {
-    visit_date: study?.visit_date ?? '',
     soil_type: study?.soil_type ?? '',
     site_access: study?.site_access ?? '',
     observations: study?.observations ?? '',
@@ -141,18 +132,21 @@ export function StudySection({ demand, editable }: { demand: DemandDetail; edita
     <SettingsSection
       padded
       title="Étude technique"
-      description="Renseignez la visite du terrain. La date de visite, le type de sol et les observations sont exigés pour valider."
+      description="La date provient du rendez-vous. Le type de sol et les observations enregistrés marquent la visite comme terminée ; vous pouvez ensuite valider l’étude."
     >
       <form onSubmit={(e) => void onSave(e)} noValidate className="flex flex-col gap-5">
         {general ? <Alert>{general}</Alert> : null}
         <div className="grid gap-5 sm:grid-cols-3">
-          <Input
-            label="Date de visite"
-            type="date"
-            max={today()}
-            error={formState.errors.visit_date?.message}
-            {...register('visit_date')}
-          />
+          <div>
+            <p className="text-footnote text-label-2">Visite du terrain</p>
+            <p className="text-body font-semibold">
+              {demand.visit_planned_at
+                ? formatDateTime(demand.visit_planned_at)
+                : study?.visit_date
+                  ? formatDate(study.visit_date)
+                  : 'Visite effectuée'}
+            </p>
+          </div>
           <Input label="Type de sol" error={formState.errors.soil_type?.message} {...register('soil_type')} />
           <Input
             label="Accès au chantier"

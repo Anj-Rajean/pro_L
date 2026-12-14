@@ -100,6 +100,8 @@ export interface DemandSummary extends Characteristics {
 }
 
 export interface DemandDetail extends DemandSummary {
+  visit_completed_at: string | null
+  study_available: boolean
   description: string
   address: string
   land_area: number | null

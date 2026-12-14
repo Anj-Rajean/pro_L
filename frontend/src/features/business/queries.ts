@@ -60,7 +60,11 @@ export const useDemands = (status: string, enabled = true) =>
   })
 
 export const useDemand = (id: string) =>
-  useQuery({ queryKey: keys.demand(id), queryFn: () => api<DemandDetail>(`/demands/${id}`) })
+  useQuery({
+    queryKey: keys.demand(id),
+    queryFn: () => api<DemandDetail>(`/demands/${id}`),
+    refetchInterval: 30000,
+  })
 
 export const useEngineers = (enabled: boolean) =>
   useQuery({

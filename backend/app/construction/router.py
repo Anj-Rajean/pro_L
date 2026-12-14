@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import uuid
+from datetime import date
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query, status
@@ -13,12 +14,14 @@ from app.construction.schemas import (
     AssignIn,
     CancelIn,
     EngineerChoiceOut,
+    PersonDetailsOut,
     RequestCreateIn,
     RequestDetailOut,
     RequestSummaryOut,
     RequestUpdateIn,
     StudyIn,
     StudyValidateIn,
+    VisitAgendaOut,
     VisitIn,
 )
 
@@ -155,3 +158,29 @@ def validate_study(
     notifier: NotifierDep,
 ) -> RequestDetailOut:
     return service.validate_study(db, auth, request_id, body, client, notifier)
+
+
+@router.get(
+    "/{request_id}/people/{kind}",
+    response_model=PersonDetailsOut,
+    summary="Coordonnées du client ou de l'ingénieur du dossier",
+)
+def person_details(
+    request_id: uuid.UUID, kind: Literal["client", "engineer"], auth: Auth, db: DbSession
+) -> PersonDetailsOut:
+    return service.person_details(db, auth, request_id, kind)
+
+
+@router.get(
+    "/{request_id}/visit/availability",
+    response_model=VisitAgendaOut,
+    summary="Agenda des visites de l'ingénieur affecté",
+)
+def visit_agenda(
+    request_id: uuid.UUID,
+    auth: StudyAuth,
+    db: DbSession,
+    start: date,
+    days: Annotated[int, Query(ge=1, le=14)] = 7,
+) -> VisitAgendaOut:
+    return service.visit_agenda(db, auth, request_id, start, days)

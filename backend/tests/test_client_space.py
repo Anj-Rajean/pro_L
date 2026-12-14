@@ -8,7 +8,7 @@ from typing import Any
 from fastapi.testclient import TestClient
 
 from app.core import clock
-from tests.factories import AI_PARAMETERS, API, auth_headers
+from tests.factories import AI_PARAMETERS, API, auth_headers, next_visit
 from tests.test_qa_regressions import Site, png, site  # noqa: F401
 from tests.test_workflow import (  # noqa: F401
     Actors,
@@ -112,7 +112,7 @@ def test_demand_list_shows_planned_visit(client: TestClient, actors: Actors) -> 
             headers=actors.admin,
         )
     )
-    when = (clock.utcnow() + timedelta(days=3)).isoformat()
+    when = next_visit(3).isoformat()
     ok(client.put(f"{API}/demands/{did}/visit", json={"planned_at": when}, headers=actors.engineer))
     (listed,) = ok(client.get(f"{API}/demands", headers=actors.client))
     assert listed["visit_planned_at"] is not None

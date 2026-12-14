@@ -5,6 +5,7 @@ import { expect, type Page, test } from '@playwright/test'
 
 import { confirmDialog, inDays, invitedEngineer } from './support/engineer'
 import { fillLogin, loginAdmin, PASSWORD, registerClient, uniqueEmail } from './support/fixtures'
+import { elapsedVisitForTest } from './support/visit'
 
 const WIDTHS = [320, 390, 768, 1024, 1440, 1920]
 const SHOTS = process.env.E2E_SCREENSHOTS
@@ -121,16 +122,20 @@ test('espace client : de la première simulation à la clôture', async ({ page:
   const engineerId = (await ok(asEngineer('GET', '/users/me'))).id
   const assign = (id: string) => ok(asAdmin('POST', `/demands/${id}/assign`, { engineer_id: engineerId }))
   await assign(demandId)
-  await ok(asEngineer('PUT', `/demands/${demandId}/visit`, { planned_at: `${inDays(4)}T09:30:00+03:00` }))
+  const agenda = await ok(asEngineer('GET', `/demands/${demandId}/visit/availability?start=${inDays(1)}`))
+  const days = agenda.days as { slots: { starts_at: string; available: boolean }[] }[]
+  const at = days.flatMap((d) => d.slots).find((s) => s.available)?.starts_at
+  expect(at).toBeTruthy()
+  await ok(asEngineer('PUT', `/demands/${demandId}/visit`, { planned_at: at }))
   await client.goto('/espace')
   await expect(client.getByRole('link', { name: /Visite technique Maison à Ivato/ })).toBeVisible()
   await client.goto(`${demandPath}?onglet=visite`)
-  await expect(client.getByText(/Rendez-vous le .*09:30/)).toBeVisible()
+  await expect(client.getByText('Visite programmée', { exact: true })).toBeVisible()
 
   const study = async (id: string, feasible: boolean) => {
+    elapsedVisitForTest(id)
     await ok(
       asEngineer('PUT', `/demands/${id}/study`, {
-        visit_date: inDays(0),
         soil_type: 'Latérite',
         observations: 'Observations de test.',
         recommendations: 'Recommandations de test.',

@@ -28,6 +28,7 @@ from sqlalchemy import text
 
 from app.ai.schemas import V2DetailsIn
 from app.ai.v2_catalog import DEFAULTS
+from app.construction import visits
 from app.core import clock
 from app.core.config import get_settings
 from app.core.security import hash_password
@@ -323,11 +324,14 @@ def main() -> int:
             continue  # 10 demandes attendent une affectation
         admins[i % 3].call("POST", f"/demands/{did}/assign", {"engineer_id": eng.id})
         if i < 45:
-            at = clock.utcnow() + timedelta(days=1 + i // 10, hours=1)
+            day = clock.today() + timedelta(days=1)
+            while not visits.slots(day):
+                day += timedelta(days=1)
+            at = visits.slots(day)[0]
             eng.call("PUT", f"/demands/{did}/visit", {"planned_at": at.isoformat()})
         if i < 40:
+            clock.shift(at + visits.LENGTH - clock.utcnow())
             study = {
-                "visit_date": clock.today().isoformat(),
                 "soil_type": rng.choice(["Latérite", "Argile", "Sable"]),
                 "observations": "Terrain accessible.",
             }
