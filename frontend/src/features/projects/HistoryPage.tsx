@@ -32,7 +32,8 @@ export function HistoryPage() {
   const events = query.data.filter((e) => !kind || e.kind === kind)
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-title3 font-semibold">Journal du chantier</h2>
         <ToolbarSelect
           label="Type d’événement"
           value={kind}

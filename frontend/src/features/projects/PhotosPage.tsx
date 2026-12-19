@@ -237,7 +237,7 @@ export function PhotosPage() {
             {days.map((day) => (
               <section key={day} aria-label={`Photos du ${day}`} className="flex flex-col gap-3">
                 <h3 className="text-headline font-semibold">{day}</h3>
-                <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                <ul className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                   {shown.map((photo, index) =>
                     formatDate(photo.created_at) === day ? (
                       <li key={photo.id} className="rounded-card border-separator overflow-hidden border">

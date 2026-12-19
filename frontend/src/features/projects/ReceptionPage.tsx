@@ -92,7 +92,8 @@ function handoverValue(field: string, value: unknown): string {
     if (field.endsWith('.due') || field === 'due') return formatDate(value)
     return value
   }
-  if (Array.isArray(value)) return value.length ? value.map((item) => handoverValue(field, item)).join(', ') : 'Aucun'
+  if (Array.isArray(value))
+    return value.length ? value.map((item) => handoverValue(field, item)).join(', ') : 'Aucun'
   if (typeof value === 'object') return JSON.stringify(value)
   if (typeof value === 'number' || typeof value === 'bigint') return value.toLocaleString('fr-FR')
   return 'Non renseignée'
@@ -244,6 +245,19 @@ export function ReceptionPage() {
     <div className="flex flex-col gap-5">
       {error && <Alert>{error}</Alert>}
       <SettingsSection padded title="Réception et remise">
+        <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {[
+            ['Réserves à traiter', state.reserves.filter((r) => r.status === 'open').length],
+            ['À contrôler', state.reserves.filter((r) => r.status === 'corrected').length],
+            ['Vérifiées', state.reserves.filter((r) => r.status === 'verified').length],
+            ['Version du dossier', state.version || 'En préparation'],
+          ].map(([label, value]) => (
+            <div className="bg-fill rounded-lg p-3" key={label}>
+              <p className="text-footnote text-label-2">{label}</p>
+              <strong>{value}</strong>
+            </div>
+          ))}
+        </div>
         <p>
           Responsable des contrôles — {project.engineer.first_name} {project.engineer.last_name}
         </p>
@@ -439,7 +453,7 @@ export function ReceptionPage() {
           <form
             key={form.kind + String(form.index)}
             onSubmit={(e) => void submit(e)}
-            className="flex flex-col gap-3"
+            className="bg-fill/40 grid gap-4 rounded-xl p-4"
           >
             {form.kind === 'prepare' && (
               <>
@@ -559,6 +573,26 @@ export function ReceptionPage() {
           </form>
         </SettingsSection>
       )}
+      <SettingsSection padded title="Clôture">
+        <ul className="grid gap-2 sm:grid-cols-2">
+          {[
+            ['Fin des travaux', project.actual_end_date],
+            ['Validation technique', state.prepared_at],
+            ['Réserves vérifiées', state.reserves.every((r) => r.status === 'verified')],
+            ['Remise enregistrée', state.delivery?.at],
+            ['Confirmation du client', state.acknowledged_at],
+            ['Dossier accepté', state.accepted_at],
+            ['PV définitif et clôture', project.closed_at],
+          ].map(([label, done]) => (
+            <li key={String(label)} className="border-separator border-b py-2">
+              {label} ·{' '}
+              <strong className={done ? 'text-accent' : 'text-label-2'}>
+                {done ? 'Validé' : 'En attente'}
+              </strong>
+            </li>
+          ))}
+        </ul>
+      </SettingsSection>
       <SettingsSection padded title="Historique de la réception">
         <ol>
           {state.history.map((event) => {

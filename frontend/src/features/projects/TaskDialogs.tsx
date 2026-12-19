@@ -141,7 +141,7 @@ export function TaskFormDialog({
       open
       onClose={onClose}
       title={title}
-      size="lg"
+      size="side"
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
@@ -321,7 +321,7 @@ export function ProgressDialog({
       open
       onClose={onClose}
       title={`Avancement — ${task.name}`}
-      size="lg"
+      size="side"
       footer={
         editable ? (
           <>

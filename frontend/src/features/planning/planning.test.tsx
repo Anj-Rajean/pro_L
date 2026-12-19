@@ -223,6 +223,15 @@ describe('Espace de planification', () => {
     expect(screen.getByRole('button', { name: /Mur nord/ })).toBeInTheDocument()
   })
 
+  it('replie puis déplie toutes les étapes et ouvre une sous-tâche', async () => {
+    const { user } = open()
+    await user.click(await screen.findByRole('button', { name: 'Tout replier' }))
+    expect(screen.queryByRole('button', { name: 'Toiture' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Tout déplier' }))
+    await user.click(screen.getByRole('button', { name: 'Ajouter une sous-tâche à Toiture' }))
+    expect(screen.getByRole('dialog', { name: /Sous-tâche de « Toiture »/ })).toBeInTheDocument()
+  })
+
   it('tableau : réduire une tâche masque ses sous-tâches', async () => {
     const { user } = open('?vue=tableau')
     await user.click(await screen.findByRole('button', { name: 'Réduire Murs' }))
@@ -294,6 +303,9 @@ describe('Espace de planification', () => {
     const { user } = open('?vue=calendrier')
     expect(await screen.findByRole('heading', { name: 'février 2027' })).toBeInTheDocument()
     expect(screen.getAllByRole('button', { name: 'Toiture' }).length).toBeGreaterThan(0)
+    await user.click(screen.getByRole('button', { name: 'Vue hebdomadaire' }))
+    expect(screen.getByRole('button', { name: 'Semaine suivante' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Vue mensuelle' }))
     await user.click(screen.getByRole('button', { name: 'Mois suivant' }))
     expect(screen.getByRole('heading', { name: 'mars 2027' })).toBeInTheDocument()
     expect(screen.getByText('Aucune tâche ce mois-ci.')).toBeInTheDocument()

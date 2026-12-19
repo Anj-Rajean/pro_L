@@ -32,9 +32,11 @@ export function CalendarView({ rows, today, onOpen }: ViewProps) {
     .sort((a, b) => a.start - b.start || b.end - a.end)
   const begin = dated.length ? Math.min(...dated.map((r) => r.start)) : today
   const end = dated.length ? Math.max(...dated.map((r) => r.end)) : today
-  const [month, setMonth] = useState(() => firstOfMonth(today >= begin && today <= end ? today : begin))
+  const [cursor, setCursor] = useState(today >= begin && today <= end ? today : begin)
+  const [weekly, setWeekly] = useState(false)
+  const month = weekly ? cursor - weekday(cursor) : firstOfMonth(cursor)
   const [expanded, setExpanded] = useState<number | null>(null)
-  const next = firstOfMonth(month, 1)
+  const next = weekly ? month + 7 : firstOfMonth(month, 1)
   const weeks: number[] = []
   for (let monday = month - weekday(month); monday < next; monday += 7) weeks.push(monday)
   const inMonth = dated.filter((r) => r.start < next && r.end >= month)
@@ -50,25 +52,28 @@ export function CalendarView({ rows, today, onOpen }: ViewProps) {
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-title3 font-semibold first-letter:uppercase" aria-live="polite">
-          {monthLabel(month)}
+          {weekly ? shortDay(month) + ' → ' + shortDay(month + 6) : monthLabel(month)}
         </h2>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" variant="secondary" aria-pressed={weekly} onClick={() => setWeekly(!weekly)}>
+            {weekly ? 'Vue mensuelle' : 'Vue hebdomadaire'}
+          </Button>
           <Button
             variant="secondary"
             size="sm"
-            aria-label="Mois précédent"
+            aria-label={weekly ? 'Semaine précédente' : 'Mois précédent'}
             icon={<ChevronLeft className="size-4" aria-hidden="true" />}
-            onClick={() => setMonth(firstOfMonth(month, -1))}
+            onClick={() => setCursor(weekly ? month - 7 : firstOfMonth(month, -1))}
           />
-          <Button variant="secondary" size="sm" onClick={() => setMonth(firstOfMonth(today))}>
+          <Button variant="secondary" size="sm" onClick={() => setCursor(today)}>
             Aujourd’hui
           </Button>
           <Button
             variant="secondary"
             size="sm"
-            aria-label="Mois suivant"
+            aria-label={weekly ? 'Semaine suivante' : 'Mois suivant'}
             icon={<ChevronRight className="size-4" aria-hidden="true" />}
-            onClick={() => setMonth(next)}
+            onClick={() => setCursor(next)}
           />
         </div>
       </div>
@@ -90,7 +95,9 @@ export function CalendarView({ rows, today, onOpen }: ViewProps) {
             </li>
           ))
         ) : (
-          <li className="text-body text-label-2 px-4 py-3">Aucune tâche ce mois-ci.</li>
+          <li className="text-body text-label-2 px-4 py-3">
+            {weekly ? 'Aucune tâche cette semaine.' : 'Aucune tâche ce mois-ci.'}
+          </li>
         )}
       </ul>
 

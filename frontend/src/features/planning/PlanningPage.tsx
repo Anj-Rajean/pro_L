@@ -1,4 +1,4 @@
-import { CalendarDays, Download, GanttChart, ListTree, Plus, RefreshCw } from 'lucide-react'
+import { Download, ListTree, Plus, RefreshCw } from 'lucide-react'
 import { useState, type ComponentType } from 'react'
 import { Navigate, useParams } from 'react-router'
 
@@ -17,7 +17,7 @@ import { formatDate, today as todayIso } from '@/lib/format'
 import { errorMessage } from '@/lib/forms'
 import { useUrlParams } from '@/lib/useUrlParams'
 
-import { formatAr, formatNumber, formatPercent } from '../business/labels'
+import { formatNumber, formatPercent } from '../business/labels'
 import { useCriticalPath, useProject } from '../business/queries'
 import { PredictionsSection } from '../projects/PredictionsSection'
 import { PlanningDialogs, type PlanningAction } from '../projects/PlanningDialogs'
@@ -34,7 +34,7 @@ import { TableView } from './TableView'
 import { TaskSheet } from './TaskSheet'
 
 const VIEWS: { key: string; label: string; view: ComponentType<ViewProps>; tree?: boolean }[] = [
-  { key: 'tableau', label: 'Tableau', view: TableView, tree: true },
+  { key: 'tableau', label: 'Tableau · Liste', view: TableView, tree: true },
   { key: 'synthese', label: 'Vue d’ensemble', view: OverviewView },
   { key: 'gantt', label: 'Gantt', view: GanttView, tree: true },
   { key: 'calendrier', label: 'Calendrier', view: CalendarView },
@@ -44,7 +44,7 @@ const VIEWS: { key: string; label: string; view: ComponentType<ViewProps>; tree?
 
 function Figure({ label, value, danger }: { label: string; value: string; danger?: boolean }) {
   return (
-    <div className="rounded-card border-separator bg-surface px-4 py-3 shadow-card">
+    <div className="rounded-card border-separator bg-surface shadow-card px-4 py-3">
       <dt className="text-footnote text-label-2">{label}</dt>
       <dd className={cn('text-headline font-semibold tabular-nums', danger && 'text-danger')}>{value}</dd>
     </div>
@@ -80,6 +80,14 @@ export function PlanningPage() {
   const View = current?.view ?? OverviewView
   const rows = current?.tree ? withAncestors(all, kept) : kept
   const opened = all.find((r) => r.task.id === sheet)
+  const leaves = project.tasks.filter((t) => !t.has_children && !t.archive_reason)
+  const completedStages = project.stages.filter((stage) => {
+    const tasks = leaves.filter((t) => t.stage_id === stage.id)
+    return (
+      tasks.length > 0 &&
+      tasks.every((t) => t.status === 'terminee' && t.progress === 100 && !!t.validated_at)
+    )
+  })
   const late = all.filter((r) => !r.task.has_children && r.task.is_late).length
   const missing = path.data?.missing ?? []
   const firstStage = project.stages[0]
@@ -93,18 +101,15 @@ export function PlanningPage() {
   const reset = () => update((next) => FILTER_KEYS.forEach((key) => next.delete(key)))
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="border-separator bg-surface rounded-card flex flex-wrap items-center justify-between gap-4 border px-5 py-4 shadow-card">
-        <div>
-          <p className="text-footnote text-label-2 uppercase tracking-wide">Projet {project.reference}</p>
-          <h2 className="text-title3 font-semibold">{project.name}</h2>
-          <p className="text-body text-label-2">Planning des travaux · {project.city}</p>
-        </div>
+    <div className="flex min-w-0 flex-col gap-4">
+      <div className="border-separator bg-surface rounded-card shadow-card flex flex-wrap items-center justify-between gap-4 border px-5 py-4">
+        <h2 className="text-title3 font-semibold">Planning des travaux</h2>
         <div className="flex flex-wrap gap-2 print:hidden">
           {manage ? (
             <>
               {firstStage ? (
                 <Button
+                  data-new-task
                   icon={<Plus className="size-4" aria-hidden="true" />}
                   onClick={() =>
                     setPending({ kind: 'task', state: { mode: 'create', stage: firstStage, parent: null } })
@@ -165,24 +170,17 @@ export function PlanningPage() {
           ) : null}
         </div>
       </div>
-      {project.status !== 'annule' && (manage || project.predictions.length > 0) ? (
-        <PredictionsSection project={project} />
-      ) : null}
-      <ProjectEstimatesSection
-        project={project}
-        onOpen={(target) => setPending({ kind: 'estimate', target })}
-      />
       <Card className="border-0 bg-transparent p-0 shadow-none">
         <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-          <Figure label="Budget contractuel" value={formatAr(project.budget)} />
+          <Figure
+            label="Tâches terminées"
+            value={`${leaves.filter((t) => t.status === 'terminee').length} / ${leaves.length}`}
+          />
           <Figure
             label="Avancement des travaux"
             value={project.progress_available === false ? 'À planifier' : formatPercent(project.progress)}
           />
-          <Figure
-            label="Travaux à terminer ou contrôler"
-            value={String(project.work_blockers?.length ?? 0)}
-          />
+          <Figure label="Étapes vérifiées" value={`${completedStages.length} / ${project.stages.length}`} />
           <Figure label="Fin prévue" value={formatDate(project.planned_end_date)} />
           <Figure
             label="Durée minimale"
@@ -201,13 +199,9 @@ export function PlanningPage() {
           les durées de référence.
         </Alert>
       ) : null}
-      <div className="border-separator bg-surface rounded-card flex items-center gap-2 overflow-x-auto border px-3 shadow-card">
+      <div className="border-separator bg-surface rounded-card shadow-card flex items-center gap-2 overflow-x-auto border px-3">
         <ListTree className="text-accent size-4 shrink-0" aria-hidden="true" />
         <TabNav label="Vues du planning" items={items} />
-        <div className="ml-auto hidden shrink-0 items-center gap-1 text-footnote text-label-2 lg:flex">
-          <GanttChart className="size-4" aria-hidden="true" /> Gantt
-          <CalendarDays className="ml-2 size-4" aria-hidden="true" /> Calendrier
-        </div>
       </div>
       {all.length === 0 && (active !== 'tableau' || !firstStage) ? (
         <EmptyState
@@ -254,6 +248,13 @@ export function PlanningPage() {
           )}
         </>
       )}
+      {project.status !== 'annule' && (manage || project.predictions.length > 0) ? (
+        <PredictionsSection project={project} />
+      ) : null}
+      <ProjectEstimatesSection
+        project={project}
+        onOpen={(target) => setPending({ kind: 'estimate', target })}
+      />
       {opened ? (
         <TaskSheet
           project={project}

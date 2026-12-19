@@ -38,6 +38,7 @@ export function PlanningToolbar({
           label="Rechercher une tâche"
           hideLabel
           type="search"
+          data-task-search
           placeholder="Rechercher une tâche ou une étape"
           maxLength={100}
           value={value('q')}

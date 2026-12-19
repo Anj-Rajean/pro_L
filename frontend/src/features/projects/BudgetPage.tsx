@@ -17,7 +17,8 @@ export function BudgetPage() {
   const simulations = useSimulations(project.client.id === user?.id && can('simulations.run'))
   const simulation = simulations.data?.find((s) => s.demands.some((d) => d.id === project.request_id))
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex min-w-0 flex-col gap-5">
+      <h2 className="text-title3 font-semibold">Finances du chantier</h2>
       <MetricGrid label="Budget du projet">
         <MetricCard
           label="Montant du devis accepté"
@@ -25,6 +26,13 @@ export function BudgetPage() {
           detail="Montant contractuel"
           to={`/devis/${project.quote_id}`}
         />
+        {quote.data?.amendments?.length ? (
+          <MetricCard
+            label="Devis initial TTC"
+            value={formatAr(quote.data.total)}
+            to={'/devis/' + project.quote_id}
+          />
+        ) : null}
         {project.labor?.length ? (
           <>
             <MetricCard

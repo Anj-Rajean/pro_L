@@ -46,6 +46,22 @@ export function ProjectOverviewPage() {
           danger={project.late_tasks > 0}
           to={`${base}/planning`}
         />
+        <MetricCard
+          label="Tâches terminées"
+          value={
+            project.tasks.filter((t) => !t.archive_reason && !t.has_children && t.status === 'terminee')
+              .length
+          }
+          to={base + '/planning'}
+        />
+        {project.can_manage && (
+          <MetricCard label="Affectations" value={project.labor?.length ?? 0} to={base + '/ouvriers'} />
+        )}
+        <MetricCard
+          label="Réserves à vérifier"
+          value={project.handover?.reserves.filter((r) => r.status !== 'verified').length ?? '—'}
+          to={base + '/reception'}
+        />
       </MetricGrid>
       {project.warnings.length ? (
         <Alert tone="warning" title="Points d’attention">

@@ -1,12 +1,4 @@
-import {
-  CalendarDays,
-  Ellipsis,
-  FolderOpen,
-  LayoutDashboard,
-  Wallet,
-  CheckCircle2,
-  type LucideIcon,
-} from 'lucide-react'
+import { Ellipsis } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, Outlet, useLocation, useNavigate, useParams } from 'react-router'
 
@@ -14,7 +6,6 @@ import { Breadcrumb } from '@/components/ui/Breadcrumb'
 import { Button, buttonClass } from '@/components/ui/Button'
 import { Dialog } from '@/components/ui/Dialog'
 import { Dropdown, type DropdownItem } from '@/components/ui/Dropdown'
-import { Select } from '@/components/ui/Select'
 import { Textarea } from '@/components/ui/Input'
 import { PageHeader } from '@/components/ui/Settings'
 import { PageSkeleton } from '@/components/ui/Skeleton'
@@ -27,22 +18,23 @@ import { formatDate, formatDateTime } from '@/lib/format'
 import { PersonDetailsButton } from '../demands/PersonDetailsButton'
 import { ProjectEditDialog, ProjectCancelDialog } from './ProjectDialogs'
 
-import { PROJECT_STATUS } from '../business/labels'
+import { formatPercent, PROJECT_STATUS } from '../business/labels'
 import { useProject } from '../business/queries'
 import { StatusBadge } from '../business/StatusBadge'
 import type { ProjectDetail } from '../business/types'
 import { useProjectAction } from './useProjectAction'
 
 const TABS = [
-  ['', 'Vue d’ensemble'],
-  ['planning', 'Planning'],
-  ['budget', 'Budget'],
-  ['materiaux', 'Matériaux'],
-  ['photos', 'Photographies'],
-  ['documents', 'Documents'],
-  ['historique', 'Historique'],
-  ['reception', 'Réception'],
+  ['', 'Vue générale', 'a'],
+  ['planning', 'Travaux', 't'],
+  ['materiaux', 'Matériaux', 'm'],
+  ['ouvriers', 'Ouvriers', 'o'],
+  ['budget', 'Finances', 'f'],
+  ['historique', 'Journal', 'j'],
+  ['photos', 'Photos', 'p'],
+  ['reception', 'Réception', 'r'],
 ] as const
+const internal = new Set(['materiaux', 'ouvriers', 'budget'])
 
 type Transition = 'demarrer' | 'suspendre' | 'reprendre' | 'terminer' | 'rouvrir'
 const TRANSITIONS: Record<string, { action: Transition; label: string; confirm: string }[]> = {
@@ -142,34 +134,6 @@ function TransitionDialog({
 
 /** En-tête, fil d'Ariane et onglets communs à toutes les pages d'un projet. */
 
-type ProjectGroup = { key: string; label: string; to: string; icon: LucideIcon; children: [string, string][] }
-const GROUPS: [ProjectGroup, ...ProjectGroup[]] = [
-  { key: 'summary', label: 'Vue d’ensemble', to: '', icon: LayoutDashboard, children: [] },
-  { key: 'planning', label: 'Travaux', to: 'planning', icon: CalendarDays, children: [] },
-  {
-    key: 'finance',
-    label: 'Ressources et coûts',
-    to: 'budget',
-    icon: Wallet,
-    children: [
-      ['budget', 'Budget'],
-      ['materiaux', 'Matériaux'],
-    ],
-  },
-  {
-    key: 'file',
-    label: 'Journal',
-    to: 'documents',
-    icon: FolderOpen,
-    children: [
-      ['documents', 'Documents'],
-      ['photos', 'Photographies'],
-      ['historique', 'Historique'],
-    ],
-  },
-  { key: 'reception', label: 'Réception', to: 'reception', icon: CheckCircle2, children: [] },
-]
-
 export function ProjectLayout() {
   const { id = '' } = useParams()
   const navigate = useNavigate()
@@ -182,6 +146,15 @@ export function ProjectLayout() {
   const sequence = useRef(0)
   useEffect(() => {
     const keyboard = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
+        const form = document.querySelector<HTMLFormElement>('dialog[open] form[data-planning-form]')
+        if (form) {
+          event.preventDefault()
+          if (!event.repeat) form.requestSubmit()
+        }
+        return
+      }
+      if (document.querySelector('dialog[open]') || event.repeat) return
       if (
         event.ctrlKey ||
         event.metaKey ||
@@ -190,15 +163,26 @@ export function ProjectLayout() {
           event.target.closest('input,textarea,select,[contenteditable="true"],[role="dialog"]'))
       )
         return
-      const destinations: Record<string, string> = { t: 'planning', r: 'reception', m: 'materiaux' }
       const key = event.key.toLowerCase()
+      if (key === 'n' || key === '/') {
+        const target = document.querySelector<HTMLElement>(
+          key === 'n' ? '[data-new-task]' : 'input[data-task-search]',
+        )
+        if (target) {
+          event.preventDefault()
+          if (key === 'n') target.click()
+          else target.focus()
+        }
+        return
+      }
+      const tab = TABS.find((t) => t[2] === key)
       if (
         Date.now() - sequence.current < 1500 &&
-        destinations[key] &&
-        !(key === 'm' && user?.role_kind === 'CLIENT')
+        tab &&
+        !(internal.has(tab[0]) && user?.role_kind === 'CLIENT')
       ) {
         event.preventDefault()
-        void navigate('/projets/' + id + '/' + destinations[key])
+        void navigate('/projets/' + id + (tab[0] ? '/' + tab[0] : ''))
         sequence.current = 0
       } else sequence.current = key === 'g' ? Date.now() : 0
     }
@@ -210,11 +194,9 @@ export function ProjectLayout() {
   const project = query.data,
     base = `/projets/${project.id}`,
     current = pathname.slice(base.length + 1).replace(/\/$/, '')
-  const tab = TABS.find(([key]) => key === current) ?? TABS[0]
-  const group =
-    GROUPS.find((g) => g.to === current || g.children.some(([key]) => key === current)) ?? GROUPS[0]
-  const isClient = project.client.id === user?.id
-  const groups = GROUPS.filter((g) => !isClient || g.key !== 'finance')
+  const tab = TABS.find(([key]) => key === current) ?? ['documents', 'Documents']
+  const isClient = project.client.id === user?.id || user?.role_kind === 'CLIENT'
+  const groups = TABS.filter(([key]) => !isClient || !internal.has(key))
   const engineerActions = project.can_manage || project.can_reopen ? (TRANSITIONS[project.status] ?? []) : []
   let primary: ReactNode = null
   let selectedAction: Transition | undefined
@@ -267,21 +249,33 @@ export function ProjectLayout() {
       destructive: true,
       separated: true,
     })
-  const nextAction = project.status === 'planifie'
-    ? project.tasks.length === 0
-      ? 'Établir le planning du projet'
-      : 'Valider le démarrage des travaux'
-    : project.status === 'en_cours'
-      ? project.work_blockers?.length
-        ? 'Traiter les blocages signalés'
-        : project.progress < 100
-          ? 'Mettre à jour l’avancement des travaux'
-          : 'Préparer la réception'
-      : project.status === 'termine'
-        ? 'Finaliser la réception et la clôture'
-        : 'Consulter les prochaines actions du dossier'
+  const nextAction = project.closed_at
+    ? 'Projet clôturé'
+    : project.status === 'annule'
+      ? 'Dossier en lecture seule'
+      : project.status === 'suspendu'
+        ? 'Reprendre les travaux'
+        : project.handover?.pdf_error
+          ? 'Relancer le PV'
+          : project.handover?.dispute
+            ? 'Corriger le dossier contesté'
+            : project.handover?.delivery && !project.handover.accepted_at
+              ? 'Décision du client attendue'
+              : project.status === 'planifie'
+                ? project.tasks.length === 0
+                  ? 'Établir le planning du projet'
+                  : 'Valider le démarrage des travaux'
+                : project.status === 'en_cours'
+                  ? project.work_blockers?.length
+                    ? 'Terminer ou vérifier les tâches restantes'
+                    : project.progress < 100
+                      ? 'Mettre à jour l’avancement des travaux'
+                      : 'Préparer la réception'
+                  : project.status === 'termine'
+                    ? 'Finaliser la réception et la clôture'
+                    : 'Consulter les prochaines actions du dossier'
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       <Breadcrumb
         items={[
           ...(isClient ? [{ label: 'Mon espace', to: '/espace' }] : []),
@@ -331,13 +325,28 @@ export function ProjectLayout() {
           <span className="text-label-2">{project.actual_end_date ? 'Fin réelle' : 'Fin prévue'} : </span>
           <strong>{formatDate(project.actual_end_date ?? project.planned_end_date)}</strong>
         </p>
+        <p>
+          Avancement ·{' '}
+          <strong>
+            {project.progress_available === false ? 'À planifier' : formatPercent(project.progress)}
+          </strong>
+        </p>
+        <p>
+          Client · {project.client.first_name} {project.client.last_name}
+        </p>
       </div>
       <div className="border-accent/30 bg-accent-soft text-body flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3">
         <div>
-          <p className="text-footnote text-accent font-semibold uppercase tracking-wide">Prochaine action</p>
+          <p className="text-footnote text-accent font-semibold tracking-wide uppercase">Prochaine action</p>
           <p className="font-semibold">{nextAction}</p>
         </div>
-        {primary ? <span className="text-footnote text-label-2">Action disponible ci-dessus</span> : null}
+        {primary ? (
+          <span className="text-footnote text-label-2">
+            {project.handover?.delivery && !project.handover.accepted_at && !project.handover.dispute
+              ? 'Client'
+              : 'Ingénieur responsable'}
+          </span>
+        ) : null}
       </div>
       {project.status === 'annule' ? (
         <Alert tone="warning" title="Projet annulé — consultation uniquement">
@@ -347,67 +356,42 @@ export function ProjectLayout() {
           </p>
         </Alert>
       ) : null}
-      {/* Jakob et Gestalt : repères stables, regroupement des finances et du dossier. */}
-      <div className="grid items-start gap-6 lg:grid-cols-[12rem_minmax(0,1fr)]">
-        <aside className="lg:sticky lg:top-28 print:hidden">
-          <div className="lg:hidden">
-            <Select
-              label="Rubrique du projet"
-              value={group.to}
-              options={groups.map((g) => ({ value: g.to, label: g.label }))}
-              onChange={(e) => {
-                const link = base + (e.target.value ? `/${e.target.value}` : '')
-                void navigate(link)
-              }}
-            />
-          </div>
-          <nav
-            aria-label="Rubriques du projet"
-            className="border-separator bg-surface hidden flex-col gap-1 rounded-xl border p-2 lg:flex"
-          >
-            {groups.map((g) => {
-              const Icon = g.icon
-              return (
-                <Link
-                  key={g.key}
-                  to={g.to ? `${base}/${g.to}` : base}
-                  aria-current={group === g ? 'page' : undefined}
-                  className={`rounded-control text-body flex min-h-11 items-center gap-3 px-3 py-3 font-semibold ${group === g ? 'bg-accent-soft text-accent' : 'hover:bg-fill'}`}
-                >
-                  <Icon className="size-4 shrink-0" />
-                  {g.label}
-                </Link>
-              )
-            })}
-          </nav>
-          <div className="mt-4 hidden flex-col items-start gap-1 lg:flex">
-            <p className="text-footnote text-label-2 mb-1">Contacts du dossier</p>
-            {user?.role_kind !== 'CLIENT' ? (
-              <PersonDetailsButton requestId={project.request_id} person={project.client} kind="client" />
-            ) : null}
-            {user?.role_kind !== 'ENGINEER' ? (
-              <PersonDetailsButton requestId={project.request_id} person={project.engineer} kind="engineer" />
-            ) : null}
-          </div>
-        </aside>
-        <div className="flex min-w-0 flex-col gap-5">
-          {/* Hick : seuls les sous-onglets du groupe choisi sont affichés. */}
-          {group.children.length ? (
-            <TabNav
-              label={group.key === 'finance' ? 'Rubriques financières' : 'Rubriques du dossier'}
-              items={group.children.map(([key, label]) => ({
-                to: `${base}/${key}`,
-                label,
-                active: current === key,
-              }))}
-            />
-          ) : null}
-          <details className="text-footnote">
-            <summary>Aide aux raccourcis</summary>G puis T pour Travaux, G puis R pour Réception
-            {!isClient && ', G puis M pour Matériaux'}. Les raccourcis sont désactivés pendant la saisie.
-          </details>
-          <Outlet context={project} />
-        </div>
+      <div className="bg-surface sticky top-20 z-10 min-w-0">
+        <TabNav
+          label="Rubriques du projet"
+          items={groups.map(([key, label]) => ({
+            label,
+            to: key ? base + '/' + key : base,
+            active: current === key,
+          }))}
+        />
+      </div>
+      <div className="text-footnote flex flex-wrap items-center gap-3">
+        <Link className="text-accent" to={base + '/documents'}>
+          Documents
+        </Link>
+        {!isClient && (
+          <Link className="text-accent" to={base + '/budget'}>
+            Ressources et coûts
+          </Link>
+        )}
+        {user?.role_kind !== 'CLIENT' && (
+          <PersonDetailsButton requestId={project.request_id} person={project.client} kind="client" />
+        )}
+        {user?.role_kind !== 'ENGINEER' && (
+          <PersonDetailsButton requestId={project.request_id} person={project.engineer} kind="engineer" />
+        )}
+        <details className="ml-auto">
+          <summary>Aide aux raccourcis</summary>
+          {groups.map(([key, label, k]) => (
+            <p key={key}>
+              G puis {k.toUpperCase()} · {label}
+            </p>
+          ))}
+        </details>
+      </div>
+      <div className="min-w-0">
+        <Outlet context={project} />
       </div>
       {transition ? (
         <TransitionDialog project={project} transition={transition} onClose={() => setTransition(null)} />

@@ -1,6 +1,6 @@
 import { Search } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useMatch } from 'react-router'
 
 import { Dialog } from '@/components/ui/Dialog'
 import { Skeleton } from '@/components/ui/Skeleton'
@@ -8,7 +8,7 @@ import { ErrorState } from '@/components/ui/States'
 import { useAuth } from '@/lib/auth'
 import { includesAll } from '@/lib/text'
 
-import { useDemands, useProjects, useQuotes, useSimulations } from '../business/queries'
+import { useDemands, useProject, useProjects, useQuotes, useSimulations } from '../business/queries'
 
 const LIMIT = 5
 
@@ -33,6 +33,8 @@ function SearchResults({ onClose }: { onClose: () => void }) {
   const demands = useDemands('', demanded)
   const quotes = useQuotes(quoted)
   const projects = useProjects(built)
+  const match = useMatch('/projets/:id/*')
+  const project = useProject(built && match ? (match.params.id ?? null) : null).data
   const queries = [
     ...(simulated ? [simulations] : []),
     ...(demanded ? [demands] : []),
@@ -42,6 +44,17 @@ function SearchResults({ onClose }: { onClose: () => void }) {
   const failed = queries.find((query) => query.isError)
 
   const all: [string, Result[]][] = [
+    [
+      'Tâches du projet',
+      project
+        ? project.tasks.map((task) => ({
+            id: task.id,
+            title: task.name,
+            detail: project.name,
+            to: '/projets/' + project.id + '/planning?task=' + task.id,
+          }))
+        : [],
+    ],
     [
       'Projets',
       (projects.data ?? []).map((p) => ({

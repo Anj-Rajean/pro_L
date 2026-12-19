@@ -79,7 +79,7 @@ export function MaterialDialog({
       open
       onClose={onClose}
       title={material ? `Modifier « ${material.name} »` : 'Nouveau matériau'}
-      size="lg"
+      size="side"
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
