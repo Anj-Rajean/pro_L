@@ -1,4 +1,4 @@
-import { Download, Plus, RefreshCw } from 'lucide-react'
+import { CalendarDays, Download, GanttChart, ListTree, Plus, RefreshCw } from 'lucide-react'
 import { useState, type ComponentType } from 'react'
 import { Navigate, useParams } from 'react-router'
 
@@ -44,7 +44,7 @@ const VIEWS: { key: string; label: string; view: ComponentType<ViewProps>; tree?
 
 function Figure({ label, value, danger }: { label: string; value: string; danger?: boolean }) {
   return (
-    <div>
+    <div className="rounded-card border-separator bg-surface px-4 py-3 shadow-card">
       <dt className="text-footnote text-label-2">{label}</dt>
       <dd className={cn('text-headline font-semibold tabular-nums', danger && 'text-danger')}>{value}</dd>
     </div>
@@ -94,8 +94,12 @@ export function PlanningPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-title3 font-semibold">Planning des travaux</h2>
+      <div className="border-separator bg-surface rounded-card flex flex-wrap items-center justify-between gap-4 border px-5 py-4 shadow-card">
+        <div>
+          <p className="text-footnote text-label-2 uppercase tracking-wide">Projet {project.reference}</p>
+          <h2 className="text-title3 font-semibold">{project.name}</h2>
+          <p className="text-body text-label-2">Planning des travaux · {project.city}</p>
+        </div>
         <div className="flex flex-wrap gap-2 print:hidden">
           {manage ? (
             <>
@@ -168,8 +172,8 @@ export function PlanningPage() {
         project={project}
         onOpen={(target) => setPending({ kind: 'estimate', target })}
       />
-      <Card>
-        <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+      <Card className="border-0 bg-transparent p-0 shadow-none">
+        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           <Figure label="Budget contractuel" value={formatAr(project.budget)} />
           <Figure
             label="Avancement des travaux"
@@ -197,7 +201,14 @@ export function PlanningPage() {
           les durées de référence.
         </Alert>
       ) : null}
-      <TabNav label="Vues du planning" items={items} />
+      <div className="border-separator bg-surface rounded-card flex items-center gap-2 overflow-x-auto border px-3 shadow-card">
+        <ListTree className="text-accent size-4 shrink-0" aria-hidden="true" />
+        <TabNav label="Vues du planning" items={items} />
+        <div className="ml-auto hidden shrink-0 items-center gap-1 text-footnote text-label-2 lg:flex">
+          <GanttChart className="size-4" aria-hidden="true" /> Gantt
+          <CalendarDays className="ml-2 size-4" aria-hidden="true" /> Calendrier
+        </div>
+      </div>
       {all.length === 0 && (active !== 'tableau' || !firstStage) ? (
         <EmptyState
           title="Aucune tâche"
