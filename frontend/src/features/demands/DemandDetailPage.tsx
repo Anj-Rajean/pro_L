@@ -107,7 +107,12 @@ function Summary({ demand, isClient }: { demand: DemandDetail; isClient: boolean
               demand.project_id ? { status: 'en_cours' } : undefined,
             )}
           />
-          {next ? <p className="text-body text-label-2">{next}</p> : null}
+          {next ? (
+            <p className="bg-accent-soft text-body rounded-lg p-3">
+              <strong className="text-accent block">Prochaine action</strong>
+              {next}
+            </p>
+          ) : null}
           {pending && isClient ? (
             <div className="rounded-control bg-warning-soft flex flex-wrap items-center justify-between gap-3 p-4">
               <p className="text-body font-semibold">Un devis attend votre réponse.</p>

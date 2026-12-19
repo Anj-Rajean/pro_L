@@ -256,82 +256,102 @@ function SimulationForm({
   return (
     <>
       {!ready ? <Alert tone="warning">Les modèles ne sont pas installés sur ce serveur.</Alert> : null}
-      <Card>
-        <form ref={formRef} noValidate onSubmit={onSubmit} className="flex flex-col gap-6">
-          <p className="text-footnote text-label-2">
-            Les autres paramètres du modèle (année, sol, accès au chantier, équipements) reprennent les
-            valeurs de la maison de référence. Vous pourrez les ajuster dans la simulation avancée.
-          </p>
-          {error ? (
-            <div ref={errorRef} tabIndex={-1} className="scroll-mt-28 focus:outline-none">
-              <Alert>{error}</Alert>
-            </div>
-          ) : null}
-          {ESSENTIAL_SECTIONS.map((section) => (
-            <V2FieldSection
-              key={section.title}
-              title={section.title}
-              fields={section.fields}
-              catalog={catalog}
-              values={values}
-              onChange={handleValues}
-              errors={fieldErrors}
-            />
-          ))}
-          <div className="estimate-actions">
-            <Link
-              to={`/simulation/ia?${v2QueryString(values)}`}
-              className="text-accent text-footnote font-medium hover:underline"
-            >
-              Saisir toutes les variables du modèle
-            </Link>
-            <Button type="submit" loading={busy} icon={<Calculator size={17} aria-hidden="true" />}>
-              Estimer
-            </Button>
-          </div>
-        </form>
-      </Card>
-      {result && predictionInput ? (
-        <div ref={feedbackRef} tabIndex={-1} className="scroll-mt-28 focus:outline-none">
-          <Card>
-            <EstimateSummary result={result} surface={predictionInput.surface} />
-            {canSave ? (
-              <div className="border-separator mt-6 border-t pt-6">
-                <p className="text-footnote text-label-2 mb-3">
-                  La sauvegarde conserve les caractéristiques de la simulation et les paramètres du modèle
-                  utilisés. Vous pourrez la retrouver dans « Mes simulations ».
-                </p>
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-                  <Input
-                    label="Nom de la simulation (facultatif)"
-                    value={label}
-                    maxLength={120}
-                    onChange={(e) => setLabel(e.target.value)}
-                    className="sm:min-w-72"
-                  />
-                  <Button variant="secondary" disabled={save.isPending} onClick={() => void onSave('list')}>
-                    Enregistrer
-                  </Button>
-                  {canRequest ? (
-                    <Button disabled={save.isPending} onClick={() => void onSave('request')}>
-                      Enregistrer et demander une étude
-                    </Button>
-                  ) : null}
-                </div>
-              </div>
-            ) : !signedIn ? (
-              <div className="border-separator mt-6 border-t pt-6">
-                <p className="text-body text-label-2">
-                  <Link to="/inscription" className="text-accent font-semibold hover:underline">
-                    Créez un compte
-                  </Link>{' '}
-                  pour enregistrer vos simulations et demander une étude à un ingénieur.
-                </p>
+      <div className="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <Card>
+          <form ref={formRef} noValidate onSubmit={onSubmit} className="flex flex-col gap-6">
+            <p className="text-footnote text-label-2">
+              Les autres paramètres du modèle (année, sol, accès au chantier, équipements) reprennent les
+              valeurs de la maison de référence. Vous pourrez les ajuster dans la simulation avancée.
+            </p>
+            {error ? (
+              <div ref={errorRef} tabIndex={-1} className="scroll-mt-28 focus:outline-none">
+                <Alert>{error}</Alert>
               </div>
             ) : null}
-          </Card>
-        </div>
-      ) : null}
+            {ESSENTIAL_SECTIONS.map((section) => (
+              <V2FieldSection
+                key={section.title}
+                title={section.title}
+                fields={section.fields}
+                catalog={catalog}
+                values={values}
+                onChange={handleValues}
+                errors={fieldErrors}
+              />
+            ))}
+            <div className="estimate-actions flex-wrap">
+              <Button
+                variant="plain"
+                onClick={() => {
+                  handleValues(classicInitial(catalog, new URLSearchParams()).values)
+                  setFieldErrors({})
+                  setLabel('')
+                }}
+              >
+                Réinitialiser
+              </Button>
+              <Link
+                to={`/simulation/ia?${v2QueryString(values)}`}
+                className="text-accent text-footnote font-medium hover:underline"
+              >
+                Saisir toutes les variables du modèle
+              </Link>
+              <Button type="submit" loading={busy} icon={<Calculator size={17} aria-hidden="true" />}>
+                Estimer
+              </Button>
+            </div>
+          </form>
+        </Card>
+        {result && predictionInput ? (
+          <div ref={feedbackRef} tabIndex={-1} className="scroll-mt-28 focus:outline-none">
+            <Card>
+              <EstimateSummary result={result} surface={predictionInput.surface} />
+              {canSave ? (
+                <div className="border-separator mt-6 border-t pt-6">
+                  <p className="text-footnote text-label-2 mb-3">
+                    La sauvegarde conserve les caractéristiques de la simulation et les paramètres du modèle
+                    utilisés. Vous pourrez la retrouver dans « Mes simulations ».
+                  </p>
+                  <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
+                    <Input
+                      label="Nom de la simulation (facultatif)"
+                      value={label}
+                      maxLength={120}
+                      onChange={(e) => setLabel(e.target.value)}
+                      className="w-full"
+                    />
+                    <Button variant="secondary" disabled={save.isPending} onClick={() => void onSave('list')}>
+                      Enregistrer
+                    </Button>
+                    {canRequest ? (
+                      <Button disabled={save.isPending} onClick={() => void onSave('request')}>
+                        Enregistrer et demander une étude
+                      </Button>
+                    ) : null}
+                  </div>
+                </div>
+              ) : !signedIn ? (
+                <div className="border-separator mt-6 border-t pt-6">
+                  <p className="text-body text-label-2">
+                    <Link to="/inscription" className="text-accent font-semibold hover:underline">
+                      Créez un compte
+                    </Link>{' '}
+                    pour enregistrer vos simulations et demander une étude à un ingénieur.
+                  </p>
+                </div>
+              ) : null}
+            </Card>
+          </div>
+        ) : (
+          <aside className="border-separator text-body text-label-2 rounded-xl border border-dashed p-6">
+            <h2 className="text-headline text-label font-semibold">Votre estimation</h2>
+            <p className="mt-2">
+              Le budget et la durée apparaîtront ici après le calcul. Ces indications restent à valider par un
+              ingénieur.
+            </p>
+          </aside>
+        )}
+      </div>
     </>
   )
 }

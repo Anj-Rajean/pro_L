@@ -94,139 +94,145 @@ export function QuoteEditor({
         <PdfButton quote={quote} disabled={pending} />
       </div>
       {error && <Alert>{error}</Alert>}
-      <div hidden={previewing}>
-        <div className="grid gap-4">
-          <Button
-            variant="secondary"
-            className="justify-start"
-            aria-expanded={details}
-            onClick={() => setDetails(!details)}
-          >
-            Informations
-          </Button>
-          {details ? (
-            values.details ? (
-              <div className="flex flex-col gap-5">
-                <p className="text-body text-label-2">
-                  Informations préremplies du dossier. Les corrections restent propres à cette version du
-                  devis.
-                </p>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  {DETAIL_FIELDS.map((f) => (
-                    <Input
-                      key={f.key}
-                      label={f.label}
-                      error={formState.errors.details?.[f.key]?.message}
-                      {...register(`details.${f.key}`)}
+      <div className="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_19rem]">
+        <div className="min-w-0">
+          <div hidden={previewing}>
+            <div className="grid gap-4">
+              <Button
+                variant="secondary"
+                className="justify-start"
+                aria-expanded={details}
+                onClick={() => setDetails(!details)}
+              >
+                Informations
+              </Button>
+              {details ? (
+                values.details ? (
+                  <div className="flex flex-col gap-5">
+                    <p className="text-body text-label-2">
+                      Informations préremplies du dossier. Les corrections restent propres à cette version du
+                      devis.
+                    </p>
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      {DETAIL_FIELDS.map((f) => (
+                        <Input
+                          key={f.key}
+                          label={f.label}
+                          error={formState.errors.details?.[f.key]?.message}
+                          {...register(`details.${f.key}`)}
+                        />
+                      ))}
+                    </div>
+                    <Textarea
+                      label="Objet et description des travaux"
+                      rows={4}
+                      error={formState.errors.details?.description?.message}
+                      {...register('details.description')}
                     />
-                  ))}
-                </div>
-                <Textarea
-                  label="Objet et description des travaux"
-                  rows={4}
-                  error={formState.errors.details?.description?.message}
-                  {...register('details.description')}
-                />
-              </div>
-            ) : (
-              <p className="text-body text-label-2">
-                Les coordonnées de ce devis historique sont consultables dans le dossier d’origine.
-              </p>
-            )
-          ) : null}
+                  </div>
+                ) : (
+                  <p className="text-body text-label-2">
+                    Les coordonnées de ce devis historique sont consultables dans le dossier d’origine.
+                  </p>
+                )
+              ) : null}
 
-          <EditableLots quote={quote} form={form} values={values} />
-          <Button
-            variant="secondary"
-            className="justify-start"
-            aria-expanded={terms}
-            onClick={() => setTerms(!terms)}
-          >
-            Conditions et montants
-          </Button>
-          {terms ? (
-            <div className="flex flex-col gap-6">
-              {/* Gestalt : TVA, remise et acompte sont réunis, avec leur base de calcul explicite. */}
-              <div className="grid gap-4 sm:grid-cols-3">
-                <Input
-                  label="TVA (%)"
-                  type="number"
-                  step="0.01"
-                  min={0}
-                  max={100}
-                  hint="Taux proposé à la création, ajustable pour ce devis."
-                  error={formState.errors.tax_rate?.message}
-                  {...register('tax_rate', { valueAsNumber: true })}
-                />
-                <Select label="Type de remise" options={KINDS} {...register('discount_kind')} />
-                <Input
-                  label={values.discount_kind === 'amount' ? 'Remise (Ar HT)' : 'Remise (%)'}
-                  type="number"
-                  step="0.01"
-                  error={formState.errors.discount_value?.message}
-                  {...register('discount_value', { valueAsNumber: true })}
-                />
-                <Select label="Type d’acompte" options={KINDS} {...register('deposit_kind')} />
-                <Input
-                  label={
-                    values.deposit_kind === 'amount' ? 'Acompte demandé (Ar TTC)' : 'Acompte demandé (%)'
-                  }
-                  type="number"
-                  step="0.01"
-                  error={formState.errors.deposit_value?.message}
-                  {...register('deposit_value', { valueAsNumber: true })}
-                />
-              </div>
-              <div className="grid gap-4 sm:grid-cols-3">
-                <Input
-                  label="Valable jusqu’au"
-                  type="date"
-                  error={formState.errors.valid_until?.message}
-                  {...register('valid_until')}
-                />
-                <Input
-                  label="Début proposé"
-                  type="date"
-                  error={formState.errors.proposed_start?.message}
-                  {...register('proposed_start')}
-                />
-                <Input
-                  label="Fin estimée"
-                  type="date"
-                  error={formState.errors.proposed_end?.message}
-                  {...register('proposed_end')}
-                />
-              </div>
-              <Textarea
-                label="Conditions et remarques"
-                rows={4}
-                error={formState.errors.notes?.message}
-                {...register('notes')}
-              />
-
-              <div className="grid gap-3 sm:grid-cols-2">
-                {TERM_KEYS.map((key) => (
+              <EditableLots quote={quote} form={form} values={values} />
+              <Button
+                variant="secondary"
+                className="justify-start"
+                aria-expanded={terms}
+                onClick={() => setTerms(!terms)}
+              >
+                Conditions et montants
+              </Button>
+              {terms ? (
+                <div className="flex flex-col gap-6">
+                  {/* Gestalt : TVA, remise et acompte sont réunis, avec leur base de calcul explicite. */}
+                  <div className="grid gap-4 sm:grid-cols-3">
+                    <Input
+                      label="TVA (%)"
+                      type="number"
+                      step="0.01"
+                      min={0}
+                      max={100}
+                      hint="Taux proposé à la création, ajustable pour ce devis."
+                      error={formState.errors.tax_rate?.message}
+                      {...register('tax_rate', { valueAsNumber: true })}
+                    />
+                    <Select label="Type de remise" options={KINDS} {...register('discount_kind')} />
+                    <Input
+                      label={values.discount_kind === 'amount' ? 'Remise (Ar HT)' : 'Remise (%)'}
+                      type="number"
+                      step="0.01"
+                      error={formState.errors.discount_value?.message}
+                      {...register('discount_value', { valueAsNumber: true })}
+                    />
+                    <Select label="Type d’acompte" options={KINDS} {...register('deposit_kind')} />
+                    <Input
+                      label={
+                        values.deposit_kind === 'amount' ? 'Acompte demandé (Ar TTC)' : 'Acompte demandé (%)'
+                      }
+                      type="number"
+                      step="0.01"
+                      error={formState.errors.deposit_value?.message}
+                      {...register('deposit_value', { valueAsNumber: true })}
+                    />
+                  </div>
+                  <div className="grid gap-4 sm:grid-cols-3">
+                    <Input
+                      label="Valable jusqu’au"
+                      type="date"
+                      error={formState.errors.valid_until?.message}
+                      {...register('valid_until')}
+                    />
+                    <Input
+                      label="Début proposé"
+                      type="date"
+                      error={formState.errors.proposed_start?.message}
+                      {...register('proposed_start')}
+                    />
+                    <Input
+                      label="Fin estimée"
+                      type="date"
+                      error={formState.errors.proposed_end?.message}
+                      {...register('proposed_end')}
+                    />
+                  </div>
                   <Textarea
-                    key={key}
-                    label={TERM_LABELS[key]}
-                    maxLength={2000}
-                    {...register(`terms.${key}`)}
+                    label="Conditions et remarques"
+                    rows={4}
+                    error={formState.errors.notes?.message}
+                    {...register('notes')}
                   />
-                ))}
-              </div>
+
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {TERM_KEYS.map((key) => (
+                      <Textarea
+                        key={key}
+                        label={TERM_LABELS[key]}
+                        maxLength={2000}
+                        {...register(`terms.${key}`)}
+                      />
+                    ))}
+                  </div>
+                </div>
+              ) : null}
             </div>
-          ) : null}
+          </div>
+          {previewing && (
+            <>
+              <QuoteDocumentDetails quote={preview} />
+              <QuoteLots quote={preview} />
+              <QuoteTerms quote={preview} />
+              {pending && <p>Enregistrez le brouillon pour consulter le PDF de cette version.</p>}
+            </>
+          )}
         </div>
+        <aside className="xl:sticky xl:top-24">
+          <QuoteFinancialSummary quote={preview} />
+        </aside>
       </div>
-      {previewing && (
-        <>
-          <QuoteDocumentDetails quote={preview} />
-          <QuoteLots quote={preview} />
-          <QuoteTerms quote={preview} />
-          {pending && <p>Enregistrez le brouillon pour consulter le PDF de cette version.</p>}
-        </>
-      )}
-      <QuoteFinancialSummary quote={preview} />
       {/* Fitts : enregistrement, transmission et total restent accessibles au bas du formulaire. */}
       <div className="border-separator bg-surface sticky bottom-3 z-10 flex flex-wrap items-center justify-between gap-4 rounded-xl border p-4 shadow-lg">
         <div>

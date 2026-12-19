@@ -285,6 +285,7 @@ export function VisitSection({ demand, editable }: { demand: DemandDetail; edita
         ) : null}
       </div>
       <Dialog
+        size="side"
         open={selected !== null}
         onClose={() => setSelected(null)}
         title={
@@ -315,6 +316,7 @@ export function VisitSection({ demand, editable }: { demand: DemandDetail; edita
         {error ? <Alert>{error}</Alert> : null}
       </Dialog>
       <Dialog
+        size="side"
         open={booking !== null}
         onClose={() => setBooking(null)}
         title={booking?.title ?? 'Rendez-vous'}

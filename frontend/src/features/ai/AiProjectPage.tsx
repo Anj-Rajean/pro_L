@@ -103,35 +103,59 @@ function AiProjectContent({ catalog }: { catalog: AiCatalog }) {
     <>
       <AiProjectIntro to={`/simulation?${v2QueryString(values)}`} />
       {!ready ? <Alert tone="warning">Les modèles ne sont pas installés sur ce serveur.</Alert> : null}
-      <Card>
-        <form onSubmit={(e) => void onSubmit(e)} className="flex flex-col gap-6">
-          {error ? <Alert>{error}</Alert> : null}
-          {V2_SECTIONS.map((section) => (
-            <V2FieldSection
-              key={section.title}
-              title={section.title}
-              fields={section.fields}
-              catalog={catalog}
-              values={values}
-              onChange={(next) => setValues(next)}
-              errors={fieldErrors}
-            />
-          ))}
-          <div className="flex flex-wrap gap-3">
-            <Button type="submit" loading={busy}>
-              Estimer
-            </Button>
-            <Button variant="secondary" onClick={() => setValues(v2Initial(catalog, V2_FIELDS))}>
-              Revenir aux valeurs proposées
-            </Button>
-          </div>
-        </form>
-      </Card>
-      {result ? (
+      <div className="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <Card>
-          <AiEstimateView result={result} />
+          <form onSubmit={(e) => void onSubmit(e)} className="flex flex-col gap-6">
+            {error ? <Alert>{error}</Alert> : null}
+            <fieldset disabled={busy} className="grid min-w-0 gap-5">
+              {V2_SECTIONS.map((section) => (
+                <V2FieldSection
+                  key={section.title}
+                  title={section.title}
+                  fields={section.fields}
+                  catalog={catalog}
+                  values={values}
+                  onChange={(next) => {
+                    setResult(null)
+                    setValues(next)
+                  }}
+                  errors={fieldErrors}
+                />
+              ))}
+            </fieldset>
+            <div className="flex flex-wrap gap-3">
+              <Button type="submit" loading={busy}>
+                Estimer
+              </Button>
+              <Button
+                variant="secondary"
+                disabled={busy}
+                onClick={() => {
+                  setResult(null)
+                  setFieldErrors({})
+                  setError(null)
+                  setValues(v2Initial(catalog, V2_FIELDS))
+                }}
+              >
+                Revenir aux valeurs proposées
+              </Button>
+            </div>
+          </form>
         </Card>
-      ) : null}
+        {result ? (
+          <Card>
+            <AiEstimateView result={result} />
+          </Card>
+        ) : (
+          <aside className="border-separator text-body text-label-2 rounded-xl border border-dashed p-6">
+            <h2 className="text-headline text-label font-semibold">Votre estimation</h2>
+            <p className="mt-2">
+              Le budget et la durée apparaîtront ici après le calcul. Ces indications restent à valider par un
+              ingénieur.
+            </p>
+          </aside>
+        )}
+      </div>
     </>
   )
 }

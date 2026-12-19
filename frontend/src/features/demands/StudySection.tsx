@@ -134,9 +134,9 @@ export function StudySection({ demand, editable }: { demand: DemandDetail; edita
       title="Étude technique"
       description="La date provient du rendez-vous. Le type de sol et les observations enregistrés marquent la visite comme terminée ; vous pouvez ensuite valider l’étude."
     >
-      <form onSubmit={(e) => void onSave(e)} noValidate className="flex flex-col gap-5">
+      <form onSubmit={(e) => void onSave(e)} noValidate className="grid min-w-0 gap-4">
         {general ? <Alert>{general}</Alert> : null}
-        <div className="grid gap-5 sm:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-3">
           <div>
             <p className="text-footnote text-label-2">Visite du terrain</p>
             <p className="text-body font-semibold">
