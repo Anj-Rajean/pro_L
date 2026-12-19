@@ -267,6 +267,19 @@ export function ProjectLayout() {
       destructive: true,
       separated: true,
     })
+  const nextAction = project.status === 'planifie'
+    ? project.tasks.length === 0
+      ? 'Établir le planning du projet'
+      : 'Valider le démarrage des travaux'
+    : project.status === 'en_cours'
+      ? project.work_blockers?.length
+        ? 'Traiter les blocages signalés'
+        : project.progress < 100
+          ? 'Mettre à jour l’avancement des travaux'
+          : 'Préparer la réception'
+      : project.status === 'termine'
+        ? 'Finaliser la réception et la clôture'
+        : 'Consulter les prochaines actions du dossier'
   return (
     <div className="flex flex-col gap-6">
       <Breadcrumb
@@ -318,6 +331,13 @@ export function ProjectLayout() {
           <span className="text-label-2">{project.actual_end_date ? 'Fin réelle' : 'Fin prévue'} : </span>
           <strong>{formatDate(project.actual_end_date ?? project.planned_end_date)}</strong>
         </p>
+      </div>
+      <div className="border-accent/30 bg-accent-soft text-body flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3">
+        <div>
+          <p className="text-footnote text-accent font-semibold uppercase tracking-wide">Prochaine action</p>
+          <p className="font-semibold">{nextAction}</p>
+        </div>
+        {primary ? <span className="text-footnote text-label-2">Action disponible ci-dessus</span> : null}
       </div>
       {project.status === 'annule' ? (
         <Alert tone="warning" title="Projet annulé — consultation uniquement">
