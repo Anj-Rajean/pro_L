@@ -15,8 +15,13 @@ import { Alert } from '@/components/ui/States'
 import { Input } from '@/components/ui/Input'
 import { errorMessage } from '@/lib/forms'
 import { TaskLabor } from './TaskLabor'
+import type { AiTaskResult, AiStageResult } from '../ai/types'
 import { useEstimates } from './useEstimates'
 import { isoOf, type Row } from './model'
+
+function isTaskPrediction(result: AiTaskResult | AiStageResult): result is AiTaskResult {
+  return 'labour_hours' in result && typeof result.labour_hours === 'number'
+}
 
 function Item({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -48,7 +53,9 @@ export function TaskSheet({
   const [reason, setReason] = useState('')
   const [error, setError] = useState('')
   const predictions = useEstimates(project.id, manage)
-  const prediction = manage ? predictions.data?.find((e) => e.task_id === task.id)?.result : null
+  const prediction: AiTaskResult | AiStageResult | null | undefined = manage
+    ? predictions.data?.find((e) => e.task_id === task.id)?.result
+    : null
   const action = useProjectAction<'copy' | 'archive'>(project.id, (mode) =>
     mode === 'copy'
       ? {
@@ -82,6 +89,7 @@ export function TaskSheet({
   return (
     <Dialog open onClose={onClose} title={task.name} description={stage.name} size="side">
       <div className="flex flex-col gap-5">
+        <h3 className="font-semibold">Informations générales</h3>
         <div className="flex flex-wrap items-center gap-2">
           <StatusBadge map={TASK_STATUS} status={task.status} />
           {task.priority !== 'normale' ? <StatusBadge map={PRIORITY} status={task.priority} /> : null}
@@ -96,12 +104,16 @@ export function TaskSheet({
           <span className="text-body shrink-0 tabular-nums">{formatPercent(task.progress)}</span>
         </div>
         {task.description ? <p className="text-body whitespace-pre-line">{task.description}</p> : null}
+        <h3 className="font-semibold">Planification</h3>
         <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">
           <Item label="Début prévu">{formatDate(row.start === null ? null : isoOf(row.start))}</Item>
           <Item label="Fin prévue">{formatDate(row.end === null ? null : isoOf(row.end))}</Item>
           <Item label="Durée">{task.has_children ? 'Selon les sous-tâches' : days(task.duration_days)}</Item>
           <Item label="Durée de référence">{days(task.baseline_days)}</Item>
-          <Item label="Prévision ML05">{days(prediction?.duration_days)}</Item>
+
+          <Item label="Responsable">
+            {project.engineer.first_name} {project.engineer.last_name}
+          </Item>
           <Item label="Quantité constatée">
             {task.measured_quantity ?? 'À renseigner'} / {task.target_quantity ?? '—'} {task.unit}
           </Item>
@@ -123,6 +135,21 @@ export function TaskSheet({
             {task.depends_on.map((id) => names.get(id) ?? '?').join(', ')}
           </p>
         ) : null}
+        {prediction && (
+          <section className="text-body rounded-lg border border-violet-300 p-3">
+            <h3 className="font-semibold text-violet-600">Prédictions IA</h3>
+            <p>Durée estimée · {days(prediction.duration_days)}</p>
+            <p className="text-accent">Durée retenue · {days(task.duration_days)}</p>
+            {isTaskPrediction(prediction) && <p>Main-d’œuvre · {formatNumber(prediction.labour_hours)} h</p>}
+            {isTaskPrediction(prediction) &&
+              prediction.materials?.map((m, i) => (
+                <p key={i}>
+                  {m.label} · {formatNumber(m.quantity)} {m.unit}
+                </p>
+              ))}
+          </section>
+        )}
+        <h3 className="font-semibold">Ressources prévues et utilisées</h3>
         {materials.length ? (
           <section aria-label="Matériaux de la tâche">
             <h3 className="text-headline mb-1 font-semibold">Matériaux</h3>
@@ -154,6 +181,7 @@ export function TaskSheet({
           />
         ) : null}
         {manage || project.labor?.length ? <TaskLabor project={project} task={task} /> : null}
+        <h3 className="font-semibold">Suivi et actions</h3>
         <div className="flex flex-wrap gap-2">
           {manage && !task.has_children ? (
             <Button
