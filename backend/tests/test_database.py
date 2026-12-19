@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 from sqlalchemy import create_engine, inspect, text
-from sqlalchemy.engine import Engine
+from sqlalchemy.engine import Engine, make_url
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -120,7 +120,7 @@ def test_alembic_upgrade_downgrade_roundtrip() -> None:
     name = f"iolty_migr_{uuid.uuid4().hex[:8]}"
     with admin.connect() as conn:
         conn.execute(text(f'CREATE DATABASE "{name}"'))
-    url = TEST_DATABASE_URL.rsplit("/", 1)[0] + "/" + name
+    url = make_url(TEST_DATABASE_URL).set(database=name).render_as_string(hide_password=False)
     engine = create_engine(url)
     try:
         root = Path(__file__).resolve().parents[1]

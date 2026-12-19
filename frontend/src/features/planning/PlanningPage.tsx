@@ -10,13 +10,14 @@ import { Alert, EmptyState, ErrorState } from '@/components/ui/States'
 import { paramTabs } from '@/components/ui/paramTabs'
 import { TabNav } from '@/components/ui/TabNav'
 import { useToast } from '@/components/ui/Toast'
+import { api } from '@/lib/api'
 import { cn } from '@/lib/cn'
 import { saveBlob } from '@/lib/download'
 import { formatDate, today as todayIso } from '@/lib/format'
 import { errorMessage } from '@/lib/forms'
 import { useUrlParams } from '@/lib/useUrlParams'
 
-import { formatNumber } from '../business/labels'
+import { formatAr, formatNumber, formatPercent } from '../business/labels'
 import { useCriticalPath, useProject } from '../business/queries'
 import { PredictionsSection } from '../projects/PredictionsSection'
 import { PlanningDialogs, type PlanningAction } from '../projects/PlanningDialogs'
@@ -33,8 +34,8 @@ import { TableView } from './TableView'
 import { TaskSheet } from './TaskSheet'
 
 const VIEWS: { key: string; label: string; view: ComponentType<ViewProps>; tree?: boolean }[] = [
-  { key: '', label: 'Vue d’ensemble', view: OverviewView },
   { key: 'tableau', label: 'Tableau', view: TableView, tree: true },
+  { key: 'synthese', label: 'Vue d’ensemble', view: OverviewView },
   { key: 'gantt', label: 'Gantt', view: GanttView, tree: true },
   { key: 'calendrier', label: 'Calendrier', view: CalendarView },
   { key: 'kanban', label: 'Kanban', view: KanbanView },
@@ -58,7 +59,7 @@ export function PlanningPage() {
   const query = useProject(id)
   const path = useCriticalPath(id, (query.data?.tasks.length ?? 0) > 0)
   const [pending, setPending] = useState<PlanningAction | null>(null)
-  const [sheet, setSheet] = useState<string | null>(null)
+  const sheet = params.get('task')
   const [confirming, setConfirming] = useState(false)
   const recalculate = useProjectAction<undefined>(id, () => ({
     path: `/projects/${id}/planning/recalculate`,
@@ -88,6 +89,7 @@ export function PlanningPage() {
       if (value) next.set(key, value)
       else next.delete(key)
     })
+  const setSheet = (id: string | null) => change('task', id ?? '')
   const reset = () => update((next) => FILTER_KEYS.forEach((key) => next.delete(key)))
 
   return (
@@ -125,6 +127,24 @@ export function PlanningPage() {
               ) : null}
             </>
           ) : null}
+          {manage ? (
+            <Button
+              variant="secondary"
+              onClick={async () => {
+                try {
+                  const data = await api<unknown[]>('/projects/' + project.id + '/observations')
+                  saveBlob(
+                    new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }),
+                    'releves-' + project.reference + '.json',
+                  )
+                } catch (e) {
+                  notify(errorMessage(e), 'error')
+                }
+              }}
+            >
+              Exporter les relevés vérifiés
+            </Button>
+          ) : null}
           {kept.length ? (
             <Button
               variant="secondary"
@@ -150,6 +170,15 @@ export function PlanningPage() {
       />
       <Card>
         <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+          <Figure label="Budget contractuel" value={formatAr(project.budget)} />
+          <Figure
+            label="Avancement des travaux"
+            value={project.progress_available === false ? 'À planifier' : formatPercent(project.progress)}
+          />
+          <Figure
+            label="Travaux à terminer ou contrôler"
+            value={String(project.work_blockers?.length ?? 0)}
+          />
           <Figure label="Fin prévue" value={formatDate(project.planned_end_date)} />
           <Figure
             label="Durée minimale"
@@ -162,6 +191,12 @@ export function PlanningPage() {
           <Figure label="Tâches en retard" value={String(late)} danger={late > 0} />
         </dl>
       </Card>
+      {project.progress_available === false ? (
+        <Alert tone="info">
+          À planifier · indiquez une durée positive sur une tâche de travaux sans enfant. Le démarrage fixe
+          les durées de référence.
+        </Alert>
+      ) : null}
       <TabNav label="Vues du planning" items={items} />
       {all.length === 0 && (active !== 'tableau' || !firstStage) ? (
         <EmptyState

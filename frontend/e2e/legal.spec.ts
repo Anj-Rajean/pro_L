@@ -1,3 +1,4 @@
+import { submitDemandStepper } from './support/engineer'
 import { type Browser, expect, type Page, test } from '@playwright/test'
 
 import { fillLogin, loginAdmin, PASSWORD, registerClient, uniqueEmail } from './support/fixtures'
@@ -65,7 +66,7 @@ async function fillDemand(page: Page) {
   await page.getByLabel('Description').fill('Maison familiale de plain-pied, trois chambres.')
   await page.getByLabel('Adresse du terrain').fill('Lot II A 45 Ivato')
   await page.getByLabel('Ville').fill('Antananarivo')
-  await page.getByRole('button', { name: 'Soumettre la demande' }).click()
+  await submitDemandStepper(page)
 }
 
 async function asAdmin<T>(browser: Browser, run: (page: Page) => Promise<T>): Promise<T> {

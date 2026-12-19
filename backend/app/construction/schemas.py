@@ -5,6 +5,7 @@ from __future__ import annotations
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
+from typing import Literal
 
 from pydantic import AwareDatetime, Field, field_validator
 
@@ -68,6 +69,8 @@ class RequestFields(InputModel):
 
 
 class RequestCreateIn(CharacteristicsIn, RequestFields):
+    matching_mode: Literal["direct", "open", "assisted"] = "direct"
+    selected_engineer_id: uuid.UUID | None = None
     simulation_id: uuid.UUID | None = None
 
 
@@ -160,6 +163,8 @@ class StudyOut(OutputModel):
 
 
 class RequestSummaryOut(CharacteristicsOut):
+    matching_mode: str = "direct"
+    publication_status: str = "private"
     id: uuid.UUID
     reference: str
     title: str

@@ -66,6 +66,7 @@ class TransitionIn(InputModel):
 
 class ReceptionIn(InputModel):
     accepted: Literal[True]
+    version: int | None = Field(default=None, ge=1)
     note: str | None = Field(default=None, max_length=1500)
 
     @field_validator("note")
@@ -75,6 +76,9 @@ class ReceptionIn(InputModel):
 
 
 class StageIn(InputModel):
+    description: str | None = Field(default=None, max_length=2000)
+    work_kind: Literal["work", "prior_study", "reception"] = "work"
+    duplicate_of: uuid.UUID | None = None
     name: str = Field(max_length=200)
     position: int | None = Field(default=None, ge=1, le=100)
 
@@ -88,6 +92,14 @@ TaskPriority = Literal["faible", "normale", "elevee", "urgente"]
 
 
 class TaskIn(InputModel):
+    position: int | None = Field(default=None, ge=1, le=500)
+    work_kind: Literal["work", "prior_study", "reception"] | None = None
+    quote_line_id: uuid.UUID | None = None
+    target_quantity: Decimal | None = Field(
+        default=None, gt=0, le=Decimal("1e10"), decimal_places=3
+    )
+    unit: str | None = Field(default=None, max_length=20)
+    archive_reason: str | None = Field(default=None, min_length=3, max_length=500)
     stage_id: uuid.UUID
     parent_id: uuid.UUID | None = None
     name: str = Field(max_length=300)
@@ -110,6 +122,8 @@ class TaskIn(InputModel):
 
     @model_validator(mode="after")
     def _dates(self) -> TaskIn:
+        if (self.target_quantity is not None) != bool(self.unit and self.unit.strip()):
+            raise ValueError("Indiquez une quantité positive et son unité.")
         if self.start_date and self.end_date and self.end_date < self.start_date:
             raise ValueError("La date de fin précède la date de début.")
         return self
@@ -145,8 +159,22 @@ class DependenciesIn(InputModel):
 
 
 class ProgressIn(InputModel):
-    progress: Decimal = Field(ge=0, le=100, max_digits=5, decimal_places=2)
+    measured_quantity: Decimal | None = Field(
+        default=None, ge=0, le=Decimal("1e10"), decimal_places=3
+    )
+    validated: bool = False
+    verified: bool = False
+    source: str | None = Field(default=None, max_length=200)
+    progress: Decimal | None = Field(default=None, ge=0, le=100, max_digits=5, decimal_places=2)
     observation: str | None = Field(default=None, max_length=1500)
+
+    @model_validator(mode="after")
+    def check_progress(self) -> ProgressIn:
+        if (self.measured_quantity is None) == (self.progress is None):
+            raise ValueError("Indiquez une mesure ou un pourcentage.")
+        if self.verified and (self.measured_quantity is None or not (self.source or "").strip()):
+            raise ValueError("Précisez la source de la mesure vérifiée.")
+        return self
 
     @field_validator("observation")
     @classmethod
@@ -192,7 +220,41 @@ class PredictionReviewIn(InputModel):
         return _opt(v, 1000)
 
 
+class LaborIn(InputModel):
+    id: uuid.UUID | None = None
+    worker: str = Field(min_length=1, max_length=100)
+    qualification: str = Field(min_length=1, max_length=100)
+    unit: Literal["jour", "heure"]
+    planned: Decimal = Field(ge=0, le=100000, decimal_places=2)
+    actual: Decimal | None = Field(default=None, ge=0, le=100000, decimal_places=2)
+    rate: Decimal = Field(ge=0, le=Decimal("1e11"), decimal_places=2)
+    receipt: str | None = Field(default=None, max_length=120)
+
+    @field_validator("worker", "qualification")
+    @classmethod
+    def clean_name(cls, v: str) -> str:
+        return _req(v, 100)
+
+
+class LaborOut(OutputModel):
+    id: uuid.UUID
+    task_id: uuid.UUID
+    worker: str
+    qualification: str
+    unit: str
+    planned: Num
+    actual: Num | None
+    rate: Num
+    receipt: str | None
+    planned_cost: Num
+    actual_cost: Num | None
+
+
 class ProgressUpdateOut(OutputModel):
+    measured_quantity: Num | None
+    validated: bool
+    verified: bool
+    source: str | None
     id: uuid.UUID
     previous_progress: Num
     progress: Num
@@ -211,6 +273,16 @@ class PhotoOut(OutputModel):
 
 
 class TaskOut(OutputModel):
+    work_kind: str
+    archive_reason: str | None
+    quote_line_id: uuid.UUID | None
+    target_quantity: Num | None
+    unit: str | None
+    measured_quantity: Num | None
+    baseline_days: Num | None
+    baseline_start: date | None
+    baseline_end: date | None
+    validated_at: datetime | None
     id: uuid.UUID
     stage_id: uuid.UUID
     parent_id: uuid.UUID | None
@@ -233,6 +305,8 @@ class TaskOut(OutputModel):
 
 
 class StageOut(OutputModel):
+    description: str | None
+    work_kind: str
     id: uuid.UUID
     name: str
     position: int
@@ -266,6 +340,7 @@ class PredictionOut(OutputModel):
 
 
 class ProjectSummaryOut(OutputModel):
+    progress_available: bool = False
     can_edit_dates: bool = False
     can_cancel: bool = False
     id: uuid.UUID
@@ -307,6 +382,9 @@ class ProjectEventOut(OutputModel):
 
 
 class ProjectDetailOut(ProjectSummaryOut):
+    handover: dict[str, Any]
+    work_blockers: list[str]
+    labor: list[LaborOut]
     cancelled_at: datetime | None = None
     cancellation_reason: str | None = None
     actual_start_date: date | None

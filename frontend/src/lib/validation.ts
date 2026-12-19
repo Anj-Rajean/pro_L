@@ -188,6 +188,8 @@ export const personalInfoSchema = z.object({
 })
 
 export const engineerProfileSchema = z.object({
+  intervention_region: z.string().trim().max(60).optional(),
+  capacity: z.coerce.number().int().min(1).max(100).optional(),
   specialization: optionalText(120),
   qualification: optionalText(120),
   years_experience: z.coerce

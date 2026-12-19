@@ -51,6 +51,17 @@ export function QuoteLots({ quote }: { quote: Quote }) {
                   <tr key={l.id} className="border-separator border-t">
                     <td className="py-2.5 break-words">
                       {l.designation}
+                      {l.description && (
+                        <p className="text-footnote text-label-2 whitespace-pre-line">{l.description}</p>
+                      )}
+                      {!!l.discount_value && (
+                        <span className="text-footnote text-label-2 block">
+                          Remise de{' '}
+                          {l.discount_kind === 'amount'
+                            ? formatQuoteAr(l.discount_value)
+                            : formatNumber(l.discount_value) + ' %'}
+                        </span>
+                      )}
                       {/* Sur mobile, quantité et prix passent sous la désignation : le montant reste visible. */}
                       <span className="text-footnote text-label-2 block tabular-nums sm:hidden">
                         {`${formatNumber(l.quantity)} ${l.unit} × ${formatQuoteAr(l.unit_price)}`}

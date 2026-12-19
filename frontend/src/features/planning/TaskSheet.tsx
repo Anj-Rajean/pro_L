@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
@@ -7,8 +7,15 @@ import { formatDate } from '@/lib/format'
 
 import { formatNumber, formatPercent, PRIORITY, TASK_STATUS } from '../business/labels'
 import { ProgressBar, StatusBadge } from '../business/StatusBadge'
-import type { ProjectDetail } from '../business/types'
+import type { Material, ProjectDetail } from '../business/types'
 import type { PlanningAction } from '../projects/PlanningDialogs'
+import { useProjectAction } from '../projects/useProjectAction'
+import { MaterialDialog } from '../projects/MaterialsPage'
+import { Alert } from '@/components/ui/States'
+import { Input } from '@/components/ui/Input'
+import { errorMessage } from '@/lib/forms'
+import { TaskLabor } from './TaskLabor'
+import { useEstimates } from './useEstimates'
 import { isoOf, type Row } from './model'
 
 function Item({ label, children }: { label: string; children: ReactNode }) {
@@ -36,16 +43,50 @@ export function TaskSheet({
   onClose: () => void
 }) {
   const { task, stage, critical } = row
-  const manage = project.can_manage
+  const manage = project.can_manage && !task.archive_reason
+  const [material, setMaterial] = useState<Material | 'new' | null>(null)
+  const [reason, setReason] = useState('')
+  const [error, setError] = useState('')
+  const predictions = useEstimates(project.id, manage)
+  const prediction = manage ? predictions.data?.find((e) => e.task_id === task.id)?.result : null
+  const action = useProjectAction<'copy' | 'archive'>(project.id, (mode) =>
+    mode === 'copy'
+      ? {
+          path: '/projects/' + project.id + '/tasks',
+          method: 'POST',
+          body: {
+            stage_id: stage.id,
+            parent_id: task.parent_id,
+            name: ('Copie · ' + task.name).slice(0, 160),
+            description: task.description,
+            priority: task.priority,
+            duration_days: task.duration_days,
+            work_kind: task.work_kind,
+            planned_workers: task.planned_workers,
+            quote_line_id: task.quote_line_id,
+            unit: task.unit,
+            target_quantity: task.target_quantity,
+          },
+        }
+      : {
+          path: '/tasks/' + task.id,
+          method: 'PUT',
+          body: { stage_id: stage.id, name: task.name, parent_id: task.parent_id, archive_reason: reason },
+        },
+  )
+  const run = (mode: 'copy' | 'archive') =>
+    action.mutate(mode, { onSuccess: () => onClose(), onError: (e) => setError(errorMessage(e)) })
   const track = manage && project.status === 'en_cours' && !task.has_children
   const names = new Map(project.tasks.map((t) => [t.id, t.name]))
   const materials = project.materials.filter((m) => m.task_id === task.id)
   return (
-    <Dialog open onClose={onClose} title={task.name} description={stage.name} size="lg">
+    <Dialog open onClose={onClose} title={task.name} description={stage.name} size="side">
       <div className="flex flex-col gap-5">
         <div className="flex flex-wrap items-center gap-2">
           <StatusBadge map={TASK_STATUS} status={task.status} />
           {task.priority !== 'normale' ? <StatusBadge map={PRIORITY} status={task.priority} /> : null}
+          {task.validated_at ? <Badge>Travaux validés</Badge> : null}
+          {task.archive_reason ? <Badge>Archivée · {task.archive_reason}</Badge> : null}
           {row.isCritical ? <Badge tone="danger">Critique</Badge> : null}
           {task.is_late ? <Badge tone="danger">En retard</Badge> : null}
           {row.milestone ? <Badge>Jalon</Badge> : null}
@@ -59,6 +100,13 @@ export function TaskSheet({
           <Item label="Début prévu">{formatDate(row.start === null ? null : isoOf(row.start))}</Item>
           <Item label="Fin prévue">{formatDate(row.end === null ? null : isoOf(row.end))}</Item>
           <Item label="Durée">{task.has_children ? 'Selon les sous-tâches' : days(task.duration_days)}</Item>
+          <Item label="Durée de référence">{days(task.baseline_days)}</Item>
+          <Item label="Prévision ML05">{days(prediction?.duration_days)}</Item>
+          <Item label="Quantité constatée">
+            {task.measured_quantity ?? 'À renseigner'} / {task.target_quantity ?? '—'} {task.unit}
+          </Item>
+          <Item label="Début initial">{formatDate(task.baseline_start ?? null)}</Item>
+          <Item label="Fin initiale">{formatDate(task.baseline_end ?? null)}</Item>
           <Item label="Début réel">{formatDate(task.actual_start_date)}</Item>
           <Item label="Fin réelle">{formatDate(task.actual_end_date)}</Item>
           <Item label="Effectif prévu">{task.planned_workers ?? '—'}</Item>
@@ -82,11 +130,30 @@ export function TaskSheet({
               {materials.map((m) => (
                 <li key={m.id}>
                   {m.name} : {formatNumber(m.used_quantity)} / {formatNumber(m.planned_quantity)} {m.unit}
+                  {manage ? (
+                    <Button variant="plain" size="sm" onClick={() => setMaterial(m)}>
+                      Modifier le matériau
+                    </Button>
+                  ) : null}
                 </li>
               ))}
             </ul>
           </section>
         ) : null}
+        {manage ? (
+          <Button variant="secondary" onClick={() => setMaterial('new')}>
+            Ajouter un matériau
+          </Button>
+        ) : null}
+        {material ? (
+          <MaterialDialog
+            project={project}
+            taskId={task.id}
+            material={material === 'new' ? null : material}
+            onClose={() => setMaterial(null)}
+          />
+        ) : null}
+        {manage || project.labor?.length ? <TaskLabor project={project} task={task} /> : null}
         <div className="flex flex-wrap gap-2">
           {manage && !task.has_children ? (
             <Button
@@ -126,12 +193,33 @@ export function TaskSheet({
                   Ajouter une sous-tâche
                 </Button>
               ) : null}
+              <Button variant="secondary" loading={action.isPending} onClick={() => run('copy')}>
+                Dupliquer la tâche
+              </Button>
               <Button variant="destructive-plain" onClick={() => onAction({ kind: 'delete-task', task })}>
                 Supprimer
               </Button>
             </>
           ) : null}
         </div>
+        {manage && !task.has_children ? (
+          <details>
+            <summary className="cursor-pointer">Retirer du périmètre</summary>
+            <p className="text-footnote">
+              L’archivage définitif conserve les relevés et retire la tâche du calcul des travaux.
+            </p>
+            <Input label="Motif de l’archivage" value={reason} onChange={(e) => setReason(e.target.value)} />
+            <Button
+              disabled={reason.trim().length < 3}
+              loading={action.isPending}
+              variant="destructive-plain"
+              onClick={() => run('archive')}
+            >
+              Archiver définitivement
+            </Button>
+          </details>
+        ) : null}
+        {error ? <Alert>{error}</Alert> : null}
       </div>
     </Dialog>
   )

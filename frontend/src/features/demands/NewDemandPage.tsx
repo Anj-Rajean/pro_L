@@ -59,6 +59,8 @@ export function NewDemandPage() {
       />
       <Card>
         <DemandForm
+          initialEngineer={params.get('engineer') ?? undefined}
+          progressive
           defaults={defaults}
           submitLabel="Soumettre la demande"
           onSubmit={async (payload) => {

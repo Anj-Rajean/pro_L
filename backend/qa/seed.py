@@ -192,11 +192,10 @@ def quote(
 def plan(eng: Actor, pid: str) -> list[str]:
     """6 étapes, 30 tâches, 40 dépendances, 75 matériaux par projet."""
     start = clock.today().isoformat()
-    eng.call("PUT", f"/projects/{pid}", {"name": "Maison QA", "start_date": start})
+    view = eng.call("PUT", f"/projects/{pid}", {"name": "Maison QA", "start_date": start})
     tasks: list[str] = []
-    for stage_name in STAGES:
-        view = eng.call("POST", f"/projects/{pid}/stages", {"name": stage_name})
-        stage = view["stages"][-1]["id"]
+    for stage_row in view["stages"]:
+        stage_name, stage = stage_row["name"], stage_row["id"]
         for i in range(5):
             name = f"{stage_name} {i + 1}"
             body = {"stage_id": stage, "name": name, "duration_days": rng.choice([1, 2, 3.5, 5])}
@@ -242,13 +241,13 @@ CHECKS = {
     "OVER (PARTITION BY task_id ORDER BY created_at) AS before FROM progress_updates) x "
     "WHERE previous_progress <> before",
     "avancement du projet ≠ moyenne des tâches": "SELECT count(*) FROM projects p WHERE "
-    "abs(p.progress - (SELECT coalesce(avg(progress), 0) FROM tasks t "
-    "WHERE t.project_id = p.id AND t.parent_id IS NULL)) > 0.01",
+    "abs(p.progress - (SELECT coalesce(sum(progress*baseline_days)/nullif(sum(baseline_days),0), 0) FROM tasks t "
+    "WHERE t.project_id = p.id AND t.work_kind='work' AND t.archive_reason IS NULL AND NOT EXISTS (SELECT 1 FROM tasks c WHERE c.parent_id=t.id))) > 0.01",
     "dépendance entre deux projets": "SELECT count(*) FROM task_dependencies d JOIN tasks a "
     "ON a.id = d.task_id JOIN tasks b ON b.id = d.depends_on_id WHERE a.project_id <> b.project_id",
     "projet achevé avec une tâche inachevée": "SELECT count(*) FROM projects p JOIN tasks t "
     "ON t.project_id = p.id WHERE p.status IN ('termine', 'receptionne', 'cloture') "
-    "AND t.progress < 100",
+    "AND t.work_kind='work' AND t.archive_reason IS NULL AND t.progress < 100",
 }
 TABLES = [
     "users",
@@ -322,7 +321,12 @@ def main() -> int:
         did = demand["id"]
         if i >= 50:
             continue  # 10 demandes attendent une affectation
-        admins[i % 3].call("POST", f"/demands/{did}/assign", {"engineer_id": eng.id})
+        admins[i % 3].call(
+            "PUT", f"/admin/matching/engineers/{eng.id}/verification", {"status": "verified"}
+        )
+        eng.call("PUT", "/matching/profile", {"capacity": 100, "intervention_region": None})
+        proposal = client.call("POST", f"/demands/{did}/invitations", {"engineer_id": eng.id})
+        eng.call("POST", f"/matching/invitations/{proposal['id']}/respond", {"decision": "accept"})
         if i < 45:
             day = clock.today() + timedelta(days=1)
             while not visits.slots(day):
@@ -352,7 +356,11 @@ def main() -> int:
         for work in works:
             target = len(work["todo"]) * day // DAYS
             for task, progress in work["todo"][len(work["todo"]) * (day - 1) // DAYS : target]:
-                body = {"progress": progress, "observation": f"Jour {day}"}
+                body = {
+                    "progress": progress,
+                    "validated": progress == 100,
+                    "observation": f"Jour {day}",
+                }
                 work["eng"].call("POST", f"/tasks/{task}/progress", body)
                 done += 1
                 if done % 10 == 0:
@@ -365,9 +373,48 @@ def main() -> int:
         path = f"/projects/{work['pid']}"
         work["eng"].call("POST", f"{path}/transition", {"action": "terminer"})
         if work["i"] < 10:
-            work["client"].call("POST", f"{path}/reception", {"accepted": True})
-        if work["i"] < 8:
-            work["eng"].call("POST", f"{path}/close")
+            eng, customer = work["eng"], work["client"]
+            commands = [
+                (
+                    eng,
+                    {
+                        "action": "prepare",
+                        "controls": "Contrôles QA",
+                        "balance_checked": True,
+                        "document": "Notice",
+                    },
+                ),
+                (
+                    eng,
+                    {
+                        "action": "propose",
+                        "at": (clock.utcnow() + timedelta(minutes=5)).isoformat(),
+                        "place": "Maison",
+                        "minutes": 30,
+                    },
+                ),
+                (customer, {"action": "confirm"}),
+                (
+                    eng,
+                    {
+                        "action": "deliver",
+                        "place": "Maison",
+                        "recipient": "Client",
+                        "keys": 2,
+                        "visited": True,
+                        "documents": True,
+                        "equipment": "Aucun",
+                        "note": "En avance",
+                    },
+                ),
+                (customer, {"action": "acknowledge"}),
+            ]
+            for revision, (actor, command) in enumerate(commands):
+                if command["action"] == "deliver":
+                    command["at"] = clock.utcnow().isoformat()
+                actor.call("POST", f"{path}/handover", {"revision": revision, **command})
+            if work["i"] < 8:
+                customer.call("POST", f"{path}/reception", {"accepted": True, "version": 1})
 
     with get_sessionmaker()() as db:
         report = {

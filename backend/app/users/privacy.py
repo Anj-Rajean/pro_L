@@ -29,7 +29,14 @@ from app.auth.models import (
     UserIdentity,
     UserSession,
 )
-from app.construction.models import ConstructionRequest
+from app.construction.models import (
+    ConstructionRequest,
+    MatchingMessage,
+    OpportunityFavorite,
+    OpportunityReport,
+    RequestApplication,
+    RequestAssignment,
+)
 from app.core import clock
 from app.core.errors import bad_request, conflict, validation_failed
 from app.core.request_meta import ClientInfo
@@ -123,6 +130,27 @@ def export_data(db: Session, user: User, client: ClientInfo) -> dict[str, Any]:
             select(Simulation)
             .where(Simulation.user_id == user.id)
             .order_by(Simulation.created_at.desc()),
+        ),
+        "matching_messages": _rows(
+            db, select(MatchingMessage).where(MatchingMessage.author_id == user.id)
+        ),
+        "opportunity_reports": _rows(
+            db, select(OpportunityReport).where(OpportunityReport.reporter_id == user.id)
+        ),
+        "applications": _rows(
+            db, select(RequestApplication).where(RequestApplication.engineer_id == user.id)
+        ),
+        "matching_assignments": _rows(
+            db,
+            select(RequestAssignment).where(
+                or_(
+                    RequestAssignment.engineer_id == user.id,
+                    RequestAssignment.proposed_by == user.id,
+                )
+            ),
+        ),
+        "opportunity_favorites": _rows(
+            db, select(OpportunityFavorite).where(OpportunityFavorite.engineer_id == user.id)
         ),
         "construction_requests": _rows(
             db,
@@ -246,6 +274,23 @@ def anonymize(db: Session, user: User, *, actor_id: uuid.UUID, client: ClientInf
         eng.specialization = eng.qualification = eng.registration_number = None
         eng.professional_address = eng.bio = eng.availability_note = None
         eng.availability = "unavailable"
+        eng.intervention_region = None
+        eng.verification_status = "suspended"
+        eng.verified_at = None
+        eng.verified_by = None
+    for application in db.scalars(
+        select(RequestApplication).where(RequestApplication.engineer_id == user.id)
+    ):
+        application.message = "Contenu effacé à la suppression du compte."
+        if application.status in ("pending", "selected"):
+            application.status = "withdrawn"
+    for message in db.scalars(select(MatchingMessage).where(MatchingMessage.author_id == user.id)):
+        message.body = "Contenu effacé à la suppression du compte."
+    for report in db.scalars(
+        select(OpportunityReport).where(OpportunityReport.reporter_id == user.id)
+    ):
+        report.reason = "Contenu effacé à la suppression du compte."
+    db.execute(delete(OpportunityFavorite).where(OpportunityFavorite.engineer_id == user.id))
 
     sessions.revoke_all(db, user.id, "account_deleted")
     for model in (

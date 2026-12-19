@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import { Checkbox } from '@/components/ui/Checkbox'
@@ -21,6 +21,7 @@ import { AiMaterialsTable, AiNotices } from '../ai/AiResultParts'
 import type { AiTaskResult, AiStageResult } from '../ai/types'
 import { useProjectAction } from '../projects/useProjectAction'
 import { TaskTool, StageTool } from './EstimateForms'
+import { estimateKey, useEstimates } from './useEstimates'
 
 export interface ProjectEstimate {
   id: string
@@ -41,9 +42,6 @@ export interface ProjectEstimate {
   } | null
 }
 export type EstimateTarget = { kind: 'task' | 'stage'; id: string }
-const estimateKey = (id: string) => ['project-estimates', id]
-const useEstimates = (id: string) =>
-  useQuery({ queryKey: estimateKey(id), queryFn: () => api<ProjectEstimate[]>(`/projects/${id}/estimates`) })
 const permitted = (project: ProjectDetail, userId: string | undefined, all: boolean) =>
   project.engineer.id === userId || all
 

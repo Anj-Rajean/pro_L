@@ -27,6 +27,9 @@ const ConfirmEmailChangePage = page('ConfirmEmailChangePage')
 const ContactPage = page('ContactPage')
 const DataPage = page('DataPage')
 const DemandDetailPage = page('DemandDetailPage')
+const OpportunitiesPage = page('OpportunitiesPage')
+const MatchingAdminPage = page('MatchingAdminPage')
+const EngineerDirectoryPage = page('EngineerDirectoryPage')
 const DemandsPage = page('DemandsPage')
 const DevicesPage = page('DevicesPage')
 const DocumentsPage = page('DocumentsPage')
@@ -163,6 +166,30 @@ export const routes = [
                   { path: 'comparer', element: <CompareSimulationsPage /> },
                   { path: ':id', element: <SimulationDetailPage /> },
                 ],
+              },
+              {
+                path: '/admin/mise-en-relation',
+                element: (
+                  <RequirePermission permission="demands.assign">
+                    <MatchingAdminPage />
+                  </RequirePermission>
+                ),
+              },
+              {
+                path: '/ingenieurs',
+                element: (
+                  <RequirePermission permission="demands.create">
+                    <EngineerDirectoryPage />
+                  </RequirePermission>
+                ),
+              },
+              {
+                path: '/opportunites',
+                element: (
+                  <RequirePermission permission="demands.read_assigned">
+                    <OpportunitiesPage />
+                  </RequirePermission>
+                ),
               },
               {
                 path: '/demandes',

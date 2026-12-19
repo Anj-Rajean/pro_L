@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Any
 
 import pytest
@@ -12,13 +12,12 @@ from app.core import clock
 from app.notifications.email import MemoryEmailSender
 from tests.factories import API, auth_headers, next_visit
 from tests.test_qa_regressions import Site, site  # noqa: F401
-from tests.test_workflow import Actors, actors, err, ok, submit  # noqa: F401
+from tests.test_workflow import Actors, actors, err, ok, submit, take_charge  # noqa: F401
 
 
 def assigned(client: TestClient, a: Actors) -> str:
     did = submit(client, a)["id"]
-    body = {"engineer_id": str(a.engineer_account.user.id)}
-    ok(client.post(f"{API}/demands/{did}/assign", json=body, headers=a.admin))
+    take_charge(client, a, did)
     return did
 
 
@@ -64,7 +63,7 @@ def test_visit_lifecycle(
     assert ok(plan(None))["visit_planned_at"] is None
 
 
-def test_visit_cleared_on_reassignment_and_closed_after_study(
+def test_confirmed_assignment_preserves_visit(
     client: TestClient,
     actors: Actors,  # noqa: F811
     make_user: Any,
@@ -74,11 +73,18 @@ def test_visit_cleared_on_reassignment_and_closed_after_study(
     ok(client.put(f"{API}/demands/{did}/visit", json=at, headers=actors.engineer))
     new = make_user("ENGINEER", with_mfa=True)
     body = {"engineer_id": str(new.user.id)}
-    view = ok(client.post(f"{API}/demands/{did}/assign", json=body, headers=actors.admin))
-    assert view["visit_planned_at"] is None
+    err(
+        client.post(f"{API}/demands/{did}/assign", json=body, headers=actors.admin),
+        409,
+        "not_assignable",
+    )
+    view = ok(client.get(f"{API}/demands/{did}", headers=actors.client))
+    assert datetime.fromisoformat(view["visit_planned_at"]) == datetime.fromisoformat(
+        at["planned_at"]
+    )
     ok(client.post(f"{API}/demands/{did}/cancel", json={"reason": "Abandon"}, headers=actors.admin))
     err(
-        client.put(f"{API}/demands/{did}/visit", json=at, headers=auth_headers(client, new)),
+        client.put(f"{API}/demands/{did}/visit", json=at, headers=actors.engineer),
         409,
         "study_closed",
     )
@@ -145,5 +151,6 @@ def test_reopen_and_status_history(site: Site) -> None:  # noqa: F811
     }
     ok(site.progress(task, 100))
     ok(site.go("terminer"))
-    ok(site.receive())
+    site.prepare_handover()
+    ok(site.receive(version=1))
     err(site.go("rouvrir"), 409, "invalid_transition")

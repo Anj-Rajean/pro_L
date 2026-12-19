@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import timedelta
-from typing import Annotated
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, File, Form, Response, UploadFile, status
 from fastapi.responses import FileResponse
@@ -12,11 +12,12 @@ from fastapi.responses import FileResponse
 from app.auth import rate_limit
 from app.auth.deps import Auth, AuthContext, Client, DbSession, NotifierDep, require_permission
 from app.core.validation import clean_text
-from app.projects import estimates, service, timeline
+from app.projects import estimates, handover, service, timeline
 from app.projects.schemas import (
     BlockIn,
     CriticalPathOut,
     DependenciesIn,
+    LaborIn,
     MaterialIn,
     PhotoOut,
     PlanningPredictionIn,
@@ -114,7 +115,7 @@ def receive(
     client: Client,
     notifier: NotifierDep,
 ) -> ProjectDetailOut:
-    return service.receive(db, auth, project_id, body, client, notifier)
+    return handover.accept(db, auth, project_id, body, client, notifier)
 
 
 @router.post(
@@ -125,7 +126,35 @@ def receive(
 def close(
     project_id: uuid.UUID, auth: ManageAuth, db: DbSession, client: Client, notifier: NotifierDep
 ) -> ProjectDetailOut:
-    return service.close(db, auth, project_id, client, notifier)
+    project = service.get_visible(db, auth, project_id, lock=True)
+    service._require(auth, project, "projects.manage_assigned", editable=False)
+    return handover.finalize(db, project, auth, client, notifier)
+
+
+@router.post("/projects/{project_id}/handover", response_model=ProjectDetailOut)
+def handover_action(
+    project_id: uuid.UUID, body: handover.Action, auth: Auth, db: DbSession, notifier: NotifierDep
+) -> ProjectDetailOut:
+    return handover.process(db, auth, project_id, body, notifier)
+
+
+@router.get("/projects/{project_id}/handover/pdf")
+def handover_pdf(
+    project_id: uuid.UUID,
+    auth: Auth,
+    db: DbSession,
+    kind: Literal["pv", "draft", "annex"] = "pv",
+    version: int | None = None,
+) -> Response:
+    return Response(
+        handover.get_file(db, auth, project_id, kind, version),
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": 'attachment; filename="reception.pdf"',
+            "Cache-Control": "private, no-store",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
 
 
 # --- Étapes et tâches -------------------------------------------------------------------
@@ -432,3 +461,24 @@ def apply_estimate(
     client: Client,
 ) -> ProjectDetailOut:
     return estimates.apply_estimate(db, auth, project_id, estimate_id, body, client)
+
+
+@router.put("/tasks/{task_id}/labor", summary="Ajouter ou modifier une affectation")
+def save_labor(
+    task_id: uuid.UUID, body: LaborIn, auth: TaskUpdateAuth, db: DbSession
+) -> ProjectDetailOut:
+    return service.save_labor(db, auth, task_id, body)
+
+
+@router.delete("/tasks/{task_id}/labor/{assignment_id}", summary="Retirer une affectation")
+def delete_labor(
+    task_id: uuid.UUID, assignment_id: uuid.UUID, auth: TaskUpdateAuth, db: DbSession
+) -> ProjectDetailOut:
+    return service.delete_labor(db, auth, task_id, assignment_id)
+
+
+@router.get(
+    "/projects/{project_id}/observations", summary="Exporter les quantités mesurées et vérifiées"
+)
+def observations(project_id: uuid.UUID, auth: ManageAuth, db: DbSession) -> list[dict[str, Any]]:
+    return service.observations(db, auth, project_id)

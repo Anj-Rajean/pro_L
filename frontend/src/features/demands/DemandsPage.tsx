@@ -24,6 +24,7 @@ import { constructionLabel, DEMAND_STATUS, formatNumber, levelsLabel } from '../
 import { useDemands, useProjects, useQuotes } from '../business/queries'
 import { PersonDetailsButton } from './PersonDetailsButton'
 import { StatusBadge } from '../business/StatusBadge'
+import { MODES } from './matchingTypes'
 import type { DemandSummary, Person } from '../business/types'
 
 const name = (p: Person) => `${p.first_name} ${p.last_name}`
@@ -63,6 +64,9 @@ function DemandCard({
       <div>
         <h2 className="text-headline font-semibold break-words">
           <Link to={`/demandes/${demand.id}`}>{demand.title}</Link>
+          <p className="text-sm">
+            {MODES.find((mode) => mode.value === demand.matching_mode)?.title ?? 'Choix direct'}
+          </p>
         </h2>
         <p className="text-footnote text-label-2">
           {demand.city} · {formatNumber(demand.surface)} m² · {levelsLabel(demand.levels)}

@@ -47,3 +47,14 @@ it('calcule remise HT puis TVA et acompte TTC', () => {
     }),
   ).toMatchObject({ total_ttc: 1080, balance_after_deposit: 880 })
 })
+
+it('applique les remises par ligne avant la remise globale et arrondit une seule fois', () => {
+  const painting = { quantity: 180, unit_price: 25000, discount_kind: 'percent', discount_value: 10 } as const
+  expect(quoteTotal([painting, { quantity: 1, unit_price: 250000 }])).toBe(4_300_000)
+  expect(quoteTotal([{ quantity: 0.005, unit_price: 1, discount_kind: 'percent', discount_value: 50 }])).toBe(
+    0,
+  )
+  expect(quoteTotal([{ quantity: 1, unit_price: 100, discount_kind: 'amount', discount_value: 5.25 }])).toBe(
+    94.75,
+  )
+})

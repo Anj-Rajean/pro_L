@@ -60,11 +60,14 @@ describe('Nouvelle demande', () => {
     )
     expect(await screen.findByLabelText(/Surface habitable/)).toHaveValue(140)
     expect(screen.getByLabelText('Titre')).toHaveValue('Maison familiale')
-    await user.click(screen.getByRole('button', { name: 'Soumettre la demande' }))
+    await user.click(screen.getByRole('button', { name: 'Continuer' }))
     expect(await screen.findByText('Décrivez votre projet en 20 caractères au minimum.')).toBeInTheDocument()
     await user.type(screen.getByLabelText('Description'), 'Une maison familiale sur un terrain plat.')
     await user.type(screen.getByLabelText('Adresse du terrain'), 'Lot 12')
     await user.type(screen.getByLabelText('Ville'), 'Antsirabe')
+    await user.click(screen.getByRole('button', { name: 'Continuer' }))
+    await user.click(screen.getByRole('button', { name: 'Continuer' }))
+    await user.click(screen.getByRole('button', { name: 'Continuer' }))
     await user.click(screen.getByRole('button', { name: 'Soumettre la demande' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/demandes/dem-9'))
     expect(body).toMatchObject({
@@ -92,9 +95,12 @@ describe('Nouvelle demande', () => {
     await user.type(screen.getByLabelText('Adresse du terrain'), 'Lot 12')
     await user.type(screen.getByLabelText('Ville'), 'Antsirabe')
     await user.type(screen.getByLabelText(/Surface du terrain/), '10')
-    await user.click(screen.getByRole('button', { name: 'Soumettre la demande' }))
+    await user.click(screen.getByRole('button', { name: 'Continuer' }))
     expect(await screen.findByText('20 m² au minimum.')).toBeInTheDocument()
     await user.clear(screen.getByLabelText(/Surface du terrain/))
+    await user.click(screen.getByRole('button', { name: 'Continuer' }))
+    await user.click(screen.getByRole('button', { name: 'Continuer' }))
+    await user.click(screen.getByRole('button', { name: 'Continuer' }))
     await user.click(screen.getByRole('button', { name: 'Soumettre la demande' }))
     expect(await screen.findByText('10 demandes en cours au maximum.')).toBeInTheDocument()
   })
@@ -126,28 +132,38 @@ describe('Détail d’une demande', () => {
     expect(reason).toBe('Projet reporté')
   })
 
-  it('l’administrateur affecte un ingénieur', async () => {
+  it('l’administrateur propose un ingénieur au client', async () => {
     let assigned = ''
     const { user } = renderAs(adminUser(), '/demandes/dem-1', '/demandes/:id', <DemandDetailPage />, [
       http.get('/api/v1/demands/dem-1', () => HttpResponse.json(demand({ can_edit: false }))),
-      http.get('/api/v1/demands/engineers', () =>
+      http.get('/api/v1/matching/engineers', () =>
         HttpResponse.json([
-          { ...ENGINEER, specialization: 'Structure', availability: 'available', open_requests: 2 },
+          {
+            id: ENGINEER.id,
+            name: 'Hery Rabe',
+            specialization: 'Structure',
+            availability: 'available',
+            open_requests: 2,
+          },
         ]),
       ),
       http.post('/api/v1/demands/dem-1/assign', async ({ request }) => {
         assigned = ((await request.json()) as { engineer_id: string }).engineer_id
-        return HttpResponse.json(demand({ status: 'affectee', engineer: ENGINEER, can_edit: false }))
+        return HttpResponse.json(demand({ status: 'soumise', engineer: null, can_edit: false }))
       }),
     ])
     const select = await screen.findByLabelText('Ingénieur')
     await waitFor(() => expect(within(select).getAllByRole('option')).toHaveLength(2))
-    expect(screen.getByRole('button', { name: 'Affecter' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Proposer au client' })).toBeDisabled()
     await user.selectOptions(select, ENGINEER.id)
-    await user.click(screen.getByRole('button', { name: 'Affecter' }))
-    expect(await screen.findByText('Ingénieur affecté. Il est notifié par email.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Proposer au client' }))
+    expect(
+      await screen.findByText(
+        'Proposition transmise au client. Aucune prise en charge n’est encore confirmée.',
+      ),
+    ).toBeInTheDocument()
     expect(assigned).toBe(ENGINEER.id)
-    expect(screen.getByRole('heading', { name: 'Réaffecter la demande' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Proposer un ingénieur' })).toBeInTheDocument()
   })
 
   it('l’ingénieur enregistre puis valide l’étude', async () => {

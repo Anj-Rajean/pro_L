@@ -1,8 +1,13 @@
-import { ChevronDown, Pencil, Plus, Trash2 } from 'lucide-react'
+import { ChevronDown, Copy, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
+import { useToast } from '@/components/ui/Toast'
+import { errorMessage } from '@/lib/forms'
+import { useProjectAction } from '../projects/useProjectAction'
+import type { Stage } from '../business/types'
+import { useEstimates } from './useEstimates'
 import { cn } from '@/lib/cn'
 
 import { formatNumber, formatPercent, PRIORITY, TASK_STATUS } from '../business/labels'
@@ -44,6 +49,32 @@ export function TableView({ project, rows, onOpen, onAction }: ViewProps) {
     </button>
   )
   const manage = project.can_manage
+  const { notify } = useToast()
+  const estimates = useEstimates(project.id, manage)
+  const move = useProjectAction<{ stage: Stage; position: number; copy: boolean }>(
+    project.id,
+    ({ stage, position, copy }) => ({
+      path: '/projects/' + project.id + '/stages' + (copy ? '' : '/' + stage.id),
+      method: copy ? 'POST' : 'PUT',
+      body: {
+        name: copy ? ('Copie · ' + stage.name).slice(0, 120) : stage.name,
+        description: stage.description,
+        work_kind: stage.work_kind,
+        position,
+        duplicate_of: copy ? stage.id : undefined,
+      },
+    }),
+  )
+  const moveStage = (stage: Stage, position: number, copy = false) =>
+    move.mutate({ stage, position, copy }, { onError: (e) => notify(errorMessage(e), 'error') })
+  const dragged = useProjectAction<{ id: string; position: number }>(project.id, ({ id, position }) => {
+    const task = project.tasks.find((t) => t.id === id)
+    return {
+      path: '/tasks/' + id,
+      method: 'PUT',
+      body: { name: task?.name, stage_id: task?.stage_id, parent_id: task?.parent_id, position },
+    }
+  })
   const filtered = rows.length < project.tasks.length
   // Sans filtre, une étape vide reste visible pour y ajouter des tâches.
   const stages = project.stages.filter((s) => !filtered || rows.some((r) => r.stage.id === s.id))
@@ -54,6 +85,7 @@ export function TableView({ project, rows, onOpen, onAction }: ViewProps) {
         <thead className="text-footnote text-label-2 border-separator border-b text-left">
           <tr>
             <th className={HEAD}>Étape ou tâche</th>
+            {manage ? <th className={HEAD}>Prévision IA</th> : null}
             <th className={HEAD}>Statut</th>
             <th className={HEAD}>Priorité</th>
             <th className={HEAD}>Début</th>
@@ -69,15 +101,34 @@ export function TableView({ project, rows, onOpen, onAction }: ViewProps) {
           const ends = own.flatMap((r) => r.end ?? [])
           return (
             <tbody key={stage.id} className="border-separator border-b last:border-0">
-              <tr className="bg-fill/50">
+              <tr
+                className="bg-fill/50"
+                draggable={manage}
+                onDragStart={(e) => e.dataTransfer.setData('stage', stage.id)}
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => {
+                  const source = project.stages.find((t) => t.id === e.dataTransfer.getData('stage'))
+                  if (manage && source && source.id !== stage.id) moveStage(source, stage.position)
+                }}
+              >
                 <th scope="rowgroup" colSpan={3} className="px-2 py-1.5 text-left">
                   <div className="flex items-center gap-1">
                     {expander(stage.id, stage.name)}
                     <span className="font-semibold">
-                      {stage.position}. {stage.name}
+                      {stage.position}. {stage.name} · {own.length}
+                      {stage.description ? (
+                        <small className="text-label-2 block">{stage.description}</small>
+                      ) : null}
                     </span>
                     {manage ? (
                       <span className="ml-2 flex">
+                        <Button
+                          size="sm"
+                          variant="plain"
+                          aria-label={`Dupliquer l’étape ${stage.name}`}
+                          icon={<Copy className="size-4" aria-hidden="true" />}
+                          onClick={() => moveStage(stage, stage.position + 1, true)}
+                        />
                         <Button
                           size="sm"
                           variant="plain"
@@ -115,6 +166,13 @@ export function TableView({ project, rows, onOpen, onAction }: ViewProps) {
                     ) : null}
                   </div>
                 </th>
+                {manage ? (
+                  <td className={CELL}>
+                    {estimates.data?.find((e) => e.kind === 'stage' && e.stage_id === stage.id)?.result
+                      .duration_days ?? '—'}{' '}
+                    j
+                  </td>
+                ) : null}
                 <td className={CELL}>{starts.length ? shortDay(Math.min(...starts)) : '—'}</td>
                 <td className={CELL}>{ends.length ? shortDay(Math.max(...ends)) : '—'}</td>
                 <td colSpan={2} />
@@ -129,7 +187,27 @@ export function TableView({ project, rows, onOpen, onAction }: ViewProps) {
                     .map((row) => {
                       const { task } = row
                       return (
-                        <tr key={task.id} className="border-separator hover:bg-fill/40 border-t">
+                        <tr
+                          key={task.id}
+                          draggable={manage && !task.archive_reason}
+                          onDragStart={(e) => e.dataTransfer.setData('task', task.id)}
+                          onDragOver={(e) => e.preventDefault()}
+                          onDrop={(e) => {
+                            const source = project.tasks.find((t) => t.id === e.dataTransfer.getData('task'))
+                            if (
+                              manage &&
+                              source &&
+                              source.id !== task.id &&
+                              source.parent_id === task.parent_id &&
+                              source.stage_id === task.stage_id
+                            )
+                              dragged.mutate(
+                                { id: source.id, position: task.position },
+                                { onError: (err) => notify(errorMessage(err), 'error') },
+                              )
+                          }}
+                          className="border-separator hover:bg-fill/40 border-t"
+                        >
                           <th scope="row" className="min-w-56 px-2 py-1 text-left font-normal">
                             <div
                               className="flex items-center gap-1"
@@ -143,9 +221,23 @@ export function TableView({ project, rows, onOpen, onAction }: ViewProps) {
                               >
                                 {task.name}
                               </button>
+                              {task.archive_reason ? <Badge>Archivée</Badge> : null}
+                              {task.work_kind === 'prior_study' ? <Badge>Étude préalable</Badge> : null}
+                              {task.work_kind === 'reception' ? <Badge>Réception</Badge> : null}
+                              {task.validated_at ? <Badge>Validée</Badge> : null}
+                              {manage && project.materials.some((m) => m.task_id === task.id) ? (
+                                <Badge>Matériaux</Badge>
+                              ) : null}
                               {row.isCritical ? <Badge tone="danger">Critique</Badge> : null}
                             </div>
                           </th>
+                          {manage ? (
+                            <td className={CELL}>
+                              {estimates.data?.find((e) => e.task_id === task.id)?.result.duration_days ??
+                                '—'}{' '}
+                              j
+                            </td>
+                          ) : null}
                           <td className={CELL}>
                             <StatusBadge map={TASK_STATUS} status={task.status} />
                           </td>

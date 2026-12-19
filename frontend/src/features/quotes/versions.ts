@@ -33,7 +33,13 @@ export function compareQuotes(previous: Quote, current: Quote): LineChange[] {
     const before = index >= 0 ? (left.splice(index, 1)[0] ?? null) : null
     if (!before)
       changes.push({ kind: 'ajoutee', designation: after.designation, before, after, gap: after.amount })
-    else if (before.quantity !== after.quantity || before.unit_price !== after.unit_price)
+    else if (
+      before.quantity !== after.quantity ||
+      before.unit_price !== after.unit_price ||
+      before.amount !== after.amount ||
+      before.description !== after.description ||
+      before.category !== after.category
+    )
       changes.push({
         kind: 'modifiee',
         designation: after.designation,
@@ -55,9 +61,15 @@ export function compareQuotes(previous: Quote, current: Quote): LineChange[] {
 }
 
 export const FILTERS = {
-  examiner: { label: 'À examiner', test: (q: Quote) => q.status === 'envoye' && !q.is_expired },
+  examiner: {
+    label: 'À examiner',
+    test: (q: Quote) => (q.status === 'envoye' && !q.is_expired) || !!q.can_answer_amendment,
+  },
   acceptes: { label: 'Acceptés', test: (q: Quote) => q.status === 'accepte' },
   revision: { label: 'En révision', test: (q: Quote) => q.status === 'revision_demandee' },
   refuses: { label: 'Refusés', test: (q: Quote) => q.status === 'refuse' },
-  archives: { label: 'Archives', test: (q: Quote) => q.status === 'remplace' || q.is_expired },
+  archives: {
+    label: 'Archives',
+    test: (q: Quote) => q.status === 'retire' || q.status === 'remplace' || q.is_expired,
+  },
 }

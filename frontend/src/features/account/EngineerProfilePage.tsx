@@ -23,6 +23,8 @@ const AVAILABILITY = Object.entries(AVAILABILITY_LABELS).map(([value, label]) =>
 
 function toForm(p: EngineerProfile): Values {
   return {
+    intervention_region: p.intervention_region ?? '',
+    capacity: p.capacity ?? 5,
     specialization: p.specialization ?? '',
     qualification: p.qualification ?? '',
     years_experience: p.years_experience,
@@ -61,6 +63,20 @@ function EngineerForm({ initial }: { initial: EngineerProfile }) {
       <Card>
         <h2 className="text-headline mb-4 font-semibold">Disponibilité</h2>
         <div className="grid gap-5 sm:grid-cols-2">
+          <Input
+            label="Région d’intervention"
+            maxLength={60}
+            error={errors.intervention_region?.message}
+            {...register('intervention_region')}
+          />
+          <Input
+            label="Capacité de prise en charge"
+            type="number"
+            min={1}
+            max={100}
+            error={errors.capacity?.message}
+            {...register('capacity')}
+          />
           <Select
             label="Statut"
             options={AVAILABILITY}
@@ -148,6 +164,14 @@ export function EngineerProfilePage() {
         title="Profil professionnel"
         description="Ces informations aident à attribuer les demandes de construction."
       />
+      {engineer ? (
+        <p>
+          Vérification professionnelle :{' '}
+          {engineer.verification_status === 'verified'
+            ? 'validée'
+            : 'en attente de validation administrative'}
+        </p>
+      ) : null}
       {engineer ? (
         <EngineerForm initial={engineer} />
       ) : (

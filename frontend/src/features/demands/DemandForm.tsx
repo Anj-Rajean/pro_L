@@ -2,6 +2,9 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 
+import { EngineerDirectory } from './EngineerDirectory'
+import { ModeCards } from './MatchingSection'
+import type { MatchingMode } from './matchingTypes'
 import { Button } from '@/components/ui/Button'
 import { Input, Textarea } from '@/components/ui/Input'
 import { Alert } from '@/components/ui/States'
@@ -14,15 +17,22 @@ import { DEMAND_FIELDS, demandSchema, type DemandFormInput, type DemandFormOutpu
 
 export function DemandForm({
   defaults,
+  progressive = false,
+  initialEngineer,
   submitLabel,
   onSubmit,
 }: {
   defaults: DemandFormInput
+  initialEngineer?: string
+  progressive?: boolean
   submitLabel: string
   onSubmit: (payload: Record<string, unknown>) => Promise<void>
 }) {
+  const [step, setStep] = useState(0)
+  const [engineerId, setEngineerId] = useState(initialEngineer)
+  const [mode, setMode] = useState<MatchingMode>('direct')
   const [general, setGeneral] = useState<string | null>(null)
-  const { register, handleSubmit, setError, formState, control } = useForm<
+  const { register, handleSubmit, setError, formState, control, trigger, getValues } = useForm<
     DemandFormInput,
     unknown,
     DemandFormOutput
@@ -35,15 +45,43 @@ export function DemandForm({
   const submit = handleSubmit(async (values) => {
     setGeneral(null)
     try {
-      await onSubmit({ ...values, ...characteristicsPayload(values) })
+      await onSubmit({
+        ...values,
+        ...characteristicsPayload(values),
+        ...(progressive
+          ? { matching_mode: mode, selected_engineer_id: mode === 'direct' ? (engineerId ?? null) : null }
+          : {}),
+      })
     } catch (error) {
       setGeneral(applyApiErrors(error, setError, DEMAND_FIELDS))
     }
   })
   return (
-    <form onSubmit={(e) => void submit(e)} noValidate className="flex flex-col gap-8">
+    <form
+      onSubmit={(e) => {
+        if (progressive && step < 3) {
+          e.preventDefault()
+          return
+        }
+        void submit(e)
+      }}
+      noValidate
+      className="flex flex-col gap-8"
+    >
+      {progressive ? (
+        <ol aria-label="Étapes de création" className="flex flex-wrap gap-4">
+          {['Votre projet', 'Mise en relation', 'Étapes suivantes', 'Récapitulatif'].map((label, index) => (
+            <li key={label} aria-current={index === step ? 'step' : undefined}>
+              {index + 1}. {label}
+            </li>
+          ))}
+        </ol>
+      ) : null}
       {general ? <Alert>{general}</Alert> : null}
-      <fieldset className="flex flex-col gap-5">
+      <fieldset
+        hidden={progressive && step !== 0}
+        className={progressive && step !== 0 ? 'hidden' : 'flex flex-col gap-5'}
+      >
         <legend className="text-headline mb-4 font-semibold">Votre projet</legend>
         <Input label="Titre" required maxLength={120} error={errors.title?.message} {...register('title')} />
         <Textarea
@@ -56,7 +94,10 @@ export function DemandForm({
           {...register('description')}
         />
       </fieldset>
-      <fieldset className="flex flex-col gap-5">
+      <fieldset
+        hidden={progressive && step !== 0}
+        className={progressive && step !== 0 ? 'hidden' : 'flex flex-col gap-5'}
+      >
         <legend className="text-headline mb-4 font-semibold">Terrain</legend>
         <div className="grid gap-5 sm:grid-cols-2">
           <Input
@@ -90,7 +131,10 @@ export function DemandForm({
           />
         </div>
       </fieldset>
-      <fieldset className="flex flex-col gap-5">
+      <fieldset
+        hidden={progressive && step !== 0}
+        className={progressive && step !== 0 ? 'hidden' : 'flex flex-col gap-5'}
+      >
         <legend className="text-headline mb-4 font-semibold">Caractéristiques de la maison</legend>
         <div className="grid gap-6 lg:grid-cols-[1fr_22rem] lg:items-start">
           <CharacteristicsFields
@@ -101,10 +145,92 @@ export function DemandForm({
           <LiveHouse control={control} landArea={typeof landArea === 'number' ? landArea : null} />
         </div>
       </fieldset>
-      <div>
-        <Button type="submit" size="lg" loading={formState.isSubmitting}>
-          {submitLabel}
-        </Button>
+      {progressive && step === 1 ? <ModeCards value={mode} onChange={setMode} /> : null}
+      {progressive && step === 2 ? (
+        <div>
+          <h2 className="font-semibold">Votre mise en relation</h2>
+          {mode === 'direct' ? <EngineerDirectory selected={engineerId} onSelect={setEngineerId} /> : null}
+          <p>
+            {mode === 'open'
+              ? 'Votre demande sera publiée selon la politique de modération. Comparez les candidatures depuis le détail de votre demande.'
+              : mode === 'assisted'
+                ? 'Les recommandations seront calculées à partir des caractéristiques de votre demande. Vous choisirez le professionnel à inviter.'
+                : 'Vous pourrez consulter l’annuaire des ingénieurs vérifiés et inviter le professionnel de votre choix.'}
+          </p>
+          <p>
+            L’ingénieur doit confirmer sa prise en charge avant de planifier une visite. Vos coordonnées
+            restent confidentielles avant cette confirmation.
+          </p>
+        </div>
+      ) : null}
+      {progressive && step === 3 ? (
+        <div>
+          <h2 className="font-semibold">Vérifiez votre demande</h2>
+          <dl className="grid gap-2">
+            {Object.entries(getValues()).map(([key, value]) => (
+              <div key={key}>
+                <dt>
+                  {(
+                    {
+                      title: 'Titre',
+                      description: 'Description',
+                      address: 'Adresse',
+                      city: 'Ville',
+                      land_area: 'Terrain (m²)',
+                      budget: 'Budget (Ar)',
+                      desired_start: 'Début souhaité',
+                      surface: 'Surface (m²)',
+                      levels: 'Niveaux',
+                      rooms: 'Pièces',
+                      construction_type: 'Construction',
+                      roof_type: 'Toiture',
+                      finish_level: 'Finition',
+                      region: 'Région',
+                    } as Record<string, string>
+                  )[key] ?? key}
+                </dt>
+                <dd>
+                  {typeof value === 'number' && Number.isNaN(value)
+                    ? 'Non précisé'
+                    : String(value || 'Non précisé')}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <p>
+            Mode :{' '}
+            {mode === 'open'
+              ? 'Recevoir des candidatures'
+              : mode === 'assisted'
+                ? 'Recherche assistée'
+                : 'Choix direct'}
+          </p>
+        </div>
+      ) : null}
+      <div className="flex gap-3">
+        {progressive && step > 0 ? (
+          <Button type="button" variant="secondary" onClick={() => setStep(step - 1)}>
+            Précédent
+          </Button>
+        ) : null}
+        {progressive && step < 3 ? (
+          <Button
+            key="next"
+            type="button"
+            onClick={(event) => {
+              event.preventDefault()
+              void trigger().then((valid) => {
+                if (valid) setStep(step + 1)
+              })
+            }}
+          >
+            Continuer
+          </Button>
+        ) : (
+          <Button key="submit" type="submit" size="lg" loading={formState.isSubmitting}>
+            {submitLabel}
+          </Button>
+        )}
       </div>
     </form>
   )

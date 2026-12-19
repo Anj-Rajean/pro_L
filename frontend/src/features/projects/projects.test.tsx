@@ -105,7 +105,28 @@ describe('Liste des projets', () => {
 
 describe('Projet — client', () => {
   it('consulte sans gérer, puis valide la réception', async () => {
-    let current = project({ status: 'termine', progress: 100, can_receive: true })
+    let current = project({
+      status: 'termine',
+      progress: 100,
+      can_receive: true,
+      handover: {
+        revision: 5,
+        version: 1,
+        manage: false,
+        owner: true,
+        reserves: [],
+        history: [],
+        prepared_at: '2027-06-01T07:00:00Z',
+        delivery: {
+          at: '2027-06-01T08:00:00Z',
+          recipient: 'Client',
+          place: 'Maison',
+          keys: 2,
+          equipment: 'Aucun',
+        },
+        acknowledged_at: '2027-06-01T08:01:00Z',
+      },
+    })
     let body: Record<string, unknown> = {}
     const { user } = renderProject(
       clientUser(),
@@ -130,13 +151,14 @@ describe('Projet — client', () => {
     expect(screen.queryByRole('button', { name: 'Démarrer les travaux' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Dépendances/ })).not.toBeInTheDocument()
     await user.click(screen.getByRole('link', { name: 'Réceptionner les travaux' }))
-    await user.click(screen.getByRole('button', { name: 'Valider la réception' }))
+    await user.click(screen.getByRole('button', { name: 'Accepter le dossier version 1' }))
     const dialog = await screen.findByRole('dialog')
-    await user.type(within(dialog).getByLabelText(/Réserves/), 'RAS')
-    await user.click(within(dialog).getByRole('button', { name: 'Valider la réception' }))
-    expect(await screen.findByText('Réception validée.')).toBeInTheDocument()
-    expect(screen.getByText('Le client a validé la réception')).toHaveTextContent(': fait')
-    expect(body).toEqual({ accepted: true, note: 'RAS' })
+    await user.type(within(dialog).getByLabelText(/Observation facultative/), 'RAS')
+    await user.click(within(dialog).getByRole('checkbox'))
+    await user.click(within(dialog).getByRole('button', { name: 'Confirmer' }))
+    expect(await screen.findByText('Décision enregistrée.')).toBeInTheDocument()
+    expect(screen.getByText(/Remise confirmée par le client/)).toBeInTheDocument()
+    expect(body).toEqual({ accepted: true, version: 1, note: 'RAS' })
     expect(screen.queryByRole('button', { name: 'Clôturer le projet' })).not.toBeInTheDocument()
   })
 
@@ -232,7 +254,7 @@ describe('Projet — ingénieur', () => {
     await user.click(await screen.findByRole('button', { name: 'Démarrer les travaux' }))
     await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Confirmer' }))
     expect(await screen.findByText('Statut du projet mis à jour.')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Planning' })).toHaveAttribute('href', '/projets/p-1/planning')
+    expect(screen.getByRole('link', { name: 'Travaux' })).toHaveAttribute('href', '/projets/p-1/planning')
     expect(screen.queryByRole('progressbar', { name: 'Avancement de Fondations' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Ajouter un matériau' })).not.toBeInTheDocument()
   })
@@ -465,6 +487,7 @@ describe('Projet — ingénieur', () => {
     const dialog = await screen.findByRole('dialog')
     await user.type(within(dialog).getByLabelText('Matériau'), 'Ciment')
     await user.type(within(dialog).getByLabelText('Unité'), 'sac')
+    await user.type(within(dialog).getByLabelText('Quantité prévue'), '110')
     await user.clear(within(dialog).getByLabelText('Quantité utilisée'))
     await user.type(within(dialog).getByLabelText('Quantité utilisée'), '120')
     await user.clear(within(dialog).getByLabelText(/Prix unitaire/))
@@ -480,6 +503,15 @@ describe('Projet — ingénieur', () => {
     let current = project({
       status: 'receptionne',
       can_close: true,
+      handover: {
+        revision: 6,
+        version: 1,
+        manage: true,
+        owner: false,
+        reserves: [],
+        history: [],
+        pdf_error: true,
+      },
       reception_validated_at: '2027-06-01T08:00:00Z',
     })
     const { user } = renderProject(
@@ -496,10 +528,10 @@ describe('Projet — ingénieur', () => {
       ),
     )
     await user.click(await screen.findByRole('link', { name: 'Clôturer le projet' }))
-    await user.click(screen.getByRole('button', { name: 'Clôturer le projet' }))
-    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Clôturer' }))
-    expect(await screen.findByText('Projet clôturé.')).toBeInTheDocument()
-    expect(screen.getByText('L’ingénieur a clôturé le projet')).toHaveTextContent(': fait')
+    await user.click(screen.getByRole('button', { name: 'Relancer la génération' }))
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Confirmer' }))
+    expect(await screen.findByText('Décision enregistrée.')).toBeInTheDocument()
+    expect(screen.getByText(/Projet clôturé le/)).toBeInTheDocument()
   })
 
   it('rouvre un chantier déclaré achevé', async () => {
@@ -649,7 +681,10 @@ describe('Dates et consultation du projet', () => {
     )
     expect(await screen.findByText('Financement interrompu')).toBeInTheDocument()
     expect(screen.getByRole('navigation', { name: 'Rubriques du projet' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Finances' })).toHaveAttribute('href', '/projets/p-1/budget')
+    expect(screen.getByRole('link', { name: 'Ressources et coûts' })).toHaveAttribute(
+      'href',
+      '/projets/p-1/budget',
+    )
     expect(screen.queryByRole('button', { name: 'Modifier les dates' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Autres actions du projet' })).not.toBeInTheDocument()
     expect(screen.getAllByRole('link', { name: 'Devis accepté' }).length).toBeGreaterThan(0)

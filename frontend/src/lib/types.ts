@@ -64,6 +64,9 @@ export interface ClientProfile {
 }
 
 export interface EngineerProfile {
+  verification_status?: string
+  intervention_region?: string | null
+  capacity?: number
   specialization: string | null
   qualification: string | null
   years_experience: number

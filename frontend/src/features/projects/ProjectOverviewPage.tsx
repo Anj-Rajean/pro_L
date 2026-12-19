@@ -27,7 +27,11 @@ export function ProjectOverviewPage() {
   return (
     <div className="flex flex-col gap-8">
       <MetricGrid label="Chiffres clés du projet">
-        <MetricCard label="Budget du devis" value={formatAr(project.budget)} to={`${base}/budget`} />
+        <MetricCard
+          label="Budget du devis"
+          value={formatAr(project.budget)}
+          to={`/devis/${project.quote_id}`}
+        />
         <MetricCard
           label={project.actual_start_date ? 'Début des travaux' : 'Début prévu'}
           value={formatDate(project.actual_start_date ?? project.start_date)}
@@ -59,7 +63,7 @@ export function ProjectOverviewPage() {
               <div className="flex items-center gap-3">
                 <ProgressBar value={project.progress} label="Avancement global du projet" />
                 <span className="text-title3 shrink-0 font-semibold tabular-nums">
-                  {formatPercent(project.progress)}
+                  {project.progress_available === false ? 'À planifier' : formatPercent(project.progress)}
                 </span>
               </div>
               {project.stages.length ? (

@@ -49,7 +49,7 @@ function Comparison({ label, rows, today }: { label: string; rows: Row[]; today:
   if (real === null || expected === null)
     return (
       <li className="text-body flex justify-between gap-3">
-        {label} <span className="text-label-2">Dates non planifiées</span>
+        {label} <span className="text-label-2">À planifier</span>
       </li>
     )
   return (
@@ -57,7 +57,7 @@ function Comparison({ label, rows, today }: { label: string; rows: Row[]; today:
       <div className="text-body flex flex-wrap justify-between gap-x-3">
         <span className="font-semibold">{label}</span>
         <span className="text-label-2 tabular-nums">
-          {formatPercent(Math.round(real))} réalisé · {formatPercent(Math.round(expected))} attendu
+          {formatPercent(Number(real.toFixed(2)))} réalisé · {formatPercent(Math.round(expected))} attendu
         </span>
       </div>
       <div aria-hidden="true" className="bg-fill relative h-2.5 rounded-full">
@@ -72,7 +72,9 @@ function Comparison({ label, rows, today }: { label: string; rows: Row[]; today:
 }
 
 export function OverviewView({ project, rows, today, onOpen }: ViewProps) {
-  const leaves = rows.filter((r) => r.unit)
+  const leaves = rows.filter(
+    (r) => r.unit && !r.task.archive_reason && (!r.task.work_kind || r.task.work_kind === 'work'),
+  )
   const open = leaves.filter((r) => r.task.status !== 'terminee')
   const byStart = (a: Row, b: Row) => (a.start ?? Infinity) - (b.start ?? Infinity)
   const late = open.filter((r) => r.task.is_late).sort((a, b) => (a.end ?? 0) - (b.end ?? 0))
@@ -92,7 +94,7 @@ export function OverviewView({ project, rows, today, onOpen }: ViewProps) {
       <SettingsSection
         padded
         title="Prévu et réalisé"
-        description="Barre : avancement réel. Trait : avancement attendu aujourd’hui. Pondérés par la durée des tâches."
+        description="Barre : avancement réel. Trait : avancement attendu aujourd’hui. Pondérés par la durée de référence des travaux."
         className="lg:col-span-2"
       >
         <ul className="flex flex-col gap-4">

@@ -14,7 +14,7 @@ from app.core import clock
 from app.notifications.email import MemoryEmailSender
 from app.notifications.models import Notification
 from tests.factories import API, auth_headers
-from tests.test_workflow import Actors, accepted_project, actors, ok, submit  # noqa: F401
+from tests.test_workflow import Actors, accepted_project, actors, ok, submit, take_charge  # noqa: F401
 
 URL = f"{API}/notifications"
 
@@ -25,8 +25,7 @@ def titles(client: TestClient, headers: dict[str, str]) -> list[str]:
 
 def assign(client: TestClient, a: Actors) -> dict[str, Any]:
     demand = submit(client, a)
-    body = {"engineer_id": str(a.engineer_account.user.id)}
-    ok(client.post(f"{API}/demands/{demand['id']}/assign", json=body, headers=a.admin))
+    take_charge(client, a, demand["id"])
     return demand
 
 
@@ -38,7 +37,7 @@ def test_each_role_is_notified(client: TestClient, actors: Actors) -> None:  # n
     assert titles(client, actors.client) == []
 
     accepted_project(client, actors)
-    assert "Nouvelle demande attribuée" in titles(client, actors.engineer)
+    assert "Mise en relation" in titles(client, actors.engineer)
     assert "Devis accepté" in " ".join(titles(client, actors.engineer))
     assert {"Votre demande est prise en charge", "Nouveau devis disponible"} <= set(
         titles(client, actors.client)
@@ -61,7 +60,9 @@ def test_read_filter_and_pagination(client: TestClient, actors: Actors) -> None:
 
     assert client.post(f"{URL}/read-all", headers=actors.client).status_code == 204
     assert ok(client.get(URL, headers=actors.client))["unread"] == 0
-    assert ok(client.get(URL, headers=actors.engineer))["unread"] == 3  # celles des autres restent
+    assert (
+        ok(client.get(URL, headers=actors.engineer))["unread"] == 6
+    )  # invitation et confirmation pour chaque dossier
 
 
 def test_isolation(client: TestClient, actors: Actors, make_user: Any) -> None:  # noqa: F811
@@ -115,7 +116,10 @@ def test_export_erasure_and_purge(
     assert len(privacy.export_data(db, user, info)["notifications"]) == 1
 
     old = db.scalars(
-        select(Notification).where(Notification.user_id == actors.engineer_account.user.id)
+        select(Notification)
+        .where(Notification.user_id == actors.engineer_account.user.id)
+        .order_by(Notification.created_at)
+        .limit(1)
     ).one()
     old.created_at = clock.utcnow() - timedelta(days=91)
     db.commit()

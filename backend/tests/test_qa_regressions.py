@@ -17,7 +17,7 @@ from app.core import clock
 from app.core.config import get_settings
 from app.estimation.models import ReferenceProject
 from tests.factories import API, auth_headers
-from tests.test_workflow import (  # noqa: F401 - fixture partagée
+from tests.test_workflow import (
     Actors,
     accepted_project,
     actors,
@@ -25,8 +25,11 @@ from tests.test_workflow import (  # noqa: F401 - fixture partagée
     ok,
     sent_quote,
     submit,
+    take_charge,
     to_feasible,
 )
+
+__all__ = ["actors"]  # fixture partagée
 
 
 def png() -> bytes:
@@ -55,6 +58,7 @@ class Site:
         self.http, self.a = client, a
         self.project = accepted_project(client, a)
         self.pid = self.project["id"]
+        self.revision = 0
 
     def stage(self, name: str = "Gros œuvre") -> str:
         body = ok(
@@ -92,7 +96,9 @@ class Site:
 
     def progress(self, task: str, value: float) -> Any:
         return self.http.post(
-            f"{API}/tasks/{task}/progress", json={"progress": value}, headers=self.a.engineer
+            f"{API}/tasks/{task}/progress",
+            json={"progress": value, "validated": value == 100},
+            headers=self.a.engineer,
         )
 
     def go(self, action: str) -> Any:
@@ -112,6 +118,11 @@ class Site:
             )
         )
 
+    def prepare_handover(self) -> None:
+        from tests.test_handover import ready
+
+        ready(self)
+
     def receive(self, **body: Any) -> Any:
         return self.http.post(
             f"{API}/projects/{self.pid}/reception",
@@ -124,11 +135,11 @@ class Site:
 
 
 @pytest.fixture
-def site(client: TestClient, actors: Actors) -> Site:  # noqa: F811
+def site(client: TestClient, actors: Actors) -> Site:
     return Site(client, actors)
 
 
-def test_bug01_expired_quote_can_be_replaced(client: TestClient, actors: Actors) -> None:  # noqa: F811
+def test_bug01_expired_quote_can_be_replaced(client: TestClient, actors: Actors) -> None:
     """Un devis expiré sans réponse ne doit pas bloquer définitivement la demande."""
     demand = to_feasible(client, actors)
     quote = sent_quote(client, actors, demand["id"])
@@ -153,7 +164,8 @@ def test_bug02_finished_project_is_frozen(site: Site) -> None:
     ok(site.go("terminer"))
     err(site.task_response(stage, "Oubli"), 409, "project_locked")
     err(site.move(task, stage, "Murs bis", None), 409, "project_locked")
-    assert ok(site.receive())["status"] == "receptionne"
+    site.prepare_handover()
+    assert ok(site.receive(version=1))["status"] == "cloture"
 
 
 def test_bug03_cycle_through_parents_is_refused(site: Site) -> None:
@@ -183,7 +195,7 @@ def test_bug05_depth_counts_moved_subtasks(site: Site) -> None:
     err(site.move(branch, stage, "Branche", level2), 400, "too_deep")
 
 
-def test_bug06_photo_files_removed_with_parent_or_stage(site: Site) -> None:
+def test_bug06_photo_history_protected_with_parent_or_stage(site: Site) -> None:
     folder = Path(get_settings().upload_dir) / "chantiers"
     stage = site.stage()
     parent = site.task(stage, "Parent")
@@ -199,10 +211,27 @@ def test_bug06_photo_files_removed_with_parent_or_stage(site: Site) -> None:
             201,
         )
     assert len(list(folder.iterdir())) == 2
-    ok(site.http.delete(f"{API}/tasks/{parent}", headers=site.a.engineer))
-    assert len(list(folder.iterdir())) == 1
-    ok(site.http.delete(f"{API}/projects/{site.pid}/stages/{stage}", headers=site.a.engineer))
-    assert list(folder.iterdir()) == []
+    err(site.http.delete(f"{API}/tasks/{parent}", headers=site.a.engineer), 409, "task_linked")
+    err(
+        site.http.delete(f"{API}/projects/{site.pid}/stages/{stage}", headers=site.a.engineer),
+        409,
+        "task_linked",
+    )
+    detail = ok(
+        site.http.put(
+            f"{API}/tasks/{child}",
+            json={
+                "name": "Enfant",
+                "parent_id": parent,
+                "stage_id": stage,
+                "archive_reason": "Travaux retirés par avenant",
+            },
+            headers=site.a.engineer,
+        )
+    )
+    archived = next(t for t in detail["tasks"] if t["id"] == child)
+    assert archived["archive_reason"] and archived["photo_count"] == 1
+    assert len(list(folder.iterdir())) == 2
 
 
 def test_bug07_history_is_never_lost(site: Site) -> None:
@@ -237,27 +266,28 @@ def test_bug08_closing_uses_real_dates(
     site.a.client = auth_headers(site.http, site.a.client_account)
     ok(site.progress(task, 100))
     ok(site.go("terminer"))
-    ok(site.receive())
+    site.prepare_handover()
+    ok(site.receive(version=1))
     assert ok(site.close())["status"] == "cloture"
     ref = db.scalar(select(ReferenceProject).where(ReferenceProject.project_id == site.pid))
-    assert ref is not None
-    assert abs(float(ref.duration_months) - max(0.1, (elapsed + 1) / 30)) < 0.05
+    assert ref is None  # le prix contractuel n'est pas un coût observé
+    closed = ok(site.close())
+    from datetime import date
+
+    assert (
+        date.fromisoformat(closed["actual_end_date"])
+        - date.fromisoformat(closed["actual_start_date"])
+    ).days == elapsed
 
 
 def test_bug09_today_is_the_date_in_madagascar(
     client: TestClient,
-    actors: Actors,  # noqa: F811
+    actors: Actors,
 ) -> None:
     """À 1 h du matin à Antananarivo, il est encore la veille en UTC."""
     demand = submit(client, actors)
     url = f"{API}/demands/{demand['id']}"
-    ok(
-        client.post(
-            f"{url}/assign",
-            json={"engineer_id": str(actors.engineer_account.user.id)},
-            headers=actors.admin,
-        )
-    )
+    take_charge(client, actors, demand["id"])
     real = datetime.now(UTC)
     night = real.replace(hour=22, minute=30)  # 01 h 30 le lendemain à Antananarivo
     if night < real:
@@ -281,7 +311,7 @@ def test_bug10_rounded_average_never_reaches_100(site: Site) -> None:
     """(100 + 100 + 99,99) / 3 s'arrondit à 100,00 alors qu'une tâche n'est pas finie."""
     site.start_date()
     stage = site.stage()
-    tasks = [site.task(stage, name) for name in ("A", "B", "C")]
+    tasks = [site.task(stage, name, duration_days=1) for name in ("A", "B", "C")]
     ok(site.go("demarrer"))
     for task, value in zip(tasks, (100, 100, 99.99), strict=True):
         body = ok(site.progress(task, value))

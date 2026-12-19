@@ -3,6 +3,7 @@ import { SettingsSection } from '@/components/ui/Settings'
 import { formatDate } from '@/lib/format'
 import { formatNumber } from '../business/labels'
 import type { Quote } from '../business/types'
+import { TERM_KEYS, TERM_LABELS } from './useQuoteDraft'
 import { formatQuoteAr } from './amounts'
 
 /** Gestalt (proximité) : un seul bloc financier, dans le même ordre que le PDF. */
@@ -110,6 +111,29 @@ export function QuoteDocumentDetails({ quote }: { quote: Quote }) {
           ) : null}
         </div>
       </div>
+    </SettingsSection>
+  )
+}
+
+export function QuoteTerms({ quote }: { quote: Quote }) {
+  const terms = TERM_KEYS.filter((k) => quote.terms?.[k])
+  if (!terms.length && !quote.notes) return null
+  return (
+    <SettingsSection padded title="Conditions et observations">
+      <dl className="grid gap-3">
+        {terms.map((k) => (
+          <div key={k}>
+            <dt className="font-semibold">{TERM_LABELS[k]}</dt>
+            <dd className="whitespace-pre-line">{quote.terms?.[k]}</dd>
+          </div>
+        ))}
+        {quote.notes && (
+          <div>
+            <dt className="font-semibold">Observations</dt>
+            <dd className="whitespace-pre-line">{quote.notes}</dd>
+          </div>
+        )}
+      </dl>
     </SettingsSection>
   )
 }

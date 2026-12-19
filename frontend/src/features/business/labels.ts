@@ -79,6 +79,7 @@ export const QUOTE_STATUS: Record<string, StatusDef> = {
   accepte: { label: 'Accepté', tone: 'success' },
   refuse: { label: 'Refusé', tone: 'danger' },
   revision_demandee: { label: 'Révision demandée', tone: 'accent' },
+  retire: { label: 'Retiré', tone: 'neutral' },
   remplace: { label: 'Remplacé', tone: 'neutral' },
   expire: { label: 'Expiré', tone: 'danger' },
 }

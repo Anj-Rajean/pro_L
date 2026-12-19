@@ -14,7 +14,7 @@ import { formatDateTime } from '@/lib/format'
 import { applyApiErrors, errorMessage } from '@/lib/forms'
 
 import { formatPercent, PRIORITY_OPTIONS, statusOf, TASK_STATUS } from '../business/labels'
-import { useTaskHistory } from '../business/queries'
+import { useTaskHistory, useQuote, useServices } from '../business/queries'
 import type { ProjectDetail, Stage, Task } from '../business/types'
 import { useProjectAction } from './useProjectAction'
 
@@ -39,6 +39,11 @@ const taskSchema = z
       z.number().int('Nombre entier.').min(1, '1 au minimum.').max(500, '500 au maximum.'),
     ]),
     priority: z.string(),
+    target_quantity: z.string(),
+    unit: z.string(),
+    work_kind: z.string(),
+    quote_line_id: z.string(),
+    position: z.string(),
   })
   .refine((v) => !v.start_date || !v.end_date || v.end_date >= v.start_date, {
     path: ['end_date'],
@@ -72,7 +77,8 @@ export function TaskFormDialog({
   const { notify } = useToast()
   const [general, setGeneral] = useState<string | null>(null)
   const task = state.mode === 'edit' ? state.task : null
-  const { register, handleSubmit, setError, formState } = useForm<TaskForm>({
+  const [importing, setImporting] = useState(false)
+  const { register, handleSubmit, setError, setValue, formState } = useForm<TaskForm>({
     resolver: zodResolver(taskSchema),
     defaultValues: {
       stage_id: task?.stage_id ?? (state.mode === 'create' ? state.stage.id : ''),
@@ -84,6 +90,11 @@ export function TaskFormDialog({
       duration_days: task?.duration_days ?? Number.NaN,
       planned_workers: task?.planned_workers ?? Number.NaN,
       priority: task?.priority ?? 'normale',
+      work_kind: task?.work_kind ?? '',
+      target_quantity: task?.target_quantity?.toString() ?? '',
+      unit: task?.unit ?? '',
+      quote_line_id: task?.quote_line_id ?? '',
+      position: task?.position.toString() ?? '',
     },
   })
   const action = useProjectAction<Record<string, unknown>>(project.id, (body) =>
@@ -108,6 +119,11 @@ export function TaskFormDialog({
         duration_days: Number.isNaN(v.duration_days) ? null : v.duration_days,
         planned_workers: Number.isNaN(v.planned_workers) ? null : v.planned_workers,
         priority: v.priority,
+        work_kind: v.work_kind || null,
+        quote_line_id: v.quote_line_id || null,
+        target_quantity: v.target_quantity ? Number(v.target_quantity) : null,
+        unit: v.unit.trim() || null,
+        position: v.position ? Number(v.position) : null,
       })
       notify(task ? 'Tâche modifiée.' : 'Tâche ajoutée.')
       onClose()
@@ -139,6 +155,19 @@ export function TaskFormDialog({
     >
       <form id="task-form" onSubmit={(e) => void submit(e)} noValidate className="flex flex-col gap-4">
         {general ? <Alert>{general}</Alert> : null}
+        <Button variant="secondary" type="button" onClick={() => setImporting(!importing)}>
+          Choisir une prestation
+        </Button>
+        {importing ? (
+          <ServicePicker
+            quoteId={project.quote_id}
+            choose={(name, lineId) => {
+              if (name) setValue('name', name)
+              setValue('quote_line_id', lineId)
+            }}
+          />
+        ) : null}
+        <input type="hidden" {...register('quote_line_id')} />
         <Input label="Nom" required error={errors.name?.message} {...register('name')} />
         <div className="grid gap-4 sm:grid-cols-2">
           <Select
@@ -176,6 +205,25 @@ export function TaskFormDialog({
             error={errors.planned_workers?.message}
             {...register('planned_workers', { valueAsNumber: true })}
           />
+          <Select
+            label="Nature de la tâche"
+            placeholder="Selon l’étape"
+            options={[
+              { value: 'work', label: 'Travaux et études d’exécution' },
+              { value: 'prior_study', label: 'Étude préalable déjà effectuée' },
+              { value: 'reception', label: 'Réception et clôture' },
+            ]}
+            {...register('work_kind')}
+          />
+          <Input label="Position dans le groupe" type="number" min={1} max={500} {...register('position')} />
+          <Input
+            label="Quantité cible"
+            type="number"
+            min="0.001"
+            step="0.001"
+            {...register('target_quantity')}
+          />
+          <Input label="Unité" maxLength={20} {...register('unit')} />
           <Select label="Priorité" options={PRIORITY_OPTIONS} {...register('priority')} />
         </div>
         <Textarea
@@ -186,6 +234,28 @@ export function TaskFormDialog({
         />
       </form>
     </Dialog>
+  )
+}
+
+function ServicePicker({ quoteId, choose }: { quoteId: string; choose: (name: string, id: string) => void }) {
+  const quote = useQuote(quoteId)
+  const services = useServices()
+  return (
+    <Select
+      label="Devis accepté ou catalogue"
+      placeholder="Sans prestation"
+      options={[
+        ...(quote.data?.lines ?? []).map((l) => ({ value: l.id, label: 'Devis · ' + l.designation })),
+        ...(services.data ?? []).map((s) => ({ value: s.id, label: 'Catalogue · ' + s.designation })),
+      ]}
+      onChange={(e) => {
+        const line = quote.data?.lines.find((l) => l.id === e.target.value)
+        choose(
+          line?.designation ?? services.data?.find((s) => s.id === e.target.value)?.designation ?? '',
+          line?.id ?? '',
+        )
+      }}
+    />
   )
 }
 
@@ -208,8 +278,14 @@ export function ProgressDialog({
   const history = useTaskHistory(task.id)
   const [value, setValue] = useState(String(initial ?? task.progress))
   const [observation, setObservation] = useState('')
+  const [quantity, setQuantity] = useState('')
+  const [verified, setVerified] = useState(false)
+  const [validated, setValidated] = useState(false)
+  const [source, setSource] = useState('')
+  const measured = quantity !== '' && !!task.target_quantity
+  const finished = measured ? Number(quantity) >= (task.target_quantity ?? Infinity) : Number(value) === 100
   const [error, setError] = useState<string | null>(null)
-  const action = useProjectAction<{ progress: number; observation: string | null }>(project.id, (body) => ({
+  const action = useProjectAction<Record<string, unknown>>(project.id, (body) => ({
     path: `/tasks/${task.id}/progress`,
     method: 'POST',
     body,
@@ -221,7 +297,13 @@ export function ProgressDialog({
       return
     }
     try {
-      await action.mutateAsync({ progress, observation: observation.trim() || null })
+      await action.mutateAsync({
+        ...(measured
+          ? { measured_quantity: Number(quantity), verified, source: source.trim() || null }
+          : { progress }),
+        ...(validated && finished ? { validated: true } : {}),
+        observation: observation.trim() || null,
+      })
       notify('Avancement enregistré.')
       onClose()
     } catch (e) {
@@ -260,6 +342,7 @@ export function ProgressDialog({
                   Avancement
                 </label>
                 <input
+                  disabled={measured}
                   id="progress-range"
                   type="range"
                   min={0}
@@ -271,6 +354,7 @@ export function ProgressDialog({
                 />
               </div>
               <Input
+                disabled={measured}
                 label="En %"
                 type="number"
                 min={0}
@@ -281,6 +365,40 @@ export function ProgressDialog({
                 onChange={(e) => setValue(e.target.value)}
               />
             </div>
+            {task.target_quantity ? (
+              <>
+                <Input
+                  label={`Relevé cumulé sur ${task.target_quantity} ${task.unit}`}
+                  value={quantity}
+                  type="number"
+                  step=".001"
+                  min={0}
+                  onChange={(e) => setQuantity(e.target.value)}
+                  hint="Laissez vide pour saisir uniquement un pourcentage."
+                />
+                {measured ? (
+                  <>
+                    <Input
+                      label="Source du relevé"
+                      value={source}
+                      onChange={(e) => setSource(e.target.value)}
+                    />
+                    <Checkbox
+                      label="J’ai vérifié cette mesure sur le chantier"
+                      checked={verified}
+                      onChange={(e) => setVerified(e.target.checked)}
+                    />
+                  </>
+                ) : null}
+              </>
+            ) : null}
+            {finished ? (
+              <Checkbox
+                label="J’ai contrôlé et validé ces travaux"
+                checked={validated}
+                onChange={(e) => setValidated(e.target.checked)}
+              />
+            ) : null}
             <Textarea
               label="Observation"
               rows={2}
@@ -308,6 +426,13 @@ export function ProgressDialog({
                       ? ` · ${statusOf(TASK_STATUS, h.status).label}`
                       : ''}
                   </p>
+                  {h.measured_quantity != null ? (
+                    <p>
+                      {h.measured_quantity} {task.unit} ·{' '}
+                      {h.verified ? 'Mesure vérifiée' : 'Mesure à vérifier'}
+                    </p>
+                  ) : null}
+                  {h.validated ? <p>Travaux contrôlés et validés</p> : null}
                   {h.observation ? <p className="text-body text-label-2">{h.observation}</p> : null}
                   <p className="text-footnote text-label-3">
                     {formatDateTime(h.created_at)}

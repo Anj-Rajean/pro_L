@@ -71,7 +71,11 @@ class User(UUIDPrimaryKey, Timestamps, Base):
         back_populates="user", uselist=False, cascade="all, delete-orphan", lazy="selectin"
     )
     engineer_profile: Mapped[EngineerProfile | None] = relationship(
-        back_populates="user", uselist=False, cascade="all, delete-orphan", lazy="selectin"
+        back_populates="user",
+        uselist=False,
+        cascade="all, delete-orphan",
+        lazy="selectin",
+        foreign_keys="EngineerProfile.user_id",
     )
     notification_preferences: Mapped[NotificationPreference | None] = relationship(
         back_populates="user", uselist=False, cascade="all, delete-orphan", lazy="selectin"
@@ -108,6 +112,11 @@ class EngineerProfile(Base):
     __table_args__ = (
         CheckConstraint("years_experience BETWEEN 0 AND 60", name="years_experience_range"),
         CheckConstraint(
+            "verification_status IN ('pending', 'verified', 'rejected', 'suspended')",
+            name="verification_valid",
+        ),
+        CheckConstraint("capacity BETWEEN 1 AND 100", name="capacity_valid"),
+        CheckConstraint(
             "availability IN ('available', 'busy', 'unavailable')", name="availability_valid"
         ),
     )
@@ -124,9 +133,18 @@ class EngineerProfile(Base):
     availability: Mapped[str] = mapped_column(
         String(16), nullable=False, server_default="available"
     )
+    verification_status: Mapped[str] = mapped_column(
+        String(16), nullable=False, server_default="pending"
+    )
+    verified_at: Mapped[datetime | None]
+    verified_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
+    intervention_region: Mapped[str | None] = mapped_column(String(60))
+    capacity: Mapped[int] = mapped_column(Integer, nullable=False, server_default="5")
     availability_note: Mapped[str | None] = mapped_column(String(500))
 
-    user: Mapped[User] = relationship(back_populates="engineer_profile")
+    user: Mapped[User] = relationship(back_populates="engineer_profile", foreign_keys=[user_id])
 
 
 class NotificationPreference(Base):

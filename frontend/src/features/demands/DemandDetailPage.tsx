@@ -7,7 +7,6 @@ import { Button, buttonClass } from '@/components/ui/Button'
 import { Dialog } from '@/components/ui/Dialog'
 import { FactList } from '@/components/ui/FactList'
 import { Textarea } from '@/components/ui/Input'
-import { Select } from '@/components/ui/Select'
 import { PageHeader, SettingsSection } from '@/components/ui/Settings'
 import { PageSkeleton } from '@/components/ui/Skeleton'
 import { Alert, ErrorState } from '@/components/ui/States'
@@ -16,7 +15,7 @@ import { TabNav } from '@/components/ui/TabNav'
 import { Timeline } from '@/components/ui/Timeline'
 import { useToast } from '@/components/ui/Toast'
 import { useAuth } from '@/lib/auth'
-import { AVAILABILITY_LABELS, formatDate, formatDateTime } from '@/lib/format'
+import { formatDate, formatDateTime } from '@/lib/format'
 import { errorMessage } from '@/lib/forms'
 import { HouseIllustration, specOf } from '@/components/house-illustration'
 
@@ -33,13 +32,13 @@ import {
   roofLabel,
   statusOf,
 } from '../business/labels'
-import { keys, useApiMutation, useDemand, useEngineers } from '../business/queries'
+import { keys, useApiMutation, useDemand } from '../business/queries'
 import { StatusBadge } from '../business/StatusBadge'
 import type { DemandDetail, Person, Quote } from '../business/types'
+import { AdminRecommendation, MatchingSection } from './MatchingSection'
+import type { MatchingMode } from './matchingTypes'
 import { StudySection } from './StudySection'
 import { VisitHighlights, VisitSection } from './VisitSection'
-
-const ASSIGNABLE = ['soumise', 'affectee', 'etude']
 
 function personName(p: Person | null): string {
   return p ? `${p.first_name} ${p.last_name}` : '—'
@@ -126,53 +125,6 @@ function Summary({ demand, isClient }: { demand: DemandDetail; isClient: boolean
         </div>
       </SettingsSection>
     </>
-  )
-}
-
-function AssignSection({ demand }: { demand: DemandDetail }) {
-  const engineers = useEngineers(true)
-  const { notify } = useToast()
-  const [choice, setChoice] = useState(demand.engineer?.id ?? '')
-  const assign = useApiMutation<DemandDetail, string>(
-    (engineer_id) => ({ path: `/demands/${demand.id}/assign`, method: 'POST', body: { engineer_id } }),
-    { setData: (d) => keys.demand(d.id), invalidate: [keys.demandLists, keys.engineers] },
-  )
-  const options = (engineers.data ?? []).map((e) => ({
-    value: e.id,
-    label: `${e.first_name} ${e.last_name} — ${e.specialization ?? 'Généraliste'} · ${
-      AVAILABILITY_LABELS[e.availability ?? 'available'] ?? ''
-    } · ${e.open_requests} demande(s) en cours`,
-  }))
-  return (
-    <SettingsSection
-      padded
-      title={demand.engineer ? 'Réaffecter la demande' : 'Affecter un ingénieur'}
-      description="L’ingénieur responsable réalise l’étude technique et établit le devis."
-    >
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-        <div className="flex-1">
-          <Select
-            label="Ingénieur"
-            options={options}
-            placeholder={engineers.isPending ? 'Chargement…' : 'Choisir un ingénieur'}
-            value={choice}
-            onChange={(e) => setChoice(e.target.value)}
-          />
-        </div>
-        <Button
-          disabled={!choice || choice === demand.engineer?.id}
-          loading={assign.isPending}
-          onClick={() => {
-            assign.mutate(choice, {
-              onSuccess: () => notify('Ingénieur affecté. Il est notifié par email.'),
-              onError: (e) => notify(errorMessage(e), 'error'),
-            })
-          }}
-        >
-          Affecter
-        </Button>
-      </div>
-    </SettingsSection>
   )
 }
 
@@ -384,8 +336,14 @@ export function DemandDetailPage() {
       <TabNav label="Détail de la demande" items={items} />
       {active === 'resume' ? (
         <>
-          {can('demands.assign') && ASSIGNABLE.includes(demand.status) ? (
-            <AssignSection demand={demand} />
+          {isClient && demand.status === 'soumise' ? (
+            <MatchingSection
+              requestId={demand.id}
+              mode={(demand.matching_mode ?? 'direct') as MatchingMode}
+            />
+          ) : null}
+          {can('demands.assign') && demand.status === 'soumise' ? (
+            <AdminRecommendation requestId={demand.id} />
           ) : null}
           <Summary demand={demand} isClient={isClient} />
         </>

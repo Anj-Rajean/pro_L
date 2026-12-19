@@ -10,15 +10,17 @@ from fastapi.testclient import TestClient
 from app.core import clock
 from tests.factories import AI_PARAMETERS, API, auth_headers, next_visit
 from tests.test_qa_regressions import Site, png, site  # noqa: F401
-from tests.test_workflow import (  # noqa: F401
+from tests.test_workflow import (
     Actors,
     actors,
     err,
     ok,
-    sent_quote,
     submit,
+    take_charge,
     to_feasible,
 )
+
+__all__ = ["actors"]  # fixture partagée
 
 HOUSE: dict[str, Any] = {
     "ai_parameters": AI_PARAMETERS,
@@ -42,7 +44,7 @@ class TestSimulations:
     def test_rename_keeps_estimate_and_change_recomputes(
         self,
         client: TestClient,
-        actors: Actors,  # noqa: F811
+        actors: Actors,
     ) -> None:
         sim = simulate(client, actors)
         path = f"{API}/simulations/{sim['id']}"
@@ -59,7 +61,7 @@ class TestSimulations:
     def test_refresh_uses_current_references(
         self,
         client: TestClient,
-        actors: Actors,  # noqa: F811
+        actors: Actors,
     ) -> None:
         sim = simulate(client, actors)
         refs = ok(client.get(f"{API}/admin/estimation/references", headers=actors.admin))
@@ -79,7 +81,7 @@ class TestSimulations:
     def test_demand_keeps_its_copy_and_is_linked(
         self,
         client: TestClient,
-        actors: Actors,  # noqa: F811
+        actors: Actors,
     ) -> None:
         sim = simulate(client, actors)
         demand = submit(client, actors, simulation_id=sim["id"])
@@ -92,7 +94,7 @@ class TestSimulations:
     def test_other_client_cannot_touch(
         self,
         client: TestClient,
-        actors: Actors,  # noqa: F811
+        actors: Actors,
         make_user: Any,
     ) -> None:
         sim = simulate(client, actors)
@@ -102,23 +104,17 @@ class TestSimulations:
         err(client.post(f"{path}/estimate", headers=other), 404, "not_found")
 
 
-def test_demand_list_shows_planned_visit(client: TestClient, actors: Actors) -> None:  # noqa: F811
+def test_demand_list_shows_planned_visit(client: TestClient, actors: Actors) -> None:
     demand = submit(client, actors)
     did = demand["id"]
-    ok(
-        client.post(
-            f"{API}/demands/{did}/assign",
-            json={"engineer_id": str(actors.engineer_account.user.id)},
-            headers=actors.admin,
-        )
-    )
+    take_charge(client, actors, did)
     when = next_visit(3).isoformat()
     ok(client.put(f"{API}/demands/{did}/visit", json={"planned_at": when}, headers=actors.engineer))
     (listed,) = ok(client.get(f"{API}/demands", headers=actors.client))
     assert listed["visit_planned_at"] is not None
 
 
-def test_quote_lines_carry_their_lot(client: TestClient, actors: Actors) -> None:  # noqa: F811
+def test_quote_lines_carry_their_lot(client: TestClient, actors: Actors) -> None:
     demand = to_feasible(client, actors)
     service = ok(client.get(f"{API}/services", headers=actors.engineer))[0]
     quote = ok(
@@ -197,10 +193,11 @@ class TestProject:
             )
         ok(s.progress(task, 100))
         ok(s.go("terminer"))
+        s.prepare_handover()
         ok(
             s.http.post(
                 f"{API}/projects/{s.pid}/reception",
-                json={"accepted": True, "note": "Porte à régler"},
+                json={"accepted": True, "version": 1, "note": "Porte à régler"},
                 headers=s.a.client,
             )
         )

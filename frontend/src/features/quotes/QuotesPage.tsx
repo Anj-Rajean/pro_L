@@ -17,7 +17,8 @@ import { formatDate } from '@/lib/format'
 import { includesAll } from '@/lib/text'
 import { useUrlParams } from '@/lib/useUrlParams'
 
-import { formatAr, QUOTE_STATUS } from '../business/labels'
+import { formatQuoteAr } from './amounts'
+import { QUOTE_STATUS } from '../business/labels'
 import { useQuotes } from '../business/queries'
 import { StatusBadge } from '../business/StatusBadge'
 import type { Quote } from '../business/types'
@@ -50,7 +51,9 @@ function QuoteCard({ quote }: { quote: Quote }) {
           · {quote.engineer_name}
         </p>
       </div>
-      <p className="text-title2 font-semibold tabular-nums">{formatAr(quote.total)}</p>
+      <p className="text-title2 font-semibold tabular-nums">
+        {formatQuoteAr(quote.revised_total_ttc ?? quote.total)}
+      </p>
       <dl className="text-footnote text-label-2 grid grid-cols-2 gap-2">
         <div>
           <dt>Transmis le</dt>
@@ -63,7 +66,11 @@ function QuoteCard({ quote }: { quote: Quote }) {
       </dl>
       <div className="mt-auto flex flex-wrap gap-2">
         <Link to={`/devis/${quote.id}`} className={buttonClass(pending ? 'primary' : 'secondary', 'sm')}>
-          {pending ? 'Examiner le devis' : 'Consulter le devis'}
+          {quote.can_answer_amendment
+            ? 'Examiner l’avenant'
+            : pending
+              ? 'Examiner le devis'
+              : 'Consulter le devis'}
         </Link>
         <PdfButton quote={quote} size="sm" />
         {quote.project_id ? (
@@ -85,7 +92,9 @@ const COLUMNS: Column<Quote>[] = [
         <Link to={`/devis/${q.id}`} className="text-accent font-semibold whitespace-nowrap hover:underline">
           {q.reference}
         </Link>
-        <span className="block whitespace-nowrap tabular-nums sm:hidden">{formatAr(q.total)}</span>
+        <span className="block whitespace-nowrap tabular-nums sm:hidden">
+          {formatQuoteAr(q.revised_total_ttc ?? q.total)}
+        </span>
       </>
     ),
   },
@@ -94,7 +103,9 @@ const COLUMNS: Column<Quote>[] = [
   {
     key: 'total',
     header: 'Montant',
-    cell: (q) => <span className="whitespace-nowrap tabular-nums">{formatAr(q.total)}</span>,
+    cell: (q) => (
+      <span className="whitespace-nowrap tabular-nums">{formatQuoteAr(q.revised_total_ttc ?? q.total)}</span>
+    ),
     hideBelow: 'sm',
   },
   {

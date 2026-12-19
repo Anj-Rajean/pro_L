@@ -12,6 +12,10 @@ from app.core.errors import forbidden
 from app.quotes import service
 from app.quotes.pdf import render_quote_pdf
 from app.quotes.schemas import (
+    AmendmentDecisionIn,
+    AmendmentIn,
+    PredictionIn,
+    PredictionOut,
     QuoteCreateIn,
     QuoteOut,
     QuoteResponseIn,
@@ -162,3 +166,46 @@ def update_quote_settings(
     body: QuoteSettingsIn, auth: CatalogAuth, db: DbSession, client: Client
 ) -> QuoteSettingsOut:
     return service.update_quote_settings(db, auth, body, client)
+
+
+@router.post("/quotes/{quote_id}/withdraw", summary="Retirer une offre en cours")
+def withdraw(
+    quote_id: uuid.UUID, auth: ManageAuth, db: DbSession, client: Client, notifier: NotifierDep
+) -> QuoteOut:
+    return service.withdraw(db, auth, quote_id, client, notifier)
+
+
+@router.get("/quotes/{quote_id}/predictions", summary="Historique des chiffrages de l'étude")
+def predictions(quote_id: uuid.UUID, auth: ManageAuth, db: DbSession) -> list[PredictionOut]:
+    return service.predictions(db, auth, quote_id)
+
+
+@router.post("/quotes/{quote_id}/predictions", summary="Estimer sans modifier les lignes")
+def predict(
+    quote_id: uuid.UUID, body: PredictionIn, auth: ManageAuth, db: DbSession
+) -> PredictionOut:
+    return service.predict(db, auth, quote_id, body)
+
+
+@router.post("/quotes/{quote_id}/amendments", summary="Proposer un avenant")
+def amend(
+    quote_id: uuid.UUID,
+    body: AmendmentIn,
+    auth: ManageAuth,
+    db: DbSession,
+    client: Client,
+    notifier: NotifierDep,
+) -> QuoteOut:
+    return service.amend(db, auth, quote_id, body, client, notifier)
+
+
+@router.post("/quotes/{quote_id}/amendments/respond", summary="Accepter ou refuser un avenant")
+def decide_amendment(
+    quote_id: uuid.UUID,
+    body: AmendmentDecisionIn,
+    auth: RespondAuth,
+    db: DbSession,
+    client: Client,
+    notifier: NotifierDep,
+) -> QuoteOut:
+    return service.amend(db, auth, quote_id, body, client, notifier)

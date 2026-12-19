@@ -132,13 +132,15 @@ def _summary_fields(req: ConstructionRequest) -> dict[str, object]:
     return {
         "id": req.id,
         "reference": req.reference,
+        "matching_mode": req.matching_mode,
+        "publication_status": req.publication_status,
         "title": req.title,
         "city": req.city,
         "status": req.status,
         "budget": req.budget,
         "created_at": req.created_at,
         "updated_at": req.updated_at,
-        "visit_planned_at": req.visit_planned_at,
+        "visit_planned_at": req.visit_planned_at.astimezone(UTC) if req.visit_planned_at else None,
         "client": _person(req.client),
         "engineer": _person(req.engineer),
         "surface": req.surface,
@@ -233,9 +235,29 @@ def detail(db: Session, auth: AuthContext, request_id: uuid.UUID) -> RequestDeta
 
 
 def create(
-    db: Session, auth: AuthContext, body: RequestCreateIn, client: ClientInfo
+    db: Session,
+    auth: AuthContext,
+    body: RequestCreateIn,
+    client: ClientInfo,
+    notifier: Notifier | None = None,
 ) -> RequestDetailOut:
+    from app.construction import matching
+
     user = auth.user
+    if user.role.kind != "CLIENT" or not user.is_active:
+        raise forbidden("client_only", "Seul un client actif peut soumettre une demande.")
+    # Sérialise la limite et la détection des doublons par client.
+    db.scalar(select(User).where(User.id == user.id).with_for_update(of=User))
+    duplicate = db.scalar(
+        select(ConstructionRequest.id).where(
+            ConstructionRequest.client_id == user.id,
+            ConstructionRequest.status.in_(OPEN_STATUSES),
+            ConstructionRequest.title == body.title,
+            ConstructionRequest.address == body.address,
+        )
+    )
+    if duplicate and body.matching_mode == "open":
+        raise conflict("duplicate_request", "Une demande identique est déjà en cours.")
     open_count = db.scalar(
         select(func.count())
         .select_from(ConstructionRequest)
@@ -251,7 +273,13 @@ def create(
             raise bad_request("invalid_simulation", "Simulation introuvable.", "simulation_id")
     if body.desired_start is not None and body.desired_start < clock.today():
         raise bad_request("invalid_date", "La date souhaitée est déjà passée.", "desired_start")
-    req = ConstructionRequest(client_id=user.id, status="soumise", **body.model_dump())
+    req = ConstructionRequest(
+        client_id=user.id, status="soumise", **body.model_dump(exclude={"selected_engineer_id"})
+    )
+    if body.matching_mode == "open":
+        req.publication_status = (
+            "published" if matching.settings(db).automatic_publication else "review"
+        )
     db.add(req)
     db.flush()
     db.add(
@@ -276,6 +304,11 @@ def create(
         f"La demande {req.reference} « {req.title} » ({req.city}) attend un ingénieur.",
         _REQUEST_PATH.format(id=req.id),
     )
+    matching.notify_created(db, req, notifier)
+    if body.selected_engineer_id is not None:
+        if body.matching_mode != "direct":
+            raise bad_request("invalid_mode", "La sélection initiale est réservée au choix direct.")
+        matching.invite(db, auth, req.id, body.selected_engineer_id, notifier, commit=False)
     db.commit()
     return detail(db, auth, req.id)
 
@@ -290,6 +323,14 @@ def update(
         raise conflict(
             "not_editable", "La demande est déjà prise en charge : elle n'est plus modifiable."
         )
+    from app.construction.models import RequestAssignment
+
+    if db.scalar(
+        select(RequestAssignment.id).where(
+            RequestAssignment.request_id == req.id, RequestAssignment.status == "pending"
+        )
+    ):
+        raise conflict("invitation_pending", "Annulez l’invitation avant de modifier la demande.")
     if body.desired_start is not None and body.desired_start < clock.today():
         raise bad_request("invalid_date", "La date souhaitée est déjà passée.", "desired_start")
     for key, value in body.model_dump().items():
@@ -332,6 +373,23 @@ def cancel(
         business.notify(
             db, notifier, req.engineer, "demand_updates", "Demande annulée", sentence, path
         )
+    from app.construction import matching
+    from app.construction.models import RequestApplication, RequestAssignment
+
+    for proposal in db.scalars(
+        select(RequestAssignment).where(
+            RequestAssignment.request_id == req.id, RequestAssignment.status == "pending"
+        )
+    ):
+        matching.release(db, req, proposal, "cancelled")
+    for application in db.scalars(
+        select(RequestApplication).where(
+            RequestApplication.request_id == req.id,
+            RequestApplication.status.in_(("pending", "selected")),
+        )
+    ):
+        application.status = "rejected"
+    req.publication_status = "closed"
     db.commit()
     return detail(db, auth, req.id)
 
@@ -378,64 +436,37 @@ def assign(
     client: ClientInfo,
     notifier: Notifier,
 ) -> RequestDetailOut:
+    from app.construction import matching
+
     req = get_visible(db, auth, request_id, lock=True)
-    if req.status not in ASSIGNABLE:
-        raise conflict("not_assignable", "Cette demande ne peut plus être réaffectée.")
-    engineer = db.get(User, body.engineer_id)
-    if engineer is None or engineer.role.kind != "ENGINEER" or not engineer.is_active:
-        raise bad_request("invalid_engineer", "Ingénieur introuvable ou inactif.", "engineer_id")
-    if req.engineer_id == engineer.id:
-        return detail(db, auth, req.id)
-    previous = req.engineer
-    req.engineer_id = engineer.id
-    req.visit_planned_at = None  # rendez-vous du précédent ingénieur : à refixer
-    req.visit_completed_at = None
-    req.assigned_at = clock.utcnow()
-    new_status = "affectee" if req.status == "soumise" else req.status
-    _event(db, req, auth.user, new_status, f"Ingénieur responsable : {engineer.full_name}")
-    study = db.scalar(select(TechnicalStudy).where(TechnicalStudy.request_id == req.id))
-    if study is not None:
-        study.engineer_id = engineer.id
-        study.visit_date = None
-    audit.record(
-        db,
-        "demand.assigned",
-        actor_id=auth.user.id,
-        client=client,
-        target_type="construction_request",
-        target_id=req.id,
-        details={
-            "engineer_id": str(engineer.id),
-            "previous": str(previous.id) if previous else None,
-        },
-    )
-    db.flush()
-    db.refresh(req)
-    path = _REQUEST_PATH.format(id=req.id)
-    business.notify(
-        db,
-        notifier,
-        engineer,
-        "demand_updates",
-        "Nouvelle demande attribuée",
-        f"La demande {req.reference} « {req.title} » ({req.city}) vous a été attribuée.",
-        path,
-    )
-    if previous is None:
-        business.notify(
-            db,
-            notifier,
-            req.client,
-            "demand_updates",
-            "Votre demande est prise en charge",
-            f"{engineer.full_name} est l'ingénieur responsable de votre demande {req.reference}.",
-            path,
+    if not auth.can("demands.assign"):
+        raise forbidden("permission_denied", "Permission insuffisante.")
+    if req.status != "soumise":
+        raise conflict(
+            "not_assignable", "Une prise en charge confirmée ne peut pas être remplacée ici."
         )
+    engineer = db.get(User, body.engineer_id)
+    if engineer is None or not matching.eligible(db, engineer, req):
+        raise bad_request(
+            "invalid_engineer", "Ingénieur non disponible ou non vérifié.", "engineer_id"
+        )
+    matching.event(
+        db,
+        req,
+        auth,
+        f"L’administration recommande {engineer.full_name} ({engineer.id}). "
+        "Le choix appartient au client.",
+    )
+    matching.notify(
+        db,
+        req.client,
+        f"L’administration vous recommande {engineer.full_name}. "
+        "Consultez son profil avant de l’inviter.",
+        req,
+    )
     db.commit()
     return detail(db, auth, req.id)
 
-
-# --- Visite technique -------------------------------------------------------------------
 
 VISIT_LENGTH = timedelta(hours=2)
 

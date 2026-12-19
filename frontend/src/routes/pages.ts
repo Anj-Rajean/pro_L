@@ -67,3 +67,9 @@ export { SimulationLayout } from '@/features/simulation/SimulationLayout'
 export { SimulationPage } from '@/features/simulation/SimulationPage'
 
 export { AdminIndex } from './AdminIndex'
+
+export { OpportunitiesPage } from '@/features/demands/OpportunitiesPage'
+
+export { MatchingAdminPage } from '@/features/admin/MatchingAdminPage'
+
+export { EngineerDirectoryPage } from '@/features/demands/EngineerDirectory'

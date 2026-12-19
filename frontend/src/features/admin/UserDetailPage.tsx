@@ -273,7 +273,13 @@ export function UserDetailPage() {
       {u.engineer_profile ? (
         <Card>
           <h2 className="text-headline mb-2 font-semibold">Profil ingénieur</h2>
+          {can('demands.assign') ? <ProfessionalVerification engineerId={u.id} /> : null}
           <dl>
+            <Row label="Vérification professionnelle">
+              {u.engineer_profile.verification_status ?? 'pending'}
+            </Row>
+            <Row label="Zone d’intervention">{u.engineer_profile.intervention_region ?? 'Non précisée'}</Row>
+            <Row label="Capacité">{u.engineer_profile.capacity ?? 5} demandes et projets</Row>
             <Row label="Disponibilité">
               {AVAILABILITY_LABELS[u.engineer_profile.availability]}
               {u.engineer_profile.availability_note ? ` — ${u.engineer_profile.availability_note}` : ''}
@@ -572,6 +578,31 @@ export function UserDetailPage() {
           )}
         </ActionForm>
       </Dialog>
+    </div>
+  )
+}
+
+function ProfessionalVerification({ engineerId }: { engineerId: string }) {
+  const client = useQueryClient()
+  const action = useMutation({
+    mutationFn: (status: string) =>
+      api(`/admin/matching/engineers/${engineerId}/verification`, { method: 'PUT', body: { status } }),
+    onSuccess: async () => {
+      await client.invalidateQueries()
+    },
+  })
+  return (
+    <div className="flex flex-wrap gap-2">
+      {action.error ? <Alert>{errorMessage(action.error)}</Alert> : null}
+      <Button disabled={action.isPending} onClick={() => action.mutate('verified')}>
+        Valider les qualifications
+      </Button>
+      <Button variant="secondary" disabled={action.isPending} onClick={() => action.mutate('rejected')}>
+        Refuser la vérification
+      </Button>
+      <Button variant="secondary" disabled={action.isPending} onClick={() => action.mutate('suspended')}>
+        Suspendre la vérification
+      </Button>
     </div>
   )
 }

@@ -17,7 +17,7 @@ from app.mfa.models import UserMfa
 from app.notifications.email import MemoryEmailSender
 from app.users.models import User
 from tests.factories import AI_PARAMETERS, API, PASSWORD, auth_headers, login
-from tests.test_workflow import Actors, accepted_project, actors, ok, submit
+from tests.test_workflow import Actors, accepted_project, actors, ok, submit, take_charge
 
 __all__ = ["actors"]  # fixture réutilisée
 
@@ -161,13 +161,7 @@ class TestSelfDeletion:
         self, client: TestClient, actors: Actors
     ) -> None:
         submitted = submit(client, actors)
-        ok(
-            client.post(
-                f"{API}/demands/{submitted['id']}/assign",
-                json={"engineer_id": str(actors.engineer_account.user.id)},
-                headers=actors.admin,
-            )
-        )
+        take_charge(client, actors, submitted["id"])
         body = {"password": PASSWORD, "confirmation": "SUPPRIMER"}
         response = client.post(f"{API}/users/me/delete", json=body, headers=actors.engineer)
         assert response.status_code == 409

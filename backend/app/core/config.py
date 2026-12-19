@@ -66,6 +66,7 @@ class Settings(BaseSettings):
     google_client_id: str | None = None
     google_client_secret: SecretStr | None = None
 
+    # verification type de donnee avant
     @field_validator("jwt_secret")
     @classmethod
     def _jwt_secret_long(cls, value: SecretStr) -> SecretStr:
@@ -93,6 +94,7 @@ class Settings(BaseSettings):
                 raise ValueError("EMAIL_BACKEND doit être 'smtp' en production")
         return self
 
+    # Cela permet de faire : settings.google_enabled
     @property
     def google_enabled(self) -> bool:
         return bool(self.google_client_id and self.google_client_secret)

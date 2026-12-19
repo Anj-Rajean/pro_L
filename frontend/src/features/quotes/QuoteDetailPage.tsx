@@ -24,7 +24,8 @@ import type { Quote } from '../business/types'
 import { formatQuoteAr } from './amounts'
 import { PdfButton } from './PdfButton'
 import { QuoteEditor } from './QuoteEditor'
-import { QuoteDocumentDetails, QuoteFinancialSummary } from './QuoteDocument'
+import { QuoteAmendments, OfferControls } from './OfferControls'
+import { QuoteDocumentDetails, QuoteFinancialSummary, QuoteTerms } from './QuoteDocument'
 import { QuoteLots } from './QuoteLots'
 import { QuoteComparison, QuoteHistory } from './QuoteVersions'
 
@@ -96,12 +97,7 @@ function RespondDialogs({
               ['Valable jusqu’au', formatDate(quote.valid_until)],
             ]}
           />
-          {quote.notes ? (
-            <div>
-              <p className="text-footnote text-label-2">Conditions et observations</p>
-              <p className="text-body whitespace-pre-line">{quote.notes}</p>
-            </div>
-          ) : null}
+          <QuoteTerms quote={quote} />
           <QuoteFinancialSummary quote={quote} />
           <Textarea
             label="Remarques à l’ingénieur (facultatif)"
@@ -211,7 +207,6 @@ export function QuoteDetailPage() {
             </span>
           </span>
         }
-        actions={quote.can_edit ? <PdfButton quote={quote} /> : null}
       />
       {quote.status === 'accepte' ? (
         <Alert
@@ -265,11 +260,8 @@ export function QuoteDetailPage() {
           <div className="flex min-w-0 flex-col gap-6">
             <QuoteDocumentDetails quote={quote} />
             <QuoteLots quote={quote} />
-            {quote.notes ? (
-              <SettingsSection padded title="Conditions et observations">
-                <p className="text-body whitespace-pre-line">{quote.notes}</p>
-              </SettingsSection>
-            ) : null}
+            <QuoteTerms quote={quote} />
+            {quote.status === 'accepte' && <QuoteAmendments quote={quote} />}
             {older.length ? <QuoteComparison key={quote.id} quote={quote} older={older} /> : null}
             {versions.length > 1 || quote.client_comment ? (
               <QuoteHistory quote={quote} versions={versions.length ? versions : [quote]} />
@@ -311,6 +303,7 @@ export function QuoteDetailPage() {
                     </Button>
                   </>
                 ) : null}
+                <OfferControls quote={quote} />
                 <PdfButton quote={quote} />
               </div>
             </Card>

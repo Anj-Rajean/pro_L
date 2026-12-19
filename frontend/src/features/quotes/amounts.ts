@@ -2,15 +2,32 @@
  * Montant d'une ligne (RG08), arrondi au centime comme le serveur : calcul en millièmes et en
  * centimes entiers, car 0,15 × 1000,5 en virgule flottante donnerait 150,07 au lieu de 150,08.
  */
-export function lineAmount(quantity: number, unitPrice: number): number {
+export function lineAmount(
+  quantity: number,
+  unitPrice: number,
+  kind: 'percent' | 'amount' = 'percent',
+  discount = 0,
+): number {
   if (!Number.isFinite(quantity) || !Number.isFinite(unitPrice)) return 0
   const product = BigInt(Math.round(quantity * 1000)) * BigInt(Math.round(unitPrice * 100))
-  return Number((product + 500n) / 1000n) / 100
+  // Aucun arrondi du brut avant application de la remise.
+  const net =
+    kind === 'percent' ? product * (10000n - cents(discount)) : (product - cents(discount) * 1000n) * 10000n
+  return Number((net + 5000000n) / 10000000n) / 100
 }
 
+type PricedLine = {
+  quantity: number
+  unit_price: number
+  discount_kind?: 'percent' | 'amount'
+  discount_value?: number
+}
+export const netAmount = (line: PricedLine) =>
+  lineAmount(line.quantity, line.unit_price, line.discount_kind, line.discount_value)
+
 /** Total du devis, additionné en centimes pour ne pas cumuler les erreurs d'arrondi. */
-export function quoteTotal(lines: { quantity: number; unit_price: number }[]): number {
-  return lines.reduce((sum, l) => sum + Math.round(lineAmount(l.quantity, l.unit_price) * 100), 0) / 100
+export function quoteTotal(lines: PricedLine[]): number {
+  return lines.reduce((sum, l) => sum + Math.round(netAmount(l) * 100), 0) / 100
 }
 
 export interface QuoteAdjustments {
@@ -25,7 +42,7 @@ const cents = (value: number) => BigInt(Math.round((Number.isFinite(value) ? val
 const percentOf = (base: bigint, rate: number) => (base * cents(rate) + 5000n) / 10000n
 
 /** Même ordre et même arrondi que Decimal côté API ; les montants intermédiaires sont en centimes. */
-export function quoteFinancials(lines: { quantity: number; unit_price: number }[], a: QuoteAdjustments) {
+export function quoteFinancials(lines: PricedLine[], a: QuoteAdjustments) {
   const subtotal = cents(quoteTotal(lines))
   const discount =
     a.discount_kind === 'percent' ? percentOf(subtotal, a.discount_value) : cents(a.discount_value)

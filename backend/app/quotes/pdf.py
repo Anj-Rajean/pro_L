@@ -10,6 +10,7 @@ import html
 from datetime import date, datetime
 from decimal import ROUND_HALF_UP, Decimal
 from io import BytesIO
+from typing import Any
 
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_RIGHT
@@ -26,6 +27,7 @@ STATUS_LABELS = {
     "envoye": "Transmis au client",
     "accepte": "Accepté",
     "refuse": "Refusé",
+    "retire": "Retiré par l’ingénieur",
     "revision_demandee": "Révision demandée",
     "remplace": "Remplacé par une version plus récente",
 }
@@ -63,6 +65,71 @@ def _date(value: date | datetime | None) -> str:
 def _p(text: str, style: ParagraphStyle) -> Paragraph:
     # Le texte saisi est échappé : aucune balise ne peut être injectée dans le rendu.
     return Paragraph(html.escape(text, quote=False).replace("\n", "<br/>"), style)
+
+
+_SMALL = [
+    "zéro",
+    "un",
+    "deux",
+    "trois",
+    "quatre",
+    "cinq",
+    "six",
+    "sept",
+    "huit",
+    "neuf",
+    "dix",
+    "onze",
+    "douze",
+    "treize",
+    "quatorze",
+    "quinze",
+    "seize",
+]
+_TENS = ["zéro", "dix", "vingt", "trente", "quarante", "cinquante", "soixante"]
+
+
+def _words(n: int, *, before_thousand: bool = False) -> str:
+    if n <= 16:
+        return _SMALL[n]
+    if n < 20:
+        return "dix-" + _SMALL[n - 10]
+    if n < 100:
+        tens = min(n // 10, 6) if n < 80 else 8
+        rest = n - 10 * tens
+        base = "quatre-vingt" if tens == 8 else _TENS[tens]
+        if not rest:
+            return base + ("s" if n == 80 and not before_thousand else "")
+        joiner = " et " if rest in (1, 11) and tens != 8 else "-"
+        return base + joiner + _words(rest)
+    return _large_words(n, before_thousand)
+
+
+def _large_words(n: int, before_thousand: bool) -> str:
+    if n < 1000:
+        h, rest = divmod(n, 100)
+        base = "cent" if h == 1 else _SMALL[h] + " cent"
+        if rest:
+            return base + " " + _words(rest, before_thousand=before_thousand)
+        return base + ("s" if h > 1 and not before_thousand else "")
+    groups = []
+    for power, name in [(12, "billion"), (9, "milliard"), (6, "million"), (3, "mille"), (0, "")]:
+        value, n = divmod(n, 10**power)
+        if value:
+            count = "" if power == 3 and value == 1 else _words(value, before_thousand=power == 3)
+            plural = "s" if power >= 6 and value > 1 else ""
+            groups.append(f"{count} {name}{plural}".strip())
+    return " ".join(groups)
+
+
+def amount_in_words(value: Decimal) -> str:
+    whole, fraction = divmod(int(value * 100), 100)
+    unit = " d'ariary" if whole and whole % 1_000_000 == 0 and not fraction else " ariary"
+    return (
+        _words(whole)
+        + (f" virgule {_SMALL[fraction // 10]} {_SMALL[fraction % 10]}" if fraction else "")
+        + unit
+    )
 
 
 def render_quote_pdf(quote: QuoteOut) -> bytes:
@@ -141,7 +208,7 @@ def render_quote_pdf(quote: QuoteOut) -> bytes:
                     ),
                 ]
             )
-    info_table = Table(info, colWidths=[38 * mm, None])
+    info_table = Table(info, colWidths=[38 * mm, None], splitInRow=1)
     info_table.setStyle(
         TableStyle(
             [
@@ -154,53 +221,10 @@ def render_quote_pdf(quote: QuoteOut) -> bytes:
     )
     story += [info_table, Spacer(1, 6 * mm), _p("Détail des prestations", h2), Spacer(1, 2 * mm)]
 
-    header = ["N°", "Désignation", "Unité", "Quantité", "Prix unitaire HT", "Montant HT"]
-    rows: list[list[object]] = [[_p(h, cell_bold) for h in header]]
-    for line in quote.lines:
-        rows.append(
-            [
-                _p(str(line.position), body),
-                _p(
-                    f"{line.category} — {line.designation}" if line.category else line.designation,
-                    body,
-                ),
-                _p(line.unit, body),
-                _p(format_number(line.quantity, decimals=3), right),
-                _p(format_ar(line.unit_price), right),
-                _p(format_ar(line.amount), right),
-            ]
-        )
-    if not quote.lines:
-        rows.append([_p("", body), _p("Aucune ligne.", small), "", "", "", ""])
-    rows.append(
-        [
-            "",
-            _p("Total TTC" if quote.financials else "Total", cell_bold),
-            "",
-            "",
-            "",
-            _p(format_ar(quote.total), cell_bold),
-        ]
-    )
-    table = Table(
-        rows,
-        colWidths=[10 * mm, None, 16 * mm, 24 * mm, 32 * mm, 34 * mm],
-        repeatRows=1,
-    )
-    table.setStyle(
-        TableStyle(
-            [
-                ("VALIGN", (0, 0), (-1, -1), "TOP"),
-                ("BACKGROUND", (0, 0), (-1, 0), BAND),
-                ("LINEBELOW", (0, 0), (-1, 0), 0.6, RULE),
-                ("LINEBELOW", (0, 1), (-1, -2), 0.3, RULE),
-                ("LINEABOVE", (0, -1), (-1, -1), 0.9, INK),
-                ("ALIGN", (5, -1), (5, -1), "RIGHT"),
-            ]
-        )
-    )
+    table = _lines_table(quote, body, cell_bold, right, small)
     story.append(table)
 
+    story.extend(_subtotals(quote, body, h2))
     if quote.financials:
         f = quote.financials
         breakdown = [
@@ -227,6 +251,16 @@ def render_quote_pdf(quote: QuoteOut) -> bytes:
         story += [Spacer(1, 4 * mm), amounts]
     else:
         story.append(_p("Montant historique conservé ; détail fiscal non renseigné.", small))
+    story.append(_p("Montant en lettres — " + amount_in_words(quote.total), body))
+    for title_text, content in (
+        ("Modalités de paiement", quote.terms.payment),
+        ("Échéancier", quote.terms.schedule),
+        ("Conditions générales", quote.terms.conditions),
+        ("Conditions particulières", quote.terms.special),
+        ("Prestations exclues", quote.terms.exclusions),
+    ):
+        if content:
+            story.extend([_p(title_text, h2), _p(content, body)])
     if quote.notes:
         story += [Spacer(1, 6 * mm), _p("Conditions et remarques", h2), _p(quote.notes, body)]
     if quote.client_comment:
@@ -240,10 +274,108 @@ def render_quote_pdf(quote: QuoteOut) -> bytes:
         Spacer(1, 10 * mm),
         _p(
             "Montants en ariary malgache (Ar). Chaque montant de ligne est égal à la quantité "
-            "multipliée par le prix unitaire, arrondi au centime. "
+            "multipliée par le prix unitaire, après remise et arrondi au centime. "
             f"Document généré le {clock.utcnow().strftime('%d/%m/%Y à %H:%M')} UTC.",
             small,
         ),
     ]
-    doc.build(story)
+    story += [
+        Spacer(1, 6 * mm),
+        Table(
+            [
+                [
+                    _p("Signature de l’ingénieur", cell_bold),
+                    _p("Date et signature du client", cell_bold),
+                ]
+            ],
+            colWidths=[87 * mm, 87 * mm],
+        ),
+        Spacer(1, 15 * mm),
+    ]
+
+    def footer(canvas: Any, document: Any) -> None:
+        canvas.saveState()
+        canvas.setFont("Helvetica", 8)
+        canvas.drawString(18 * mm, 10 * mm, f"IOLTY — {quote.reference}")
+        canvas.drawRightString(A4[0] - 18 * mm, 10 * mm, f"Page {document.page}")
+        canvas.restoreState()
+
+    doc.build(story, onFirstPage=footer, onLaterPages=footer)
     return buffer.getvalue()
+
+
+def _lines_table(
+    quote: QuoteOut,
+    body: ParagraphStyle,
+    cell_bold: ParagraphStyle,
+    right: ParagraphStyle,
+    small: ParagraphStyle,
+) -> Table:
+    header = ["N°", "Désignation", "Unité", "Quantité", "Prix unitaire HT", "Montant HT"]
+    rows: list[list[object]] = [[_p(h, cell_bold) for h in header]]
+    for line in quote.lines:
+        label = f"{line.category} — {line.designation}" if line.category else line.designation
+        if line.description:
+            label += "\n" + line.description
+        if line.discount_value:
+            discount = (
+                f"{format_number(line.discount_value)} %"
+                if line.discount_kind == "percent"
+                else format_ar(line.discount_value)
+            )
+            label += f"\nRemise de {discount}"
+        rows.append(
+            [
+                _p(str(line.position), body),
+                _p(label, body),
+                _p(line.unit, body),
+                _p(format_number(line.quantity, decimals=3), right),
+                _p(format_ar(line.unit_price), right),
+                _p(format_ar(line.amount), right),
+            ]
+        )
+    if not quote.lines:
+        rows.append([_p("", body), _p("Aucune ligne.", small), "", "", "", ""])
+    rows.append(
+        [
+            "",
+            _p("Total TTC" if quote.financials else "Total", cell_bold),
+            "",
+            "",
+            "",
+            _p(format_ar(quote.total), cell_bold),
+        ]
+    )
+    table = Table(
+        rows,
+        colWidths=[10 * mm, None, 16 * mm, 24 * mm, 32 * mm, 34 * mm],
+        repeatRows=1,
+        splitInRow=1,
+    )
+    table.setStyle(
+        TableStyle(
+            [
+                ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                ("BACKGROUND", (0, 0), (-1, 0), BAND),
+                ("LINEBELOW", (0, 0), (-1, 0), 0.6, RULE),
+                ("LINEBELOW", (0, 1), (-1, -2), 0.3, RULE),
+                ("LINEABOVE", (0, -1), (-1, -1), 0.9, INK),
+                ("ALIGN", (5, -1), (5, -1), "RIGHT"),
+            ]
+        )
+    )
+    return table
+
+
+def _subtotals(quote: QuoteOut, body: ParagraphStyle, h2: ParagraphStyle) -> list[Paragraph]:
+    story: list[Paragraph] = []
+    totals: dict[str, Decimal] = {}
+    for line in quote.lines:
+        lot = line.category or "Autres prestations"
+        totals[lot] = totals.get(lot, Decimal(0)) + line.amount
+    if totals:
+        story.append(_p("Sous-totaux par lot HT", h2))
+        for label_text, subtotal in totals.items():
+            story.append(_p(f"{label_text} — {format_ar(subtotal)}", body))
+
+    return story

@@ -27,6 +27,7 @@ from app.notifications import business
 from app.notifications.service import Notifier
 from app.projects import cpm, photos, planning
 from app.projects.models import (
+    LaborAssignment,
     Material,
     ProgressUpdate,
     Project,
@@ -40,6 +41,8 @@ from app.projects.schemas import (
     CriticalPathOut,
     CriticalTaskOut,
     DependenciesIn,
+    LaborIn,
+    LaborOut,
     MaterialIn,
     MaterialOut,
     PhotoOut,
@@ -51,7 +54,6 @@ from app.projects.schemas import (
     ProjectDetailOut,
     ProjectSummaryOut,
     ProjectUpdateIn,
-    ReceptionIn,
     ScheduleIn,
     StageIn,
     StageOut,
@@ -59,7 +61,7 @@ from app.projects.schemas import (
     TaskOut,
     TransitionIn,
 )
-from app.quotes.models import Quote
+from app.quotes.models import Quote, QuoteAmendment, QuoteLine
 from app.users.models import User
 
 # « termine » est figé aussi : le client réceptionne exactement ce qui a été déclaré achevé.
@@ -70,6 +72,29 @@ _HUNDRED = Decimal(100)
 
 
 # --- Création (RG10) --------------------------------------------------------------------
+
+
+DEFAULT_STAGES = (
+    "Études et conception",
+    "Fondations",
+    "Gros œuvre",
+    "Second œuvre",
+    "Finitions",
+    "Réception et clôture",
+)
+
+
+def initialize_stages(db: Session, project: Project) -> None:
+    for position, name in enumerate(DEFAULT_STAGES, 1):
+        db.add(
+            Stage(
+                project_id=project.id,
+                name=name,
+                position=position,
+                work_kind="reception" if position == 6 else "work",
+            )
+        )
+    db.flush()
 
 
 def create_from_quote(db: Session, req: ConstructionRequest, quote: Quote) -> Project:
@@ -89,6 +114,7 @@ def create_from_quote(db: Session, req: ConstructionRequest, quote: Quote) -> Pr
     db.add(project)
     db.flush()
     db.refresh(project)
+    initialize_stages(db, project)
     return project
 
 
@@ -147,14 +173,6 @@ def _q(value: Decimal) -> Decimal:
     return value.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
-def _average(values: list[Decimal]) -> Decimal:
-    """Moyenne arrondie, sans jamais afficher 100 % tant qu'une valeur est inférieure à 100."""
-    if not values:
-        return Decimal(0)
-    mean = _q(sum(values, Decimal(0)) / len(values))
-    return min(mean, Decimal("99.99")) if min(values) < _HUNDRED else mean
-
-
 def _status_for(progress: Decimal, current: str) -> str:
     if progress >= _HUNDRED:
         return "terminee"
@@ -163,29 +181,66 @@ def _status_for(progress: Decimal, current: str) -> str:
     return "bloquee" if current == "bloquee" else "a_faire"
 
 
+def _work_leaves(tasks: list[Task]) -> list[Task]:
+    parents = {t.parent_id for t in tasks}
+    return [
+        t for t in tasks if t.id not in parents and t.work_kind == "work" and not t.archive_reason
+    ]
+
+
+def work_blockers(db: Session, project: Project) -> list[str]:
+    """L'admissibilité dépend des contrôles individuels, jamais d'un taux arrondi."""
+    leaves = _work_leaves(list(db.scalars(select(Task).where(Task.project_id == project.id))))
+    if not leaves:
+        return ["Définissez au moins une tâche de travaux."]
+    return [
+        f"{t.name} — " + ("travaux inachevés" if t.status != "terminee" else "contrôle requis")
+        for t in leaves
+        if t.status != "terminee" or t.progress != 100 or t.validated_at is None
+    ]
+
+
+def _weighted(tasks: list[Task]) -> Decimal:
+    # Les groupes ne servent jamais de poids. Arrondir seulement le résultat final.
+    weights = [
+        (t.progress, t.baseline_days) for t in tasks if t.baseline_days and t.baseline_days > 0
+    ]
+    if not weights:
+        return Decimal(0)
+    total = sum((w for _, w in weights), Decimal(0))
+    value = _q(sum((p * w for p, w in weights), Decimal(0)) / total)
+    return min(value, Decimal("99.99")) if any(p < 100 for p, _ in weights) else value
+
+
 def recompute(db: Session, project: Project) -> None:
-    """Parents = moyenne des sous-tâches ; étape et projet = moyenne des tâches de 1er niveau."""
     tasks = list(db.scalars(select(Task).where(Task.project_id == project.id)))
     children: dict[uuid.UUID | None, list[Task]] = defaultdict(list)
     for t in tasks:
         children[t.parent_id].append(t)
+        if project.actual_start_date is None or t.baseline_days is None:
+            t.baseline_days = t.duration_days
+            t.baseline_start = t.start_date
+            t.baseline_end = t.end_date
 
-    def resolve(task: Task) -> Decimal:
+    def resolve(task: Task) -> list[Task]:
         kids = children.get(task.id, [])
-        if kids:
-            task.progress = _average([resolve(k) for k in kids])
-            task.status = _status_for(task.progress, task.status)
-        return task.progress
+        if not kids:
+            return [task] if task.work_kind == "work" and not task.archive_reason else []
+        leaves = [leaf for child in kids for leaf in resolve(child)]
+        task.progress = _weighted(leaves)
+        task.status = (
+            "terminee"
+            if leaves and all(t.status == "terminee" for t in leaves)
+            else _status_for(min(task.progress, Decimal("99.99")), task.status)
+        )
+        return leaves
 
-    roots = children.get(None, [])
-    for root in roots:
-        resolve(root)
-    by_stage: dict[uuid.UUID, list[Decimal]] = defaultdict(list)
-    for root in roots:
-        by_stage[root.stage_id].append(root.progress)
+    by_stage: dict[uuid.UUID, list[Task]] = defaultdict(list)
+    for root in children.get(None, []):
+        by_stage[root.stage_id].extend(resolve(root))
     for stage in db.scalars(select(Stage).where(Stage.project_id == project.id)):
-        stage.progress = _average(by_stage.get(stage.id, []))
-    project.progress = _average([r.progress for r in roots])
+        stage.progress = _weighted(by_stage.get(stage.id, []))
+    project.progress = _weighted(_work_leaves(tasks))
 
 
 # --- Lecture ----------------------------------------------------------------------------
@@ -202,15 +257,33 @@ def _summaries(db: Session, projects: list[Project], auth: AuthContext) -> list[
             )
         )
     }
+    child = aliased(Task)
     current: dict[uuid.UUID, str] = {}
     for stage in db.scalars(
         select(Stage)
-        .where(Stage.project_id.in_(ids), Stage.progress < 100)
+        .join(Task)
+        .where(
+            Stage.project_id.in_(ids),
+            Task.work_kind == "work",
+            Task.archive_reason.is_(None),
+            Task.progress < 100,
+            ~exists().where(child.parent_id == Task.id),
+        )
         .order_by(Stage.project_id, Stage.position)
         .ext(distinct_on(Stage.project_id))
     ):
         current[stage.project_id] = stage.name
-    child = aliased(Task)
+    weighted_projects = set(
+        db.scalars(
+            select(Task.project_id).where(
+                Task.project_id.in_(ids),
+                Task.work_kind == "work",
+                Task.archive_reason.is_(None),
+                Task.baseline_days > 0,
+                ~exists().where(child.parent_id == Task.id),
+            )
+        )
+    )
     late = {
         row[0]: row[1]
         for row in db.execute(
@@ -218,6 +291,8 @@ def _summaries(db: Session, projects: list[Project], auth: AuthContext) -> list[
             .where(
                 Task.project_id.in_(ids),
                 Task.end_date < clock.today(),
+                Task.archive_reason.is_(None),
+                Task.work_kind == "work",
                 Task.progress < 100,
                 ~exists().where(child.parent_id == Task.id),
             )
@@ -255,6 +330,7 @@ def _summaries(db: Session, projects: list[Project], auth: AuthContext) -> list[
                 "name": project.name,
                 "status": project.status,
                 "progress": project.progress,
+                "progress_available": project.id in weighted_projects,
                 "budget": project.budget,
                 "start_date": project.start_date,
                 "planned_end_date": project.planned_end_date,
@@ -403,7 +479,31 @@ def detail(db: Session, auth: AuthContext, project_id: uuid.UUID) -> ProjectDeta
             select(Material).where(Material.project_id == project.id).order_by(Material.name)
         )
     )
-    material_outs = [_material_out(m) for m in materials]
+    internal = project.engineer_id == auth.user.id or auth.can("projects.read_all")
+    material_outs = [_material_out(m) for m in materials] if internal else []
+    labor = (
+        list(
+            db.scalars(
+                select(LaborAssignment)
+                .join(Task)
+                .where(Task.project_id == project.id)
+                .order_by(LaborAssignment.created_at)
+            )
+        )
+        if internal
+        else []
+    )
+    for t in _work_leaves(tasks):
+        if t.baseline_days is None:
+            warnings.append(f"« {t.name} » sans durée de référence, hors du taux des travaux.")
+        if (
+            t.measured_quantity is not None
+            and t.target_quantity
+            and t.measured_quantity > t.target_quantity
+        ):
+            warnings.append(
+                f"« {t.name} » dépasse de {t.measured_quantity - t.target_quantity} {t.unit}."
+            )
     planned_cost = sum((m.planned_cost for m in material_outs), Decimal(0))
     used_cost = sum((m.used_cost for m in material_outs), Decimal(0))
     if used_cost > project.budget:
@@ -428,6 +528,9 @@ def detail(db: Session, auth: AuthContext, project_id: uuid.UUID) -> ProjectDeta
         and project.engineer_id == auth.user.id
         and project.status not in LOCKED_STATUSES
     )
+    from app.projects import handover
+
+    reception = handover.view(db, project, auth)
     return ProjectDetailOut.model_validate(
         {
             **_summaries(db, [project], auth)[0],
@@ -438,11 +541,41 @@ def detail(db: Session, auth: AuthContext, project_id: uuid.UUID) -> ProjectDeta
             "closed_at": project.closed_at,
             "cancelled_at": project.cancelled_at,
             "cancellation_reason": project.cancellation_reason,
+            "handover": reception,
+            "work_blockers": work_blockers(db, project),
+            "labor": [
+                LaborOut(
+                    id=labor_row.id,
+                    task_id=labor_row.task_id,
+                    worker=labor_row.worker,
+                    qualification=labor_row.qualification,
+                    unit=labor_row.unit,
+                    planned=labor_row.planned,
+                    actual=labor_row.actual,
+                    rate=labor_row.rate,
+                    receipt=labor_row.receipt,
+                    planned_cost=_q(labor_row.rate * labor_row.planned),
+                    actual_cost=_q(labor_row.rate * labor_row.actual)
+                    if labor_row.actual is not None
+                    else None,
+                )
+                for labor_row in labor
+            ],
             "stages": [StageOut.model_validate(s) for s in stages],
             "tasks": [
                 TaskOut(
                     id=t.id,
                     stage_id=t.stage_id,
+                    work_kind=t.work_kind,
+                    archive_reason=t.archive_reason,
+                    quote_line_id=t.quote_line_id,
+                    target_quantity=t.target_quantity,
+                    measured_quantity=t.measured_quantity,
+                    unit=t.unit,
+                    baseline_days=t.baseline_days,
+                    baseline_start=t.baseline_start,
+                    baseline_end=t.baseline_end,
+                    validated_at=t.validated_at,
                     parent_id=t.parent_id,
                     name=t.name,
                     description=t.description,
@@ -460,6 +593,8 @@ def detail(db: Session, auth: AuthContext, project_id: uuid.UUID) -> ProjectDeta
                     has_children=t.id in parents,
                     is_late=bool(
                         project.status != "annule"
+                        and not t.archive_reason
+                        and t.work_kind == "work"
                         and t.end_date
                         and t.end_date < today
                         and t.progress < _HUNDRED
@@ -476,13 +611,16 @@ def detail(db: Session, auth: AuthContext, project_id: uuid.UUID) -> ProjectDeta
             "can_manage": can_manage,
             "can_receive": auth.can("projects.receive")
             and project.client_id == auth.user.id
-            and project.status == "termine",
+            and project.status == "termine"
+            and bool(reception.get("prepared_at") and reception.get("delivery")),
             "can_close": auth.can("projects.manage_assigned")
             and project.engineer_id == auth.user.id
-            and project.status == "receptionne",
+            and project.status == "receptionne"
+            and bool(reception.get("pdf_error")),
             "can_reopen": auth.can("projects.manage_assigned")
             and project.engineer_id == auth.user.id
-            and project.status == "termine",
+            and project.status == "termine"
+            and not project.handover,
         }
     )
 
@@ -670,14 +808,25 @@ def transition(
             raise conflict(
                 "no_tasks", "Planifiez au moins une tâche avant de démarrer les travaux."
             )
+        recompute(db, project)
         project.actual_start_date = clock.today()
     if body.action == "terminer":
-        # Une moyenne de valeurs ≤ 100 vaut 100 si et seulement si toutes valent 100.
         recompute(db, project)
-        if project.progress < _HUNDRED:
-            raise conflict("tasks_unfinished", "Toutes les tâches doivent être achevées à 100 %.")
+        blockers = work_blockers(db, project)
+        if blockers:
+            raise conflict("tasks_unfinished", " · ".join(blockers[:5]))
+        if db.scalar(
+            select(QuoteAmendment.id).where(
+                QuoteAmendment.quote_id == project.quote_id, QuoteAmendment.status == "envoye"
+            )
+        ):
+            raise conflict("amendment_pending", "Un avenant attend encore la décision du client.")
         project.actual_end_date = clock.today()
     if body.action == "rouvrir":
+        if project.handover:
+            raise conflict(
+                "reception_started", "Traitez les réserves dans le dossier de réception."
+            )
         project.actual_end_date = None
     project.status = target
     audit.record(
@@ -705,9 +854,9 @@ def transition(
             "la réception vous sera proposée à leur achèvement.",
         ),
         "terminer": (
-            "Travaux achevés : réception à valider",
+            "Travaux achevés, préparation de la réception",
             f"Les travaux du projet {project.reference} sont achevés. "
-            "Après visite, validez la réception des travaux dans IOLTY.",
+            "Suivez les contrôles et la remise dans IOLTY.",
         ),
     }
     subject, sentence = messages[body.action]
@@ -720,88 +869,6 @@ def transition(
         "project_updates",
         subject,
         sentence,
-        _PATH.format(id=project.id),
-    )
-    db.commit()
-    return detail(db, auth, project.id)
-
-
-def receive(
-    db: Session,
-    auth: AuthContext,
-    project_id: uuid.UUID,
-    body: ReceptionIn,
-    client: ClientInfo,
-    notifier: Notifier,
-) -> ProjectDetailOut:
-    project = get_visible(db, auth, project_id, lock=True)
-    if not auth.can("projects.receive") or project.client_id != auth.user.id:
-        raise forbidden("not_owner", "Seul le client du projet peut valider la réception.")
-    if project.status != "termine":
-        raise conflict(
-            "not_finished", "La réception n'est possible qu'après l'achèvement des travaux."
-        )
-    project.status = "receptionne"
-    project.reception_validated_at = clock.utcnow()
-    project.reception_note = body.note
-    audit.record(
-        db,
-        "project.received",
-        actor_id=auth.user.id,
-        client=client,
-        target_type="project",
-        target_id=project.id,
-    )
-    business.notify(
-        db,
-        notifier,
-        project.engineer,
-        "project_updates",
-        "Réception des travaux validée",
-        f"Le client a validé la réception du projet {project.reference}. Vous pouvez le clôturer.",
-        _PATH.format(id=project.id),
-    )
-    db.commit()
-    return detail(db, auth, project.id)
-
-
-def close(
-    db: Session, auth: AuthContext, project_id: uuid.UUID, client: ClientInfo, notifier: Notifier
-) -> ProjectDetailOut:
-    project = get_visible(db, auth, project_id, lock=True)
-    _require(auth, project, "projects.manage_assigned", editable=False)
-    # RG17 : clôture seulement après achèvement et réception validée.
-    if project.status != "receptionne" or project.reception_validated_at is None:
-        raise conflict(
-            "reception_required",
-            "La réception des travaux doit d'abord être validée par le client.",
-        )
-    project.status = "cloture"
-    project.closed_at = clock.utcnow()
-    req = db.get(ConstructionRequest, project.request_id)
-    # La date prévue peut être loin du démarrage : seule la durée réelle compte.
-    start = project.actual_start_date or project.start_date
-    if req is not None and start and project.actual_end_date:
-        months = Decimal((project.actual_end_date - start).days + 1) / 30
-        if 0 < months <= estimation.MAX_DURATION_MONTHS:  # sinon : donnée aberrante, écartée
-            estimation.record_finished_project(
-                db, project.id, req, project.budget, months, project.actual_end_date.year
-            )
-    audit.record(
-        db,
-        "project.closed",
-        actor_id=auth.user.id,
-        client=client,
-        target_type="project",
-        target_id=project.id,
-    )
-    business.notify(
-        db,
-        notifier,
-        project.client,
-        "project_updates",
-        "Projet clôturé",
-        f"Le projet {project.reference} est clôturé. Merci de votre confiance.",
         _PATH.format(id=project.id),
     )
     db.commit()
@@ -822,7 +889,58 @@ def add_stage(
     )
     if count >= 50:
         raise conflict("too_many_stages", "50 étapes au maximum.")
-    _insert_stage(db, project, body.name, body.position or count + 1)
+    stage = _insert_stage(db, project, body.name, body.position or count + 1)
+    stage.description = body.description
+    stage.work_kind = body.work_kind
+    if body.duplicate_of:
+        origin = _stage(db, project, body.duplicate_of)
+        rows = list(
+            db.scalars(
+                select(Task).where(Task.stage_id == origin.id, Task.archive_reason.is_(None))
+            )
+        )
+        if (
+            len(rows)
+            + (
+                db.scalar(
+                    select(func.count()).select_from(Task).where(Task.project_id == project.id)
+                )
+                or 0
+            )
+            > 500
+        ):
+            raise conflict("too_many_tasks", "500 tâches au maximum par projet.")
+        refs = {t.id: uuid.uuid4() for t in rows}
+        for t in rows:
+            db.add(
+                Task(
+                    id=refs[t.id],
+                    project_id=project.id,
+                    stage_id=stage.id,
+                    parent_id=refs.get(t.parent_id) if t.parent_id else None,
+                    name=t.name,
+                    description=t.description,
+                    position=t.position,
+                    priority=t.priority,
+                    work_kind=t.work_kind,
+                    duration_days=t.duration_days,
+                    planned_workers=t.planned_workers,
+                    quote_line_id=t.quote_line_id,
+                    target_quantity=t.target_quantity,
+                    unit=t.unit,
+                )
+            )
+        db.flush()
+        for link in db.scalars(
+            select(TaskDependency).where(
+                TaskDependency.task_id.in_(refs.keys()),
+                TaskDependency.depends_on_id.in_(refs.keys()),
+            )
+        ):
+            db.add(
+                TaskDependency(task_id=refs[link.task_id], depends_on_id=refs[link.depends_on_id])
+            )
+        recompute(db, project)
     db.commit()
     return detail(db, auth, project.id)
 
@@ -858,6 +976,10 @@ def update_stage(
     _require(auth, project, "tasks.create")
     stage = _stage(db, project, stage_id)
     stage.name = body.name
+    if "work_kind" in body.model_fields_set:
+        stage.work_kind = body.work_kind
+    if "description" in body.model_fields_set:
+        stage.description = body.description
     if body.position and body.position != stage.position:
         stages = list(
             db.scalars(select(Stage).where(Stage.project_id == project.id).order_by(Stage.position))
@@ -882,8 +1004,8 @@ def delete_stage(
     ids = list(db.scalars(select(Task.id).where(Task.stage_id == stage.id)))
     if _has_history(db, ids):
         raise conflict("stage_started", "Cette étape contient des tâches commencées.")
+    _check_deletion(db, ids)
     position = stage.position
-    files = _photo_files(db, ids)
     db.delete(stage)
     db.flush()
     db.execute(
@@ -893,8 +1015,6 @@ def delete_stage(
     )
     recompute(db, project)
     db.commit()
-    for key in files:
-        photos.delete(key)
     return detail(db, auth, project.id)
 
 
@@ -905,8 +1025,26 @@ def _has_history(db: Session, task_ids: list[uuid.UUID]) -> bool:
     )
 
 
-def _photo_files(db: Session, task_ids: list[uuid.UUID]) -> list[str]:
-    return list(db.scalars(select(TaskPhoto.file_key).where(TaskPhoto.task_id.in_(task_ids))))
+def _check_deletion(db: Session, ids: list[uuid.UUID]) -> None:
+    if ids and (
+        db.scalar(
+            select(TaskDependency.task_id)
+            .where(or_(TaskDependency.task_id.in_(ids), TaskDependency.depends_on_id.in_(ids)))
+            .limit(1)
+        )
+        or db.scalar(select(Material.id).where(Material.task_id.in_(ids)).limit(1))
+        or db.scalar(select(LaborAssignment.id).where(LaborAssignment.task_id.in_(ids)).limit(1))
+        or db.scalar(select(TaskPhoto.id).where(TaskPhoto.task_id.in_(ids)).limit(1))
+        or db.scalar(
+            select(Task.id)
+            .where(Task.id.in_(ids), or_(Task.progress > 0, Task.archive_reason.is_not(None)))
+            .limit(1)
+        )
+    ):
+        raise conflict(
+            "task_linked",
+            "Réaffectez les liens et ressources ou archivez pour conserver les preuves.",
+        )
 
 
 def _levels(db: Session, task: Task) -> list[list[uuid.UUID]]:
@@ -939,6 +1077,8 @@ def _validate_parent(
         raise bad_request(
             "invalid_parent", "Tâche parente introuvable dans ce projet.", "parent_id"
         )
+    if parent.archive_reason:
+        raise conflict("task_archived", "La tâche parente est archivée.")
     if parent.stage_id != stage.id:
         raise bad_request(
             "invalid_parent",
@@ -969,6 +1109,52 @@ def _validate_parent(
     return parent
 
 
+def _check_line(db: Session, project: Project, body: TaskIn) -> None:
+    if body.quote_line_id and not db.scalar(
+        select(QuoteLine.id).where(
+            QuoteLine.id == body.quote_line_id, QuoteLine.quote_id == project.quote_id
+        )
+    ):
+        raise bad_request("invalid_line", "Prestation absente du devis accepté.", "quote_line_id")
+
+
+def _order_task(db: Session, task: Task, position: int) -> None:
+    siblings = list(
+        db.scalars(
+            select(Task)
+            .where(
+                Task.stage_id == task.stage_id, Task.parent_id == task.parent_id, Task.id != task.id
+            )
+            .order_by(Task.position, Task.id)
+        )
+    )
+    siblings.insert(position - 1, task)
+    for index, sibling in enumerate(siblings, 1):
+        sibling.position = index
+
+
+def _scope_change(
+    db: Session, project: Project, task: Task, auth: AuthContext, action: str
+) -> None:
+    audit.record(
+        db,
+        "project.scope_changed",
+        actor_id=auth.user.id,
+        target_type="project",
+        target_id=project.id,
+        details={
+            "action": action,
+            "task_id": task.id,
+            "name": task.name,
+            "stage_id": task.stage_id,
+            "parent_id": task.parent_id,
+            "work_kind": task.work_kind,
+            "archive_reason": task.archive_reason,
+            "duration": str(task.duration_days) if task.duration_days is not None else None,
+        },
+    )
+
+
 def add_task(
     db: Session, auth: AuthContext, project_id: uuid.UUID, body: TaskIn
 ) -> ProjectDetailOut:
@@ -989,11 +1175,35 @@ def add_task(
         )
         or 0
     ) + 1
-    db.add(Task(project_id=project.id, position=position, **body.model_dump()))
+    _check_line(db, project, body)
+    task = Task(
+        project_id=project.id,
+        position=position,
+        work_kind=body.work_kind or stage.work_kind,
+        **body.model_dump(exclude={"position", "work_kind", "archive_reason"}),
+    )
+    db.add(task)
     db.flush()
+    if body.position:
+        _order_task(db, task, body.position)
+    _scope_change(db, project, task, auth, "add")
     recompute(db, project)
     db.commit()
     return detail(db, auth, project.id)
+
+
+def _archive_task(db: Session, task: Task, reason: str) -> None:
+    if not reason.strip() or db.scalar(select(Task.id).where(Task.parent_id == task.id).limit(1)):
+        raise conflict(
+            "invalid_archive", "Archivez seulement des tâches sans enfant, avec un motif."
+        )
+    if db.scalar(
+        select(TaskDependency.task_id)
+        .where(or_(TaskDependency.task_id == task.id, TaskDependency.depends_on_id == task.id))
+        .limit(1)
+    ):
+        raise conflict("task_linked", "Réaffectez les dépendances avant l’archivage.")
+    task.archive_reason = reason
 
 
 def update_task(
@@ -1009,8 +1219,36 @@ def update_task(
         )
         if has_children:
             raise conflict("has_subtasks", "Déplacez d'abord les sous-tâches, ou supprimez-les.")
-    for key, value in body.model_dump().items():
-        setattr(task, key, value)
+    _check_line(db, project, body)
+    if task.archive_reason:
+        raise conflict("task_archived", "Cette tâche est archivée.")
+    if body.archive_reason:
+        _archive_task(db, task, body.archive_reason)
+    else:
+        moved = task.stage_id != stage.id or task.parent_id != body.parent_id
+        if task.measured_quantity is not None and (
+            (
+                "target_quantity" in body.model_fields_set
+                and task.target_quantity != body.target_quantity
+            )
+            or ("unit" in body.model_fields_set and task.unit != body.unit)
+        ):
+            raise conflict("target_locked", "Cette cible possède déjà des relevés.")
+        if (
+            task.name != body.name
+            or moved
+            or (body.work_kind and task.work_kind != body.work_kind)
+            or ("description" in body.model_fields_set and task.description != body.description)
+        ):
+            task.validated_at = None
+        for key, value in body.model_dump(
+            exclude_unset=True, exclude={"position", "archive_reason"}
+        ).items():
+            if key != "work_kind" or value is not None:
+                setattr(task, key, value)
+        if moved or body.position:
+            _order_task(db, task, body.position or 501)
+    _scope_change(db, project, task, auth, "archive" if task.archive_reason else "update")
     db.flush()
     if body.parent_id is not None and _is_circular(db, project):
         db.rollback()
@@ -1030,13 +1268,12 @@ def delete_task(db: Session, auth: AuthContext, task_id: uuid.UUID) -> ProjectDe
     ids = [i for level in _levels(db, task) for i in level]
     if _has_history(db, ids):
         raise conflict("task_started", "Une tâche commencée ne peut pas être supprimée.")
-    files = _photo_files(db, ids)
+    _check_deletion(db, ids)
+    _scope_change(db, project, task, auth, "delete")
     db.delete(task)
     db.flush()
     recompute(db, project)
     db.commit()
-    for key in files:
-        photos.delete(key)
     return detail(db, auth, project.id)
 
 
@@ -1203,6 +1440,7 @@ def schedule_task(
     elif task.start_date and task.end_date:
         task.end_date = start + (task.end_date - task.start_date)
     task.start_date = start
+    recompute(db, project)
     db.commit()
     return detail(db, auth, project.id)
 
@@ -1268,6 +1506,7 @@ def recalculate(
         moved += dates != (task.start_date, task.end_date)
         task.start_date, task.end_date = dates
     _fit_groups(tasks)
+    recompute(db, project)
     project.planned_end_date = max((t.end_date for t in tasks if t.end_date), default=None)
     audit.record(
         db,
@@ -1304,6 +1543,25 @@ def _fit_groups(tasks: list[Task]) -> None:
 # --- Suivi d'avancement (RG16) ----------------------------------------------------------
 
 
+def _progress_value(task: Task, body: ProgressIn) -> Decimal:
+    progress = body.progress
+    if body.measured_quantity is not None:
+        if not task.target_quantity or not task.unit:
+            raise bad_request(
+                "target_required", "Indiquez la quantité cible et son unité.", "measured_quantity"
+            )
+        progress = min(_HUNDRED, _q(body.measured_quantity * 100 / task.target_quantity))
+        if body.measured_quantity < task.target_quantity:
+            progress = min(progress, Decimal("99.99"))
+    if progress is None:
+        raise bad_request("missing_progress", "Indiquez un avancement ou une quantité.")
+    if body.validated and progress != 100:
+        raise bad_request(
+            "unfinished", "Seuls les travaux achevés peuvent être validés.", "validated"
+        )
+    return progress
+
+
 def record_progress(
     db: Session, auth: AuthContext, task_id: uuid.UUID, body: ProgressIn, notifier: Notifier
 ) -> ProjectDetailOut:
@@ -1318,7 +1576,10 @@ def record_progress(
             "has_subtasks",
             "L'avancement d'une tâche découpée se calcule à partir de ses sous-tâches.",
         )
-    if body.progress > 0:
+    if task.archive_reason:
+        raise conflict("task_archived", "La tâche est archivée.")
+    progress = _progress_value(task, body)
+    if progress > 0:
         # Les dépendances d'une tâche parente s'imposent aussi à ses sous-tâches.
         lineage = [task.id]
         cursor = task
@@ -1338,9 +1599,20 @@ def record_progress(
             raise conflict(
                 "dependencies_pending", f"Tâches préalables non terminées : {', '.join(pending)}."
             )
-    if body.progress == task.progress and not body.observation:
+    if (
+        progress == task.progress
+        and not body.observation
+        and body.measured_quantity is None
+        and not (body.validated and not task.validated_at)
+    ):
         raise bad_request("no_change", "L'avancement est inchangé.", "progress")
-    status = _status_for(body.progress, "a_faire")
+    if body.measured_quantity is not None:
+        task.measured_quantity = body.measured_quantity
+    if progress != task.progress or body.measured_quantity is not None:
+        task.validated_at = None
+    if body.validated:
+        task.validated_at = clock.utcnow()
+    status = _status_for(progress, "a_faire")
     db.add(
         ProgressUpdate(
             task_id=task.id,
@@ -1348,13 +1620,17 @@ def record_progress(
             status=status,
             author_id=auth.user.id,
             previous_progress=task.progress,
-            progress=body.progress,
+            progress=progress,
+            measured_quantity=body.measured_quantity,
+            validated=body.validated,
+            verified=body.verified,
+            source=body.source,
             observation=body.observation,
             created_at=clock.utcnow(),
         )
     )
     previous_project = project.progress
-    task.progress = body.progress
+    task.progress = progress
     task.status = status
     db.flush()
     recompute(db, project)
@@ -1411,7 +1687,8 @@ def history(db: Session, auth: AuthContext, task_id: uuid.UUID) -> list[Progress
     task = db.get(Task, task_id)
     if task is None:
         raise not_found("Tâche introuvable.")
-    get_visible(db, auth, task.project_id)
+    project = get_visible(db, auth, task.project_id)
+    internal = project.engineer_id == auth.user.id or auth.can("projects.read_all")
     rows = db.execute(
         select(ProgressUpdate, User)
         .outerjoin(User, User.id == ProgressUpdate.author_id)
@@ -1425,6 +1702,10 @@ def history(db: Session, auth: AuthContext, task_id: uuid.UUID) -> list[Progress
             progress=u.progress,
             previous_status=u.previous_status,
             status=u.status,
+            measured_quantity=u.measured_quantity,
+            validated=u.validated,
+            verified=u.verified,
+            source=u.source if internal else None,
             observation=u.observation,
             author_name=a.full_name if a else None,
             created_at=u.created_at,
@@ -1642,6 +1923,8 @@ def review_prediction(
                     "Le projet a déjà des tâches : validez sans appliquer, ou supprimez-les.",
                 )
             _apply(db, project, prediction)
+            db.flush()
+            recompute(db, project)
         prediction.status = "validee"
     audit.record(
         db,
@@ -1662,15 +1945,35 @@ def _apply(db: Session, project: Project, prediction: Prediction) -> None:
     scheduled = planning.schedule(prediction.resources, project.start_date)
     created: dict[int, Task] = {}
     pending_deps: list[tuple[Task, list[int]]] = []
-    base = (
-        db.scalar(select(func.count()).select_from(Stage).where(Stage.project_id == project.id))
-        or 0
+    # Les codes techniques regroupent des travaux, pas des étapes supplémentaires.
+    from app.ai.relational import STAGES
+
+    groups = dict(zip(STAGES, (0, 1, 1, 1, 2, 2, 2, 3, 3, 4, 4, 4, 4, 4), strict=True))
+    mapped = {STAGES[code]: DEFAULT_STAGES[group] for code, group in groups.items()}
+    mapped.update(
+        {
+            "Installation et terrassement": "Fondations",
+            "Charpente et couverture": "Gros œuvre",
+            "Toiture-terrasse": "Gros œuvre",
+        }
     )
-    for offset, stage_data in enumerate(scheduled, start=1):
-        stage = Stage(project_id=project.id, name=stage_data["name"], position=base + offset)
-        db.add(stage)
-        db.flush()
-        for position, t in enumerate(stage_data["tasks"], start=1):
+    stages = list(
+        db.scalars(select(Stage).where(Stage.project_id == project.id).order_by(Stage.position))
+    )
+    by_name = {st.name: st for st in stages}
+    positions: dict[uuid.UUID, int] = defaultdict(int)
+    for stage_data in scheduled:
+        name = mapped.get(stage_data["name"], stage_data["name"])
+        stage = by_name.get(name)
+        if stage is None:
+            stage = Stage(project_id=project.id, name=name, position=len(stages) + 1)
+            db.add(stage)
+            db.flush()
+            stages.append(stage)
+            by_name[name] = stage
+        for t in stage_data["tasks"]:
+            positions[stage.id] += 1
+            position = positions[stage.id]
             task = Task(
                 project_id=project.id,
                 stage_id=stage.id,
@@ -1706,3 +2009,110 @@ def _apply(db: Session, project: Project, prediction: Prediction) -> None:
         project.planned_end_date = project.start_date + timedelta(
             days=int(prediction.resources["total_days"])
         )
+
+
+def save_labor(
+    db: Session, auth: AuthContext, task_id: uuid.UUID, body: LaborIn
+) -> ProjectDetailOut:
+    task, project = _task(db, auth, task_id)
+    _require(auth, project, "tasks.update")
+    if task.archive_reason:
+        raise conflict("task_archived", "La tâche est archivée.")
+    row = db.get(LaborAssignment, body.id) if body.id else LaborAssignment(task_id=task.id)
+    if row is None or row.task_id != task.id:
+        raise not_found("Affectation introuvable.")
+    if row.actual and (row.worker != body.worker or row.unit != body.unit or not body.actual):
+        raise conflict(
+            "labor_recorded",
+            "Le temps déjà constaté doit rester lié au même ouvrier et à la même unité.",
+        )
+    for assignment, other in db.execute(
+        select(LaborAssignment, Task)
+        .join(Task)
+        .where(Task.project_id == project.id, Task.archive_reason.is_(None))
+    ):
+        if assignment.id == body.id:
+            continue
+        if body.receipt and assignment.receipt == body.receipt:
+            raise conflict("receipt_used", "Ce justificatif est déjà associé à une dépense.")
+        if assignment.worker.casefold() != body.worker.casefold():
+            continue
+        if task.id == other.id or (
+            task.start_date
+            and task.end_date
+            and other.start_date
+            and other.end_date
+            and task.start_date <= other.end_date
+            and task.end_date >= other.start_date
+        ):
+            raise conflict(
+                "labor_conflict", f"Cet ouvrier est déjà affecté à « {other.name} » sur ce créneau."
+            )
+    for key, value in body.model_dump(exclude={"id"}).items():
+        setattr(row, key, value)
+    db.add(row)
+    db.flush()
+    audit.record(
+        db,
+        "project.labor_updated",
+        actor_id=auth.user.id,
+        target_type="project",
+        target_id=project.id,
+        details={
+            "assignment": row.id,
+            "task_id": task.id,
+            "actual": str(row.actual),
+            "rate": str(row.rate),
+            "unit": row.unit,
+        },
+    )
+    db.commit()
+    return detail(db, auth, project.id)
+
+
+def delete_labor(
+    db: Session, auth: AuthContext, task_id: uuid.UUID, assignment_id: uuid.UUID
+) -> ProjectDetailOut:
+    task, project = _task(db, auth, task_id)
+    _require(auth, project, "tasks.update")
+    row = db.get(LaborAssignment, assignment_id)
+    if row is None or row.task_id != task_id:
+        raise not_found("Affectation introuvable.")
+    if task.archive_reason or row.actual or row.receipt:
+        raise conflict(
+            "labor_recorded",
+            "Une affectation archivée, réalisée ou justifiée ne peut être supprimée.",
+        )
+    db.delete(row)
+    db.commit()
+    return detail(db, auth, project.id)
+
+
+def observations(db: Session, auth: AuthContext, project_id: uuid.UUID) -> list[dict[str, Any]]:
+    """Un seul groupe stable par chantier, exclusivement des relevés terrain vérifiés."""
+    project = get_visible(db, auth, project_id)
+    _require(auth, project, "projects.manage_assigned", editable=False)
+    return [
+        {
+            "project_id": project.id,
+            "task_id": task.id,
+            "observed_at": entry.created_at,
+            "quantity": float(entry.measured_quantity),
+            "unit": task.unit,
+            "source": entry.source,
+            "partition": "evaluation" if project.id.int % 5 == 0 else "training",
+        }
+        for entry, task in db.execute(
+            select(ProgressUpdate, Task)
+            .join(Task)
+            .where(
+                Task.project_id == project.id,
+                Task.work_kind == "work",
+                ProgressUpdate.verified.is_(True),
+                ProgressUpdate.source.is_not(None),
+                ProgressUpdate.measured_quantity.is_not(None),
+            )
+            .order_by(ProgressUpdate.created_at)
+        )
+        if entry.measured_quantity is not None
+    ]

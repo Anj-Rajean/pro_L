@@ -118,7 +118,7 @@ def test_scenario_15_three_versions(client: TestClient, actors: Actors, db: Sess
         "Devis version 3 accepté",
     ):
         assert note in notes
-    for quote in quotes:
+    for quote in quotes[:-1]:
         err(
             client.post(
                 f"{API}/quotes/{quote['id']}/respond",
@@ -128,6 +128,14 @@ def test_scenario_15_three_versions(client: TestClient, actors: Actors, db: Sess
             409,
             "already_answered",
         )
+    repeated = ok(
+        client.post(
+            f"{API}/quotes/{quotes[-1]['id']}/respond",
+            json={"decision": "accepter"},
+            headers=actors.client,
+        )
+    )
+    assert repeated["project_id"] == seen[-1]["project_id"]
     assert len(ok(client.get(f"{API}/projects", headers=actors.client))) == 1
 
 

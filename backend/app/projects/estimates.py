@@ -361,6 +361,7 @@ def apply_estimate(  # noqa: PLR0912 - validation atomique des choix de l’ing�
                     note="Prévision IA validée ; prix à renseigner.",
                 )
             )
+    service.recompute(db, project)
     estimate.status = "applied"
     estimate.applied_by_id = auth.user.id
     estimate.applied_at = clock.utcnow()

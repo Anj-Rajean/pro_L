@@ -6,6 +6,7 @@ import type { CriticalTask, ProjectDetail, Task } from '@/features/business/type
 import { clientUser, engineerUser, project, renderAs, task } from '@/test/business'
 
 import {
+  actualProgress,
   buildRows,
   dayOf,
   endGap,
@@ -103,6 +104,31 @@ describe('Modèle du planning', () => {
   const names = (query: string) =>
     rows.filter((r) => matches(r, new URLSearchParams(query))).map((r) => r.task.id)
 
+  it('pondère uniquement les feuilles de travaux par leur référence', () => {
+    const rows = buildRows(
+      site({
+        tasks: [
+          task({ id: 'lot', has_children: true, duration_days: 90 }),
+          ...[20, 10, 15, 15].map((baseline_days, i) =>
+            task({
+              id: 't' + String(i),
+              parent_id: 'lot',
+              duration_days: 30,
+              baseline_days,
+              progress: [75, 60, 20, 0][i] ?? 0,
+            }),
+          ),
+          task({ id: 'pv', work_kind: 'reception', duration_days: 5 }),
+          task({ id: 'etude', work_kind: 'prior_study', duration_days: 20, progress: 100 }),
+        ],
+      }),
+      [],
+      false,
+    )
+    expect(actualProgress(rows)).toBe(40)
+    expect(actualProgress([])).toBeNull()
+  })
+
   it('calcule les jours sans décalage de fuseau', () => {
     expect(isoOf(dayOf('2027-03-28') + 1)).toBe('2027-03-29')
     expect(weekday(dayOf('2027-02-01'))).toBe(0)
@@ -180,6 +206,7 @@ describe('Espace de planification', () => {
   ) =>
     renderAs(user, `/projets/p-1/planning${search}`, '/projets/:id/planning', <PlanningPage />, [
       http.get('/api/v1/projects/p-1', () => HttpResponse.json(data)),
+      http.get('/api/v1/tasks/:id/history', () => HttpResponse.json([])),
       http.get('/api/v1/projects/p-1/critical-path', () => HttpResponse.json(path)),
       ...handlers,
     ])

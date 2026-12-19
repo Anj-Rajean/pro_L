@@ -12,7 +12,17 @@ from app.auth.models import (
     UserIdentity,
     UserSession,
 )
-from app.construction.models import ConstructionRequest, RequestEvent, TechnicalStudy
+from app.construction.models import (
+    ConstructionRequest,
+    MatchingMessage,
+    MatchingSettings,
+    OpportunityFavorite,
+    OpportunityReport,
+    RequestApplication,
+    RequestAssignment,
+    RequestEvent,
+    TechnicalStudy,
+)
 from app.db.base import Base
 from app.estimation.models import (
     CostReference,
@@ -34,6 +44,8 @@ from app.notifications.models import Notification
 from app.policy.models import SecurityPolicy
 from app.projects.estimates import ProjectEstimate
 from app.projects.models import (
+    HandoverEvent,
+    LaborAssignment,
     Material,
     ProgressUpdate,
     Project,
@@ -42,7 +54,14 @@ from app.projects.models import (
     TaskDependency,
     TaskPhoto,
 )
-from app.quotes.models import Quote, QuoteLine, QuoteSettings, Service
+from app.quotes.models import (
+    Quote,
+    QuoteAmendment,
+    QuoteLine,
+    QuotePrediction,
+    QuoteSettings,
+    Service,
+)
 from app.rbac.models import Permission, Role, role_permissions
 from app.users.models import ClientProfile, EngineerProfile, NotificationPreference, User
 
@@ -54,16 +73,22 @@ __all__ = [
     "CostReference",
     "EmailVerificationToken",
     "EngineerProfile",
+    "HandoverEvent",
     "KnownDevice",
+    "LaborAssignment",
     "LegalDocument",
     "LegalDocumentVersion",
     "LoginAttempt",
+    "MatchingMessage",
+    "MatchingSettings",
     "Material",
     "MfaChallenge",
     "MfaRecoveryCode",
     "Notification",
     "NotificationPreference",
     "OAuthLoginTicket",
+    "OpportunityFavorite",
+    "OpportunityReport",
     "PasswordResetToken",
     "Permission",
     "Prediction",
@@ -72,11 +97,15 @@ __all__ = [
     "Project",
     "ProjectEstimate",
     "Quote",
+    "QuoteAmendment",
     "QuoteLine",
+    "QuotePrediction",
     "QuoteSettings",
     "RateLimitEvent",
     "ReferenceProject",
     "RefreshToken",
+    "RequestApplication",
+    "RequestAssignment",
     "RequestEvent",
     "Role",
     "SecurityPolicy",

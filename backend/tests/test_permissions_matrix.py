@@ -24,6 +24,12 @@ from tests.test_workflow import DEMAND, LINES, actors, ok  # noqa: F401
 # I : ingénieur responsable, A : administrateur.
 READ = "CIA"
 RESOURCES: dict[str, tuple[str, Any]] = {
+    "GET /demands/{request_id}/recommendations": ("C", None),
+    "POST /demands/{request_id}/change-mode": ("C", {"mode": "direct"}),
+    "POST /demands/{request_id}/invitations": ("C", {"engineer_id": str(uuid.uuid4())}),
+    "GET /demands/{request_id}/invitations": (READ, None),
+    "GET /demands/{request_id}/applications": ("C", None),
+    "POST /demands/{request_id}/moderation/{decision}": ("A", None),
     "GET /demands/{request_id}": (READ, None),
     "GET /demands/{request_id}/people/{kind}": (READ, None),
     "GET /demands/{request_id}/visit/availability": ("I", None),
@@ -37,6 +43,14 @@ RESOURCES: dict[str, tuple[str, Any]] = {
     "GET /quotes/{quote_id}": (READ, None),
     "GET /quotes/{quote_id}/pdf": (READ, None),
     "PUT /quotes/{quote_id}": ("I", {"valid_until": None, "lines": LINES}),
+    "POST /quotes/{quote_id}/withdraw": ("I", None),
+    "GET /quotes/{quote_id}/predictions": ("I", None),
+    "POST /quotes/{quote_id}/predictions": ("I", {}),
+    "POST /quotes/{quote_id}/amendments": ("I", {"description": "Étagère", "amount_ht": 150000}),
+    "POST /quotes/{quote_id}/amendments/respond": (
+        "C",
+        {"amendment_id": str(uuid.uuid4()), "decision": "refuser"},
+    ),
     "POST /quotes/{quote_id}/send": ("I", None),
     "POST /quotes/{quote_id}/respond": ("C", {"decision": "accepter"}),
     "DELETE /quotes/{quote_id}": ("I", None),
@@ -59,6 +73,8 @@ RESOURCES: dict[str, tuple[str, Any]] = {
     "PUT /projects/{project_id}": ("I", {"name": "Maison"}),
     "POST /projects/{project_id}/transition": ("I", {"action": "suspendre"}),
     "POST /projects/{project_id}/reception": ("C", {"accepted": True}),
+    "POST /projects/{project_id}/handover": ("CI", {"action": "confirm", "revision": 0}),
+    "GET /projects/{project_id}/handover/pdf": (READ, None),
     "POST /projects/{project_id}/close": ("I", None),
     "POST /projects/{project_id}/materials": (
         "I",
@@ -78,6 +94,12 @@ RESOURCES: dict[str, tuple[str, Any]] = {
     "PUT /projects/{project_id}/stages/{stage_id}": ("I", {"name": "Étape"}),
     "POST /projects/{project_id}/tasks": ("I", {"stage_id": "{stage_id}", "name": "T"}),
     "PUT /tasks/{task_id}": ("I", {"stage_id": "{stage_id}", "name": "T"}),
+    "PUT /tasks/{task_id}/labor": (
+        "I",
+        {"worker": "R", "qualification": "Maçon", "unit": "jour", "rate": 30000, "planned": 1},
+    ),
+    "DELETE /tasks/{task_id}/labor/{assignment_id}": ("I", None),
+    "GET /projects/{project_id}/observations": ("I", None),
     "PUT /tasks/{task_id}/dependencies": ("I", {"depends_on": []}),
     "PUT /tasks/{task_id}/schedule": ("I", {"start_date": "2027-01-04"}),
     "PUT /tasks/{task_id}/blocked": ("I", {"blocked": True, "reason": "Pluie"}),
@@ -118,7 +140,7 @@ def call(client: TestClient, route: str, ids: dict[str, str], headers: Any, body
     method, path = route.split(" ")
     for key, value in ids.items():
         path = path.replace(f"{{{key}}}", value)
-    path = path.replace("{kind}", "client")
+    path = path.replace("{kind}", "client").replace("{decision}", "publish")
     kwargs: dict[str, Any] = {"headers": headers}
     if path.endswith("/visit/availability"):
         kwargs["params"] = {"start": "2026-12-14"}
@@ -166,6 +188,7 @@ def ids(site: Site) -> dict[str, str]:  # noqa: F811
         "quote_id": view["quote_id"],
         "stage_id": stage,
         "task_id": task,
+        "assignment_id": str(uuid.uuid4()),
         "photo_id": photo["id"],
         "material_id": view["materials"][0]["id"],
         "prediction_id": view["predictions"][0]["id"],
@@ -228,6 +251,9 @@ def test_matrix(
             for profile in allowed:
                 code = call(client, route, ids, profiles[profile], body)
                 observed.append([route, profile, code, "accès"])
+                if route.endswith("/handover/pdf"):
+                    assert code == 404  # Aucun PV sur le projet de la matrice.
+                    continue
                 if code != 200:
                     problems.append(f"{route} {profile} → {code} (200 attendu)")
     if folder := os.environ.get("QA_REPORT_DIR"):

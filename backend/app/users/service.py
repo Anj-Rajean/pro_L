@@ -20,7 +20,7 @@ from app.mfa import service as mfa
 from app.notifications.service import Notifier
 from app.users import avatars
 from app.users import repository as users
-from app.users.models import User
+from app.users.models import EngineerProfile, User
 from app.users.presenters import avatar_url
 from app.users.schemas import (
     NotificationPreferencesIn,
@@ -60,6 +60,8 @@ def profile(db: Session, user: User) -> ProfileOut:
 def update_profile(
     db: Session, user: User, body: ProfileUpdateIn, client: ClientInfo
 ) -> ProfileOut:
+    # Même verrou que les prises en charge : disponibilité et capacité cohérentes.
+    db.scalar(select(User).where(User.id == user.id).with_for_update(of=User))
     data = body.model_dump(exclude_unset=True)
     changed: list[str] = []
     for field in ("first_name", "last_name"):
@@ -85,6 +87,7 @@ def update_profile(
         for key, value in body.engineer_profile.model_dump(exclude_unset=True).items():
             if key in ("years_experience", "availability") and value is None:
                 raise validation_failed(f"engineer_profile.{key}", "Ce champ est obligatoire.")
+            _review_professional_change(user.engineer_profile, key, value)
             setattr(user.engineer_profile, key, value)
             changed.append(f"engineer_profile.{key}")
     if changed:
@@ -286,3 +289,10 @@ def unlink_google(db: Session, user: User, client: ClientInfo) -> ProfileOut:
     )
     db.commit()
     return profile(db, user)
+
+
+def _review_professional_change(profile: EngineerProfile, key: str, value: object) -> None:
+    if key in ("qualification", "registration_number") and getattr(profile, key) != value:
+        profile.verification_status = "pending"
+        profile.verified_at = None
+        profile.verified_by = None

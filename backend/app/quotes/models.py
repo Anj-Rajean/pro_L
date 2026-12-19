@@ -23,9 +23,17 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core import clock
-from app.db.base import Base, Timestamps, UUIDPrimaryKey
+from app.db.base import Base, CreatedAt, Timestamps, UUIDPrimaryKey
 
-QUOTE_STATUSES = ("brouillon", "envoye", "accepte", "refuse", "revision_demandee", "remplace")
+QUOTE_STATUSES = (
+    "brouillon",
+    "envoye",
+    "accepte",
+    "refuse",
+    "revision_demandee",
+    "remplace",
+    "retire",
+)
 
 
 class Service(UUIDPrimaryKey, Timestamps, Base):
@@ -57,7 +65,7 @@ class Quote(UUIDPrimaryKey, Timestamps, Base):
         UniqueConstraint("request_id", "version", name="uq_quotes_request_version"),
         CheckConstraint(
             "status IN ('brouillon', 'envoye', 'accepte', 'refuse', 'revision_demandee', "
-            "'remplace')",
+            "'remplace', 'retire')",
             name="status_valid",
         ),
         CheckConstraint("version >= 1", name="version_positive"),
@@ -106,6 +114,11 @@ class Quote(UUIDPrimaryKey, Timestamps, Base):
     sent_at: Mapped[datetime | None]
     responded_at: Mapped[datetime | None]
 
+    lots: Mapped[list[str]] = mapped_column(JSONB, server_default="[]")
+    terms: Mapped[dict[str, str]] = mapped_column(JSONB, server_default="{}")
+    amendments: Mapped[list[QuoteAmendment]] = relationship(
+        order_by="QuoteAmendment.created_at", lazy="selectin"
+    )
     lines: Mapped[list[QuoteLine]] = relationship(
         order_by="QuoteLine.position", cascade="all, delete-orphan", lazy="selectin"
     )
@@ -121,13 +134,20 @@ class Quote(UUIDPrimaryKey, Timestamps, Base):
 
 
 class QuoteLine(UUIDPrimaryKey, Base):
-    """Ligne de devis : montant = quantité × prix unitaire (RG08)."""
+    """Ligne de devis : montant net HT après remise, arrondi au centime."""
 
     __tablename__ = "quote_lines"
     __table_args__ = (
         CheckConstraint("quantity > 0", name="quantity_positive"),
         CheckConstraint("unit_price >= 0", name="price_positive"),
-        CheckConstraint("amount = round(quantity * unit_price, 2)", name="amount_computed"),
+        CheckConstraint(
+            """discount_value >= 0 AND amount >= 0 AND
+        ((discount_kind = 'percent' AND discount_value <= 100 AND
+          amount = round(quantity * unit_price * (1 - discount_value / 100), 2))
+         OR (discount_kind = 'amount' AND discount_value <= quantity * unit_price AND
+          amount = round(quantity * unit_price - discount_value, 2)))""",
+            name="amount_computed",
+        ),
     )
 
     quote_id: Mapped[uuid.UUID] = mapped_column(
@@ -136,6 +156,13 @@ class QuoteLine(UUIDPrimaryKey, Base):
     service_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("services.id", ondelete="SET NULL")
     )
+    description: Mapped[str] = mapped_column(String(1000), server_default="")
+    discount_kind: Mapped[str] = mapped_column(String(7), server_default="percent")
+    discount_value: Mapped[Decimal] = mapped_column(Numeric(15, 2), server_default="0")
+    prediction_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("quote_predictions.id", ondelete="RESTRICT")
+    )
+    prediction_code: Mapped[str | None] = mapped_column(String(80))
     lot: Mapped[str | None] = mapped_column(String(60))
     position: Mapped[int] = mapped_column(Integer, nullable=False)
     designation: Mapped[str] = mapped_column(String(160), nullable=False)
@@ -150,3 +177,37 @@ class QuoteLine(UUIDPrimaryKey, Base):
     def category(self) -> str | None:
         """Lot de la prestation ; vide pour une ligne saisie hors catalogue."""
         return self.lot or (self.service.category if self.service else None)
+
+
+class QuotePrediction(UUIDPrimaryKey, CreatedAt, Base):
+    """Chiffrage d'étude interne, indépendant des lignes commerciales."""
+
+    __tablename__ = "quote_predictions"
+    study_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("technical_studies.id", ondelete="CASCADE"), index=True
+    )
+    engineer_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
+    parameters: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    result: Mapped[dict[str, Any]] = mapped_column(JSONB)
+
+
+class QuoteAmendment(UUIDPrimaryKey, CreatedAt, Base):
+    __tablename__ = "quote_amendments"
+    __table_args__ = (
+        CheckConstraint("status IN ('envoye', 'accepte', 'refuse')", name="status_valid"),
+        Index(
+            "uq_amendment_pending",
+            "quote_id",
+            unique=True,
+            postgresql_where=text("status = 'envoye'"),
+        ),
+    )
+    quote_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("quotes.id", ondelete="RESTRICT"), index=True
+    )
+    engineer_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
+    description: Mapped[str] = mapped_column(String(2000))
+    amount_ht: Mapped[Decimal] = mapped_column(Numeric(15, 2))
+    proposed_end: Mapped[date | None]
+    status: Mapped[str] = mapped_column(String(10))
+    responded_at: Mapped[datetime | None]

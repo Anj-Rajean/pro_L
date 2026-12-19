@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import timedelta
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import Decimal
 from typing import Any
 
 from sqlalchemy import or_, select
@@ -14,15 +14,27 @@ from sqlalchemy.orm import Session, selectinload
 from app.audit import service as audit
 from app.auth.deps import AuthContext
 from app.construction import service as demands
-from app.construction.models import ConstructionRequest
+from app.construction.models import ConstructionRequest, TechnicalStudy
 from app.core import clock
 from app.core.errors import bad_request, conflict, forbidden, not_found
 from app.core.request_meta import ClientInfo
 from app.notifications import business
 from app.notifications.service import Notifier
 from app.quotes import finance
-from app.quotes.models import Quote, QuoteLine, QuoteSettings, Service
+from app.quotes.models import (
+    Quote,
+    QuoteAmendment,
+    QuoteLine,
+    QuotePrediction,
+    QuoteSettings,
+    Service,
+)
 from app.quotes.schemas import (
+    AmendmentDecisionIn,
+    AmendmentIn,
+    AmendmentOut,
+    PredictionIn,
+    PredictionOut,
     QuoteCreateIn,
     QuoteDetailsIn,
     QuoteLineOut,
@@ -30,6 +42,7 @@ from app.quotes.schemas import (
     QuoteResponseIn,
     QuoteSettingsIn,
     QuoteSettingsOut,
+    QuoteTerms,
     QuoteUpdateIn,
     ServiceIn,
     ServiceOut,
@@ -88,25 +101,60 @@ def save_service(
 # --- Lecture ----------------------------------------------------------------------------
 
 
-def _amount(quantity: Decimal, unit_price: Decimal) -> Decimal:
-    """RG08 : montant = quantité × prix unitaire, arrondi au centime (comme la contrainte SQL)."""
-    return (quantity * unit_price).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+AMENDABLE = ("planifie", "en_cours", "suspendu")
+
+
+def _revised(quote: Quote, extra: Decimal = Decimal(0)) -> tuple[Decimal | None, Decimal]:
+    if not quote.financials or quote.tax_rate is None:
+        return None, quote.total
+    base = Decimal(quote.financials["total_ht"])
+    revised = base + extra + sum(a.amount_ht for a in quote.amendments if a.status == "accepte")
+    ttc = revised + finance.money(revised * quote.tax_rate / 100)
+    if revised < 0 or ttc >= Decimal("1e13"):
+        raise bad_request("invalid_amendment", "Le montant révisé est hors limites.", "amount_ht")
+    return revised, ttc
 
 
 def to_out(db: Session, auth: AuthContext, quote: Quote, req: ConstructionRequest) -> QuoteOut:
     from app.projects.models import Project
 
-    project_id = db.scalar(select(Project.id).where(Project.quote_id == quote.id))
-    return _out(auth, quote, req, project_id)
+    project = db.execute(
+        select(Project.id, Project.status).where(Project.quote_id == quote.id)
+    ).first()
+    return _out(
+        auth, quote, req, project.id if project else None, project.status if project else None
+    )
 
 
 def _out(
-    auth: AuthContext, quote: Quote, req: ConstructionRequest, project_id: uuid.UUID | None
+    auth: AuthContext,
+    quote: Quote,
+    req: ConstructionRequest,
+    project_id: uuid.UUID | None,
+    project_status: str | None,
 ) -> QuoteOut:
     is_engineer = req.engineer_id == auth.user.id and auth.can("quotes.manage_assigned")
     is_client = req.client_id == auth.user.id and auth.can("quotes.respond")
     details = QuoteDetailsIn.model_validate(quote.details) if quote.details else None
+    revised_ht, revised_ttc = _revised(quote)
+    pending = any(a.status == "envoye" for a in quote.amendments)
+    amendable = quote.status == "accepte" and project_status in AMENDABLE and revised_ht is not None
+    lines = [QuoteLineOut.model_validate(line) for line in quote.lines]
+    if not is_engineer:
+        for line in lines:
+            line.prediction_id = None
+            line.prediction_code = None
+    active = is_engineer and req.status == "devis" and quote.status == "envoye"
     return QuoteOut(
+        lots=quote.lots,
+        terms=QuoteTerms.model_validate(quote.terms),
+        can_revise=active,
+        can_withdraw=active and not quote.is_expired,
+        can_amend=is_engineer and amendable and not pending,
+        can_answer_amendment=is_client and amendable and pending,
+        amendments=[AmendmentOut.model_validate(a) for a in quote.amendments],
+        revised_total_ht=revised_ht,
+        revised_total_ttc=revised_ttc,
         details=details,
         tax_rate=quote.tax_rate,
         discount_kind=quote.discount_kind,
@@ -130,7 +178,7 @@ def _out(
         sent_at=quote.sent_at,
         responded_at=quote.responded_at,
         created_at=quote.created_at,
-        lines=[QuoteLineOut.model_validate(line) for line in quote.lines],
+        lines=lines,
         engineer_name=details.engineer_name
         if details
         else req.engineer.full_name
@@ -144,6 +192,7 @@ def _out(
         can_respond=is_client
         and quote.status == "envoye"
         and req.status == "devis"
+        and quote.valid_until is not None
         and not quote.is_expired,
         project_id=project_id,
     )
@@ -152,10 +201,17 @@ def _out(
 def _get(
     db: Session, auth: AuthContext, quote_id: uuid.UUID, *, lock: bool = False
 ) -> tuple[Quote, ConstructionRequest]:
-    quote = db.get(Quote, quote_id)
+    request_id = db.scalar(select(Quote.request_id).where(Quote.id == quote_id))
+    if request_id is None:
+        raise not_found("Devis introuvable.")
+    # Même ordre de verrouillage pour les révisions, retraits, accords et avenants.
+    req = demands.get_visible(db, auth, request_id, lock=lock)
+    query = select(Quote).where(Quote.id == quote_id)
+    if lock:
+        query = query.with_for_update(of=Quote).execution_options(populate_existing=True)
+    quote = db.scalar(query)
     if quote is None:
         raise not_found("Devis introuvable.")
-    req = demands.get_visible(db, auth, quote.request_id, lock=lock)
     # Un brouillon n'existe pas pour le client.
     if (
         quote.status == "brouillon"
@@ -163,8 +219,6 @@ def _get(
         and not auth.can("projects.read_all")
     ):
         raise not_found("Devis introuvable.")
-    if lock:
-        db.refresh(quote, with_for_update=True)
     return quote, req
 
 
@@ -180,7 +234,7 @@ def list_visible(db: Session, auth: AuthContext) -> list[QuoteOut]:
     if not conditions:
         return []
     stmt = (
-        select(Quote, ConstructionRequest, Project.id)
+        select(Quote, ConstructionRequest, Project.id, Project.status)
         .join(ConstructionRequest, ConstructionRequest.id == Quote.request_id)
         .outerjoin(Project, Project.quote_id == Quote.id)
         .options(selectinload(Quote.lines))
@@ -189,14 +243,14 @@ def list_visible(db: Session, auth: AuthContext) -> list[QuoteOut]:
         stmt = stmt.where(or_(*conditions))  # type: ignore[arg-type]
     stmt = stmt.order_by(Quote.updated_at.desc()).limit(500)
     out = []
-    for quote, req, project_id in db.execute(stmt).all():
+    for quote, req, project_id, project_status in db.execute(stmt).all():
         if (
             quote.status == "brouillon"
             and req.engineer_id != auth.user.id
             and not auth.can("projects.read_all")
         ):
             continue
-        out.append(_out(auth, quote, req, project_id))
+        out.append(_out(auth, quote, req, project_id, project_status))
     return out
 
 
@@ -215,7 +269,11 @@ def create(
         db.scalars(select(Quote).where(Quote.request_id == req.id).order_by(Quote.version))
     )
     # Un devis expiré n'attend plus de réponse : il ne bloque pas la version suivante.
-    if any(q.status == "brouillon" or (q.status == "envoye" and not q.is_expired) for q in quotes):
+    # Une révision explicite laisse la version envoyée active jusqu'au nouvel envoi.
+    if any(
+        q.status == "brouillon" or (q.status == "envoye" and not q.is_expired and not body.revision)
+        for q in quotes
+    ):
         raise conflict(
             "quote_pending", "Un devis est déjà en préparation ou en attente de réponse du client."
         )
@@ -238,6 +296,8 @@ def create(
     )
     if previous is not None and body.copy_previous:
         quote.notes = previous.notes
+        quote.lots = previous.lots
+        quote.terms = previous.terms
         for field in (
             "tax_rate",
             "discount_kind",
@@ -253,6 +313,11 @@ def create(
         quote.total = previous.total
         quote.lines = [
             QuoteLine(
+                description=line.description,
+                discount_kind=line.discount_kind,
+                discount_value=line.discount_value,
+                prediction_id=line.prediction_id,
+                prediction_code=line.prediction_code,
                 service_id=line.service_id,
                 lot=line.category,
                 position=line.position,
@@ -295,7 +360,7 @@ def create(
 def update(db: Session, auth: AuthContext, quote_id: uuid.UUID, body: QuoteUpdateIn) -> QuoteOut:
     quote, req = _get(db, auth, quote_id, lock=True)
     demands.require_assigned_engineer(auth, req, "quotes.manage_assigned")
-    if quote.status != "brouillon":
+    if quote.status != "brouillon" or req.status not in ("faisable", "devis"):
         raise conflict(
             "not_editable", "Un devis transmis n'est plus modifiable : créez une nouvelle version."
         )
@@ -323,6 +388,11 @@ def update(db: Session, auth: AuthContext, quote_id: uuid.UUID, body: QuoteUpdat
         quote.details = body.details.model_dump(mode="json")
     quote.valid_until = body.valid_until
     quote.notes = body.notes
+    if "lots" in body.model_fields_set:
+        quote.lots = body.lots
+    if "terms" in body.model_fields_set:
+        quote.terms = body.terms.model_dump(exclude_defaults=True)
+    _check_predictions(db, req, body)
     quote.lines.clear()
     db.flush()
     total = Decimal(0)
@@ -330,10 +400,17 @@ def update(db: Session, auth: AuthContext, quote_id: uuid.UUID, body: QuoteUpdat
         s.id: s.category for s in db.scalars(select(Service).where(Service.id.in_(service_ids)))
     }
     for position, line in enumerate(body.lines, start=1):
-        amount = _amount(line.quantity, line.unit_price)
+        amount = finance.line_total(
+            line.quantity, line.unit_price, line.discount_kind, line.discount_value
+        )
         total += amount
         quote.lines.append(
             QuoteLine(
+                description=line.description,
+                discount_kind=line.discount_kind,
+                discount_value=line.discount_value,
+                prediction_id=line.prediction_id,
+                prediction_code=line.prediction_code,
                 service_id=line.service_id,
                 lot=(line.category or "").strip()
                 or (
@@ -349,6 +426,21 @@ def update(db: Session, auth: AuthContext, quote_id: uuid.UUID, body: QuoteUpdat
                 amount=amount,
             )
         )
+    _calculate(quote, total)
+    audit.record(
+        db,
+        "quote.saved",
+        actor_id=auth.user.id,
+        target_type="quote",
+        target_id=quote.id,
+        details={"total": str(quote.total), "lines": len(quote.lines)},
+    )
+    db.commit()
+    db.refresh(quote)
+    return to_out(db, auth, quote, req)
+
+
+def _calculate(quote: Quote, total: Decimal) -> None:
     if total >= Decimal("1e13"):
         raise bad_request("total_too_large", "Le montant total est trop élevé.", "lines")
     amounts = finance.calculate(
@@ -361,9 +453,6 @@ def update(db: Session, auth: AuthContext, quote_id: uuid.UUID, body: QuoteUpdat
     )
     quote.financials = {k: str(v) for k, v in amounts.items()}
     quote.total = amounts["total_ttc"]
-    db.commit()
-    db.refresh(quote)
-    return to_out(db, auth, quote, req)
 
 
 def delete(db: Session, auth: AuthContext, quote_id: uuid.UUID) -> None:
@@ -390,6 +479,13 @@ def send(
         raise bad_request(
             "tax_rate_required", "Renseignez le taux de TVA, y compris 0 si applicable.", "tax_rate"
         )
+    _study(db, req)
+    for line in quote.lines:
+        line.amount = finance.line_total(
+            line.quantity, line.unit_price, line.discount_kind, line.discount_value
+        )
+        line.lot = line.category or "Autres prestations"
+    _calculate(quote, sum((line.amount for line in quote.lines), Decimal(0)))
     if quote.details is None:
         quote.details = _details(req)
     # Les coordonnées et les montants du document ne sont plus relus depuis les profils ensuite.
@@ -442,15 +538,19 @@ def respond(
     quote, req = _get(db, auth, quote_id, lock=True)
     if req.client_id != auth.user.id or not auth.can("quotes.respond"):
         raise forbidden("not_owner", "Seul le client peut répondre à ce devis.")
+    if quote.status == "accepte" and body.decision == "accepter" and req.status == "acceptee":
+        return to_out(db, auth, quote, req)
     if quote.status != "envoye" or req.status != "devis":
         raise conflict("already_answered", "Ce devis n'attend plus de réponse.")
-    if quote.is_expired:
+    if quote.valid_until is None or quote.is_expired:
         raise conflict(
             "quote_expired", "Ce devis a expiré : demandez une nouvelle version à l'ingénieur."
         )
     quote.responded_at = clock.utcnow()
     quote.client_comment = body.comment
     if body.decision == "accepter":
+        if quote.engineer_id != req.engineer_id:
+            raise conflict("quote_obsolete", "Le responsable a changé. Demandez un nouveau devis.")
         quote.status = "accepte"
         demands.set_status(db, req, auth.user, "acceptee", f"Devis version {quote.version} accepté")
         try:
@@ -496,6 +596,7 @@ def respond(
         db, notifier, req.engineer, "quote_updates", subject, sentence, _PATH.format(id=quote.id)
     )
     db.commit()
+    db.refresh(quote)
     return to_out(db, auth, quote, req)
 
 
@@ -555,3 +656,199 @@ def update_quote_settings(
     )
     db.commit()
     return QuoteSettingsOut(default_tax_rate=body.default_tax_rate)
+
+
+def withdraw(
+    db: Session, auth: AuthContext, quote_id: uuid.UUID, client: ClientInfo, notifier: Notifier
+) -> QuoteOut:
+    quote, req = _get(db, auth, quote_id, lock=True)
+    demands.require_assigned_engineer(auth, req, "quotes.manage_assigned")
+    if quote.status != "envoye" or req.status != "devis" or quote.is_expired:
+        raise conflict("not_withdrawable", "Seule une offre en cours peut être retirée.")
+    quote.status = "retire"
+    demands.set_status(db, req, auth.user, "devis", f"Devis version {quote.version} retiré")
+    audit.record(
+        db,
+        "quote.withdrawn",
+        actor_id=auth.user.id,
+        client=client,
+        target_type="quote",
+        target_id=quote.id,
+    )
+    business.notify(
+        db,
+        notifier,
+        req.client,
+        "quote_updates",
+        "Devis retiré",
+        f"L'ingénieur a retiré la version {quote.version} du devis de la demande {req.reference}.",
+        _PATH.format(id=quote.id),
+    )
+    db.commit()
+    return to_out(db, auth, quote, req)
+
+
+def _study(db: Session, req: ConstructionRequest) -> TechnicalStudy:
+    study = db.scalar(select(TechnicalStudy).where(TechnicalStudy.request_id == req.id))
+    if not study or study.status != "validee" or not study.feasible:
+        raise conflict("study_required", "Une étude validée et favorable est nécessaire.")
+    return study
+
+
+def _check_predictions(db: Session, req: ConstructionRequest, body: QuoteUpdateIn) -> None:
+    ids = {line.prediction_id for line in body.lines if line.prediction_id}
+    if not ids:
+        return
+    study = _study(db, req)
+    rows = db.scalars(
+        select(QuotePrediction).where(
+            QuotePrediction.id.in_(ids), QuotePrediction.study_id == study.id
+        )
+    )
+    known = {
+        (row.id, item["code"], item["unit"]) for row in rows for item in row.result["quantities"]
+    }
+    used = set()
+    for line in body.lines:
+        if line.prediction_id:
+            key = (line.prediction_id, line.prediction_code, line.unit)
+            if key not in known:
+                raise bad_request(
+                    "invalid_prediction", "Vérifiez la prédiction et son unité.", "lines"
+                )
+            if line.prediction_code in used:
+                raise bad_request(
+                    "duplicate_prediction", "Cette quantité globale figure déjà au devis.", "lines"
+                )
+            used.add(line.prediction_code)
+
+
+def predictions(db: Session, auth: AuthContext, quote_id: uuid.UUID) -> list[PredictionOut]:
+    _, req = _get(db, auth, quote_id)
+    demands.require_assigned_engineer(auth, req, "quotes.manage_assigned")
+    rows = db.scalars(
+        select(QuotePrediction)
+        .join(TechnicalStudy)
+        .where(TechnicalStudy.request_id == req.id)
+        .order_by(QuotePrediction.created_at.desc())
+    )
+    return [PredictionOut.model_validate(p) for p in rows]
+
+
+def predict(
+    db: Session, auth: AuthContext, quote_id: uuid.UUID, body: PredictionIn
+) -> PredictionOut:
+    from app.estimation import service as estimates
+    from app.estimation.schemas import CharacteristicsOut
+
+    quote, req = _get(db, auth, quote_id, lock=True)
+    demands.require_assigned_engineer(auth, req, "quotes.manage_assigned")
+    if quote.status != "brouillon" or req.status not in ("faisable", "devis"):
+        raise conflict("not_editable", "Lancez les prédictions depuis un brouillon actif.")
+    study = _study(db, req)
+    parameters = body.ai_parameters
+    if parameters is None:
+        parameters = estimates.simulation_parameters(db, req.simulation_id)
+    _, _, estimate = estimates.compute(db, req, parameters)
+    snapshot = CharacteristicsOut.model_validate(req).model_dump(mode="json", exclude_none=True)
+    row = QuotePrediction(
+        study_id=study.id,
+        engineer_id=auth.user.id,
+        parameters={**(parameters or {}), **snapshot},
+        result=estimate.resources["ai_result"],
+        created_at=clock.utcnow(),
+    )
+    db.add(row)
+    db.flush()
+    db.refresh(row)
+    output = PredictionOut.model_validate(row)
+    db.commit()
+    return output
+
+
+def amend(
+    db: Session,
+    auth: AuthContext,
+    quote_id: uuid.UUID,
+    body: AmendmentIn | AmendmentDecisionIn,
+    client: ClientInfo,
+    notifier: Notifier,
+) -> QuoteOut:
+    from app.projects.models import Project
+
+    quote, req = _get(db, auth, quote_id, lock=True)
+    if isinstance(body, AmendmentIn):
+        demands.require_assigned_engineer(auth, req, "quotes.manage_assigned")
+    elif req.client_id != auth.user.id or not auth.can("quotes.respond"):
+        raise forbidden("not_owner", "Seul le client peut répondre à cet avenant.")
+    project = db.scalar(
+        select(Project).where(Project.quote_id == quote.id).with_for_update(of=Project)
+    )
+    if (
+        quote.status != "accepte"
+        or project is None
+        or project.status not in AMENDABLE
+        or project.engineer_id != req.engineer_id
+        or project.client_id != req.client_id
+        or not quote.financials
+        or quote.tax_rate is None
+    ):
+        raise conflict("not_amendable", "Ce contrat ne peut pas recevoir d'avenant.")
+    pending = next((a for a in quote.amendments if a.status == "envoye"), None)
+    if isinstance(body, AmendmentIn):
+        if pending:
+            raise conflict("amendment_pending", "Un avenant attend déjà la décision du client.")
+        _revised(quote, body.amount_ht)
+        if body.proposed_end and body.proposed_end < max(
+            clock.today(), project.start_date or clock.today()
+        ):
+            raise bad_request("invalid_date", "Vérifiez la nouvelle échéance.", "proposed_end")
+        amendment = QuoteAmendment(
+            **body.model_dump(),
+            engineer_id=auth.user.id,
+            status="envoye",
+            created_at=clock.utcnow(),
+        )
+        quote.amendments.append(amendment)
+        message = "Avenant à examiner"
+    else:
+        if not pending or pending.id != body.amendment_id:
+            raise conflict("amendment_obsolete", "Cet avenant n'attend plus de décision.")
+        amendment = pending
+        amendment.responded_at = clock.utcnow()
+        if body.decision == "accepter":
+            if (
+                amendment.proposed_end
+                and project.start_date
+                and amendment.proposed_end < project.start_date
+            ):
+                raise conflict("invalid_date", "L'échéance précède désormais le début des travaux.")
+            amendment.status = "accepte"
+            project.budget = _revised(quote)[1]
+            if amendment.proposed_end:
+                project.planned_end_date = amendment.proposed_end
+            message = "Avenant accepté"
+        else:
+            amendment.status = "refuse"
+            message = "Avenant refusé"
+    db.flush()
+    audit.record(
+        db,
+        "quote.amendment",
+        actor_id=auth.user.id,
+        client=client,
+        target_type="quote",
+        target_id=quote.id,
+        details={"amendment": str(amendment.id), "status": amendment.status},
+    )
+    business.notify(
+        db,
+        notifier,
+        req.client if isinstance(body, AmendmentIn) else req.engineer,
+        "quote_updates",
+        message,
+        f"{message} pour le projet {project.reference}.",
+        _PATH.format(id=quote.id),
+    )
+    db.commit()
+    return to_out(db, auth, quote, req)

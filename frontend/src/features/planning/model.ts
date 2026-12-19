@@ -136,11 +136,20 @@ export function withAncestors(rows: Row[], kept: Row[]): Row[] {
 export function expectedProgress(rows: Row[], today: number): number | null {
   let total = 0
   let elapsed = 0
-  for (const { start, end } of rows) {
-    if (start === null || end === null) continue
+  for (const { start, end, task } of rows) {
+    const weight = task.baseline_days ?? task.duration_days
+    if (
+      start === null ||
+      end === null ||
+      !weight ||
+      task.archive_reason ||
+      task.has_children ||
+      (task.work_kind && task.work_kind !== 'work')
+    )
+      continue
     const length = end - start + 1
-    total += length
-    elapsed += Math.max(0, Math.min(length, today - start))
+    total += weight
+    elapsed += weight * Math.max(0, Math.min(1, (today - start) / length))
   }
   return total ? (elapsed / total) * 100 : null
 }
@@ -149,10 +158,12 @@ export function expectedProgress(rows: Row[], today: number): number | null {
 export function actualProgress(rows: Row[]): number | null {
   let total = 0
   let done = 0
-  for (const { task, start, end } of rows) {
-    if (start === null || end === null) continue
-    total += end - start + 1
-    done += ((end - start + 1) * task.progress) / 100
+  for (const { task } of rows) {
+    const weight = task.baseline_days ?? task.duration_days
+    if (!weight || task.archive_reason || task.has_children || (task.work_kind && task.work_kind !== 'work'))
+      continue
+    total += weight
+    done += (weight * task.progress) / 100
   }
   return total ? (done / total) * 100 : null
 }

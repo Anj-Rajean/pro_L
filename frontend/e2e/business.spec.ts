@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises'
 
 import { expect, test } from '@playwright/test'
 
-import { confirmDialog, inDays, invitedEngineer } from './support/engineer'
+import { confirmDialog, inDays, invitedEngineer, submitDemandStepper } from './support/engineer'
 import { fillLogin, loginAdmin, PASSWORD, registerClient, uniqueEmail } from './support/fixtures'
 import { waitForEmail } from './support/mailpit'
 import { elapsedVisitForTest } from './support/visit'
@@ -51,7 +51,7 @@ test('parcours complet : simulation, demande, étude, devis, projet, réception,
   await client.getByLabel('Adresse du terrain').fill('Lot II A 45 Ivato')
   await client.getByLabel('Ville').fill('Antananarivo')
   await client.getByLabel('Début des travaux souhaité').fill(inDays(30))
-  await client.getByRole('button', { name: 'Soumettre la demande' }).click()
+  await submitDemandStepper(client)
   await expect(client.getByRole('heading', { name: new RegExp(title) })).toBeVisible()
   const demandUrl = client.url()
 
@@ -60,11 +60,16 @@ test('parcours complet : simulation, demande, étude, devis, projet, réception,
   await loginAdmin(admin)
   const engineer = await invitedEngineer(admin, browser, engineerLastName)
   await admin.goto(new URL(demandUrl).pathname)
-  const select = admin.getByLabel('Ingénieur')
-  const value = await select.locator('option', { hasText: engineerLastName }).getAttribute('value')
-  await select.selectOption(value ?? '')
-  await admin.getByRole('button', { name: 'Affecter' }).click()
-  await expect(admin.getByText('Ingénieur affecté. Il est notifié par email.')).toBeVisible()
+  // L’administration propose ; le client choisit et l’ingénieur confirme.
+  await client.reload()
+  await client.getByLabel('Rechercher un ingénieur').fill(engineerLastName)
+  await client.getByRole('button', { name: 'Inviter cet ingénieur' }).click()
+  await expect(
+    client.getByText('Une invitation attend la réponse de l’ingénieur.', { exact: false }),
+  ).toBeVisible()
+  await engineer.goto('/opportunites')
+  await engineer.getByRole('button', { name: 'Accepter la prise en charge' }).click()
+  await expect(engineer.getByRole('link', { name: 'Consulter le dossier' })).toBeVisible()
 
   // 4. L'ingénieur réalise l'étude puis la valide (RG06).
   await engineer.goto(new URL(demandUrl).pathname)

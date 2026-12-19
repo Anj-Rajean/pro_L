@@ -62,6 +62,8 @@ class ClientProfileIn(InputModel):
 
 
 class EngineerProfileIn(InputModel):
+    intervention_region: str | None = Field(default=None, max_length=60)
+    capacity: int = Field(default=5, ge=1, le=100)
     specialization: str | None = Field(default=None, max_length=200)
     qualification: str | None = Field(default=None, max_length=200)
     years_experience: int | None = Field(default=None, ge=0, le=60)
@@ -148,6 +150,9 @@ class ClientProfileOut(OutputModel):
 
 
 class EngineerProfileOut(OutputModel):
+    verification_status: str
+    intervention_region: str | None
+    capacity: int
     specialization: str | None
     qualification: str | None
     years_experience: int

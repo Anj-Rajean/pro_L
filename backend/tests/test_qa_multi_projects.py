@@ -15,7 +15,15 @@ from sqlalchemy.orm import Session
 from app.core import clock
 from tests.factories import API, auth_headers, next_visit
 from tests.test_qa_regressions import Site, jwt_follows_clock
-from tests.test_workflow import Actors, ok, sent_quote, submit, to_feasible, visit_started
+from tests.test_workflow import (
+    Actors,
+    ok,
+    sent_quote,
+    submit,
+    take_charge,
+    to_feasible,
+    visit_started,
+)
 
 __all__ = ["jwt_follows_clock"]  # fixture automatique réutilisée
 
@@ -36,7 +44,6 @@ def test_p01_to_p15_together(client: TestClient, make_user: Any, db: Session) ->
             )
         )
     a, b, c3 = people
-    assign = {"engineer_id": str(a.engineer_account.user.id)}
 
     # P01 clôturé ; P02 en cours ; P03 en retard ; P04 suspendu.
     p01, p02, p03, p04 = Site(client, a), Site(client, b), Site(client, c3), Site(client, a)
@@ -47,7 +54,8 @@ def test_p01_to_p15_together(client: TestClient, make_user: Any, db: Session) ->
         ok(site.go("demarrer"))
     ok(p01.progress(tasks[p01.pid], 100))
     ok(p01.go("terminer"))
-    ok(p01.receive())
+    p01.prepare_handover()
+    ok(p01.receive(version=1))
     assert ok(p01.close())["status"] == "cloture"
     ok(p02.progress(tasks[p02.pid], 40))
     start = clock.today().isoformat()
@@ -68,7 +76,7 @@ def test_p01_to_p15_together(client: TestClient, make_user: Any, db: Session) ->
     p06 = ok(client.post(f"{API}/quotes/{p06['id']}/respond", json=body, headers=c3.client))
     assert (p05["status"], p06["status"]) == ("envoye", "revision_demandee")
     did = submit(client, a)["id"]
-    ok(client.post(f"{API}/demands/{did}/assign", json=assign, headers=admin))
+    take_charge(client, a, did)
     for days in (3, 6):
         at = next_visit(days).isoformat()
         url = f"{API}/demands/{did}/visit"

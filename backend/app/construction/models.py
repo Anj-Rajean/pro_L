@@ -15,6 +15,8 @@ from sqlalchemy import (
     Numeric,
     String,
     Text,
+    UniqueConstraint,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -39,6 +41,14 @@ class ConstructionRequest(UUIDPrimaryKey, Timestamps, CharacteristicsColumns, Ba
     __tablename__ = "construction_requests"
     __table_args__ = (
         *characteristics_checks(),
+        CheckConstraint(
+            "matching_mode IN ('direct', 'open', 'assisted')", name="matching_mode_valid"
+        ),
+        CheckConstraint(
+            "publication_status IN ('private', 'review', 'published', 'paused', "
+            "'closed', 'rejected')",
+            name="publication_status_valid",
+        ),
         CheckConstraint(f"status IN {_STATUSES_SQL}", name="status_valid"),
         CheckConstraint("land_area IS NULL OR land_area BETWEEN 20 AND 1000000", name="land"),
         CheckConstraint("budget IS NULL OR budget > 0", name="budget_positive"),
@@ -50,6 +60,11 @@ class ConstructionRequest(UUIDPrimaryKey, Timestamps, CharacteristicsColumns, Ba
         Index("ix_requests_client", "client_id", "created_at"),
         Index("ix_requests_engineer", "engineer_id", "status"),
         Index("ix_requests_status", "status", "created_at"),
+    )
+
+    matching_mode: Mapped[str] = mapped_column(String(16), nullable=False, server_default="direct")
+    publication_status: Mapped[str] = mapped_column(
+        String(16), nullable=False, server_default="private"
     )
 
     number: Mapped[int] = mapped_column(Integer, Identity(start=1), unique=True, nullable=False)
@@ -124,3 +139,110 @@ class TechnicalStudy(UUIDPrimaryKey, Timestamps, Base):
     feasible: Mapped[bool | None]
     status: Mapped[str] = mapped_column(String(10), nullable=False, server_default="brouillon")
     validated_at: Mapped[datetime | None]
+
+
+class RequestApplication(UUIDPrimaryKey, Timestamps, Base):
+    """Candidature privée, conservée après la décision."""
+
+    __tablename__ = "request_applications"
+    __table_args__ = (
+        UniqueConstraint("request_id", "engineer_id"),
+        CheckConstraint(
+            "status IN ('pending', 'withdrawn', 'selected', 'confirmed', 'rejected')",
+            name="status_valid",
+        ),
+    )
+    request_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("construction_requests.id", ondelete="CASCADE"), index=True
+    )
+    engineer_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
+    message: Mapped[str] = mapped_column(String(2000))
+    status: Mapped[str] = mapped_column(String(16), server_default="pending")
+
+
+class RequestAssignment(UUIDPrimaryKey, Timestamps, Base):
+    """Une invitation ne donne aucun accès au dossier confidentiel."""
+
+    __tablename__ = "request_assignments"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('pending', 'accepted', 'declined', 'expired', 'cancelled', 'legacy')",
+            name="status_valid",
+        ),
+        Index(
+            "uq_request_active_assignment",
+            "request_id",
+            unique=True,
+            postgresql_where=text("status IN ('pending', 'accepted', 'legacy')"),
+        ),
+    )
+    request_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("construction_requests.id", ondelete="CASCADE"), index=True
+    )
+    engineer_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
+    proposed_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
+    status: Mapped[str] = mapped_column(String(16), server_default="pending")
+    expires_at: Mapped[datetime | None]
+    decided_at: Mapped[datetime | None]
+
+
+class MatchingSettings(Base):
+    """Configuration unique, administrée et auditée."""
+
+    __tablename__ = "matching_settings"
+    __table_args__ = (
+        CheckConstraint("id = 1", name="singleton"),
+        CheckConstraint("invitation_hours BETWEEN 1 AND 720", name="invitation_hours_valid"),
+        CheckConstraint(
+            "proximity BETWEEN 0 AND 1 AND experience BETWEEN 0 AND 1 AND "
+            "availability BETWEEN 0 AND 1 AND compatibility BETWEEN 0 AND 1 AND "
+            "ratings BETWEEN 0 AND 1 AND workload BETWEEN 0 AND 1 AND "
+            "abs(proximity + experience + availability + compatibility + ratings + workload - 1) "
+            "< 0.000001",
+            name="weights_valid",
+        ),
+    )
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    invitation_hours: Mapped[int] = mapped_column(Integer, server_default="72")
+    automatic_publication: Mapped[bool] = mapped_column(server_default="true")
+    proximity: Mapped[float] = mapped_column(server_default="0.25")
+    experience: Mapped[float] = mapped_column(server_default="0.20")
+    availability: Mapped[float] = mapped_column(server_default="0.20")
+    compatibility: Mapped[float] = mapped_column(server_default="0.15")
+    ratings: Mapped[float] = mapped_column(server_default="0.10")
+    workload: Mapped[float] = mapped_column(server_default="0.10")
+
+
+class OpportunityFavorite(CreatedAt, Base):
+    __tablename__ = "opportunity_favorites"
+    request_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("construction_requests.id", ondelete="CASCADE"), primary_key=True
+    )
+    engineer_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+
+
+class MatchingMessage(UUIDPrimaryKey, CreatedAt, Base):
+    """Échanges privés avant prise en charge, séparés du dossier technique."""
+
+    __tablename__ = "matching_messages"
+    request_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("construction_requests.id", ondelete="CASCADE"), index=True
+    )
+    engineer_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
+    author_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
+    body: Mapped[str] = mapped_column(String(2000))
+
+
+class OpportunityReport(UUIDPrimaryKey, CreatedAt, Base):
+    __tablename__ = "opportunity_reports"
+    __table_args__ = (UniqueConstraint("request_id", "reporter_id"),)
+    request_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("construction_requests.id", ondelete="CASCADE")
+    )
+    reporter_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
+    reason: Mapped[str] = mapped_column(String(2000))
+    resolved_at: Mapped[datetime | None]

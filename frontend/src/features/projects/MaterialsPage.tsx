@@ -34,12 +34,14 @@ const materialSchema = z.object({
 type MaterialForm = z.infer<typeof materialSchema>
 const FIELDS = ['name', 'unit', 'planned_quantity', 'used_quantity', 'unit_price', 'task_id'] as const
 
-function MaterialDialog({
+export function MaterialDialog({
+  taskId,
   project,
   material,
   onClose,
 }: {
   project: ProjectDetail
+  taskId?: string
   material: Material | null
   onClose: () => void
 }) {
@@ -50,10 +52,10 @@ function MaterialDialog({
     defaultValues: {
       name: material?.name ?? '',
       unit: material?.unit ?? '',
-      planned_quantity: material?.planned_quantity ?? 0,
+      planned_quantity: material?.planned_quantity ?? Number.NaN,
       used_quantity: material?.used_quantity ?? 0,
-      unit_price: material?.unit_price ?? 0,
-      task_id: material?.task_id ?? '',
+      unit_price: material?.unit_price ?? Number.NaN,
+      task_id: material?.task_id ?? taskId ?? '',
     },
   })
   const action = useProjectAction<Record<string, unknown>>(project.id, (body) =>

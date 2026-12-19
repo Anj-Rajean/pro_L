@@ -5,6 +5,7 @@ from __future__ import annotations
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
+from typing import Any
 
 from sqlalchemy import (
     CheckConstraint,
@@ -15,7 +16,9 @@ from sqlalchemy import (
     Numeric,
     String,
     Text,
+    text,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, CreatedAt, Timestamps, UUIDPrimaryKey
@@ -80,6 +83,7 @@ class Project(UUIDPrimaryKey, Timestamps, Base):
     planned_end_date: Mapped[date | None]
     actual_start_date: Mapped[date | None]
     actual_end_date: Mapped[date | None]
+    handover: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default="{}")
     reception_validated_at: Mapped[datetime | None]
     reception_note: Mapped[str | None] = mapped_column(String(1000))
     closed_at: Mapped[datetime | None]
@@ -98,6 +102,8 @@ class Stage(UUIDPrimaryKey, Timestamps, Base):
     """Étape d'un projet (RG12)."""
 
     __tablename__ = "project_stages"
+    description: Mapped[str | None] = mapped_column(Text)
+    work_kind: Mapped[str] = mapped_column(String(16), server_default="work")
     __table_args__ = (CheckConstraint("progress BETWEEN 0 AND 100", name="progress_range"),)
 
     project_id: Mapped[uuid.UUID] = mapped_column(
@@ -112,6 +118,18 @@ class Task(UUIDPrimaryKey, Timestamps, Base):
     """Tâche d'une étape ; une sous-tâche a un parent dans la même étape (RG12, RG13)."""
 
     __tablename__ = "tasks"
+    work_kind: Mapped[str] = mapped_column(String(16), server_default="work")
+    archive_reason: Mapped[str | None] = mapped_column(String(500))
+    quote_line_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("quote_lines.id", ondelete="RESTRICT")
+    )
+    baseline_days: Mapped[Decimal | None] = mapped_column(Numeric(6, 2))
+    baseline_start: Mapped[date | None]
+    baseline_end: Mapped[date | None]
+    target_quantity: Mapped[Decimal | None] = mapped_column(Numeric(14, 3))
+    unit: Mapped[str | None] = mapped_column(String(20))
+    measured_quantity: Mapped[Decimal | None] = mapped_column(Numeric(14, 3))
+    validated_at: Mapped[datetime | None]
     __table_args__ = (
         CheckConstraint("progress BETWEEN 0 AND 100", name="progress_range"),
         CheckConstraint(
@@ -173,6 +191,10 @@ class ProgressUpdate(UUIDPrimaryKey, CreatedAt, Base):
     """Suivi : chaque modification d'avancement est conservée (RG16)."""
 
     __tablename__ = "progress_updates"
+    measured_quantity: Mapped[Decimal | None] = mapped_column(Numeric(14, 3))
+    validated: Mapped[bool] = mapped_column(server_default="false")
+    verified: Mapped[bool] = mapped_column(server_default="false")
+    source: Mapped[str | None] = mapped_column(String(200))
     __table_args__ = (
         CheckConstraint("progress BETWEEN 0 AND 100", name="progress_range"),
         Index("ix_progress_updates_task", "task_id", "created_at"),
@@ -227,3 +249,45 @@ class Material(UUIDPrimaryKey, Timestamps, Base):
     )
     unit_price: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
     note: Mapped[str | None] = mapped_column(Text)
+
+
+class LaborAssignment(UUIDPrimaryKey, Timestamps, Base):
+    """Temps cumulés par ouvrier et tâche. Une pièce ne crée pas une seconde charge."""
+
+    __tablename__ = "labor_assignments"
+    task_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("tasks.id", ondelete="RESTRICT"), index=True
+    )
+    worker: Mapped[str] = mapped_column(String(100))
+    qualification: Mapped[str] = mapped_column(String(100))
+    unit: Mapped[str] = mapped_column(String(8))
+    planned: Mapped[Decimal] = mapped_column(Numeric(10, 2))
+    actual: Mapped[Decimal | None] = mapped_column(Numeric(10, 2))
+    rate: Mapped[Decimal] = mapped_column(Numeric(14, 2))
+    receipt: Mapped[str | None] = mapped_column(String(120))
+
+
+class HandoverEvent(Base):
+    """Journal immuable, numéroté sous verrou du projet. Pièces conservées par version."""
+
+    __tablename__ = "handover_events"
+    __table_args__ = (
+        Index(
+            "uq_handover_final",
+            "project_id",
+            "version",
+            unique=True,
+            postgresql_where=text("action = 'final'"),
+        ),
+    )
+    project_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("projects.id", ondelete="CASCADE"), primary_key=True
+    )
+    revision: Mapped[int] = mapped_column(primary_key=True)
+    version: Mapped[int]
+    actor_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
+    created_at: Mapped[datetime]
+    action: Mapped[str] = mapped_column(String(24))
+    details: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    pdf: Mapped[bytes | None] = mapped_column(deferred=True)
+    annex: Mapped[bytes | None] = mapped_column(deferred=True)

@@ -119,7 +119,25 @@ def concurrency(base: str) -> dict[str, Any]:
         r = post("/demands", client, body)
         assert r.status_code == 201, r.text
         did = r.json()["id"]
-        assert post(f"/demands/{did}/assign", admin, {"engineer_id": eng_id}).status_code == 200
+        assert (
+            post(
+                f"/admin/matching/engineers/{eng_id}/verification",
+                admin,
+                {"status": "verified"},
+                method="PUT",
+            ).status_code
+            == 204
+        )
+        proposal = post(f"/demands/{did}/invitations", client, {"engineer_id": eng_id})
+        assert proposal.status_code == 200, proposal.text
+        assert (
+            post(
+                f"/matching/invitations/{proposal.json()['id']}/respond",
+                eng,
+                {"decision": "accept"},
+            ).status_code
+            == 200
+        )
         return str(did)
 
     out: dict[str, Any] = {}

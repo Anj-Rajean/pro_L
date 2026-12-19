@@ -5,10 +5,11 @@ from __future__ import annotations
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Literal
+from typing import Any, Literal, get_args
 
 from pydantic import Field, field_validator, model_validator
 
+from app.ai.schemas import ProjectAiOut
 from app.core.schemas import InputModel, OutputModel
 from app.core.types import Num
 from app.core.validation import clean_text, normalize_email
@@ -28,7 +29,7 @@ class ServiceIn(InputModel):
     designation: str = Field(max_length=300)
     category: str = Field(max_length=120)
     unit: Unit
-    unit_price: Decimal = Field(ge=0, le=Decimal("1e12"), max_digits=14, decimal_places=2)
+    unit_price: Decimal = Field(ge=0, lt=Decimal("1e12"), max_digits=14, decimal_places=2)
     active: bool = True
 
     @field_validator("designation")
@@ -98,12 +99,41 @@ class QuoteFinancialsOut(OutputModel):
 
 
 class QuoteLineIn(InputModel):
+    description: str = Field(default="", max_length=1000)
+    discount_kind: MoneyKind = "percent"
+    discount_value: Decimal = Field(default=Decimal(0), ge=0, lt=Decimal("1e13"), decimal_places=2)
+    prediction_id: uuid.UUID | None = None
+    prediction_code: str | None = Field(default=None, max_length=80)
+    custom_unit: bool = False
     category: str | None = Field(default=None, max_length=60)
     service_id: uuid.UUID | None = None
     designation: str = Field(max_length=300)
-    unit: Unit
+    unit: str = Field(min_length=1, max_length=20)
     quantity: Decimal = Field(gt=0, le=Decimal("1e8"), max_digits=12, decimal_places=3)
-    unit_price: Decimal = Field(ge=0, le=Decimal("1e12"), max_digits=14, decimal_places=2)
+    unit_price: Decimal = Field(ge=0, lt=Decimal("1e12"), max_digits=14, decimal_places=2)
+
+    @model_validator(mode="after")
+    def _validate_source(self) -> QuoteLineIn:
+        if not self.custom_unit and self.unit not in get_args(Unit):
+            raise ValueError("Indiquez explicitement une unité personnalisée.")
+        if (self.prediction_id is None) != (self.prediction_code is None):
+            raise ValueError("Référence de prédiction incomplète.")
+        return self
+
+    @field_validator("description")
+    @classmethod
+    def _clean_description(cls, value: str) -> str:
+        return clean_text(value, max_length=1000, multiline=True)
+
+    @field_validator("category")
+    @classmethod
+    def _clean_lot(cls, value: str | None) -> str | None:
+        return clean_text(value or "", max_length=60) or None
+
+    @field_validator("unit")
+    @classmethod
+    def _unit(cls, v: str) -> str:
+        return _text(v, 20)
 
     @field_validator("designation")
     @classmethod
@@ -113,20 +143,44 @@ class QuoteLineIn(InputModel):
 
 class QuoteCreateIn(InputModel):
     copy_previous: bool = True
+    revision: bool = False
+
+
+class QuoteTerms(InputModel):
+    payment: str = Field(default="", max_length=2000)
+    schedule: str = Field(default="", max_length=2000)
+    conditions: str = Field(default="", max_length=2000)
+    special: str = Field(default="", max_length=2000)
+    exclusions: str = Field(default="", max_length=2000)
+
+    @field_validator("*")
+    @classmethod
+    def _clean_terms(cls, value: str) -> str:
+        return clean_text(value, max_length=2000, multiline=True)
 
 
 class QuoteUpdateIn(InputModel):
+    lots: list[str] = Field(default_factory=list, max_length=200)
+    terms: QuoteTerms = Field(default_factory=QuoteTerms)
     details: QuoteDetailsIn | None = None
     tax_rate: Decimal | None = Field(default=None, ge=0, le=100, decimal_places=2)
     discount_kind: MoneyKind = "percent"
-    discount_value: Decimal = Field(default=Decimal(0), ge=0, le=Decimal("1e13"), decimal_places=2)
+    discount_value: Decimal = Field(default=Decimal(0), ge=0, lt=Decimal("1e13"), decimal_places=2)
     deposit_kind: MoneyKind = "percent"
-    deposit_value: Decimal = Field(default=Decimal(0), ge=0, le=Decimal("1e13"), decimal_places=2)
+    deposit_value: Decimal = Field(default=Decimal(0), ge=0, lt=Decimal("1e13"), decimal_places=2)
     proposed_start: date | None = None
     proposed_end: date | None = None
     valid_until: date | None = None
     notes: str | None = Field(default=None, max_length=6000)
     lines: list[QuoteLineIn] = Field(max_length=200)
+
+    @field_validator("lots")
+    @classmethod
+    def _lots(cls, values: list[str]) -> list[str]:
+        clean = [_text(v, 60) for v in values]
+        if len(set(clean)) != len(clean):
+            raise ValueError("Chaque lot doit avoir un nom distinct.")
+        return clean
 
     @field_validator("notes")
     @classmethod
@@ -153,7 +207,49 @@ class QuoteResponseIn(InputModel):
         return self
 
 
+class PredictionIn(InputModel):
+    ai_parameters: dict[str, Any] | None = None
+
+
+class PredictionOut(OutputModel):
+    id: uuid.UUID
+    created_at: datetime
+    parameters: dict[str, Any]
+    result: ProjectAiOut
+
+
+class AmendmentIn(InputModel):
+    description: str = Field(min_length=1, max_length=2000)
+    amount_ht: Decimal = Field(gt=Decimal("-1e13"), lt=Decimal("1e13"), decimal_places=2)
+    proposed_end: date | None = None
+
+    @field_validator("description")
+    @classmethod
+    def _description(cls, value: str) -> str:
+        return _text(value, 2000)
+
+
+class AmendmentDecisionIn(InputModel):
+    amendment_id: uuid.UUID
+    decision: Literal["accepter", "refuser"]
+
+
+class AmendmentOut(OutputModel):
+    id: uuid.UUID
+    description: str
+    amount_ht: Num
+    proposed_end: date | None
+    status: str
+    created_at: datetime
+    responded_at: datetime | None
+
+
 class QuoteLineOut(OutputModel):
+    description: str
+    discount_kind: MoneyKind
+    discount_value: Num
+    prediction_id: uuid.UUID | None
+    prediction_code: str | None
     id: uuid.UUID
     service_id: uuid.UUID | None
     position: int
@@ -166,6 +262,15 @@ class QuoteLineOut(OutputModel):
 
 
 class QuoteOut(OutputModel):
+    lots: list[str]
+    terms: QuoteTerms
+    can_revise: bool
+    can_withdraw: bool
+    can_amend: bool
+    can_answer_amendment: bool
+    amendments: list[AmendmentOut]
+    revised_total_ht: Num | None
+    revised_total_ttc: Num
     details: QuoteDetailsIn | None = None
     tax_rate: Num | None = None
     discount_kind: str = "percent"

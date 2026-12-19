@@ -7,7 +7,7 @@ import {
   CheckCircle2,
   type LucideIcon,
 } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, Outlet, useLocation, useNavigate, useParams } from 'react-router'
 
 import { Breadcrumb } from '@/components/ui/Breadcrumb'
@@ -62,7 +62,8 @@ const TRANSITIONS: Record<string, { action: Transition; label: string; confirm: 
     {
       action: 'terminer',
       label: 'Déclarer les travaux achevés',
-      confirm: 'Toutes les tâches doivent être à 100 %. Le client sera invité à valider la réception.',
+      confirm:
+        'Les travaux obligatoires doivent être achevés et vérifiés. Vous pourrez préparer la réception.',
     },
   ],
   suspendu: [
@@ -143,11 +144,11 @@ function TransitionDialog({
 
 type ProjectGroup = { key: string; label: string; to: string; icon: LucideIcon; children: [string, string][] }
 const GROUPS: [ProjectGroup, ...ProjectGroup[]] = [
-  { key: 'summary', label: 'Résumé', to: '', icon: LayoutDashboard, children: [] },
-  { key: 'planning', label: 'Planning', to: 'planning', icon: CalendarDays, children: [] },
+  { key: 'summary', label: 'Vue d’ensemble', to: '', icon: LayoutDashboard, children: [] },
+  { key: 'planning', label: 'Travaux', to: 'planning', icon: CalendarDays, children: [] },
   {
     key: 'finance',
-    label: 'Finances',
+    label: 'Ressources et coûts',
     to: 'budget',
     icon: Wallet,
     children: [
@@ -157,7 +158,7 @@ const GROUPS: [ProjectGroup, ...ProjectGroup[]] = [
   },
   {
     key: 'file',
-    label: 'Dossier',
+    label: 'Journal',
     to: 'documents',
     icon: FolderOpen,
     children: [
@@ -178,6 +179,32 @@ export function ProjectLayout() {
   const [transition, setTransition] = useState<(typeof TRANSITIONS)[string][number] | null>(null)
   const [editing, setEditing] = useState(false)
   const [canceling, setCanceling] = useState(false)
+  const sequence = useRef(0)
+  useEffect(() => {
+    const keyboard = (event: KeyboardEvent) => {
+      if (
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey ||
+        (event.target instanceof HTMLElement &&
+          event.target.closest('input,textarea,select,[contenteditable="true"],[role="dialog"]'))
+      )
+        return
+      const destinations: Record<string, string> = { t: 'planning', r: 'reception', m: 'materiaux' }
+      const key = event.key.toLowerCase()
+      if (
+        Date.now() - sequence.current < 1500 &&
+        destinations[key] &&
+        !(key === 'm' && user?.role_kind === 'CLIENT')
+      ) {
+        event.preventDefault()
+        void navigate('/projets/' + id + '/' + destinations[key])
+        sequence.current = 0
+      } else sequence.current = key === 'g' ? Date.now() : 0
+    }
+    window.addEventListener('keydown', keyboard)
+    return () => window.removeEventListener('keydown', keyboard)
+  }, [id, navigate, user?.role_kind])
   if (query.isPending) return <PageSkeleton />
   if (query.isError) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />
   const project = query.data,
@@ -186,13 +213,8 @@ export function ProjectLayout() {
   const tab = TABS.find(([key]) => key === current) ?? TABS[0]
   const group =
     GROUPS.find((g) => g.to === current || g.children.some(([key]) => key === current)) ?? GROUPS[0]
-  const groups = GROUPS.filter(
-    (g) =>
-      g.key !== 'reception' ||
-      ['termine', 'receptionne', 'cloture'].includes(project.status) ||
-      current === 'reception',
-  )
   const isClient = project.client.id === user?.id
+  const groups = GROUPS.filter((g) => !isClient || g.key !== 'finance')
   const engineerActions = project.can_manage || project.can_reopen ? (TRANSITIONS[project.status] ?? []) : []
   let primary: ReactNode = null
   let selectedAction: Transition | undefined
@@ -221,14 +243,13 @@ export function ProjectLayout() {
         )
       else primary = transitionButton('demarrer')
     } else if (project.status === 'en_cours')
-      primary =
-        project.progress >= 100 ? (
-          transitionButton('terminer')
-        ) : (
-          <Link to={`${base}/planning`} className={buttonClass()}>
-            Mettre à jour l’avancement
-          </Link>
-        )
+      primary = !(project.work_blockers?.length ?? (project.progress < 100 ? 1 : 0)) ? (
+        transitionButton('terminer')
+      ) : (
+        <Link to={`${base}/planning`} className={buttonClass()}>
+          Mettre à jour l’avancement
+        </Link>
+      )
     else if (project.status === 'suspendu') primary = transitionButton('reprendre')
   }
   const secondary: DropdownItem[] = engineerActions
@@ -236,7 +257,8 @@ export function ProjectLayout() {
     .map((t) => ({
       label: t.label,
       onSelect: () => setTransition(t),
-      disabled: t.action === 'terminer' && project.progress < 100,
+      disabled:
+        t.action === 'terminer' && !!(project.work_blockers?.length ?? (project.progress < 100 ? 1 : 0)),
     }))
   if (project.can_cancel)
     secondary.push({
@@ -360,6 +382,10 @@ export function ProjectLayout() {
               }))}
             />
           ) : null}
+          <details className="text-footnote">
+            <summary>Aide aux raccourcis</summary>G puis T pour Travaux, G puis R pour Réception
+            {!isClient && ', G puis M pour Matériaux'}. Les raccourcis sont désactivés pendant la saisie.
+          </details>
           <Outlet context={project} />
         </div>
       </div>

@@ -3,7 +3,7 @@ import { createRequire } from 'node:module'
 
 import { expect, type Page, test } from '@playwright/test'
 
-import { confirmDialog, inDays, invitedEngineer } from './support/engineer'
+import { confirmDialog, inDays, invitedEngineer, submitDemandStepper } from './support/engineer'
 import { fillLogin, loginAdmin, PASSWORD, registerClient, uniqueEmail } from './support/fixtures'
 import { elapsedVisitForTest } from './support/visit'
 
@@ -108,7 +108,7 @@ test('espace client : de la première simulation à la clôture', async ({ page:
   await client.getByLabel('Description').fill('Maison familiale de plain-pied, trois chambres.')
   await client.getByLabel('Adresse du terrain').fill('Lot II A 45 Ivato')
   await client.getByLabel('Ville').fill('Antananarivo')
-  await client.getByRole('button', { name: 'Soumettre la demande' }).click()
+  await submitDemandStepper(client)
   await expect(client.getByRole('heading', { level: 1, name: /Maison à Ivato/ })).toBeVisible()
   const demandPath = new URL(client.url()).pathname
   const demandId = demandPath.split('/').pop() ?? ''
@@ -118,9 +118,12 @@ test('espace client : de la première simulation à la clôture', async ({ page:
   await loginAdmin(admin)
   const engineer = await invitedEngineer(admin, browser, 'Rakoto')
   const asEngineer = await apiOf(engineer)
-  const asAdmin = await apiOf(admin)
   const engineerId = (await ok(asEngineer('GET', '/users/me'))).id
-  const assign = (id: string) => ok(asAdmin('POST', `/demands/${id}/assign`, { engineer_id: engineerId }))
+  const asClient = await apiOf(client)
+  const assign = async (id: string) => {
+    const proposal = await ok(asClient('POST', `/demands/${id}/invitations`, { engineer_id: engineerId }))
+    await ok(asEngineer('POST', `/matching/invitations/${proposal.id}/respond`, { decision: 'accept' }))
+  }
   await assign(demandId)
   const agenda = await ok(asEngineer('GET', `/demands/${demandId}/visit/availability?start=${inDays(1)}`))
   const days = agenda.days as { slots: { starts_at: string; available: boolean }[] }[]
@@ -191,7 +194,7 @@ test('espace client : de la première simulation à la clôture', async ({ page:
   await expect(client.getByRole('button', { name: 'Accepter le devis' })).toHaveCount(0)
 
   // Autres dossiers : non faisable, refusé, second projet.
-  const asClient = await apiOf(client)
+
   const otherDemand = async (title: string, city: string) => {
     const fields = {
       title,
@@ -403,15 +406,52 @@ test('espace client : de la première simulation à la clôture', async ({ page:
   await client.setViewportSize({ width: 1440, height: 900 })
 
   // Fin des travaux, réception et clôture.
-  for (const id of tasks) await ok(asEngineer('POST', `/tasks/${id}/progress`, { progress: 100 }))
+  for (const id of tasks)
+    await ok(asEngineer('POST', `/tasks/${id}/progress`, { progress: 100, validated: true }))
   await ok(asEngineer('POST', `/projects/${projectId}/transition`, { action: 'terminer' }))
-  await client.goto('/espace')
-  await client.getByRole('link', { name: 'Voir la réception' }).click()
-  await client.getByRole('button', { name: 'Valider la réception' }).click()
-  await client.getByLabel(/Réserves/).fill('Aucune réserve.')
-  await confirmDialog(client, 'Valider la réception')
-  await expect(client.getByText('Aucune réserve.')).toBeVisible()
-  await ok(asEngineer('POST', `/projects/${projectId}/close`))
+  const handoverPath = `/projects/${projectId}/handover`
+  await ok(
+    asEngineer('POST', handoverPath, {
+      action: 'prepare',
+      revision: 0,
+      controls: 'Contrôles conformes',
+      balance_checked: true,
+      document: 'Notice et bilan',
+    }),
+  )
+  await ok(
+    asEngineer('POST', handoverPath, {
+      action: 'propose',
+      revision: 1,
+      at: new Date(Date.now() + 3600000).toISOString(),
+      place: 'Maison',
+      minutes: 60,
+    }),
+  )
+  await ok(asClient('POST', handoverPath, { action: 'confirm', revision: 2 }))
+  await ok(
+    asEngineer('POST', handoverPath, {
+      action: 'deliver',
+      revision: 3,
+      at: new Date().toISOString(),
+      place: 'Maison',
+      recipient: 'Client',
+      keys: 2,
+      visited: true,
+      documents: true,
+      equipment: 'Aucun équipement',
+      note: 'Remise anticipée',
+    }),
+  )
+  await client.goto(`${projectPath}/reception`)
+  await client.getByRole('button', { name: 'Confirmer les éléments reçus' }).click()
+  await client.getByRole('dialog').getByRole('checkbox').check()
+  await confirmDialog(client, 'Confirmer')
+  await client.getByRole('button', { name: 'Accepter le dossier version 1' }).click()
+  await client.getByRole('dialog').getByRole('checkbox').check()
+  await client.getByLabel('Observation facultative').fill('Aucune réserve.')
+  await confirmDialog(client, 'Confirmer')
+  await expect(client.getByText(/Projet clôturé le/)).toBeVisible()
   await client.goto('/projets?statut=termines')
   await expect(client.getByRole('link', { name: /Maison à Ivato/ })).toBeVisible()
   await client.goto(`${projectPath}/historique`)

@@ -36,9 +36,42 @@ export async function invitedEngineer(admin: Page, browser: Browser, lastName: s
   await engineer.getByLabel('J’ai conservé mes codes en lieu sûr.').check()
   await engineer.getByRole('button', { name: 'Continuer' }).click()
   await expect(engineer).toHaveURL(/\/espace$/)
+  await verifyEngineer(admin, engineer)
   return engineer
 }
 
 export async function confirmDialog(page: Page, name: string) {
   await page.getByRole('dialog').getByRole('button', { name }).click()
+}
+
+/** Vérification professionnelle indépendante de l’activation et de la MFA. */
+export async function verifyEngineer(admin: Page, engineer: Page): Promise<string> {
+  const engineerRequest = engineer.waitForRequest(
+    (request) => request.url().includes('/api/v1/') && !!request.headers().authorization,
+  )
+  await engineer.reload()
+  const engineerAuthorization = (await engineerRequest).headers().authorization ?? ''
+  const profile = await engineer.request.get('/api/v1/users/me', {
+    headers: { authorization: engineerAuthorization },
+  })
+  const { id } = (await profile.json()) as { id: string }
+  const adminRequest = admin.waitForRequest(
+    (request) => request.url().includes('/api/v1/') && !!request.headers().authorization,
+  )
+  await admin.reload()
+  const authorization = (await adminRequest).headers().authorization ?? ''
+  const response = await admin.request.put(`/api/v1/admin/matching/engineers/${id}/verification`, {
+    headers: { authorization },
+    data: { status: 'verified' },
+  })
+  expect(response.status()).toBe(204)
+  return id
+}
+
+export async function submitDemandStepper(page: Page) {
+  for (let index = 0; index < 3; index += 1)
+    await page.getByRole('button', { name: 'Continuer', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Vérifiez votre demande' })).toBeVisible()
+  await expect(page).toHaveURL(/\/demandes\/nouvelle/)
+  await page.getByRole('button', { name: 'Soumettre la demande' }).click()
 }

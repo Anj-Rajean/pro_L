@@ -72,7 +72,7 @@ def actors(client: TestClient, make_user: Any, db: Session) -> Actors:
 
 def ok(response: Any, code: int = 200) -> Any:
     assert response.status_code == code, response.text
-    return response.json()
+    return response.json() if code != 204 else None
 
 
 def err(response: Any, status: int, code: str) -> None:
@@ -93,16 +93,37 @@ def visit_started(a: Actors, request_id: str) -> None:
     a.db.commit()
 
 
+def take_charge(client: TestClient, a: Actors, request_id: str) -> dict[str, Any]:
+    """Parcours réel : vérification professionnelle, choix client et confirmation."""
+    ok(
+        client.put(
+            f"{API}/admin/matching/engineers/{a.engineer_account.user.id}/verification",
+            json={"status": "verified"},
+            headers=a.admin,
+        ),
+        204,
+    )
+    proposal = ok(
+        client.post(
+            f"{API}/demands/{request_id}/invitations",
+            json={"engineer_id": str(a.engineer_account.user.id)},
+            headers=a.client,
+        )
+    )
+    ok(
+        client.post(
+            f"{API}/matching/invitations/{proposal['id']}/respond",
+            json={"decision": "accept"},
+            headers=a.engineer,
+        )
+    )
+    return ok(client.get(f"{API}/demands/{request_id}", headers=a.client))
+
+
 def to_feasible(client: TestClient, a: Actors) -> dict[str, Any]:
     demand = submit(client, a)
     did = demand["id"]
-    ok(
-        client.post(
-            f"{API}/demands/{did}/assign",
-            json={"engineer_id": str(a.engineer_account.user.id)},
-            headers=a.admin,
-        )
-    )
+    take_charge(client, a, did)
     visit_started(a, did)
     ok(
         client.put(
@@ -237,13 +258,7 @@ class TestDemands:
             assert client.get(f"{API}/demands/{did}", headers=headers).status_code == 404
             assert client.get(f"{API}/demands", headers=headers).json() == []
         assert len(client.get(f"{API}/demands", headers=actors.admin).json()) == 1
-        ok(
-            client.post(
-                f"{API}/demands/{did}/assign",
-                json={"engineer_id": str(actors.engineer_account.user.id)},
-                headers=actors.admin,
-            )
-        )
+        take_charge(client, actors, did)
         assert client.get(f"{API}/demands/{did}", headers=actors.engineer).status_code == 200
         assert client.get(f"{API}/demands/{did}", headers=other_engineer).status_code == 404
         # Un autre client ne peut ni modifier ni annuler.
@@ -263,13 +278,7 @@ class TestDemands:
             client.put(f"{API}/demands/{did}", json={**DEMAND, "rooms": 7}, headers=actors.client)
         )
         assert updated["rooms"] == 7
-        ok(
-            client.post(
-                f"{API}/demands/{did}/assign",
-                json={"engineer_id": str(actors.engineer_account.user.id)},
-                headers=actors.admin,
-            )
-        )
+        take_charge(client, actors, did)
         err(
             client.put(f"{API}/demands/{did}", json=DEMAND, headers=actors.client),
             409,
@@ -312,27 +321,24 @@ class TestDemands:
             "permission_denied",
         )
         outbox.outbox.clear()
-        assigned = ok(
-            client.post(
-                f"{API}/demands/{did}/assign",
-                json={"engineer_id": str(actors.engineer_account.user.id)},
-                headers=actors.admin,
-            )
-        )
+        assigned = take_charge(client, actors, did)
         assert assigned["status"] == "affectee" and assigned["engineer"]["first_name"] == "Hery"
         recipients = {m.to for m in outbox.outbox}
         assert {actors.engineer_account.email, actors.client_account.email} <= recipients
-        # Réaffectation possible tant que l'étude n'est pas validée.
+        # Une affectation confirmée ne transfère pas implicitement les responsabilités.
         second = make_user("ENGINEER", with_mfa=True)
-        reassigned = ok(
+        err(
             client.post(
                 f"{API}/demands/{did}/assign",
                 json={"engineer_id": str(second.user.id)},
                 headers=actors.admin,
-            )
+            ),
+            409,
+            "not_assignable",
         )
-        assert reassigned["engineer"]["id"] == str(second.user.id)
-        assert client.get(f"{API}/demands/{did}", headers=actors.engineer).status_code == 404
+        assert ok(client.get(f"{API}/demands/{did}", headers=actors.engineer))["engineer"][
+            "id"
+        ] == str(actors.engineer_account.user.id)
 
     def test_notification_preferences_respected(
         self, client: TestClient, actors: Actors, outbox: MemoryEmailSender
@@ -351,13 +357,7 @@ class TestDemands:
         )
         did = submit(client, actors)["id"]
         outbox.outbox.clear()
-        ok(
-            client.post(
-                f"{API}/demands/{did}/assign",
-                json={"engineer_id": str(actors.engineer_account.user.id)},
-                headers=actors.admin,
-            )
-        )
+        take_charge(client, actors, did)
         assert actors.client_account.email not in {m.to for m in outbox.outbox}
 
     def test_cancel(self, client: TestClient, actors: Actors) -> None:
@@ -412,13 +412,7 @@ class TestStudy:
             404,
             "not_found",
         )
-        ok(
-            client.post(
-                f"{API}/demands/{did}/assign",
-                json={"engineer_id": str(actors.engineer_account.user.id)},
-                headers=actors.admin,
-            )
-        )
+        take_charge(client, actors, did)
         visit_started(actors, did)
         future = (clock.today() + timedelta(days=3)).isoformat()
         err(
@@ -751,7 +745,7 @@ class TestProjects:
             )
         )
         assert applied["predictions"][0]["status"] == "validee"
-        assert len(applied["stages"]) == 14 and len(applied["tasks"]) == 14
+        assert len(applied["stages"]) == 6 and len(applied["tasks"]) == 14
         assert applied["materials"] and applied["planned_end_date"] > start
         assert applied["warnings"] == []
         first = applied["tasks"][0]
@@ -795,7 +789,11 @@ class TestProjects:
         )["stages"][0]
         task_url = f"{API}/projects/{pid}/tasks"
         detail = ok(
-            client.post(task_url, json={"stage_id": stage["id"], "name": "Fondations"}, headers=e),
+            client.post(
+                task_url,
+                json={"stage_id": stage["id"], "name": "Fondations", "duration_days": 2},
+                headers=e,
+            ),
             201,
         )
         detail = ok(
@@ -805,7 +803,12 @@ class TestProjects:
         detail = ok(
             client.post(
                 task_url,
-                json={"stage_id": stage["id"], "parent_id": walls["id"], "name": "Murs nord"},
+                json={
+                    "stage_id": stage["id"],
+                    "parent_id": walls["id"],
+                    "name": "Murs nord",
+                    "duration_days": 1,
+                },
                 headers=e,
             ),
             201,
@@ -813,7 +816,12 @@ class TestProjects:
         detail = ok(
             client.post(
                 task_url,
-                json={"stage_id": stage["id"], "parent_id": walls["id"], "name": "Murs sud"},
+                json={
+                    "stage_id": stage["id"],
+                    "parent_id": walls["id"],
+                    "name": "Murs sud",
+                    "duration_days": 1,
+                },
                 headers=e,
             ),
             201,
@@ -935,19 +943,31 @@ class TestProjects:
         )
         outbox.outbox.clear()
         detail = ok(
-            client.post(f"{API}/tasks/{found['id']}/progress", json={"progress": 100}, headers=e)
+            client.post(
+                f"{API}/tasks/{found['id']}/progress",
+                json={"progress": 100, "validated": True},
+                headers=e,
+            )
         )
         assert detail["progress"] == 50.0
         assert any("Avancement" in m.subject for m in outbox.outbox)  # palier de 25 % franchi
         detail = ok(
-            client.post(f"{API}/tasks/{north['id']}/progress", json={"progress": 100}, headers=e)
+            client.post(
+                f"{API}/tasks/{north['id']}/progress",
+                json={"progress": 100, "validated": True},
+                headers=e,
+            )
         )
         by_name = {t["name"]: t for t in detail["tasks"]}
         assert by_name["Murs"]["progress"] == 50.0 and by_name["Murs"]["status"] == "en_cours"
         assert detail["stages"][0]["progress"] == 75.0 and detail["progress"] == 75.0
         err(client.delete(f"{API}/tasks/{found['id']}", headers=e), 409, "task_started")
         detail = ok(
-            client.post(f"{API}/tasks/{south['id']}/progress", json={"progress": 100}, headers=e)
+            client.post(
+                f"{API}/tasks/{south['id']}/progress",
+                json={"progress": 100, "validated": True},
+                headers=e,
+            )
         )
         assert detail["progress"] == 100.0
         history = ok(client.get(f"{API}/tasks/{found['id']}/history", headers=actors.client))
@@ -984,6 +1004,13 @@ class TestProjects:
             client.post(f"{API}/projects/{pid}/transition", json={"action": "terminer"}, headers=e)
         )
         assert finished["status"] == "termine" and finished["actual_end_date"]
+        assert not ok(client.get(f"{API}/projects/{pid}", headers=actors.client))["can_receive"]
+        from tests.test_handover import ready
+        from tests.test_qa_regressions import Site
+
+        site = Site.__new__(Site)
+        site.http, site.a, site.pid, site.revision = client, actors, pid, 0
+        ready(site)
         assert ok(client.get(f"{API}/projects/{pid}", headers=actors.client))["can_receive"]
         assert (
             client.post(
@@ -1000,13 +1027,13 @@ class TestProjects:
         received = ok(
             client.post(
                 f"{API}/projects/{pid}/reception",
-                json={"accepted": True, "note": "Conforme"},
+                json={"accepted": True, "version": 1, "note": "Conforme"},
                 headers=actors.client,
             )
         )
-        assert received["status"] == "receptionne" and not received["can_manage"]
+        assert received["status"] == "cloture" and not received["can_manage"]
         assert not received["can_close"]  # vue du client
-        assert ok(client.get(f"{API}/projects/{pid}", headers=e))["can_close"]
+        assert not ok(client.get(f"{API}/projects/{pid}", headers=e))["can_close"]
         err(
             client.post(f"{API}/projects/{pid}/stages", json={"name": "Après"}, headers=e),
             409,
@@ -1014,13 +1041,16 @@ class TestProjects:
         )
         closed = ok(client.post(f"{API}/projects/{pid}/close", headers=e))
         assert closed["status"] == "cloture" and closed["closed_at"]
-        # Le projet clôturé alimente les données d'apprentissage (actualisation des prédictions).
+        # Un devis accepté ne constitue pas un relevé de coûts.
         reference = db.scalar(select(ReferenceProject).where(ReferenceProject.project_id == pid))
-        assert reference is not None and reference.source == "projet"
+        assert reference is None
 
     def test_stage_ordering_and_deletion(self, client: TestClient, actors: Actors) -> None:
-        pid = accepted_project(client, actors)["id"]
+        project = accepted_project(client, actors)
+        pid = project["id"]
         e = actors.engineer
+        for stage in project["stages"]:
+            ok(client.delete(f"{API}/projects/{pid}/stages/{stage['id']}", headers=e))
         for name in ("A", "B", "C"):
             ok(client.post(f"{API}/projects/{pid}/stages", json={"name": name}, headers=e), 201)
         detail = ok(

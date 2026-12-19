@@ -86,6 +86,8 @@ export interface QuoteBrief {
 }
 
 export interface DemandSummary extends Characteristics {
+  matching_mode?: string
+  publication_status?: string
   id: string
   reference: string
   title: string
@@ -127,6 +129,11 @@ export interface Service {
 }
 
 export interface QuoteLine {
+  description?: string
+  discount_kind?: 'amount' | 'percent'
+  discount_value?: number
+  prediction_id?: string | null
+  prediction_code?: string | null
   id: string
   service_id: string | null
   position: number
@@ -162,7 +169,26 @@ export interface QuoteFinancials {
   balance_after_deposit: number
 }
 
+export interface Amendment {
+  id: string
+  description: string
+  amount_ht: number
+  proposed_end: string | null
+  status: 'envoye' | 'accepte' | 'refuse'
+  created_at: string
+  responded_at: string | null
+}
+
 export interface Quote {
+  amendments?: Amendment[]
+  revised_total_ht?: number | null
+  revised_total_ttc?: number
+  can_amend?: boolean
+  can_answer_amendment?: boolean
+  can_revise?: boolean
+  can_withdraw?: boolean
+  lots?: string[]
+  terms?: Partial<Record<'payment' | 'schedule' | 'conditions' | 'special' | 'exclusions', string>>
   details?: QuoteDetails | null
   financials?: QuoteFinancials | null
   tax_rate?: number | null
@@ -195,7 +221,10 @@ export interface Quote {
   project_id: string | null
 }
 
+export type WorkKind = 'work' | 'prior_study' | 'reception'
 export interface Stage {
+  work_kind?: WorkKind
+  description?: string | null
   id: string
   name: string
   position: number
@@ -203,6 +232,16 @@ export interface Stage {
 }
 
 export interface Task {
+  work_kind?: WorkKind
+  quote_line_id?: string | null
+  archive_reason?: string | null
+  target_quantity?: number | null
+  measured_quantity?: number | null
+  unit?: string | null
+  baseline_days?: number | null
+  baseline_start?: string | null
+  baseline_end?: string | null
+  validated_at?: string | null
   id: string
   stage_id: string
   parent_id: string | null
@@ -260,6 +299,7 @@ export interface Prediction {
 }
 
 export interface ProjectSummary {
+  progress_available?: boolean
   can_edit_dates?: boolean
   can_cancel?: boolean
   id: string
@@ -297,7 +337,23 @@ export interface ProjectEvent {
   created_at: string
 }
 
+export interface Labor {
+  id: string
+  task_id: string
+  worker: string
+  qualification: string
+  rate: number
+  unit: 'jour' | 'heure'
+  planned: number
+  actual: number | null
+  receipt: string | null
+  planned_cost: number
+  actual_cost: number | null
+}
 export interface ProjectDetail extends ProjectSummary {
+  handover?: import('../projects/handoverTypes').Handover
+  labor?: Labor[]
+  work_blockers?: string[]
   cancelled_at?: string | null
   cancellation_reason?: string | null
   actual_start_date: string | null
@@ -342,6 +398,9 @@ export interface CriticalPath {
 }
 
 export interface ProgressEntry {
+  measured_quantity?: number | null
+  verified?: boolean
+  validated?: boolean
   id: string
   previous_progress: number
   progress: number

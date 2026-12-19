@@ -43,3 +43,13 @@ def calculate(
         "deposit_amount": deposit,
         "balance_after_deposit": money(ttc - deposit),
     }
+
+
+def line_total(quantity: Decimal, unit_price: Decimal, kind: str, value: Decimal) -> Decimal:
+    """Appliquer la remise sur le brut exact, puis arrondir une seule fois."""
+    gross = quantity * unit_price
+    if kind == "percent" and value <= 100:
+        return money(gross * (1 - value / 100))
+    if kind == "amount" and value <= gross:
+        return money(gross - value)
+    raise bad_request("invalid_adjustment", "La remise dépasse le montant de la ligne.", "lines")

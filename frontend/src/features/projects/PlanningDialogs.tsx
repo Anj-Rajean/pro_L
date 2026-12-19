@@ -3,7 +3,8 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { Dialog } from '@/components/ui/Dialog'
-import { Input } from '@/components/ui/Input'
+import { Select } from '@/components/ui/Select'
+import { Input, Textarea } from '@/components/ui/Input'
 import { useToast } from '@/components/ui/Toast'
 import { errorMessage } from '@/lib/forms'
 
@@ -29,9 +30,11 @@ function StageDialog({
 }) {
   const { notify } = useToast()
   const [name, setName] = useState(stage?.name ?? '')
+  const [description, setDescription] = useState(stage?.description ?? '')
+  const [kind, setKind] = useState(stage?.work_kind ?? 'work')
   const [position, setPosition] = useState(String(stage?.position ?? project.stages.length + 1))
   const [error, setError] = useState<string | null>(null)
-  const action = useProjectAction<{ name: string; position: number }>(project.id, (body) =>
+  const action = useProjectAction<Record<string, unknown>>(project.id, (body) =>
     stage
       ? { path: `/projects/${project.id}/stages/${stage.id}`, method: 'PUT', body }
       : { path: `/projects/${project.id}/stages`, method: 'POST', body },
@@ -55,7 +58,12 @@ function StageDialog({
               if (!Number.isInteger(pos) || pos < 1 || pos > max)
                 return setError(`Position entre 1 et ${max}.`)
               action.mutate(
-                { name: name.trim(), position: pos },
+                {
+                  name: name.trim(),
+                  position: pos,
+                  ...(description || stage ? { description: description.trim() || null } : {}),
+                  ...(kind !== 'work' || stage ? { work_kind: kind } : {}),
+                },
                 {
                   onSuccess: () => {
                     notify(stage ? 'Étape modifiée.' : 'Étape ajoutée.')
@@ -83,6 +91,22 @@ function StageDialog({
           maxLength={120}
           value={name}
           onChange={(e) => setName(e.target.value)}
+        />
+        <Textarea
+          label="Description"
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          maxLength={2000}
+        />
+        <Select
+          label="Nature par défaut des nouvelles tâches"
+          value={kind}
+          onChange={(e) => setKind(e.target.value as typeof kind)}
+          options={[
+            { value: 'work', label: 'Travaux et études d’exécution' },
+            { value: 'prior_study', label: 'Étude préalable réalisée' },
+            { value: 'reception', label: 'Réception et clôture' },
+          ]}
         />
         <Input
           label="Position"
@@ -153,7 +177,7 @@ export function PlanningDialogs({
             ? 'Supprimer cette étape et ses tâches ?'
             : 'Supprimer cette tâche et ses sous-tâches ?'
         }
-        description="Impossible si des tâches ont déjà commencé."
+        description="Les sous-tâches seront supprimées. Réaffectez les ressources et les dépendances avant de continuer. En présence de relevés ou photos, archivez la tâche depuis sa fiche."
         confirmLabel="Supprimer"
         destructive
         onClose={onClose}

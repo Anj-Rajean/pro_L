@@ -13,8 +13,10 @@ export type NavEntry = { label: string; items: NavItem[] }
 const direct = (item: NavItem): NavEntry => ({ label: item.label, items: [item] })
 
 const WORK: NavEntry[] = [
+  { to: '/ingenieurs', label: 'Trouver un ingénieur', permission: 'demands.create' },
   { to: '/simulations', label: 'Mes simulations', permission: 'demands.create' },
   { to: '/demandes', label: 'Demandes', permission: 'demands.read_own' },
+  { to: '/opportunites', label: 'Opportunités de construction', permission: 'demands.read_assigned' },
   { to: '/demandes', label: 'Demandes attribuées', permission: 'demands.read_assigned' },
   { to: '/devis', label: 'Devis', permission: 'quotes.read_own' },
   { to: '/devis', label: 'Devis', permission: 'quotes.manage_assigned' },
@@ -23,6 +25,7 @@ const WORK: NavEntry[] = [
 ].map(direct)
 
 const ADMIN: NavEntry[] = [
+  direct({ to: '/admin/mise-en-relation', label: 'Mise en relation', permission: 'demands.assign' }),
   direct({ to: '/admin', label: 'Tableau de bord', permission: 'stats.read', end: true }),
   direct({ to: '/demandes', label: 'Demandes', permission: 'projects.read_all' }),
   direct({ to: '/projets', label: 'Projets', permission: 'projects.read_all' }),

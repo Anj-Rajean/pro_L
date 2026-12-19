@@ -65,7 +65,9 @@ function ProjectCard({ project: p, isClient }: { project: ProjectSummary; isClie
         <h2 className="text-headline font-semibold break-words">{p.name}</h2>
         <div className="flex items-center gap-3">
           <ProgressBar value={p.progress} label={`Avancement de ${p.name}`} />
-          <span className="font-semibold whitespace-nowrap tabular-nums">{formatPercent(p.progress)}</span>
+          <span className="font-semibold whitespace-nowrap tabular-nums">
+            {p.progress_available === false ? 'À planifier' : formatPercent(p.progress)}
+          </span>
         </div>
         <dl className="text-footnote grid grid-cols-2 gap-3">
           {(
@@ -280,7 +282,9 @@ export function ProjectsPage() {
                   cell: (p) => (
                     <div className="flex items-center gap-2">
                       <ProgressBar value={p.progress} label={`Avancement de ${p.name}`} />
-                      <span>{formatPercent(p.progress)}</span>
+                      <span>
+                        {p.progress_available === false ? 'À planifier' : formatPercent(p.progress)}
+                      </span>
                     </div>
                   ),
                 },

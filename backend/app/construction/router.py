@@ -67,9 +67,9 @@ def list_requests(
     responses={409: {"description": "Trop de demandes en cours"}},
 )
 def create(
-    body: RequestCreateIn, auth: CreateAuth, db: DbSession, client: Client
+    body: RequestCreateIn, auth: CreateAuth, db: DbSession, client: Client, notifier: NotifierDep
 ) -> RequestDetailOut:
-    return service.create(db, auth, body, client)
+    return service.create(db, auth, body, client, notifier)
 
 
 @router.get("/engineers", response_model=list[EngineerChoiceOut], summary="Ingénieurs affectables")

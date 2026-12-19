@@ -289,3 +289,145 @@ it('prépare les conditions financières et conserve les lignes entre les vues',
     expect(saved).toMatchObject({ tax_rate: 17.5, lines: [{ designation: 'Maçonnerie de briques' }] }),
   )
 })
+
+it('chiffre une prestation libre et une peinture remisée, puis enregistre automatiquement', async () => {
+  let saved: unknown
+  const current = quote({ can_edit: true, lines: [] })
+  const { user } = renderAs(engineerUser(), '/devis/q-1', '/devis/:id', <QuoteDetailPage />, [
+    http.get('/api/v1/quotes/q-1', () => HttpResponse.json(current)),
+    http.get('/api/v1/services', () => HttpResponse.json([])),
+    http.put('/api/v1/quotes/q-1', async ({ request }) => {
+      saved = await request.json()
+      return HttpResponse.json({ ...current, ...(saved as object) })
+    }),
+  ])
+  await user.click(await screen.findByRole('button', { name: 'Ajouter une ligne' }))
+  for (const [label, value] of Object.entries({
+    Désignation: 'Peinture intérieure',
+    Unité: 'm²',
+    Quantité: '180',
+    'Prix unitaire (Ar)': '25000',
+    'Remise ligne': '10',
+  })) {
+    const field = screen.getByLabelText(label)
+    await user.clear(field)
+    await user.paste(value)
+  }
+  await user.click(screen.getByRole('button', { name: 'Ajouter une ligne' }))
+  const line = within(screen.getByText('Ligne 2').closest('li')!)
+  await user.type(line.getByLabelText('Désignation'), 'Niche sur mesure')
+  await user.clear(line.getByLabelText('Unité'))
+  await user.type(line.getByLabelText('Unité'), 'forfait')
+  await user.type(line.getByLabelText('Quantité'), '1')
+  await user.type(line.getByLabelText('Prix unitaire (Ar)'), '250000')
+  expect(screen.getByText('Total : 4 300 000 Ar', { exact: false })).toBeVisible()
+  await waitFor(
+    () =>
+      expect(saved).toMatchObject({
+        lines: [
+          { discount_kind: 'percent', discount_value: 10 },
+          { service_id: null, unit: 'forfait', quantity: 1 },
+        ],
+      }),
+    { timeout: 3500 },
+  )
+})
+
+it('laisse compléter le prix d’une fourniture et conserve les lignes manuelles après relance', async () => {
+  const current = quote({ can_edit: true })
+  const prediction = (quantity: number) => ({
+    id: 'p' + String(quantity),
+    created_at: current.created_at,
+    result: {
+      warnings: [],
+      cost_mga: 500000,
+      duration_total_days: 5,
+      quantities: [{ label: 'Peinture', code: 'paint', quantity, unit: 'L' }],
+    },
+  })
+  const history = [prediction(36)]
+  const { user } = renderAs(engineerUser(), '/devis/q-1', '/devis/:id', <QuoteDetailPage />, [
+    http.get('/api/v1/quotes/q-1', () => HttpResponse.json(current)),
+    http.get('/api/v1/services', () => HttpResponse.json([])),
+    http.get('/api/v1/ai/catalog', () => new HttpResponse(null, { status: 503 })),
+    http.get('/api/v1/quotes/q-1/predictions', () => HttpResponse.json(history)),
+    http.post('/api/v1/quotes/q-1/predictions', () => {
+      history.unshift(prediction(38))
+      return HttpResponse.json(history[0])
+    }),
+    http.put('/api/v1/quotes/q-1', () => HttpResponse.json(current)),
+  ])
+  const open = () => user.click(screen.getByRole('button', { name: 'Comparer les estimations' }))
+  await screen.findByLabelText('Désignation')
+  await open()
+  await user.click(await screen.findByRole('checkbox', { name: /Peinture/ }))
+  await user.click(screen.getByRole('button', { name: /Appliquer la sélection/ }))
+  expect(screen.getAllByLabelText('Prix unitaire (Ar)')[1]).toHaveValue(null)
+  const qty = screen.getAllByLabelText('Quantité')[1]!
+  await user.clear(qty)
+  await user.type(qty, '40')
+  await open()
+  await user.click(await screen.findByText('Relancer les prédictions'))
+  expect(await screen.findByText(/Écart -2/)).toBeVisible()
+  expect(qty).toHaveValue(40)
+  await user.click(screen.getByRole('checkbox', { name: /Peinture/ }))
+  await user.click(screen.getByRole('button', { name: /Appliquer la sélection/ }))
+  expect(screen.getAllByLabelText('Quantité')[1]).toHaveValue(38)
+  expect(screen.getByDisplayValue('Maçonnerie de briques')).toBeVisible()
+})
+
+it('demande une révision sans retirer l’offre active', async () => {
+  const current = quote({ status: 'envoye', can_revise: true, can_withdraw: true })
+  let body: unknown
+  const { user, router } = renderAs(engineerUser(), '/devis/q-1', '/devis/:id', <QuoteDetailPage />, [
+    http.get('/api/v1/demands/dem-1', () => HttpResponse.json(demand())),
+    http.get('/api/v1/quotes/:id', () => HttpResponse.json(current)),
+    http.post('/api/v1/demands/dem-1/quotes', async ({ request }) => {
+      body = await request.json()
+      return HttpResponse.json(quote({ id: 'q-2' }))
+    }),
+  ])
+  await user.click(await screen.findByText('Créer une nouvelle version'))
+  await waitFor(() => expect(router.state.location.pathname).toBe('/devis/q-2'))
+  expect(body).toEqual({ copy_previous: true, revision: true })
+})
+
+it('demande une confirmation pour accepter un avenant et actualise le total', async () => {
+  const amendment = {
+    id: 'a-1',
+    description: 'Étagère',
+    amount_ht: 150000,
+    proposed_end: null,
+    status: 'envoye',
+    created_at: quote().created_at,
+    responded_at: null,
+  } as const
+  const current = quote({
+    status: 'accepte',
+    can_answer_amendment: true,
+    amendments: [amendment],
+    revised_total_ht: 4300000,
+    total: 4300000,
+  })
+  let body: unknown
+  const { user } = renderAs(clientUser(), '/devis/q-1', '/devis/:id', <QuoteDetailPage />, [
+    http.get('/api/v1/demands/dem-1', () => HttpResponse.json(demand())),
+    http.get('/api/v1/quotes/q-1', () => HttpResponse.json(current)),
+    http.post('/api/v1/quotes/q-1/amendments/respond', async ({ request }) => {
+      body = await request.json()
+      return HttpResponse.json({
+        ...current,
+        can_answer_amendment: false,
+        amendments: [{ ...amendment, status: 'accepte' }],
+        revised_total_ht: 4450000,
+        revised_total_ttc: 4450000,
+      })
+    }),
+  ])
+  await user.click(await screen.findByText('Accepter l’avenant'))
+  expect(body).toBeUndefined()
+  await user.click(await screen.findByText('Confirmer la décision'))
+  expect(await screen.findByText(/Total avec avenants acceptés · 4 450 000/)).toBeVisible()
+  expect(body).toEqual({ amendment_id: 'a-1', decision: 'accepter' })
+  expect(screen.getByText('Devis initial · 4 300 000 Ar TTC')).toBeVisible()
+})

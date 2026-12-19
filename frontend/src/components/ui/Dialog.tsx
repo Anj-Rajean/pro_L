@@ -11,7 +11,7 @@ export interface DialogProps {
   description?: ReactNode
   children?: ReactNode
   footer?: ReactNode
-  size?: 'sm' | 'md' | 'lg' | 'xl'
+  size?: 'sm' | 'md' | 'lg' | 'xl' | 'side'
   /** Empêche la fermeture par Échap ou clic extérieur (ex. affichage unique de codes). */
   dismissible?: boolean
 }
@@ -58,11 +58,17 @@ export function Dialog({
       className={cn(
         'rounded-card bg-surface text-label shadow-overlay m-auto w-[calc(100%-2rem)] p-0 backdrop:bg-black/30',
         'open:animate-sheet-in backdrop:animate-fade-in',
-        { sm: 'max-w-sm', md: 'max-w-lg', lg: 'max-w-2xl', xl: 'max-w-6xl' }[size],
+        {
+          sm: 'max-w-sm',
+          md: 'max-w-lg',
+          lg: 'max-w-2xl',
+          xl: 'max-w-6xl',
+          side: 'm-0 ml-auto h-dvh max-h-dvh w-full max-w-full rounded-none md:w-[44vw] md:min-w-[30rem]',
+        }[size],
       )}
     >
       {open ? (
-        <div className="flex max-h-[85dvh] flex-col">
+        <div className={cn('flex max-h-[85dvh] flex-col', size === 'side' && 'max-h-dvh')}>
           {dismissible ? (
             <CloseButton label="Fermer la fenêtre" onClick={onClose} className="mt-1 ml-2.5 shrink-0" />
           ) : null}
