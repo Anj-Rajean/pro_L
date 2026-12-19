@@ -1,192 +1,52 @@
-import { Compare } from '../architecture/Compare'
-import { zodResolver } from '@hookform/resolvers/zod'
-import { ArrowLeft, Calculator, ArrowDown } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { ArrowLeft, Calculator } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState, type SyntheticEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 
 import { GridBackground } from '@/components/layout/GridBackground'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Card, PageHeader } from '@/components/ui/Settings'
-import { Alert } from '@/components/ui/States'
+import { Alert, ErrorState } from '@/components/ui/States'
 import { useToast } from '@/components/ui/Toast'
-import { api } from '@/lib/api'
+import { api, ApiError } from '@/lib/api'
 import { homePathFor, useAuth } from '@/lib/auth'
-import { applyApiErrors, errorMessage } from '@/lib/forms'
+import { errorMessage } from '@/lib/forms'
 
 import {
-  AI_DEFAULT_REGION,
-  V2_OVERRIDES,
+  ESSENTIAL_FIELDS,
+  ESSENTIAL_SECTIONS,
   v2Errors,
-  v2Initial,
   v2Payload,
+  v2QueryString,
   type V2Values,
 } from '../ai/aiDetails'
-import { ApiError } from '@/lib/api'
-import { AiDetailsFields } from '../ai/AiDetailsFields'
-import { EstimateSummary } from './EstimateSummary'
+import { V2FieldSection } from '../ai/AiDetailsFields'
 import { useAiCatalog } from '../ai/queries'
-import type { AiProjectResult } from '../ai/types'
-import { CharacteristicsFields } from '../business/CharacteristicsFields'
-import { Studio } from '../architecture/Studio'
-import { plans, preset, defaultPlan } from '../architecture/models'
+import type { AiCatalog, AiProjectResult } from '../ai/types'
 import { keys, useApiMutation } from '../business/queries'
-import {
-  CHARACTERISTIC_FIELDS,
-  CHARACTERISTICS_DEFAULTS,
-  characteristicsFromParams,
-  characteristicsPayload,
-  characteristicsSchema,
-  type CharacteristicsForm,
-} from '../business/schemas'
 import type { Simulation } from '../business/types'
+import { classicInitial, classicSimulationInput } from './classic'
+import { EstimateSummary } from './EstimateSummary'
+
+const SERVER_FIELDS: Record<string, string> = {
+  surface: 'surface_habitable_m2',
+  levels: 'nb_niveaux',
+  rooms: 'nb_chambres',
+  construction_type: 'materiau_mur_principal',
+  roof_type: 'type_toiture',
+  finish_level: 'standing',
+}
+
+function fieldOfServerError(field: string): string {
+  const direct = field.startsWith('details.') ? field.slice('details.'.length) : field
+  return SERVER_FIELDS[direct] ?? direct
+}
 
 /** Simulation (RG02), publique ou dans l'espace de l'utilisateur connecté (cf. SimulationLayout). Rien n'est enregistré sans action explicite. */
 export function SimulationPage() {
   const { user, can } = useAuth()
-  const navigate = useNavigate()
-  const { notify } = useToast()
-  const [predictionInput, setPredictionInput] = useState<Record<string, unknown> | null>(null)
-  const [result, setResult] = useState<AiProjectResult | null>(null)
-  const aiCatalog = useAiCatalog()
-  // « Détails du projet » pour l'IA : préremplis dès que le catalogue est chargé, puis modifiés.
-  const [editedDetails, setDetails] = useState<V2Values | null>(null)
-  const [params] = useSearchParams()
-  const initial = plans.find((p) => p.name === params.get('modele'))
-  const [plan, setPlan] = useState(initial ?? defaultPlan)
-  const [selected, mark] = useState(!!initial)
-  const defaults =
-    editedDetails ??
-    (aiCatalog.data
-      ? v2Initial(aiCatalog.data, [...aiCatalog.data.v2_detail_fields, ...V2_OVERRIDES], V2_OVERRIDES)
-      : null)
-  const [detailErrors, setDetailErrors] = useState<Record<string, string>>({})
-  const [detailsOpen, setDetailsOpen] = useState(false)
-  const [general, setGeneral] = useState<string | null>(null)
-  const [label, setLabel] = useState('')
-  const details =
-    selected && !editedDetails && defaults && 'nb_chambres' in defaults
-      ? { ...defaults, nb_chambres: String(plan.beds) }
-      : defaults
-  const [revision, renew] = useState(() => new AbortController())
-  function invalidate() {
-    revision.abort()
-    renew(new AbortController())
-    setResult(null)
-    setPredictionInput(null)
-  }
-  const [given] = useState(() => characteristicsFromParams(params))
-  const { reset, register, handleSubmit, setError, getValues, formState, control } =
-    useForm<CharacteristicsForm>({
-      resolver: zodResolver(characteristicsSchema),
-      // Le modèle d'IA exige une région : celle de la maison de référence est proposée, modifiable.
-      defaultValues: initial
-        ? preset(initial, AI_DEFAULT_REGION)
-        : {
-            ...(given ?? CHARACTERISTICS_DEFAULTS),
-            region: (given ?? CHARACTERISTICS_DEFAULTS).region || AI_DEFAULT_REGION,
-          },
-    })
-  const save = useApiMutation<Simulation>(
-    () => ({
-      path: '/simulations',
-      method: 'POST',
-      body: { ...predictionInput, label: label.trim() || null },
-    }),
-    { invalidate: [keys.simulations] },
-  )
+  const catalog = useAiCatalog()
   const canSave = can('simulations.run') && user?.role_kind === 'CLIENT'
-
-  // Estimation par les modèles v2 seulement : caractéristiques + « Détails du projet ».
-  const onSubmit = handleSubmit(async (values) => {
-    setGeneral(null)
-    if (!aiCatalog.data || !details) {
-      setResult(null)
-      setGeneral('L’estimation est indisponible pour le moment. Réessayez dans un instant.')
-      return
-    }
-    const errors = v2Errors(aiCatalog.data, details)
-    if (values.construction_type === 'bois' && !details.materiau_mur_principal) {
-      errors.materiau_mur_principal =
-        'Choisissez un matériau de remplissage. L’IA ne chiffre pas l’ossature bois.'
-    }
-    setDetailErrors(errors)
-    if (Object.keys(errors).length > 0) {
-      setResult(null)
-      setDetailsOpen(true)
-      setGeneral('Corrigez les champs signalés dans « Détails du projet ».')
-      return
-    }
-    const overrides: Record<string, string | number | boolean> = {}
-    const rest: Record<string, string | number | boolean> = {}
-    for (const [k, v] of Object.entries(v2Payload(aiCatalog.data, details))) {
-      ;(V2_OVERRIDES.includes(k) ? overrides : rest)[k] = v
-    }
-
-    try {
-      const input = { ...characteristicsPayload(values), ai_parameters: { ...overrides, details: rest } }
-      const prediction = await api<AiProjectResult>('/ai/simulation', {
-        method: 'POST',
-        body: { ...characteristicsPayload(values), ...overrides, details: rest },
-        auth: false,
-      })
-      if (!revision.signal.aborted) {
-        setResult(prediction)
-        setPredictionInput(input)
-      }
-    } catch (error) {
-      if (revision.signal.aborted) return
-      setResult(null)
-      // Erreur sur un détail (details.x) ou une précision : rattachée à son champ, section ouverte.
-      const onDetails =
-        error instanceof ApiError
-          ? error.fields.filter((f) => f.field.startsWith('details.') || V2_OVERRIDES.includes(f.field))
-          : []
-      if (onDetails.length > 0) {
-        setDetailErrors(
-          Object.fromEntries(onDetails.map((f) => [f.field.replace('details.', ''), f.message])),
-        )
-        setDetailsOpen(true)
-        setGeneral('Corrigez les champs signalés dans « Détails du projet ».')
-      } else setGeneral(applyApiErrors(error, setError, CHARACTERISTIC_FIELDS))
-    }
-  })
-
-  // Arrivée depuis l'accueil avec des valeurs déjà saisies : estimation lancée dès que le catalogue est là.
-  const started = useRef(false)
-  const catalogReady = aiCatalog.data !== undefined
-  useEffect(() => {
-    if (!given || started.current || !catalogReady) return
-    started.current = true
-    void onSubmit()
-  }, [given, onSubmit, catalogReady])
-
-  const feedback = useRef<HTMLDivElement>(null)
-  const form = useRef<HTMLFormElement>(null)
-  useEffect(() => {
-    if (formState.isSubmitting) return
-    const invalid = form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')
-    if (invalid) {
-      const panel = invalid.closest('details')
-      if (panel) panel.open = true
-      invalid.focus({ preventScroll: true })
-      invalid.scrollIntoView({ block: 'center' })
-    } else if (general || result) {
-      feedback.current?.focus({ preventScroll: true })
-      feedback.current?.scrollIntoView({ block: 'start' })
-    }
-  }, [formState.isSubmitting, formState.submitCount, general, result])
-  const onSave = async (next: 'list' | 'request') => {
-    if (!predictionInput || !result) return
-    try {
-      const sim = await save.mutateAsync(undefined)
-      notify('Simulation enregistrée.')
-      void navigate(next === 'list' ? `/simulations#${sim.id}` : `/demandes/nouvelle?simulation=${sim.id}`)
-    } catch (error) {
-      notify(errorMessage(error), 'error')
-    }
-  }
 
   return (
     <div className="atelier-studio flex flex-col gap-4">
@@ -214,93 +74,232 @@ export function SimulationPage() {
           <p className="atelier-index mb-2">Atelier de conception</p>
           <h1 className="atelier-heading">Simuler ma construction</h1>
           <p className="text-body text-label-2 mt-1">
-            Ajustez votre maison, puis estimez le budget, les délais et les matériaux.
+            Renseignez l’essentiel de votre maison : le budget, les délais et les matériaux sont estimés par
+            les modèles entraînés sur les données de référence.
           </p>
         </div>
       )}
+      {catalog.isError ? (
+        <ErrorState error={catalog.error} onRetry={() => void catalog.refetch()} />
+      ) : catalog.data ? (
+        <SimulationForm
+          catalog={catalog.data}
+          signedIn={user !== null}
+          canSave={canSave}
+          canRequest={can('demands.create')}
+        />
+      ) : (
+        <Card>
+          <p className="text-body text-label-2">Chargement des modèles…</p>
+        </Card>
+      )}
+    </div>
+  )
+}
+
+function SimulationForm({
+  catalog,
+  signedIn,
+  canSave,
+  canRequest,
+}: {
+  catalog: AiCatalog
+  signedIn: boolean
+  canSave: boolean
+  canRequest: boolean
+}) {
+  const navigate = useNavigate()
+  const { notify } = useToast()
+  const [params] = useSearchParams()
+  const [initial] = useState(() => classicInitial(catalog, params))
+  const [values, setValues] = useState<V2Values>(initial.values)
+  const [result, setResult] = useState<AiProjectResult | null>(null)
+  const [predictionInput, setPredictionInput] = useState<ReturnType<typeof classicSimulationInput> | null>(
+    null,
+  )
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [attempt, setAttempt] = useState(0)
+  const [label, setLabel] = useState('')
+  const request = useRef(0)
+  const started = useRef(false)
+  const formRef = useRef<HTMLFormElement>(null)
+  const errorRef = useRef<HTMLDivElement>(null)
+  const feedbackRef = useRef<HTMLDivElement>(null)
+  const ready = catalog.models.filter((m) => !m.code.startsWith('ML')).every((m) => m.available)
+
+  const invalidate = useCallback(() => {
+    request.current += 1
+    setBusy(false)
+    setResult(null)
+    setPredictionInput(null)
+    setError(null)
+  }, [])
+
+  const submitValues = useCallback(
+    async (current: V2Values) => {
+      setAttempt((n) => n + 1)
+      setError(null)
+      const errors = v2Errors(catalog, current)
+      setFieldErrors(errors)
+      if (Object.keys(errors).length > 0) {
+        setResult(null)
+        setPredictionInput(null)
+        return
+      }
+      const payload = v2Payload(catalog, current)
+      const input = classicSimulationInput(catalog, current)
+      const id = ++request.current
+      setBusy(true)
+      try {
+        const prediction = await api<AiProjectResult>('/ai/project', {
+          method: 'POST',
+          body: payload,
+          auth: false,
+        })
+        if (request.current !== id) return
+        setResult(prediction)
+        setPredictionInput(input)
+      } catch (err) {
+        if (request.current !== id) return
+        setResult(null)
+        setPredictionInput(null)
+        if (err instanceof ApiError && err.fields.length > 0) {
+          const mapped: Record<string, string> = {}
+          let other: string | null = null
+          for (const item of err.fields) {
+            const field = fieldOfServerError(item.field)
+            if (ESSENTIAL_FIELDS.includes(field)) mapped[field] = item.message
+            else other ??= item.message
+          }
+          setFieldErrors(mapped)
+          setError(
+            other ?? (Object.keys(mapped).length > 0 ? 'Corrigez les champs signalés.' : errorMessage(err)),
+          )
+        } else {
+          setFieldErrors({})
+          setError(errorMessage(err))
+        }
+      } finally {
+        if (request.current === id) setBusy(false)
+      }
+    },
+    [catalog],
+  )
+
+  // Arrivée depuis l'accueil avec des valeurs déjà saisies : estimation lancée dès que le catalogue est là.
+  useEffect(() => {
+    if (!initial.auto || started.current) return
+    started.current = true
+    void submitValues(initial.values)
+  }, [initial, submitValues])
+
+  useEffect(() => {
+    if (busy) return
+    const invalid = formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')
+    if (invalid) {
+      invalid.focus({ preventScroll: true })
+      invalid.scrollIntoView({ block: 'center' })
+    } else if (error) {
+      errorRef.current?.focus({ preventScroll: true })
+      errorRef.current?.scrollIntoView({ block: 'center' })
+    } else if (result) {
+      feedbackRef.current?.focus({ preventScroll: true })
+      feedbackRef.current?.scrollIntoView({ block: 'start' })
+    }
+  }, [attempt, busy, error, result])
+
+  const save = useApiMutation<
+    Simulation,
+    { input: ReturnType<typeof classicSimulationInput>; label: string }
+  >(
+    ({ input, label: name }) => ({
+      path: '/simulations',
+      method: 'POST',
+      body: { ...input, label: name.trim() || null },
+    }),
+    { invalidate: [keys.simulations] },
+  )
+
+  const handleValues = (next: V2Values, field?: string) => {
+    invalidate()
+    setValues(next)
+    if (field) {
+      setFieldErrors((old) => {
+        if (!(field in old)) return old
+        const rest: Record<string, string> = {}
+        for (const [key, message] of Object.entries(old)) {
+          if (key !== field) rest[key] = message
+        }
+        return rest
+      })
+    }
+  }
+
+  const onSubmit = (e: SyntheticEvent) => {
+    e.preventDefault()
+    void submitValues(values)
+  }
+
+  const onSave = async (next: 'list' | 'request') => {
+    if (!predictionInput || !result) return
+    try {
+      const sim = await save.mutateAsync({ input: predictionInput, label })
+      notify('Simulation enregistrée.')
+      void navigate(next === 'list' ? `/simulations#${sim.id}` : `/demandes/nouvelle?simulation=${sim.id}`)
+    } catch (err) {
+      notify(errorMessage(err), 'error')
+    }
+  }
+
+  return (
+    <>
+      {!ready ? <Alert tone="warning">Les modèles ne sont pas installés sur ce serveur.</Alert> : null}
       <Card>
-        <form
-          ref={form}
-          onChange={(e) => {
-            const field = e.target.getAttribute('name')
-            if (field) invalidate()
-            if (field === 'construction_type') {
-              if (details?.materiau_mur_principal) setDetails({ ...details, materiau_mur_principal: '' })
-              setDetailErrors((old) => ({ ...old, materiau_mur_principal: '' }))
-              setGeneral(null)
-            }
-          }}
-          onSubmit={(e) => void onSubmit(e)}
-          noValidate
-          className="flex flex-col gap-6"
-        >
-          <Studio
-            plan={plan}
-            control={control}
-            details={details}
-            result={result}
-            choose={(p) => {
-              setPlan(p)
-              mark(true)
-              reset(preset(p, getValues('region')))
-              setDetails(null)
-              setDetailErrors({})
-              setGeneral(null)
-              invalidate()
-            }}
-          >
-            <CharacteristicsFields register={register} errors={formState.errors} />
-          </Studio>
-          {aiCatalog.data && details ? (
-            <AiDetailsFields
-              catalog={aiCatalog.data}
-              values={details}
-              onChange={(v) => {
-                invalidate()
-                setDetails(v)
-              }}
-              errors={detailErrors}
-              open={detailsOpen}
-              onToggle={setDetailsOpen}
-            />
-          ) : null}
-          <div className="estimate-actions">
-            <div className="min-w-0">
-              <Link to="/simulation/ia" className="text-accent text-footnote font-medium hover:underline">
-                Simulation avancée
-              </Link>
+        <form ref={formRef} noValidate onSubmit={onSubmit} className="flex flex-col gap-6">
+          <p className="text-footnote text-label-2">
+            Les autres paramètres du modèle (année, sol, accès au chantier, équipements) reprennent les
+            valeurs de la maison de référence. Vous pourrez les ajuster dans la simulation avancée.
+          </p>
+          {error ? (
+            <div ref={errorRef} tabIndex={-1} className="scroll-mt-28 focus:outline-none">
+              <Alert>{error}</Alert>
             </div>
-            {result ? (
-              <Button onClick={() => feedback.current?.scrollIntoView({ block: 'start' })}>
-                Voir le résultat <ArrowDown size={16} />
-              </Button>
-            ) : (
-              <Button
-                type="submit"
-                loading={formState.isSubmitting}
-                disabled={aiCatalog.isPending}
-                icon={<Calculator size={17} aria-hidden="true" />}
-              >
-                Estimer
-              </Button>
-            )}
+          ) : null}
+          {ESSENTIAL_SECTIONS.map((section) => (
+            <V2FieldSection
+              key={section.title}
+              title={section.title}
+              fields={section.fields}
+              catalog={catalog}
+              values={values}
+              onChange={handleValues}
+              errors={fieldErrors}
+            />
+          ))}
+          <div className="estimate-actions">
+            <Link
+              to={`/simulation/ia?${v2QueryString(values)}`}
+              className="text-accent text-footnote font-medium hover:underline"
+            >
+              Saisir toutes les variables du modèle
+            </Link>
+            <Button type="submit" loading={busy} icon={<Calculator size={17} aria-hidden="true" />}>
+              Estimer
+            </Button>
           </div>
         </form>
       </Card>
-      <div
-        ref={feedback}
-        tabIndex={-1}
-        className="flex scroll-mt-28 flex-col gap-4 empty:hidden focus:outline-none"
-      >
-        {general ? <Alert>{general}</Alert> : null}
-        {result ? (
+      {result && predictionInput ? (
+        <div ref={feedbackRef} tabIndex={-1} className="scroll-mt-28 focus:outline-none">
           <Card>
-            <EstimateSummary result={result} surface={getValues('surface')} />
+            <EstimateSummary result={result} surface={predictionInput.surface} />
             {canSave ? (
               <div className="border-separator mt-6 border-t pt-6">
                 <p className="text-footnote text-label-2 mb-3">
-                  La sauvegarde conserve les caractéristiques de construction. Le style, les options visuelles
-                  et les détails IA restent dans cette page.
+                  La sauvegarde conserve les caractéristiques de la simulation et les paramètres du modèle
+                  utilisés. Vous pourrez la retrouver dans « Mes simulations ».
                 </p>
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
                   <Input
@@ -313,14 +312,14 @@ export function SimulationPage() {
                   <Button variant="secondary" disabled={save.isPending} onClick={() => void onSave('list')}>
                     Enregistrer
                   </Button>
-                  {can('demands.create') ? (
+                  {canRequest ? (
                     <Button disabled={save.isPending} onClick={() => void onSave('request')}>
                       Enregistrer et demander une étude
                     </Button>
                   ) : null}
                 </div>
               </div>
-            ) : !user ? (
+            ) : !signedIn ? (
               <div className="border-separator mt-6 border-t pt-6">
                 <p className="text-body text-label-2">
                   <Link to="/inscription" className="text-accent font-semibold hover:underline">
@@ -331,9 +330,8 @@ export function SimulationPage() {
               </div>
             ) : null}
           </Card>
-        ) : null}
-        <Compare current={result ? { name: plan.style, form: getValues(), result } : null} />
-      </div>
-    </div>
+        </div>
+      ) : null}
+    </>
   )
 }

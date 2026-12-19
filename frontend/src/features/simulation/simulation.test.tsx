@@ -15,7 +15,7 @@ import { SimulationDetailPage } from './SimulationDetailPage'
 import { SimulationPage } from './SimulationPage'
 
 describe('Simulation publique', () => {
-  it('propose trois types et écarte les prix régionaux de briques pour un mur en parpaings', async () => {
+  it('propose les matériaux du modèle et écarte les prix régionaux de briques pour un mur en parpaings', async () => {
     const result = aiResult()
     result.quantities = [{ code: 'total_parpaings_pcs', label: 'Parpaings', unit: 'pièces', quantity: 800 }]
     result.relational?.materials.push({
@@ -28,25 +28,25 @@ describe('Simulation publique', () => {
       unit_price_mga: 110,
       cost_mga: 440000,
     })
-    let type = ''
+    let material = ''
     server.use(
       http.post('/api/v1/auth/refresh', () => new HttpResponse(null, { status: 401 })),
-      http.post('/api/v1/ai/simulation', async ({ request }) => {
-        type = ((await request.json()) as { construction_type: string }).construction_type
+      http.post('/api/v1/ai/project', async ({ request }) => {
+        material = ((await request.json()) as { materiau_mur_principal: string }).materiau_mur_principal
         return HttpResponse.json(result)
       }),
     )
     const { user } = renderPage(<SimulationPage />, '/simulation')
-    const select = screen.getByLabelText(/Type de construction/)
+    const select = await screen.findByLabelText(/Matériau des murs/)
     expect(
       within(select)
         .getAllByRole('option')
         .map((o) => o.textContent),
-    ).toEqual(['Briques cuites', 'Parpaings', 'Ossature bois'])
-    await user.selectOptions(select, 'Parpaings')
+    ).toEqual(['Brique cuite', 'Parpaing creux'])
+    await user.selectOptions(select, 'parpaing_creux')
     await user.click(screen.getByRole('button', { name: 'Estimer' }))
     const summary = await screen.findByRole('region', { name: 'Résultat de l’estimation' })
-    expect(type).toBe('beton_arme')
+    expect(material).toBe('parpaing_creux')
     expect(summary).toHaveTextContent('800 pièces')
     expect(summary).not.toHaveTextContent('Briques régionales')
     expect(summary).toHaveTextContent('Ciment 50 kg')
@@ -57,24 +57,26 @@ describe('Simulation publique', () => {
     let authorization: string | null = 'non lu'
     server.use(
       http.post('/api/v1/auth/refresh', () => new HttpResponse(null, { status: 401 })),
-      http.post('/api/v1/ai/simulation', async ({ request }) => {
+      http.post('/api/v1/ai/project', async ({ request }) => {
         body = (await request.json()) as Record<string, unknown>
         authorization = request.headers.get('Authorization')
         return HttpResponse.json(aiResult({ warnings: ['Vérifiez la surface.'] }))
       }),
     )
     const { user } = renderPage(<SimulationPage />, '/simulation')
-    await user.clear(screen.getByLabelText(/Surface habitable/))
-    await user.type(screen.getByLabelText(/Surface habitable/), '120')
-    await user.selectOptions(screen.getByLabelText('Région'), 'Analamanga')
+    const surface = await screen.findByLabelText(/Surface habitable/)
+    await user.clear(surface)
+    await user.type(surface, '120')
+    expect(screen.getByLabelText('Région')).toHaveValue('Analamanga')
     await user.click(screen.getByRole('button', { name: 'Estimer' }))
     expect(await screen.findByText('245 700 000 Ar', { exact: false })).toBeInTheDocument()
     expect(body).toMatchObject({
-      surface: 120,
-      levels: 1,
+      surface_habitable_m2: 120,
+      nb_niveaux: 2,
       region: 'Analamanga',
-      construction_type: 'maconnerie_briques',
+      materiau_mur_principal: 'brique_cuite',
     })
+    expect(Object.keys(body)).toHaveLength(20)
     expect(authorization).toBeNull()
     expect(screen.getByText('Vérifiez la surface.')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Créez un compte' })).toBeInTheDocument()
@@ -84,31 +86,33 @@ describe('Simulation publique', () => {
     let calls = 0
     server.use(
       http.post('/api/v1/auth/refresh', () => new HttpResponse(null, { status: 401 })),
-      http.post('/api/v1/ai/simulation', () => {
+      http.post('/api/v1/ai/project', () => {
         calls++
         return HttpResponse.json(aiResult())
       }),
     )
     const { user } = renderPage(<SimulationPage />, '/simulation')
-    await user.clear(screen.getByLabelText(/Surface habitable/))
-    await user.type(screen.getByLabelText(/Surface habitable/), '5')
+    const surface = await screen.findByLabelText(/Surface habitable/)
+    await user.clear(surface)
+    await user.type(surface, '5')
     await user.clear(screen.getByLabelText(/Nombre de niveaux/))
     await user.click(screen.getByRole('button', { name: 'Estimer' }))
-    expect(await screen.findByText('9 m² au minimum.')).toBeInTheDocument()
-    expect(screen.getByText('Niveaux : saisissez un nombre.')).toBeInTheDocument()
+    expect(await screen.findByText('Le modèle accepte de 40 à 500.')).toBeInTheDocument()
+    expect(screen.getByText('Saisissez une valeur.')).toBeInTheDocument()
+    expect(surface).toHaveAccessibleDescription(/Le modèle accepte de 40 à 500/)
     expect(calls).toBe(0)
   })
 
   it('reporte les erreurs du serveur sur les champs', async () => {
     server.use(
       http.post('/api/v1/auth/refresh', () => new HttpResponse(null, { status: 401 })),
-      http.post('/api/v1/ai/simulation', () =>
+      http.post('/api/v1/ai/project', () =>
         HttpResponse.json(
           {
             error: {
               code: 'validation_error',
               message: 'Invalide',
-              fields: [{ field: 'rooms', message: 'Trop de pièces.' }],
+              fields: [{ field: 'nb_chambres', message: 'Trop de pièces.' }],
             },
           },
           { status: 422 },
@@ -116,8 +120,57 @@ describe('Simulation publique', () => {
       ),
     )
     const { user } = renderPage(<SimulationPage />, '/simulation')
-    await user.click(screen.getByRole('button', { name: 'Estimer' }))
+    await user.click(await screen.findByRole('button', { name: 'Estimer' }))
     expect(await screen.findByText('Trop de pièces.')).toBeInTheDocument()
+    expect(screen.getByLabelText(/Chambres/)).toHaveAccessibleDescription(/Trop de pièces/)
+  })
+
+  it('préremplit le modèle choisi et n’affiche que les 9 champs essentiels', async () => {
+    let calls = 0
+    server.use(
+      http.post('/api/v1/auth/refresh', () => new HttpResponse(null, { status: 401 })),
+      http.post('/api/v1/ai/project', () => {
+        calls++
+        return HttpResponse.json(aiResult())
+      }),
+    )
+    renderRoutes([{ path: '/simulation', element: <SimulationPage /> }], '/simulation?modele=Imerina')
+    expect(await screen.findByLabelText(/Surface habitable/)).toHaveValue(144)
+    expect(screen.getByLabelText(/Nombre de niveaux/)).toHaveValue(2)
+    expect(screen.getByLabelText(/^Chambres/)).toHaveValue(4)
+    expect(screen.getByLabelText(/Toiture/)).toHaveValue('tuile')
+    expect(screen.getAllByRole('spinbutton')).toHaveLength(4)
+    expect(screen.getAllByRole('combobox')).toHaveLength(5)
+    expect(screen.queryByLabelText(/Nature du sol/)).toBeNull()
+    expect(screen.queryByText('Détails du projet')).toBeNull()
+    expect(calls).toBe(0)
+  })
+
+  it('préremplit et estime depuis les paramètres de l’accueil (anciens liens)', async () => {
+    let body: Record<string, unknown> = {}
+    server.use(
+      http.post('/api/v1/auth/refresh', () => new HttpResponse(null, { status: 401 })),
+      http.post('/api/v1/ai/project', async ({ request }) => {
+        body = (await request.json()) as Record<string, unknown>
+        return HttpResponse.json(aiResult())
+      }),
+    )
+    renderRoutes(
+      [{ path: '/simulation', element: <SimulationPage /> }],
+      '/simulation?surface=140&levels=3&rooms=4&construction_type=beton_arme&roof_type=tuiles&finish_level=haut_standing&region=Boeny',
+    )
+    expect(await screen.findByRole('region', { name: 'Résultat de l’estimation' })).toBeInTheDocument()
+    expect(screen.getByLabelText(/Surface habitable/)).toHaveValue(140)
+    expect(screen.getByLabelText(/Nombre de niveaux/)).toHaveValue(3)
+    expect(body).toMatchObject({
+      surface_habitable_m2: 140,
+      nb_niveaux: 3,
+      nb_chambres: 4,
+      standing: 'haut_standing',
+      region: 'Boeny',
+      materiau_mur_principal: 'parpaing_creux',
+      type_toiture: 'tuile',
+    })
   })
 
   it('permet au client d’enregistrer la simulation', async () => {
@@ -128,7 +181,7 @@ describe('Simulation publique', () => {
       '/simulation',
       <SimulationPage />,
       [
-        http.post('/api/v1/ai/simulation', () => HttpResponse.json(aiResult())),
+        http.post('/api/v1/ai/project', () => HttpResponse.json(aiResult())),
         http.post('/api/v1/simulations', async ({ request }) => {
           saved = (await request.json()) as Record<string, unknown>
           return HttpResponse.json(simulation({ id: 'sim-9' }), { status: 201 })
@@ -141,7 +194,22 @@ describe('Simulation publique', () => {
     await user.type(screen.getByLabelText(/Nom de la simulation/), '  Villa  ')
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/simulations'))
-    expect(saved).toMatchObject({ label: 'Villa', surface: 100, ai_parameters: { details: { annee: 2026 } } })
+    expect(saved).toMatchObject({
+      label: 'Villa',
+      surface: 150,
+      levels: 2,
+      rooms: 7,
+      construction_type: 'maconnerie_briques',
+      roof_type: 'tole',
+      finish_level: 'standard',
+      region: 'Analamanga',
+      ai_parameters: {
+        region: 'Analamanga',
+        materiau_mur_principal: 'brique_cuite',
+        type_toiture: 'tole_bac_prelaquee',
+        details: { annee: 2026, nb_chambres: 5, nature_sol: 'laterite_ferme' },
+      },
+    })
   })
 })
 
@@ -152,7 +220,7 @@ describe('Page de simulation selon la session', () => {
       http.post('/api/v1/auth/refresh', () =>
         account ? HttpResponse.json(authenticated(account)) : new HttpResponse(null, { status: 401 }),
       ),
-      http.post('/api/v1/ai/simulation', () => HttpResponse.json(aiResult())),
+      http.post('/api/v1/ai/project', () => HttpResponse.json(aiResult())),
       http.post('/api/v1/simulations', () => HttpResponse.json(simulation({ id: 'sim-9' }), { status: 201 })),
     )
     return renderRoutes(
@@ -179,7 +247,7 @@ describe('Page de simulation selon la session', () => {
     expect(screen.queryByRole('link', { name: 'Fonctionnalités' })).not.toBeInTheDocument()
     expect(screen.getAllByRole('main')).toHaveLength(1)
     expect(screen.getByTestId('fond-plan')).toHaveAttribute('aria-hidden', 'true')
-    await user.click(screen.getByRole('button', { name: 'Estimer' }))
+    await user.click(await screen.findByRole('button', { name: 'Estimer' }))
     await user.click(await screen.findByRole('button', { name: 'Enregistrer et demander une étude' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/demandes/nouvelle'))
     expect(router.state.location.search).toBe('?simulation=sim-9')

@@ -1,10 +1,10 @@
-import { screen, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 
 import { aiCatalog, aiResult } from '@/test/ai'
 import { engineerUser, estimate, renderAs } from '@/test/business'
-import { renderPage } from '@/test/render'
+import { renderPage, renderRoutes } from '@/test/render'
 import { server } from '@/test/server'
 
 import { SimulationPage } from '../simulation/SimulationPage'
@@ -135,7 +135,7 @@ describe('Estimation par IA', () => {
     expect(screen.getByText(/non couverte par ML06/)).toBeInTheDocument()
   })
 
-  it('simulation : seule l’IA est appelée, avec les détails préremplis', async () => {
+  it('simulation classique : seule l’IA est appelée, les 20 variables du modèle partent', async () => {
     let aiBody: Record<string, unknown> = {}
     let classicCalls = 0
     server.use(
@@ -144,50 +144,44 @@ describe('Estimation par IA', () => {
         classicCalls++
         return HttpResponse.json(estimate())
       }),
-      http.post('/api/v1/ai/simulation', async ({ request }) => {
+      http.post('/api/v1/ai/project', async ({ request }) => {
         aiBody = (await request.json()) as Record<string, unknown>
-        return HttpResponse.json(
-          aiResult({
-            adaptations: [
-              'Le nombre de pièces n’est pas utilisé : le modèle compte chambres et salles d’eau.',
-            ],
-          }),
-        )
+        return HttpResponse.json(aiResult())
       }),
     )
     const { user } = renderPage(<SimulationPage />, '/simulation')
-    await user.click(await screen.findByText('Détails du projet'))
-    expect(screen.getByLabelText('Région')).toHaveValue('Analamanga')
-    await user.selectOptions(screen.getByLabelText(/Mois de démarrage/), '1')
-    await user.clear(screen.getByLabelText(/Distance au dépôt/))
-    await user.type(screen.getByLabelText(/Distance au dépôt/), '40')
-    await user.selectOptions(screen.getByLabelText(/Toiture précise/), 'tole_galva')
-    await user.clear(screen.getByLabelText(/Surface habitable/))
-    await user.type(screen.getByLabelText(/Surface habitable/), '120')
+    const surface = await screen.findByLabelText(/Surface habitable/)
+    await user.clear(surface)
+    await user.type(surface, '120')
+    await user.selectOptions(screen.getByLabelText(/Matériau des murs/), 'parpaing_creux')
+    await user.selectOptions(screen.getByLabelText(/Situation du terrain/), 'centre_urbain')
     await user.click(screen.getByRole('button', { name: 'Estimer' }))
     const results = await screen.findByRole('region', { name: 'Résultat de l’estimation' })
-    expect(results).toHaveTextContent('245 700 000 Ar')
     expect(aiBody).toMatchObject({
-      surface: 120,
-      construction_type: 'maconnerie_briques',
-      roof_type: 'tole',
+      surface_habitable_m2: 120,
+      nb_niveaux: 2,
+      nb_chambres: 5,
+      nb_sdb_wc: 3,
+      standing: 'standard',
       region: 'Analamanga',
-      type_toiture: 'tole_galva',
-      details: {
-        mois_demarrage: 1,
-        distance_route_carrossable_m: 0,
-        distance_depot_materiaux_km: 40,
-        nature_sol: 'laterite_ferme',
-        zone_cyclonique: false,
-      },
+      zone_urbaine_rurale: 'centre_urbain',
+      materiau_mur_principal: 'parpaing_creux',
+      type_toiture: 'tole_bac_prelaquee',
+      annee: 2026,
+      mois_demarrage: 5,
+      distance_route_carrossable_m: 0,
+      distance_depot_materiaux_km: 8,
+      nature_sol: 'laterite_ferme',
+      zone_cyclonique: false,
+      hauteur_sous_plafond_m: 3,
+      mur_soutenement_m2: 0,
+      installation_solaire: 'aucune',
+      autonomie_eau: 'cuve_surpresseur',
     })
-    expect(aiBody).not.toHaveProperty('materiau_mur_principal')
-    expect(Object.keys(aiBody.details as object)).toHaveLength(14)
-    // Plus de calcul classique ni de comparaison.
+    expect(Object.keys(aiBody)).toHaveLength(20)
     expect(classicCalls).toBe(0)
     expect(screen.queryByRole('table', { name: 'Estimation classique et estimation par IA' })).toBeNull()
-    expect(screen.getByText(/nombre de pièces n’est pas utilisé/)).toBeInTheDocument()
-    expect(screen.queryByText('Valeurs proposées non modifiées')).toBeNull()
+    expect(screen.queryByText(/nombre de pièces n’est pas utilisé/)).toBeNull()
     expect(results).toHaveTextContent('120 m²')
     expect(results).toHaveTextContent('1 638 000 Ar / m²')
     expect(results).toHaveTextContent('212 jours')
@@ -204,12 +198,12 @@ describe('Estimation par IA', () => {
   it('conserve les quantités sans inventer de prix ni d’effectif', async () => {
     server.use(
       http.post('/api/v1/auth/refresh', () => new HttpResponse(null, { status: 401 })),
-      http.post('/api/v1/ai/simulation', () =>
+      http.post('/api/v1/ai/project', () =>
         HttpResponse.json(aiResult({ relational: null, labour: null, material_costs: null })),
       ),
     )
     const { user } = renderPage(<SimulationPage />, '/simulation')
-    await user.click(screen.getByRole('button', { name: 'Estimer' }))
+    await user.click(await screen.findByRole('button', { name: 'Estimer' }))
     const results = await screen.findByRole('region', { name: 'Résultat de l’estimation' })
     expect(results).toHaveTextContent('671 sacs de 50 kg')
     expect(results).toHaveTextContent('Prix unitaires indisponibles')
@@ -219,7 +213,7 @@ describe('Estimation par IA', () => {
   it('simulation : hors du domaine de l’IA, l’erreur est affichée sur le champ', async () => {
     server.use(
       http.post('/api/v1/auth/refresh', () => new HttpResponse(null, { status: 401 })),
-      http.post('/api/v1/ai/simulation', () =>
+      http.post('/api/v1/ai/project', () =>
         HttpResponse.json(
           {
             error: {
@@ -233,48 +227,43 @@ describe('Estimation par IA', () => {
       ),
     )
     const { user } = renderPage(<SimulationPage />, '/simulation')
-    await screen.findByText('Détails du projet')
-    await user.selectOptions(screen.getByLabelText('Région'), '')
+    const region = await screen.findByLabelText('Région')
+    fireEvent.change(region, { target: { value: '' } })
     await user.click(screen.getByRole('button', { name: 'Estimer' }))
     expect(await screen.findByText('Indiquez la région : le modèle en a besoin.')).toBeInTheDocument()
+    expect(region).toHaveAccessibleDescription(/Indiquez la région/)
     expect(screen.queryByRole('region', { name: 'Résultat de l’estimation' })).toBeNull()
   })
 
-  it('simulation : un détail hors bornes ou vide est signalé sur son champ, sans appel au serveur', async () => {
+  it('simulation : un champ hors bornes est signalé sur son champ, sans appel au serveur', async () => {
     let calls = 0
     server.use(
       http.post('/api/v1/auth/refresh', () => new HttpResponse(null, { status: 401 })),
-      http.post('/api/v1/ai/simulation', () => {
+      http.post('/api/v1/ai/project', () => {
         calls++
         return HttpResponse.json(aiResult())
       }),
     )
     const { user } = renderPage(<SimulationPage />, '/simulation')
-    await user.click(await screen.findByText('Détails du projet'))
-    await user.clear(screen.getByLabelText(/Année de démarrage/))
-    await user.type(screen.getByLabelText(/Année de démarrage/), '2027')
-    await user.clear(screen.getByLabelText(/^Chambres/))
-    await user.click(screen.getByText('Détails du projet'))
+    const rooms = await screen.findByLabelText(/^Chambres/)
+    await user.clear(rooms)
+    await user.type(rooms, '0')
     await user.click(screen.getByRole('button', { name: 'Estimer' }))
-    expect(
-      await screen.findByText('Corrigez les champs signalés dans « Détails du projet ».'),
-    ).toBeInTheDocument()
-    expect(screen.getByLabelText(/Année de démarrage/)).toHaveAccessibleDescription(/de 2023 à 2026/)
-    expect(screen.getByLabelText(/^Chambres/)).toHaveAccessibleDescription(/Saisissez une valeur/)
-    expect(screen.getByText('Détails du projet').closest('details')).toHaveAttribute('open')
+    expect(await screen.findByText('Le modèle accepte de 1 à 20.')).toBeInTheDocument()
+    expect(rooms).toHaveAccessibleDescription(/de 1 à 20/)
     expect(calls).toBe(0)
   })
 
-  it('simulation : une erreur du serveur sur un détail est rattachée à son champ', async () => {
+  it('simulation : une erreur du serveur est rattachée à son champ', async () => {
     server.use(
       http.post('/api/v1/auth/refresh', () => new HttpResponse(null, { status: 401 })),
-      http.post('/api/v1/ai/simulation', () =>
+      http.post('/api/v1/ai/project', () =>
         HttpResponse.json(
           {
             error: {
               code: 'validation_error',
               message: 'Certaines données sont invalides.',
-              fields: [{ field: 'details.nature_sol', message: 'Valeur inconnue du modèle.' }],
+              fields: [{ field: 'nb_sdb_wc', message: 'Valeur inconnue du modèle.' }],
             },
           },
           { status: 422 },
@@ -282,10 +271,54 @@ describe('Estimation par IA', () => {
       ),
     )
     const { user } = renderPage(<SimulationPage />, '/simulation')
-    await screen.findByText('Détails du projet')
-    await user.click(screen.getByRole('button', { name: 'Estimer' }))
-    expect(await screen.findByLabelText(/Nature du sol/)).toHaveAccessibleDescription(
-      /Valeur inconnue du modèle/,
+    await user.click(await screen.findByRole('button', { name: 'Estimer' }))
+    expect(await screen.findByText('Valeur inconnue du modèle.')).toBeInTheDocument()
+    expect(screen.getByLabelText(/Salles d’eau et WC|Salles d'eau et WC/)).toHaveAccessibleDescription(
+      /Valeur inconnue/,
     )
+  })
+
+  it('simulation : un modèle indisponible affiche l’erreur sans repli', async () => {
+    server.use(
+      http.post('/api/v1/auth/refresh', () => new HttpResponse(null, { status: 401 })),
+      http.post('/api/v1/ai/project', () =>
+        HttpResponse.json(
+          { error: { code: 'model_unavailable', message: 'Modèle ml_complet introuvable.' } },
+          { status: 503 },
+        ),
+      ),
+    )
+    const { user } = renderPage(<SimulationPage />, '/simulation')
+    await user.click(await screen.findByRole('button', { name: 'Estimer' }))
+    expect(await screen.findByText('Modèle ml_complet introuvable.')).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Résultat de l’estimation' })).toBeNull()
+  })
+
+  it('conserve les valeurs en passant de la simulation classique à la simulation avancée et inversement', async () => {
+    const { user, router } = renderRoutes(
+      [
+        { path: '/simulation', element: <SimulationPage /> },
+        { path: '/simulation/ia', element: <AiProjectPage /> },
+      ],
+      '/simulation',
+    )
+    const surface = await screen.findByLabelText(/Surface habitable/)
+    await user.clear(surface)
+    await user.type(surface, '180')
+    await user.selectOptions(screen.getByLabelText(/Matériau des murs/), 'parpaing_creux')
+    await user.selectOptions(screen.getByLabelText(/Situation du terrain/), 'centre_urbain')
+    await user.click(screen.getByRole('link', { name: 'Saisir toutes les variables du modèle' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/simulation/ia'))
+    expect(await screen.findByLabelText(/Nature du sol/)).toHaveValue('laterite_ferme')
+    expect(screen.getByLabelText(/Surface habitable/)).toHaveValue(180)
+    expect(screen.getByLabelText(/Matériau des murs/)).toHaveValue('parpaing_creux')
+    expect(screen.getByLabelText(/Situation du terrain/)).toHaveValue('centre_urbain')
+    await user.selectOptions(screen.getByLabelText(/Nature du sol/), 'rocheux')
+    await user.click(screen.getByRole('link', { name: 'Simulation classique' }))
+    expect(await screen.findByLabelText(/Surface habitable/)).toHaveValue(180)
+    expect(screen.getByLabelText(/Matériau des murs/)).toHaveValue('parpaing_creux')
+    expect(screen.getByLabelText(/Situation du terrain/)).toHaveValue('centre_urbain')
+    await user.click(screen.getByRole('link', { name: 'Saisir toutes les variables du modèle' }))
+    expect(await screen.findByLabelText(/Nature du sol/)).toHaveValue('rocheux')
   })
 })

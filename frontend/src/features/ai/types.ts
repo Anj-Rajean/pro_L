@@ -8,7 +8,7 @@ export interface AiCatalog {
   v2_bounds: Record<string, [number, number]>
   v2_defaults: Record<string, string | number>
   v2_labels: Record<string, string>
-  /** Variables que la simulation classique ne renseigne pas (section « Détails du projet »). */
+  /** Variables des modèles v2 hors caractéristiques classiques (formulaire avancé et « Détails du projet »). */
   v2_detail_fields: string[]
   stages: Record<string, string>
   tasks: Record<string, string>

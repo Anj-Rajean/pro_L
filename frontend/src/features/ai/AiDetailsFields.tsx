@@ -88,7 +88,40 @@ export function V2Field({
   )
 }
 
-/** « Détails du projet » de la simulation : préremplis, modifiables, jamais bloquants. */
+/** Groupe de champs v2 d'une section, partagé par la simulation classique et la simulation avancée. */
+export function V2FieldSection({
+  title,
+  fields,
+  catalog,
+  values,
+  onChange,
+  errors = {},
+}: {
+  title: string
+  fields: string[]
+  catalog: AiCatalog
+  values: V2Values
+  onChange: (next: V2Values, field?: string) => void
+  errors?: Record<string, string>
+}) {
+  return (
+    <fieldset className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <legend className="text-headline mb-3 font-semibold">{title}</legend>
+      {fields.map((field) => (
+        <V2Field
+          key={field}
+          catalog={catalog}
+          field={field}
+          values={values}
+          onChange={(next) => onChange(next, field)}
+          error={errors[field]}
+        />
+      ))}
+    </fieldset>
+  )
+}
+
+/** « Détails du projet » des formulaires d’estimation : préremplis, modifiables, jamais bloquants. */
 export function AiDetailsFields({
   catalog,
   values,

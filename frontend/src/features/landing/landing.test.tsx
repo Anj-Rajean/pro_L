@@ -18,7 +18,7 @@ beforeEach(() => {
   calls.length = 0
   server.use(
     http.post('/api/v1/auth/refresh', () => new HttpResponse(null, { status: 401 })),
-    http.post('/api/v1/ai/simulation', async ({ request }) => {
+    http.post('/api/v1/ai/project', async ({ request }) => {
       calls.push(JSON.stringify(await request.json()))
       return HttpResponse.json(aiResult())
     }),
@@ -94,9 +94,11 @@ describe('Accueil', () => {
     expect(screen.getByLabelText(/Nombre de niveaux/)).toHaveValue(3)
     expect(calls).toHaveLength(1)
     expect(JSON.parse(calls[0] ?? '')).toMatchObject({
-      levels: 3,
-      surface: 120,
-      finish_level: 'haut_standing',
+      surface_habitable_m2: 120,
+      nb_niveaux: 3,
+      standing: 'haut_standing',
+      nb_chambres: 5,
+      region: 'Analamanga',
     })
   })
 

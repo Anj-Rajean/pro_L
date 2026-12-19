@@ -1,0 +1,4503 @@
+# IOLTY — Refonte et amélioration du système de gestion des demandes de construction
+
+## 1. Contexte du projet
+
+Tu interviens en tant qu'architecte logiciel, développeur Full Stack senior, analyste métier et spécialiste UX/UI sur le projet IOLTY.
+
+IOLTY est une plateforme web intelligente spécialisée dans la gestion des projets de construction de maisons individuelles à Madagascar.
+
+Elle cible principalement :
+
+- Les particuliers souhaitant construire leur maison.
+- La diaspora souhaitant construire et suivre ses travaux à distance.
+- Les ingénieurs en génie civil indépendants.
+- Les professionnels de la construction résidentielle.
+
+La plateforme combine trois domaines :
+
+- Une marketplace de mise en relation entre clients et ingénieurs.
+- Un système professionnel de gestion des projets de construction.
+- Des outils d'aide à la décision basés sur le Machine Learning.
+
+### Architecture technique existante
+
+- Frontend : React, TypeScript, Vite et Tailwind CSS.
+- Backend : FastAPI, Python, SQLAlchemy et Pydantic.
+- Base de données : PostgreSQL.
+- Migrations : Alembic.
+- Authentification et autorisation : utiliser les mécanismes déjà implémentés.
+- Machine Learning : conserver les modèles ML01, ML02 et ML03 existants.
+
+Les quatre acteurs principaux sont :
+
+1. Visiteur.
+2. Client.
+3. Ingénieur.
+4. Administrateur.
+
+Ne pas introduire de nouveaux rôles pour cette évolution.
+
+---
+
+# 2. Mission principale
+
+Analyser, corriger, compléter et améliorer le système actuel de gestion des demandes de construction.
+
+Implémenter trois modes de mise en relation entre les clients et les ingénieurs :
+
+1. Sélection directe d'un ingénieur par le client.
+2. Publication d'une demande dans un espace d'opportunités de construction.
+3. Recherche assistée d'un ingénieur par la plateforme.
+
+Le client doit pouvoir choisir son mode de mise en relation lors de la création d'une demande.
+
+L'administrateur ne doit plus être obligé d'affecter manuellement chaque demande.
+
+Les trois modes doivent converger vers un même processus métier de prise en charge, de prospection, d'étude technique, de devis et de réalisation du projet.
+
+---
+
+# 3. Audit obligatoire de l'existant
+
+Avant toute modification, analyser intégralement les parties concernées du frontend et du backend.
+
+Examiner notamment :
+
+- Les modèles de données.
+- Les relations entre utilisateurs, ingénieurs et clients.
+- Le modèle Demande.
+- Les mécanismes d'affectation existants.
+- Les visites techniques.
+- Les études de faisabilité.
+- Les devis.
+- Les projets.
+- Les statuts et transitions métier.
+- Les routes API.
+- Les formulaires.
+- Les tableaux de bord.
+- Les permissions.
+- Les notifications.
+- Les migrations existantes.
+- Les tests.
+- Les composants graphiques réutilisables.
+
+Identifier :
+
+- Les fonctionnalités déjà opérationnelles.
+- Les fonctionnalités partiellement implémentées.
+- Les incohérences métier.
+- Les duplications de logique.
+- Les problèmes de sécurité.
+- Les relations de données incompatibles avec les trois nouveaux modes.
+- Les conséquences sur le processus de construction.
+
+Ne pas recréer des fonctionnalités déjà existantes.
+
+Adapter l'architecture réelle du projet plutôt que d'imposer une nouvelle architecture indépendante.
+
+Préserver les données existantes et les fonctionnalités opérationnelles.
+
+---
+
+# 4. Processus métier général
+
+Le processus général doit respecter la logique suivante :
+
+```text
+Visiteur
+    |
+    | Simulation publique facultative
+    |
+Inscription / Connexion
+    |
+Client
+    |
+Création d'une demande
+    |
+Choix du mode de mise en relation
+    |
+    +-------------------+---------------------+
+    |                   |                     |
+Choix direct       Publication           Recherche
+d'un ingénieur     d'une annonce         assistée
+    |                   |                     |
+Invitation         Candidatures          Recommandations
+    |                   |                     |
+    |             Sélection client      Sélection client
+    |                   |                     |
+    +-------------------+---------------------+
+                        |
+             Confirmation de l'ingénieur
+                        |
+                 Prise en charge
+                        |
+                   Prospection
+                        |
+                 Visite technique
+                        |
+              Étude de faisabilité
+                        |
+               Prédictions ML
+                        |
+                       Devis
+                        |
+               Validation du client
+                        |
+                 Projet validé
+                        |
+                 Planification
+                        |
+                   Exécution
+                        |
+                      Suivi
+                        |
+                    Réception
+                        |
+                     Clôture
+```
+
+Une demande ne constitue pas encore un projet de construction validé.
+
+Une candidature ne constitue pas une affectation définitive.
+
+Une affectation proposée ne constitue pas une prise en charge confirmée.
+
+L'ingénieur doit obligatoirement accepter la prise en charge avant de commencer la prospection.
+
+Ne pas modifier inutilement les modules situés après la prise en charge.
+
+---
+
+# 5. Création d'une demande de construction
+
+Améliorer le formulaire existant en utilisant une interface progressive de type Stepper.
+
+## Étape 1 — Informations générales
+
+Récupérer et réutiliser les champs métier existants.
+
+Vérifier notamment la présence des informations suivantes :
+
+- Titre de la demande.
+- Description du besoin.
+- Type de maison.
+- Localisation.
+- Région.
+- Commune.
+- Surface approximative.
+- Nombre de niveaux.
+- Budget estimé ou fourchette budgétaire.
+- Disponibilité du terrain.
+- Disponibilité d'un plan architectural.
+- Date souhaitée de démarrage.
+- Documents et photos facultatifs.
+- Informations complémentaires.
+
+Ne pas demander au client des informations techniques avancées qui doivent normalement être renseignées par l'ingénieur pendant la visite technique.
+
+Si le client a déjà effectué une simulation, permettre la récupération des informations compatibles sans nouvelle saisie.
+
+## Étape 2 — Choix du mode de mise en relation
+
+Présenter trois cartes interactives.
+
+### Carte A
+
+**Je connais déjà un ingénieur**
+
+Description :
+
+Sélectionnez directement un ingénieur qualifié parmi les professionnels disponibles sur IOLTY.
+
+Action :
+
+Choisir un ingénieur.
+
+### Carte B
+
+**Je souhaite recevoir des candidatures**
+
+Description :
+
+Publiez votre demande et recevez des propositions d'ingénieurs intéressés par votre construction.
+
+Action :
+
+Publier une demande.
+
+### Carte C
+
+**Aidez-moi à trouver un ingénieur**
+
+Description :
+
+IOLTY vous recommande des ingénieurs adaptés à votre projet, à votre localisation et à vos besoins.
+
+Action :
+
+Trouver un ingénieur.
+
+Chaque carte doit comporter :
+
+- Une icône.
+- Un titre.
+- Une courte description.
+- Les principaux avantages.
+- Un indicateur de sélection.
+- Un état actif et inactif.
+- Une indication des étapes suivantes.
+
+## Étape 3 — Configuration spécifique au mode sélectionné
+
+Afficher dynamiquement les informations nécessaires selon le mode choisi.
+
+## Étape 4 — Récapitulatif
+
+Afficher toutes les informations de la demande avant confirmation.
+
+Permettre au client de revenir aux étapes précédentes sans perdre les informations saisies.
+
+## Étape 5 — Soumission
+
+Créer la demande avec son mode de mise en relation et initialiser son statut conformément aux règles métier.
+
+---
+
+# 6. MODE A — Sélection directe d'un ingénieur
+
+## 6.1. Objectif
+
+Permettre au client de choisir directement un ingénieur, sans intervention obligatoire de l'administrateur.
+
+S'inspirer du fonctionnement des annuaires professionnels et des plateformes de mise en relation directe.
+
+## 6.2. Annuaire des ingénieurs
+
+Créer ou améliorer un annuaire des ingénieurs vérifiés.
+
+Chaque profil doit présenter, selon les données réellement disponibles :
+
+- Photo de profil.
+- Nom professionnel.
+- Localisation.
+- Spécialités.
+- Années d'expérience.
+- Qualifications.
+- Disponibilité.
+- Présentation professionnelle.
+- Portfolio.
+- Projets réalisés pouvant être rendus publics.
+- Évaluations, si cette fonctionnalité existe.
+- Badge de vérification.
+- Zone d'intervention.
+
+Ajouter une recherche et des filtres pertinents.
+
+Ne pas afficher de statistiques fictives, de faux avis ou de fausses qualifications.
+
+## 6.3. Sélection
+
+Le client sélectionne un ingénieur et lui adresse sa demande.
+
+Le système doit :
+
+1. Vérifier que l'ingénieur est actif et autorisé à recevoir des demandes.
+2. Créer une invitation ou proposition d'affectation.
+3. Notifier l'ingénieur.
+4. Placer la demande en attente de réponse.
+5. Informer le client du statut de sa demande.
+
+## 6.4. Réponse de l'ingénieur
+
+L'ingénieur peut :
+
+- Accepter la demande.
+- Refuser la demande.
+- Demander des informations complémentaires avant de prendre une décision.
+
+En cas d'acceptation :
+
+- Confirmer l'affectation.
+- Enregistrer la date de prise en charge.
+- Informer le client.
+- Donner accès au processus de prospection.
+- Autoriser l'organisation de la visite technique.
+
+En cas de refus :
+
+- Conserver l'historique de l'invitation.
+- Informer le client.
+- Permettre la sélection d'un autre ingénieur.
+- Permettre le changement de mode de mise en relation.
+
+Le refus d'un ingénieur ne doit jamais entraîner automatiquement l'annulation de la demande.
+
+## 6.5. Workflow
+
+```text
+Demande
+    |
+Sélection d'un ingénieur
+    |
+Invitation
+    |
+En attente de réponse
+    |
+    +----------------------+
+    |                      |
+Acceptation              Refus
+    |                      |
+Prise en charge       Nouveau choix
+    |
+Prospection
+```
+
+---
+
+# 7. MODE B — Publication d'une annonce de construction
+
+## 7.1. Objectif
+
+Permettre aux clients de publier leurs besoins de construction et aux ingénieurs indépendants de découvrir des opportunités correspondant à leurs compétences.
+
+S'inspirer notamment des mécanismes de Travaux.com.
+
+## 7.2. Vérification préalable
+
+Avant publication, contrôler :
+
+- La présence des informations obligatoires.
+- La validité du compte client.
+- La cohérence générale de la demande.
+- Les éventuelles demandes dupliquées.
+- Les contenus interdits ou manifestement frauduleux.
+
+Prévoir une modération par l'administrateur.
+
+Pour éviter de créer une dépendance systématique à l'administrateur, permettre une validation automatique des demandes conformes, avec contrôle manuel des demandes signalées ou nécessitant une vérification.
+
+La politique de publication doit être configurable.
+
+## 7.3. Espace Opportunités de construction
+
+Ajouter dans l'espace ingénieur un menu nommé :
+
+**Opportunités de construction**
+
+Cet espace doit uniquement être accessible aux ingénieurs actifs et vérifiés.
+
+Prévoir plusieurs vues :
+
+- Toutes les opportunités.
+- Opportunités compatibles avec mon profil.
+- Opportunités enregistrées.
+- Mes candidatures.
+
+Chaque carte d'annonce doit présenter :
+
+- Référence de la demande.
+- Titre.
+- Description synthétique.
+- Localisation générale.
+- Type de maison.
+- Surface approximative.
+- Nombre de niveaux.
+- Budget ou fourchette budgétaire.
+- Date de publication.
+- Date souhaitée de démarrage.
+- Disponibilité du terrain.
+- Nombre de candidatures, si pertinent.
+- Statut.
+- Action de consultation.
+- Action de candidature.
+- Action d'enregistrement dans les favoris.
+
+Ajouter des filtres :
+
+- Localisation.
+- Budget.
+- Type de construction.
+- Surface.
+- Date de publication.
+- Date de démarrage.
+- Compatibilité avec le profil.
+
+Ajouter la recherche, le tri et la pagination côté serveur.
+
+## 7.4. Confidentialité des annonces
+
+Ne jamais exposer publiquement :
+
+- Le numéro de téléphone du client.
+- Son adresse électronique.
+- Son adresse personnelle exacte.
+- Ses documents confidentiels.
+- Ses informations d'identification.
+- Ses données financières privées.
+- La localisation précise du terrain lorsque sa communication n'est pas autorisée.
+
+Seules les informations nécessaires à la décision de candidature doivent être visibles.
+
+## 7.5. Candidature d'un ingénieur
+
+L'ingénieur doit pouvoir consulter les détails autorisés d'une demande et proposer ses services.
+
+La candidature peut comprendre :
+
+- Un message de présentation.
+- Les compétences pertinentes.
+- Les expériences similaires.
+- Une disponibilité estimée.
+- Une proposition de date de visite.
+- Des honoraires indicatifs pour la prospection, si applicables.
+- Des documents professionnels facultatifs.
+
+Ne pas exiger un devis complet à cette étape.
+
+Le devis de construction doit rester associé à la visite technique et à l'étude de faisabilité.
+
+Interdire les candidatures multiples du même ingénieur sur une même demande, sauf mécanisme explicite de réouverture autorisé.
+
+## 7.6. Gestion des candidatures côté client
+
+Dans les détails de sa demande, le client doit pouvoir :
+
+- Consulter toutes les candidatures reçues.
+- Consulter les profils des candidats.
+- Comparer plusieurs ingénieurs.
+- Sélectionner un candidat.
+- Refuser une candidature.
+- Demander des informations complémentaires.
+- Suivre l'évolution des candidatures.
+
+Créer une interface de comparaison présentant les différences réelles entre les professionnels.
+
+Exemples de critères :
+
+- Expérience.
+- Spécialités.
+- Localisation.
+- Disponibilité.
+- Qualifications.
+- Portfolio.
+- Message de candidature.
+- Honoraires indicatifs lorsqu'ils sont renseignés.
+
+## 7.7. Sélection définitive
+
+Lorsqu'un client sélectionne un candidat :
+
+1. Mettre la candidature dans un état de sélection provisoire.
+2. Créer une proposition d'affectation.
+3. Demander une confirmation définitive à l'ingénieur.
+4. Suspendre temporairement les nouvelles candidatures.
+5. Attendre la réponse de l'ingénieur.
+
+Si l'ingénieur confirme :
+
+- Valider définitivement son affectation.
+- Fermer l'annonce.
+- Notifier les autres candidats qu'ils n'ont pas été retenus.
+- Démarrer le processus de prospection.
+
+Si l'ingénieur refuse ou ne répond pas dans le délai configurable :
+
+- Annuler la proposition d'affectation.
+- Conserver les candidatures existantes.
+- Réouvrir l'annonce.
+- Permettre au client de sélectionner un autre candidat.
+
+Les candidatures ne doivent pas être définitivement refusées avant la confirmation de l'ingénieur sélectionné.
+
+## 7.8. Workflow
+
+```text
+Création de la demande
+          |
+      Vérification
+          |
+      Publication
+          |
+    Candidatures
+          |
+Comparaison des candidats
+          |
+ Sélection par le client
+          |
+Confirmation de l'ingénieur
+          |
+    Prise en charge
+          |
+      Prospection
+```
+
+---
+
+# 8. MODE C — Recherche assistée d'un ingénieur
+
+## 8.1. Objectif
+
+Accompagner les clients qui ne connaissent pas d'ingénieur et ne souhaitent pas gérer eux-mêmes une annonce ouverte.
+
+S'inspirer des plateformes de mise en relation assistée telles que BuildZoom et Sweeten.
+
+Le système doit recommander des professionnels pertinents sans imposer arbitrairement un ingénieur au client.
+
+## 8.2. Conditions d'éligibilité
+
+Avant de calculer les recommandations, exclure les ingénieurs :
+
+- Non vérifiés.
+- Suspendus.
+- Inactifs.
+- Indisponibles pour de nouvelles demandes.
+- Ne couvrant pas la zone d'intervention requise, lorsqu'une telle contrainte existe.
+- Ne disposant pas des qualifications obligatoires pour le besoin concerné.
+
+## 8.3. Algorithme de matching
+
+Implémenter initialement un algorithme déterministe de notation pondérée.
+
+Ne pas créer un quatrième modèle de Machine Learning.
+
+Utiliser les pondérations initiales suivantes :
+
+| Critère | Pondération |
+|---|---:|
+| Proximité géographique | 25 % |
+| Expérience professionnelle | 20 % |
+| Disponibilité | 20 % |
+| Compatibilité technique | 15 % |
+| Évaluations des clients | 10 % |
+| Charge de travail | 10 % |
+| Total | 100 % |
+
+Formule générale :
+
+```text
+Score =
+    proximite * 0.25
+  + experience * 0.20
+  + disponibilite * 0.20
+  + compatibilite * 0.15
+  + evaluations * 0.10
+  + charge_travail * 0.10
+```
+
+Chaque critère doit être normalisé sur une échelle de 0 à 100.
+
+Les pondérations doivent être configurables.
+
+Vérifier que les données nécessaires existent réellement.
+
+Si certaines informations ne sont pas disponibles, notamment les évaluations :
+
+- Ne pas inventer de données.
+- Ne pas pénaliser automatiquement les nouveaux ingénieurs.
+- Recalculer les pondérations applicables.
+- Expliquer les informations manquantes lorsque cela est pertinent.
+
+Ne pas présenter le score comme une probabilité de réussite du projet.
+
+Il représente uniquement un indicateur de compatibilité.
+
+## 8.4. Présentation des recommandations
+
+Présenter par défaut les trois à cinq ingénieurs les plus compatibles.
+
+Pour chaque ingénieur, afficher :
+
+- Son profil.
+- Sa disponibilité.
+- Ses compétences pertinentes.
+- Sa localisation.
+- Son score de compatibilité.
+- Les raisons de sa recommandation.
+
+Exemples :
+
+```text
+Recommandé pour votre demande
+
+Compatibilité : 92 %
+
+- Intervient dans votre région.
+- Expérience en construction résidentielle.
+- Disponible pendant votre période souhaitée.
+- Compétences compatibles avec votre besoin.
+```
+
+Les valeurs affichées doivent provenir des données réelles.
+
+Le client doit pouvoir choisir l'un des ingénieurs recommandés.
+
+L'ingénieur choisi reçoit ensuite une invitation qu'il doit accepter.
+
+## 8.5. Intervention de l'administrateur
+
+L'administrateur peut intervenir lorsque :
+
+- Aucun ingénieur compatible n'est trouvé.
+- Plusieurs propositions successives sont refusées.
+- Le client demande une assistance humaine.
+- La demande présente des particularités techniques.
+- Le système ne dispose pas de suffisamment d'informations.
+
+L'administrateur peut proposer un ou plusieurs ingénieurs.
+
+La proposition administrative doit être visible par le client.
+
+Sauf délégation explicite du client, l'administrateur ne doit pas imposer définitivement un ingénieur sans son accord.
+
+Dans tous les cas, l'ingénieur doit confirmer sa disponibilité et accepter la prise en charge.
+
+## 8.6. Absence de résultat
+
+Si aucun ingénieur n'est disponible :
+
+- Informer clairement le client.
+- Conserver la demande.
+- Proposer une assistance administrative.
+- Proposer une publication dans les opportunités.
+- Permettre au client de modifier certains critères.
+- Permettre une nouvelle recherche ultérieure.
+
+Ne jamais générer de faux professionnels.
+
+## 8.7. Workflow
+
+```text
+Création de la demande
+          |
+Analyse des caractéristiques
+          |
+Recherche des ingénieurs éligibles
+          |
+Calcul de compatibilité
+          |
+    Recommandations
+          |
+  Sélection du client
+          |
+Acceptation de l'ingénieur
+          |
+    Prise en charge
+          |
+      Prospection
+```
+
+---
+
+# 9. Architecture des données
+
+Analyser les entités existantes avant de créer de nouvelles tables.
+
+Les noms suivants sont des propositions conceptuelles et doivent être adaptés aux conventions réelles du projet.
+
+## 9.1. Demande
+
+Ajouter ou adapter les propriétés nécessaires :
+
+```text
+Demande
+-------
+id
+client_id
+titre
+description
+mode_mise_en_relation
+statut
+created_at
+updated_at
+submitted_at
+published_at
+closed_at
+```
+
+Conserver tous les autres champs métier existants.
+
+Modes de mise en relation :
+
+```text
+DIRECT_SELECTION
+OPEN_APPLICATION
+ASSISTED_MATCHING
+```
+
+## 9.2. Candidature
+
+```text
+Candidature
+-----------
+id
+demande_id
+ingenieur_id
+message
+disponibilite
+date_visite_proposee
+honoraires_indicatifs
+statut
+created_at
+updated_at
+selected_at
+withdrawn_at
+```
+
+Créer les contraintes d'unicité nécessaires pour empêcher les candidatures dupliquées.
+
+## 9.3. Affectation
+
+```text
+Affectation
+-----------
+id
+demande_id
+ingenieur_id
+candidature_id
+origine
+statut
+propose_par_id
+proposed_at
+accepted_at
+refused_at
+expires_at
+cancelled_at
+motif_refus
+```
+
+Origines possibles :
+
+```text
+CLIENT_DIRECT
+CLIENT_APPLICATION
+SYSTEM_RECOMMENDATION
+ADMIN_RECOMMENDATION
+```
+
+Une demande peut avoir plusieurs affectations historiques, mais une seule affectation active ou confirmée simultanément.
+
+## 9.4. Recommandation
+
+```text
+Recommandation
+--------------
+id
+demande_id
+ingenieur_id
+score_global
+score_proximite
+score_experience
+score_disponibilite
+score_compatibilite
+score_evaluation
+score_charge_travail
+raisons
+origine
+created_at
+```
+
+Éviter une table persistante supplémentaire si une architecture existante permet de calculer les recommandations correctement.
+
+Si les recommandations sont conservées, prévoir leur actualisation lorsque les données importantes changent.
+
+## 9.5. Historique
+
+Prévoir un historique des événements métier :
+
+```text
+HistoriqueDemande
+-----------------
+id
+demande_id
+acteur_id
+type_evenement
+ancien_statut
+nouveau_statut
+details
+created_at
+```
+
+Réutiliser le système d'audit existant lorsqu'il est disponible.
+
+---
+
+# 10. Gestion des statuts
+
+Ne pas mélanger les statuts d'une demande, d'une candidature, d'une affectation, d'un devis ou d'un projet.
+
+Adapter les statuts proposés aux statuts existants pour éviter une duplication inutile.
+
+## 10.1. Demande
+
+```text
+DRAFT
+SUBMITTED
+UNDER_REVIEW
+OPEN
+WAITING_SELECTION
+MATCHING
+WAITING_ENGINEER_ACCEPTANCE
+ASSIGNED
+IN_PROSPECTING
+CONVERTED
+REJECTED
+CANCELLED
+```
+
+## 10.2. Candidature
+
+```text
+PENDING
+SELECTED
+CONFIRMED
+REJECTED
+WITHDRAWN
+EXPIRED
+```
+
+## 10.3. Affectation
+
+```text
+PENDING
+ACCEPTED
+REFUSED
+EXPIRED
+CANCELLED
+ENDED
+```
+
+Implémenter les transitions autorisées dans une logique métier centralisée.
+
+Interdire toute transition incohérente, notamment :
+
+- Démarrer la prospection sans affectation confirmée.
+- Candidater à une demande fermée.
+- Affecter deux ingénieurs simultanément.
+- Accepter une affectation expirée.
+- Modifier une demande convertie comme une nouvelle demande.
+- Supprimer une affectation historique pour contourner les règles métier.
+- Convertir une demande en projet plusieurs fois.
+
+---
+
+# 11. Règles métier obligatoires
+
+Appliquer les règles suivantes côté backend, indépendamment des restrictions affichées dans le frontend.
+
+### RB01 — Authentification
+
+Seul un client authentifié peut soumettre une véritable demande de construction.
+
+### RB02 — Visiteur
+
+Le visiteur peut effectuer une simulation publique et consulter les informations publiques autorisées, mais il ne peut pas soumettre de demande réelle.
+
+### RB03 — Vérification des ingénieurs
+
+Seuls les ingénieurs actifs et vérifiés peuvent recevoir des invitations, candidater et prendre en charge des demandes.
+
+### RB04 — Ingénieur unique
+
+Une demande possède au maximum un ingénieur responsable confirmé à un instant donné.
+
+### RB05 — Liberté de sélection
+
+Le client conserve le choix de son ingénieur, sauf délégation explicite à l'administrateur.
+
+### RB06 — Acceptation obligatoire
+
+L'ingénieur doit accepter explicitement la proposition d'affectation.
+
+### RB07 — Concurrence
+
+Plusieurs ingénieurs peuvent candidater, mais un seul peut être confirmé.
+
+Utiliser des transactions PostgreSQL et des contraintes appropriées pour éviter les doubles affectations en cas de requêtes simultanées.
+
+### RB08 — Changement de mode
+
+Le client peut modifier son mode de mise en relation avant la confirmation définitive d'une affectation.
+
+Les invitations et candidatures incompatibles doivent être clôturées proprement et conservées dans l'historique.
+
+### RB09 — Confidentialité
+
+Les données privées du client ne doivent jamais être accessibles à un ingénieur non autorisé.
+
+### RB10 — Expiration
+
+Les invitations, recommandations et sélections provisoires peuvent avoir une durée de validité configurable.
+
+### RB11 — Refus
+
+Un refus d'ingénieur ne constitue pas un refus définitif de la demande.
+
+### RB12 — Annulation
+
+Le client peut annuler sa demande selon son état et les engagements déjà pris.
+
+### RB13 — Traçabilité
+
+Toute action importante doit être historisée.
+
+### RB14 — Devis
+
+Aucun devis technique définitif ne doit être obligatoire pendant la candidature.
+
+### RB15 — Projet
+
+Une demande ne devient un projet validé qu'en respectant les conditions métier existantes relatives aux études, au devis et aux validations.
+
+### RB16 — Remplacement d'ingénieur
+
+Après une prise en charge confirmée, le changement d'ingénieur doit suivre un processus contrôlé.
+
+Conserver les visites, études et devis précédents avec leur auteur et leur historique.
+
+Ne pas transférer automatiquement les responsabilités ni autoriser le nouvel ingénieur à modifier les documents techniques validés par son prédécesseur.
+
+---
+
+# 12. Interface client
+
+Améliorer le tableau de bord client.
+
+Prévoir les sections suivantes, en les intégrant à la navigation existante :
+
+```text
+Tableau de bord
+Mes simulations
+Mes demandes
+Trouver un ingénieur
+Mes devis
+Mes projets
+Notifications
+Paramètres
+```
+
+## Page Mes demandes
+
+Afficher :
+
+- Toutes les demandes.
+- Les brouillons.
+- Les demandes publiées.
+- Les demandes en attente de réponse.
+- Les demandes prises en charge.
+- Les demandes annulées ou clôturées.
+
+Chaque demande doit indiquer :
+
+- Le mode de mise en relation.
+- Son statut.
+- Le nombre de candidatures, si applicable.
+- L'ingénieur sélectionné, si applicable.
+- La date de dernière activité.
+- La prochaine action attendue.
+
+## Détail d'une demande
+
+Prévoir les sections contextuelles suivantes :
+
+```text
+Vue d'ensemble
+Informations
+Candidatures
+Ingénieur
+Recommandations
+Documents
+Historique
+```
+
+Afficher uniquement les sections utiles au mode sélectionné.
+
+Ajouter une timeline métier permettant au client de comprendre facilement la progression de sa demande.
+
+---
+
+# 13. Interface ingénieur
+
+Adapter la navigation existante pour intégrer :
+
+```text
+Tableau de bord
+Opportunités de construction
+Mes candidatures
+Invitations reçues
+Demandes prises en charge
+Visites techniques
+Études de faisabilité
+Devis
+Projets
+Planning
+Notifications
+Profil professionnel
+Paramètres
+```
+
+## Tableau de bord
+
+Afficher les indicateurs réels disponibles :
+
+- Nouvelles opportunités compatibles.
+- Invitations en attente.
+- Candidatures actives.
+- Demandes prises en charge.
+- Visites programmées.
+- Devis en préparation.
+- Projets en cours.
+
+## Profil professionnel
+
+Permettre à l'ingénieur de renseigner les informations nécessaires au matching :
+
+- Compétences.
+- Spécialités.
+- Expérience.
+- Qualifications.
+- Zones d'intervention.
+- Disponibilité.
+- Portfolio.
+- Capacité de prise en charge.
+
+La vérification professionnelle doit rester sous le contrôle de l'administrateur.
+
+---
+
+# 14. Interface administrateur
+
+L'administrateur devient principalement un superviseur de la plateforme.
+
+Adapter les sections existantes pour intégrer :
+
+```text
+Tableau de bord
+Utilisateurs
+Ingénieurs
+Demandes
+Modération
+Candidatures
+Affectations
+Recherche assistée
+Projets
+Référentiels
+Machine Learning
+Statistiques
+Journal d'activité
+Configuration
+```
+
+Il doit pouvoir :
+
+- Vérifier les ingénieurs.
+- Suspendre les comptes problématiques.
+- Consulter les demandes.
+- Modérer les annonces.
+- Identifier les demandes sans candidature.
+- Identifier les demandes sans ingénieur disponible.
+- Consulter les invitations expirées.
+- Proposer des ingénieurs.
+- Superviser les changements d'affectation.
+- Traiter les signalements.
+- Consulter les historiques.
+- Configurer les paramètres de matching et d'expiration.
+
+Ajouter des statistiques calculées à partir des données réelles :
+
+- Nombre de demandes par mode.
+- Nombre de demandes ouvertes.
+- Taux de prise en charge.
+- Délai moyen de prise en charge.
+- Nombre moyen de candidatures.
+- Taux d'acceptation des invitations.
+- Demandes sans réponse.
+- Taux de conversion en projet.
+
+---
+
+# 15. Notifications
+
+Réutiliser et compléter le système de notifications existant.
+
+Prévoir les événements suivants :
+
+| Événement | Destinataire |
+|---|---|
+| Nouvelle invitation | Ingénieur |
+| Invitation acceptée | Client |
+| Invitation refusée | Client |
+| Demande publiée | Client |
+| Opportunité compatible | Ingénieur |
+| Nouvelle candidature | Client |
+| Candidature sélectionnée | Ingénieur |
+| Candidature refusée | Ingénieur |
+| Confirmation de prise en charge | Client et ingénieur |
+| Invitation expirée | Client et ingénieur |
+| Recommandations disponibles | Client |
+| Demande nécessitant une intervention | Administrateur |
+| Annonce clôturée | Candidats concernés |
+| Demande annulée | Utilisateurs concernés |
+
+Utiliser les canaux de notification déjà configurés dans l'application.
+
+Éviter les notifications dupliquées.
+
+Chaque notification doit rediriger vers la ressource correspondante après vérification des permissions.
+
+---
+
+# 16. API Backend
+
+Analyser les routes actuelles avant d'ajouter ou de modifier des endpoints.
+
+Les routes suivantes constituent une proposition fonctionnelle à adapter aux conventions existantes.
+
+## Demandes
+
+```http
+GET    /api/demandes
+POST   /api/demandes
+GET    /api/demandes/{id}
+PATCH  /api/demandes/{id}
+POST   /api/demandes/{id}/submit
+POST   /api/demandes/{id}/cancel
+POST   /api/demandes/{id}/change-mode
+```
+
+## Annuaire des ingénieurs
+
+```http
+GET    /api/ingenieurs
+GET    /api/ingenieurs/{id}/profil-public
+```
+
+## Affectations
+
+```http
+GET    /api/affectations
+POST   /api/demandes/{id}/affectations
+POST   /api/affectations/{id}/accept
+POST   /api/affectations/{id}/refuse
+POST   /api/affectations/{id}/cancel
+```
+
+## Opportunités
+
+```http
+GET    /api/opportunites
+GET    /api/opportunites/{id}
+POST   /api/opportunites/{id}/apply
+POST   /api/opportunites/{id}/favorite
+DELETE /api/opportunites/{id}/favorite
+```
+
+## Candidatures
+
+```http
+GET    /api/candidatures/me
+GET    /api/demandes/{id}/candidatures
+PATCH  /api/candidatures/{id}
+POST   /api/candidatures/{id}/select
+POST   /api/candidatures/{id}/reject
+POST   /api/candidatures/{id}/withdraw
+```
+
+## Matching
+
+```http
+GET    /api/demandes/{id}/recommendations
+POST   /api/demandes/{id}/recommendations/refresh
+POST   /api/demandes/{id}/recommendations/{ingenieur_id}/select
+```
+
+## Administration
+
+```http
+GET    /api/admin/demandes
+POST   /api/admin/demandes/{id}/approve
+POST   /api/admin/demandes/{id}/reject
+POST   /api/admin/demandes/{id}/recommend
+GET    /api/admin/affectations
+GET    /api/admin/matching/statistics
+GET    /api/admin/matching/settings
+PATCH  /api/admin/matching/settings
+```
+
+Utiliser :
+
+- Des schémas Pydantic adaptés.
+- Des services métier réutilisables.
+- Des transactions.
+- Des validations strictes.
+- Des réponses HTTP cohérentes.
+- Une pagination côté serveur.
+- Des filtres sécurisés.
+- Des opérations idempotentes lorsque nécessaire.
+
+Ne pas exposer directement les objets SQLAlchemy contenant des propriétés privées.
+
+---
+
+# 17. Sécurité et permissions
+
+Implémenter un contrôle d'accès strict au niveau des ressources.
+
+| Action | Visiteur | Client | Ingénieur | Admin |
+|---|---|---|---|---|
+| Simulation publique | Oui | Oui | Selon existant | Oui |
+| Consulter les profils publics | Oui | Oui | Oui | Oui |
+| Créer une demande réelle | Non | Oui | Non | Non |
+| Consulter ses demandes | Non | Oui | Si autorisé | Oui |
+| Consulter les opportunités | Non | Non | Oui, si vérifié | Oui |
+| Candidater | Non | Non | Oui | Non |
+| Sélectionner un candidat | Non | Oui, propriétaire | Non | Sur délégation |
+| Recommander un ingénieur | Non | Non | Non | Oui |
+| Accepter une affectation | Non | Non | Oui, destinataire | Non |
+| Modérer une annonce | Non | Non | Non | Oui |
+| Accéder aux données techniques privées | Non | Ses ressources | Si autorisé | Selon permissions |
+
+Vérifier notamment :
+
+- RBAC.
+- Autorisation au niveau de chaque objet.
+- Protection contre les accès IDOR.
+- Validation des fichiers téléversés.
+- Protection contre les soumissions répétées.
+- Limitation des requêtes abusives.
+- Protection des données personnelles.
+- Journalisation des actions sensibles.
+
+Ne jamais se contenter de masquer un bouton côté frontend pour sécuriser une action.
+
+---
+
+# 18. Intégration avec les modules existants
+
+Les trois modes doivent converger vers la même entité d'affectation confirmée et le même processus de prospection.
+
+Vérifier la compatibilité avec :
+
+- Les visites techniques.
+- Les études de faisabilité.
+- Le modèle ML01 pour les estimations de coût.
+- Le modèle ML02 pour les estimations de durée.
+- Le modèle ML03 pour les estimations de matériaux.
+- Les devis.
+- Le catalogue des prestations.
+- Les étapes de construction.
+- Les tâches.
+- Les dépendances.
+- Le diagramme de Gantt.
+- Le calendrier.
+- Le suivi de chantier.
+- Les matériaux utilisés.
+- Les photos et journaux.
+- La réception.
+- La clôture du projet.
+
+Ne pas modifier les datasets ni réentraîner les modèles ML dans le cadre de cette mission.
+
+Conserver les mécanismes de secours existants lorsque les prédictions ML sont indisponibles.
+
+---
+
+# 19. Design UX/UI
+
+Conserver l'identité visuelle actuelle d'IOLTY.
+
+Respecter :
+
+- Le design system existant.
+- Les couleurs existantes.
+- La typographie.
+- Le logo.
+- Les composants partagés.
+- La navigation.
+- Les thèmes disponibles.
+- Les conventions de responsive design.
+
+Adopter une interface moderne, professionnelle et minimaliste.
+
+Utiliser des animations légères pour :
+
+- La sélection des modes.
+- Les transitions entre étapes.
+- L'apparition des candidatures.
+- Les changements de statut.
+- Les confirmations d'action.
+- Les résultats des recommandations.
+
+Prévoir systématiquement :
+
+- Loading states.
+- Skeleton loaders.
+- Empty states.
+- Error states.
+- Messages de validation.
+- Confirmations d'actions sensibles.
+- Recherche et filtrage.
+- Pagination.
+- Accessibilité clavier.
+- Compatibilité mobile, tablette et ordinateur.
+
+Ne pas introduire de dépendance graphique majeure sans nécessité.
+
+Ne pas refaire l'ensemble de l'interface.
+
+---
+
+# 20. Tests obligatoires
+
+Implémenter ou compléter les tests unitaires, d'intégration et de parcours utilisateur.
+
+## Mode A
+
+- Sélection directe d'un ingénieur.
+- Acceptation.
+- Refus.
+- Expiration.
+- Nouvelle sélection.
+- Tentative de sélection d'un ingénieur non vérifié.
+
+## Mode B
+
+- Publication d'une demande.
+- Modération.
+- Consultation des opportunités.
+- Soumission d'une candidature.
+- Tentative de candidature dupliquée.
+- Comparaison des candidats.
+- Sélection d'un candidat.
+- Confirmation définitive.
+- Refus du candidat sélectionné.
+- Réouverture de l'annonce.
+- Fermeture après confirmation.
+
+## Mode C
+
+- Recherche des ingénieurs compatibles.
+- Calcul des scores.
+- Gestion des données manquantes.
+- Classement des recommandations.
+- Sélection d'un ingénieur recommandé.
+- Absence de résultat.
+- Intervention administrative.
+
+## Sécurité et intégrité
+
+- Accès aux demandes d'un autre client.
+- Accès aux données privées depuis une annonce.
+- Candidature d'un ingénieur suspendu.
+- Acceptation par un ingénieur non destinataire.
+- Double affectation simultanée.
+- Affectation expirée.
+- Modification non autorisée d'un statut.
+- Double conversion d'une demande en projet.
+
+## Non-régression
+
+Vérifier que les fonctionnalités suivantes restent opérationnelles :
+
+- Authentification.
+- Simulation publique.
+- Visite technique.
+- Étude de faisabilité.
+- Prédictions ML.
+- Création des devis.
+- Validation des devis.
+- Création des projets.
+- Planification.
+- Suivi de chantier.
+- Notifications.
+
+Exécuter réellement les tests disponibles, le linting, la vérification TypeScript et les builds.
+
+Ne pas déclarer un test réussi s'il n'a pas été exécuté.
+
+---
+
+# 21. Migration des données existantes
+
+Créer des migrations Alembic compatibles avec la base de données actuelle.
+
+Ne supprimer aucune donnée existante.
+
+Pour les anciennes demandes :
+
+- Identifier leur mode de traitement à partir des informations historiques disponibles.
+- Associer les affectations existantes au nouveau fonctionnement.
+- Préserver les ingénieurs déjà responsables.
+- Préserver les statuts des demandes et projets en cours.
+- Ne pas rouvrir automatiquement les anciennes demandes.
+- Ne pas renvoyer d'anciennes notifications.
+- Ne pas créer de candidatures fictives.
+
+Si le mode historique ne peut pas être déterminé, utiliser une stratégie de migration explicite préservant le comportement existant.
+
+Vérifier les contraintes, les index, les clés étrangères et la possibilité de revenir à la version précédente lorsque cela est raisonnablement réalisable.
+
+---
+
+# 22. Contraintes importantes
+
+- Ne pas reconstruire entièrement l'application.
+- Ne pas changer la stack technique.
+- Ne pas supprimer les fonctionnalités existantes.
+- Ne pas modifier le fonctionnement des modèles ML sans nécessité.
+- Ne pas introduire de paiement en ligne.
+- Ne pas introduire de commission commerciale.
+- Ne pas introduire de système multi-entreprises dans cette version.
+- Ne pas créer de données fictives en production.
+- Ne pas utiliser de logique métier exclusivement côté frontend.
+- Ne pas casser les routes existantes sans migration appropriée.
+- Ne pas désactiver les contrôles de sécurité pour faire passer les tests.
+- Ne pas laisser de boutons non fonctionnels.
+- Ne pas livrer uniquement des maquettes.
+- Ne pas effectuer de déploiement en production sans autorisation.
+- Ne pas exposer les secrets et identifiants de connexion.
+
+Privilégier une solution simple, maintenable, évolutive et réellement fonctionnelle.
+
+---
+
+# 23. Méthode d'exécution
+
+Procéder dans cet ordre :
+
+### Phase 1 — Analyse
+
+Auditer le code existant, les données, les fonctionnalités et les dépendances.
+
+### Phase 2 — Conception
+
+Définir les changements nécessaires, les relations de données, les workflows et les transitions.
+
+### Phase 3 — Backend
+
+Implémenter les modèles, migrations, services, permissions, routes et règles métier.
+
+### Phase 4 — Frontend
+
+Implémenter les formulaires, les trois modes de mise en relation, les opportunités, les candidatures, les recommandations et les interfaces de supervision.
+
+### Phase 5 — Intégration
+
+Connecter les fonctionnalités au processus existant de prospection et de construction.
+
+### Phase 6 — Validation
+
+Exécuter les migrations sur un environnement approprié, les tests, les vérifications statiques et les builds.
+
+### Phase 7 — Documentation
+
+Mettre à jour la documentation technique et fonctionnelle.
+
+Ne pas s'arrêter après la phase d'analyse. Procéder à l'implémentation effective.
+
+Pour les décisions techniques mineures, utiliser les conventions existantes et documenter les choix effectués.
+
+---
+
+# 24. Livrables attendus
+
+À la fin de l'implémentation, fournir :
+
+1. Un résumé de l'audit initial.
+2. Les incohérences métier identifiées et corrigées.
+3. Le nouveau fonctionnement des trois modes.
+4. Le diagramme du workflow métier.
+5. Les modifications du modèle relationnel.
+6. Les migrations Alembic.
+7. La liste des routes API ajoutées ou modifiées.
+8. La liste des fichiers frontend et backend modifiés.
+9. Les règles de sécurité implémentées.
+10. Les résultats réels des tests.
+11. Les résultats des builds.
+12. Les limitations restantes.
+13. Les instructions nécessaires pour lancer et tester les fonctionnalités.
+14. Un guide de validation manuelle pour chaque rôle.
+
+---
+
+# 25. Critères d'acceptation finale
+
+La mission est considérée comme terminée lorsque :
+
+- Le client peut choisir l'un des trois modes de mise en relation.
+- Le client peut sélectionner directement un ingénieur.
+- Le client peut publier une demande.
+- Les ingénieurs vérifiés peuvent consulter les opportunités et candidater.
+- Le client peut comparer et sélectionner les candidats.
+- Le système peut recommander des ingénieurs pertinents.
+- L'administrateur peut assister les clients lorsque nécessaire.
+- L'ingénieur doit obligatoirement confirmer sa prise en charge.
+- Une seule affectation responsable peut être confirmée par demande.
+- Les refus et expirations sont correctement gérés.
+- Les notifications fonctionnent.
+- Les permissions et la confidentialité sont respectées.
+- Les trois modes convergent vers le processus existant de prospection.
+- Les anciens modules restent fonctionnels.
+- Les migrations préservent les données.
+- Le frontend et le backend compilent correctement.
+- Les tests nécessaires sont exécutés.
+
+Commence immédiatement par analyser le projet existant, puis implémente l'ensemble des fonctionnalités nécessaires en respectant ces exigences.
+
+
+jjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjj
+
+devis 
+
+# Refonte du module d'élaboration des devis — IOLTY
+
+## Objectif
+
+Refondre l'interface d'élaboration des devis existante en adoptant un éditeur professionnel sur une seule page, inspiré de Tolteck et Obat.
+
+Ne pas utiliser un formulaire à plusieurs étapes. L'ensemble du devis doit être éditable depuis une interface unique.
+
+## 1. Analyse préalable
+
+- Analyser le frontend, le backend, les modèles de données et les API existantes.
+- Réutiliser les composants, services et entités existants.
+- Éviter la duplication des fonctionnalités.
+- Préserver les règles métier et les permissions existantes.
+- Ne pas modifier les autres modules sans nécessité.
+
+## 2. En-tête de l'éditeur
+
+Afficher :
+
+- Référence et version du devis.
+- Intitulé du projet.
+- Informations du client.
+- Localisation et surface habitable.
+- Ingénieur responsable.
+- Statut du devis.
+- État de la sauvegarde automatique.
+
+Prévoir les actions suivantes :
+
+- Enregistrer.
+- Importer les estimations ML.
+- Prévisualiser le PDF.
+- Télécharger le PDF.
+- Valider et transmettre au client.
+
+## 3. Gestion des lots
+
+Organiser les prestations dans des sections dépliables et repliables.
+
+Proposer les six lots suivants :
+
+1. Études et conception.
+2. Fondations et terrassement.
+3. Gros œuvre.
+4. Second œuvre.
+5. Finitions.
+6. Réception et clôture.
+
+Chaque lot doit afficher son intitulé, son nombre de prestations et son sous-total HT.
+
+Permettre l'ajout, la suppression, la modification, la duplication et la réorganisation des lots.
+
+## 4. Tableau des prestations
+
+Créer un tableau dynamique avec les colonnes suivantes :
+
+- Numéro.
+- Désignation.
+- Description technique.
+- Unité.
+- Quantité.
+- Prix unitaire HT.
+- Remise.
+- Total HT.
+- Actions.
+
+La désignation et la description peuvent être regroupées visuellement dans une même cellule.
+
+Permettre la modification directe des cellules, sans ouvrir systématiquement une fenêtre modale.
+
+Le menu d'actions de chaque ligne doit permettre de modifier, dupliquer, déplacer ou supprimer la prestation.
+
+Prévoir la réorganisation des lignes par glisser-déposer.
+
+## 5. Catalogue des prestations
+
+Ajouter un panneau latéral permettant de consulter le catalogue sans quitter l'éditeur.
+
+Ce panneau doit proposer :
+
+- Recherche instantanée.
+- Filtrage par lot.
+- Affichage de la désignation, de l'unité et du prix unitaire.
+- Sélection multiple.
+- Insertion des prestations dans le lot actif.
+
+Les informations du catalogue doivent être copiées dans les lignes du devis afin de préserver les prix historiques.
+
+Permettre également l'ajout de prestations personnalisées.
+
+## 6. Assistance intelligente
+
+Exploiter les résultats ML disponibles ainsi que les informations de l'étude de faisabilité pour proposer des quantités et des prestations lorsque les données et les règles métier le permettent.
+
+Afficher la provenance des quantités proposées : ML, calcul technique ou saisie manuelle.
+
+Ne jamais remplacer automatiquement les modifications de l'ingénieur.
+
+Présenter les propositions avant leur insertion dans le devis.
+
+Si les modèles ML sont indisponibles, conserver toutes les fonctionnalités de création manuelle.
+
+La validation de l'ingénieur reste obligatoire.
+
+## 7. Calcul financier
+
+Recalculer automatiquement :
+
+- Montant brut de chaque prestation.
+- Remise par prestation.
+- Montant net HT de chaque prestation.
+- Sous-total de chaque lot.
+- Total HT avant remise globale.
+- Remise globale.
+- Total net HT.
+- TVA applicable.
+- Total TTC.
+
+Formule d'une prestation :
+
+Total HT = Quantité × Prix unitaire HT × (1 − Remise / 100).
+
+Utiliser Decimal côté backend et éviter les erreurs d'arrondi liées aux nombres flottants.
+
+Le backend doit vérifier et recalculer les montants avant chaque validation définitive.
+
+## 8. Conditions commerciales
+
+Intégrer directement dans l'éditeur une section repliable contenant :
+
+- Date d'émission.
+- Durée de validité.
+- Délais prévisionnels.
+- Modalités de paiement.
+- Échéancier de paiement.
+- Conditions générales.
+- Conditions particulières.
+- Prestations exclues.
+- Observations.
+
+## 9. Prévisualisation et génération PDF
+
+Prévoir un mode édition et un mode aperçu PDF.
+
+Le PDF doit contenir :
+
+- Identité de l'entreprise.
+- Informations du client.
+- Informations du projet.
+- Référence et version du devis.
+- Lots et prestations détaillés.
+- Récapitulatif financier.
+- Montant total en toutes lettres.
+- Modalités de paiement.
+- Conditions commerciales.
+- Espaces de validation et de signature.
+- Pied de page et pagination.
+
+Ne pas afficher les coûts internes, les marges commerciales ou les informations techniques confidentielles.
+
+## 10. Sauvegarde et cycle de vie
+
+Mettre en place une sauvegarde automatique avec debounce et indication visuelle de son état.
+
+Respecter les statuts métier existants et couvrir les états suivants :
+
+- Brouillon.
+- Validé par l'ingénieur.
+- Transmis.
+- Accepté.
+- Refusé.
+- Expiré.
+
+Un devis transmis ne doit pas être modifié directement. Toute révision doit créer une nouvelle version.
+
+L'acceptation du devis par le client doit déclencher la création du projet selon le processus métier existant, sans créer de doublon.
+
+## 11. Design UI/UX
+
+Adopter une interface moderne, minimaliste et professionnelle.
+
+- Couleur principale : #0A7C6E.
+- Couleur secondaire : #F59E0B.
+- Couleur d'accent : #FF6B35.
+- Fond : #FAFAFA.
+- Police : Inter ou police existante.
+- Menu principal horizontal.
+- Bordures fines.
+- Aucun dégradé.
+- Tableaux compacts.
+- Animations discrètes.
+- Compatibilité mode clair et sombre.
+- Interface responsive.
+- Récapitulatif financier toujours accessible.
+
+Éviter les grandes cartes inutiles et les fenêtres modales répétitives. Privilégier l'édition directe et les panneaux latéraux.
+
+## 12. Contraintes techniques
+
+Respecter la stack existante :
+
+- React et TypeScript.
+- Tailwind CSS.
+- TanStack Query.
+- React Hook Form et Zod lorsque pertinent.
+- FastAPI.
+- SQLAlchemy.
+- Pydantic.
+- PostgreSQL.
+- Alembic pour les migrations nécessaires.
+
+Implémenter les fonctionnalités frontend et backend, les validations, les permissions et les tests.
+
+Ne pas utiliser de données fictives dans la version finale.
+
+## 13. Critères d'acceptation
+
+L'ingénieur doit pouvoir élaborer un devis complet depuis une seule page, ajouter des prestations depuis le catalogue ou manuellement, modifier les quantités et les prix, consulter les montants recalculés instantanément, prévisualiser le PDF et transmettre le devis au client.
+
+Le processus doit rester entièrement fonctionnel lorsque les modèles ML sont indisponibles.
+
+À la fin de l'implémentation, fournir un récapitulatif des modifications, des migrations, des API, des tests réalisés et des éventuelles limitations.
+
+lllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll
+
+devis avec les predicitons ML 
+
+# IOLTY — Intégration hybride des modèles ML dans l'élaboration des devis
+
+## 1. Objectif général
+
+Mettre en place un système hybride d'élaboration des devis combinant :
+
+- Les prédictions des modèles Machine Learning existants.
+- Les règles de calcul métier.
+- Le catalogue des prestations.
+- Les métrés techniques.
+- L'intervention manuelle de l'ingénieur.
+
+Le système ne doit jamais dépendre exclusivement des modèles ML.
+
+Les prédictions constituent une aide à la décision et une base d'initialisation du devis. L'ingénieur conserve le contrôle intégral des données finales.
+
+Principe fondamental : **le ML propose, l'ingénieur dispose, le système calcule et le client valide.**
+
+## 2. Analyse préalable du projet
+
+Avant toute implémentation :
+
+- Analyser l'architecture actuelle du frontend et du backend.
+- Identifier les six modèles ML existants.
+- Vérifier leurs véritables entrées, sorties, unités et périmètres de prédiction.
+- Identifier les modèles SQLAlchemy, les schémas Pydantic, les services et les endpoints existants.
+- Analyser le catalogue des prestations.
+- Analyser les relations entre demandes, études de faisabilité, devis et projets.
+- Identifier les fonctionnalités déjà implémentées.
+- Réutiliser les composants existants.
+- Éviter toute duplication de logique métier.
+
+Ne pas supposer qu'un modèle prédit une valeur si cette sortie n'existe pas réellement dans son contrat d'inférence.
+
+Ne pas réentraîner les modèles ML dans le cadre de cette tâche.
+
+## 3. Exploitation des modèles ML
+
+Intégrer les modèles selon leurs responsabilités réelles, en prenant comme référence la répartition suivante :
+
+| Modèle | Responsabilité attendue |
+|---|---|
+| ML01 | Estimation du budget global |
+| ML02 | Estimation de la durée globale |
+| ML03 | Estimation des quantités globales de matériaux |
+| ML04 | Estimation de la durée des étapes |
+| ML05 | Estimation de la durée ou de la charge de travail des tâches |
+| ML06 | Estimation des matériaux par tâche |
+
+Vérifier cette répartition dans le code existant avant de l'appliquer.
+
+Les modèles ML01, ML02 et ML03 doivent principalement alimenter l'estimation initiale du devis.
+
+Les modèles ML04, ML05 et ML06 peuvent enrichir le chiffrage détaillé et préparer la planification du chantier lorsque leurs sorties sont compatibles.
+
+Ne pas confondre :
+
+- Une quantité de matériaux.
+- Une quantité d'ouvrage.
+- Une durée d'exécution.
+- Une charge de travail en heures-personnes.
+- Un coût de revient.
+- Un prix de vente.
+
+Ne pas convertir arbitrairement une quantité globale de matériaux en quantité de prestation sans règle technique fiable.
+
+## 4. Séparation des prédictions et des données métier
+
+Mettre en place une séparation stricte entre trois niveaux de données.
+
+### Niveau 1 — Prédictions originales
+
+Conserver les résultats originaux des modèles sans modification.
+
+Enregistrer, lorsque disponible :
+
+- Identifiant de la prédiction.
+- Modèle utilisé.
+- Version du modèle.
+- Données d'entrée.
+- Résultats de prédiction.
+- Unités.
+- Périmètre des travaux concernés.
+- Date de prédiction.
+- Statut de l'inférence.
+- Indicateurs de fiabilité réellement disponibles.
+- Référence de l'étude de faisabilité.
+
+Une correction manuelle ne doit jamais écraser une prédiction originale.
+
+### Niveau 2 — Proposition initiale
+
+Construire une proposition de devis à partir :
+
+- Des résultats ML disponibles.
+- Du catalogue des prestations.
+- Des caractéristiques du projet.
+- Des métrés techniques.
+- Des règles métier.
+- Des modèles de devis existants, si disponibles.
+
+La proposition doit être prévisualisée avant son insertion dans le devis.
+
+### Niveau 3 — Devis commercial
+
+Le devis commercial contient uniquement les valeurs retenues par l'ingénieur.
+
+Toutes les lignes du brouillon doivent être modifiables indépendamment des prédictions originales.
+
+Le montant final doit être calculé à partir des prestations effectivement retenues, et non du budget prédit par ML01.
+
+## 5. Modes d'élaboration du devis
+
+Proposer trois modes de création :
+
+### Mode manuel
+
+Créer un devis vierge.
+
+L'ingénieur sélectionne les lots, ajoute les prestations et renseigne les quantités et les prix.
+
+### Mode modèle de devis
+
+Initialiser le devis à partir d'un modèle réutilisable, si cette fonctionnalité existe ou peut être intégrée sans complexité excessive.
+
+### Mode assisté par ML
+
+Exploiter les prédictions disponibles pour proposer des prestations et des quantités.
+
+Les trois modes doivent conduire au même éditeur de devis.
+
+Aucune restriction fonctionnelle ne doit être imposée selon le mode choisi.
+
+## 6. Génération intelligente du devis
+
+Créer ou adapter un service de génération de devis chargé de :
+
+1. Récupérer les informations de l'étude de faisabilité validée.
+2. Vérifier la disponibilité des modèles.
+3. Récupérer ou exécuter les prédictions nécessaires.
+4. Identifier les prestations pertinentes dans le catalogue.
+5. Appliquer les règles de calcul technique.
+6. Proposer les quantités compatibles.
+7. Récupérer les prix unitaires.
+8. Organiser les prestations par lots.
+9. Identifier les données manquantes.
+10. Présenter la proposition à l'ingénieur.
+
+Ne pas inventer de quantités, de prix ou de prestations lorsque les données nécessaires sont indisponibles.
+
+Une quantité inconnue doit être représentée comme non renseignée, et non comme une prédiction égale à zéro.
+
+L'ingénieur doit pouvoir sélectionner tout ou partie des propositions avant leur insertion.
+
+## 7. Éditeur de devis sur une seule page
+
+Conserver l'architecture d'interface précédemment retenue, inspirée des logiciels professionnels de devis du bâtiment.
+
+L'éditeur doit contenir :
+
+- Un en-tête avec les informations du projet et du client.
+- Des lots dépliables et repliables.
+- Un tableau dynamique des prestations.
+- Un panneau de consultation du catalogue.
+- Un panneau d'assistance ML.
+- Un récapitulatif financier permanent.
+- Une section des conditions commerciales.
+- Un mode de prévisualisation PDF.
+
+### Colonnes du tableau
+
+| Colonne | Comportement |
+|---|---|
+| N° | Numérotation automatique |
+| Désignation | Modifiable |
+| Description | Modifiable |
+| Unité | Modifiable avec validation |
+| Quantité | Modifiable |
+| Prix unitaire HT | Modifiable |
+| Remise | Modifiable |
+| Total HT | Calcul automatique |
+| Source | Information interne |
+| Actions | Modifier, dupliquer, déplacer, supprimer |
+
+La source des données et les informations ML doivent rester internes à l'ingénieur.
+
+Ne pas les afficher dans le PDF commercial destiné au client.
+
+## 8. Modification des données après prédiction
+
+Permettre à l'ingénieur de :
+
+- Modifier une quantité prédite.
+- Modifier une quantité calculée.
+- Modifier un prix unitaire.
+- Modifier une désignation.
+- Modifier une description technique.
+- Modifier une unité avec contrôle de cohérence.
+- Ajouter une remise.
+- Supprimer une prestation.
+- Dupliquer une prestation.
+- Déplacer une prestation vers un autre lot.
+- Ajouter une prestation du catalogue.
+- Ajouter une prestation personnalisée.
+- Ajouter un lot personnalisé.
+- Modifier les délais prévisionnels.
+- Compléter les informations manquantes.
+
+Toutes ces opérations doivent être possibles sans nouvelle exécution obligatoire des modèles ML.
+
+Chaque modification financière doit entraîner un recalcul automatique des montants.
+
+## 9. Gestion des prestations non couvertes par le ML
+
+Cette fonctionnalité est obligatoire.
+
+Une prestation doit pouvoir exister sans être associée à une prédiction.
+
+Exemples :
+
+- Construction d'une piscine.
+- Installation solaire.
+- Construction d'une clôture.
+- Installation d'un système de vidéosurveillance.
+- Aménagement paysager.
+- Installation d'une cuisine équipée.
+- Construction d'un garage.
+- Installation d'un système de récupération d'eau.
+
+Pour chaque prestation personnalisée, permettre de renseigner :
+
+- Lot.
+- Désignation.
+- Description.
+- Unité.
+- Quantité.
+- Prix unitaire HT.
+- Remise.
+- Observations.
+- Ressources nécessaires, si disponibles.
+- Durée prévisionnelle, si disponible.
+
+Les prestations personnalisées doivent être traitées exactement comme les autres prestations pour les calculs financiers, la génération PDF et la validation du devis.
+
+L'identifiant de prédiction ML doit être nullable.
+
+L'identifiant de prestation du catalogue doit également être nullable lorsque la ligne est entièrement personnalisée.
+
+Ne jamais obliger l'ingénieur à créer une nouvelle classe de prédiction ou à réentraîner un modèle pour ajouter une prestation.
+
+## 10. Gestion de la provenance des données
+
+Introduire une gestion de la provenance des valeurs.
+
+Sources possibles :
+
+- `ML` : valeur directement prédite.
+- `CALCULATED` : valeur obtenue par une règle métier.
+- `CATALOG` : valeur récupérée du catalogue.
+- `MANUAL` : valeur renseignée manuellement.
+
+La provenance doit être gérée au niveau des champs pertinents, et non uniquement au niveau de la prestation.
+
+Une prestation peut avoir :
+
+- Une désignation provenant du catalogue.
+- Une quantité provenant du ML.
+- Un prix provenant du catalogue.
+- Une remise renseignée manuellement.
+
+Conserver la valeur initiale, la valeur retenue et la provenance actuelle lorsque cela est pertinent.
+
+Exemple de quantité corrigée :
+
+```json
+{
+  "designation": "Pose de couverture",
+  "unite": "m2",
+  "quantite": {
+    "valeur_initiale": 145,
+    "valeur_retenue": 160,
+    "source_initiale": "ML",
+    "source_actuelle": "MANUAL",
+    "prediction_id": 42,
+    "modele": "ML03",
+    "modifie_manuellement": true
+  },
+  "prix_unitaire_ht": {
+    "valeur": 55000,
+    "source": "CATALOG"
+  },
+  "remise": 0,
+  "total_ht": 8800000
+}
+```
+
+Exemple de prestation hors ML :
+
+```json
+{
+  "designation": "Installation solaire",
+  "unite": "forfait",
+  "quantite": {
+    "valeur_initiale": null,
+    "valeur_retenue": 1,
+    "source_initiale": "MANUAL",
+    "source_actuelle": "MANUAL",
+    "prediction_id": null,
+    "modele": null
+  },
+  "prix_unitaire_ht": {
+    "valeur": 6500000,
+    "source": "MANUAL"
+  },
+  "remise": 0,
+  "total_ht": 6500000
+}
+```
+
+Ces structures JSON sont illustratives. Adapter leur implémentation aux modèles de données existants.
+
+## 11. Gestion des nouvelles prédictions
+
+Lorsque les caractéristiques techniques du projet changent, permettre à l'ingénieur de relancer les modèles concernés.
+
+Exemples :
+
+- Modification de la surface habitable.
+- Modification du nombre de niveaux.
+- Modification du type de fondation.
+- Modification du matériau principal.
+- Modification du type de toiture.
+- Modification du standing.
+
+Une nouvelle prédiction doit créer un nouvel enregistrement de prédiction.
+
+Ne jamais remplacer automatiquement le devis existant.
+
+Présenter un tableau comparatif contenant :
+
+- Valeur initialement proposée.
+- Valeur actuellement retenue.
+- Nouvelle valeur proposée.
+- Écart absolu.
+- Écart relatif, lorsque pertinent.
+- Source actuelle.
+- Action d'application.
+
+Permettre à l'ingénieur de :
+
+- Conserver la valeur actuelle.
+- Appliquer la nouvelle proposition.
+- Saisir une autre valeur.
+- Sélectionner plusieurs propositions à appliquer.
+
+Préserver systématiquement les prestations ajoutées manuellement.
+
+Ne pas réintroduire automatiquement les prestations supprimées par l'ingénieur.
+
+Signaler les prédictions devenues obsolètes lorsque leurs données d'entrée ont changé.
+
+## 12. Gestion des matériaux
+
+Séparer :
+
+- Les quantités globales prédites.
+- Les quantités techniques calculées.
+- Les quantités supplémentaires.
+- Les quantités retenues.
+- Les quantités réellement utilisées pendant le chantier.
+
+Exemple :
+
+- Ciment prédit pour la maison : 450 sacs.
+- Ciment supplémentaire pour une clôture : 40 sacs.
+- Quantité totale retenue : 490 sacs.
+
+Cette addition est autorisée uniquement si la clôture n'est pas déjà incluse dans le périmètre de la prédiction initiale.
+
+Éviter tout double comptage entre ML03 et ML06.
+
+Lorsque des quantités détaillées par tâche sont disponibles, les agréger et les comparer à l'estimation globale sans additionner automatiquement les deux estimations.
+
+Les besoins en matériaux doivent rester distincts des lignes commerciales du devis.
+
+## 13. Gestion de la durée et de la main-d'œuvre
+
+Conserver la durée globale prédite par ML02 comme référence.
+
+Permettre à l'ingénieur de modifier la durée retenue.
+
+Pour les prestations supplémentaires, permettre de renseigner :
+
+- Durée prévisionnelle.
+- Nombre d'ouvriers.
+- Qualifications nécessaires.
+- Charge de travail.
+- Coût de main-d'œuvre.
+- Dépendances avec les autres travaux.
+
+Ne pas additionner systématiquement les durées des prestations.
+
+Tenir compte des travaux parallèles, des dépendances et du calendrier de travail lors de la planification.
+
+Si ML05 prédit des heures-personnes, utiliser ces valeurs pour calculer la durée théorique selon les ressources affectées.
+
+Si ML05 prédit une durée d'exécution, ne pas la traiter comme une charge de travail sans conversion justifiée.
+
+## 14. Calcul financier déterministe
+
+Tous les calculs financiers doivent être réalisés par des règles métier indépendantes des modèles ML.
+
+Calculer automatiquement :
+
+- Montant brut de chaque prestation.
+- Remise par prestation.
+- Montant net HT.
+- Sous-total de chaque lot.
+- Total brut HT.
+- Total des remises.
+- Remise globale.
+- Total net HT.
+- TVA applicable.
+- Total TTC.
+
+Formules :
+
+Montant brut = Quantité × Prix unitaire HT.
+
+Montant net HT = Montant brut − Remise.
+
+Total net HT = Somme des montants nets HT − Remise globale.
+
+Total TTC = Total net HT + TVA applicable.
+
+Utiliser Decimal côté backend et une gestion cohérente des arrondis.
+
+Le backend doit rester la source de vérité pour tous les montants financiers.
+
+Le frontend doit uniquement fournir un recalcul immédiat pour améliorer l'expérience utilisateur.
+
+Ne jamais forcer le montant final du devis à correspondre au budget prédit par ML01.
+
+## 15. Comparaison avec les prédictions
+
+Ajouter un panneau interne d'analyse de cohérence.
+
+Afficher :
+
+- Budget global prédit.
+- Montant du devis élaboré.
+- Écart financier.
+- Écart relatif.
+- Durée globale prédite.
+- Durée retenue.
+- Prestations supplémentaires.
+- Quantités corrigées.
+- Données manquantes.
+- Prédictions obsolètes.
+
+Comparer uniquement des montants ayant le même périmètre et la même base fiscale.
+
+Lorsqu'une prestation supplémentaire n'est pas couverte par la prédiction, distinguer son montant dans l'analyse.
+
+Les seuils d'alerte doivent être configurables.
+
+Un écart important doit générer un avertissement et non un blocage automatique du devis.
+
+## 16. Adaptation de la base de données
+
+Analyser les entités existantes avant toute migration.
+
+Prévoir les responsabilités suivantes, sans imposer de nouveaux noms de tables si des équivalents existent déjà :
+
+### Prédiction ML
+
+Stocker les entrées, les résultats, la version du modèle et les métadonnées de prédiction.
+
+### Devis
+
+Stocker les informations commerciales, le statut, la version, les conditions et les totaux.
+
+### Lot de devis
+
+Organiser les prestations par catégories de travaux.
+
+### Prestation de catalogue
+
+Stocker les prestations réutilisables et leurs tarifs de référence.
+
+### Ligne de devis
+
+Stocker les valeurs commerciales retenues, les références facultatives au catalogue et aux prédictions, ainsi que la provenance des données.
+
+### Historique des modifications
+
+Conserver les modifications significatives, leur auteur et leur date.
+
+Les prix et descriptions utilisés dans un devis doivent être conservés indépendamment des modifications ultérieures du catalogue.
+
+Créer les migrations Alembic uniquement lorsqu'elles sont nécessaires.
+
+Préserver les données existantes.
+
+## 17. API backend
+
+Créer ou adapter les endpoints nécessaires pour :
+
+- Consulter les prédictions disponibles.
+- Générer une proposition de devis.
+- Prévisualiser les prestations proposées.
+- Appliquer les propositions sélectionnées.
+- Ajouter une prestation manuelle.
+- Ajouter une prestation du catalogue.
+- Modifier une prestation.
+- Supprimer une prestation.
+- Gérer les lots.
+- Recalculer le devis.
+- Relancer une prédiction.
+- Comparer les anciennes et nouvelles prédictions.
+- Consulter l'historique des modifications.
+- Générer le PDF.
+- Valider et transmettre le devis.
+
+Respecter les conventions REST et les routes existantes.
+
+Ne pas créer de nouveaux endpoints lorsque les endpoints existants peuvent être étendus proprement.
+
+Utiliser des transactions pour les opérations affectant plusieurs entités.
+
+## 18. Gestion des erreurs et indisponibilité du ML
+
+Le système doit fonctionner dans les situations suivantes :
+
+- Aucun modèle disponible.
+- Un seul modèle disponible.
+- Plusieurs modèles disponibles.
+- Échec d'une prédiction.
+- Timeout d'inférence.
+- Données d'entrée incomplètes.
+- Sortie de modèle invalide.
+- Prédiction obsolète.
+- Prestation non prise en charge.
+- Prix absent du catalogue.
+
+Une erreur ML ne doit pas empêcher l'ouverture, la modification ou l'enregistrement du devis.
+
+Afficher un message explicite et proposer une alternative manuelle.
+
+Ne pas générer de fausses prédictions pour remplacer un modèle indisponible.
+
+Ne pas utiliser de données simulées en production.
+
+## 19. Design UI/UX
+
+Respecter l'identité visuelle existante d'IOLTY.
+
+- Couleur principale : #0A7C6E.
+- Couleur secondaire : #F59E0B.
+- Couleur d'accent : #FF6B35.
+- Fond clair : #FAFAFA.
+- Menu principal horizontal.
+- Interface minimaliste.
+- Tableaux compacts.
+- Édition directe des cellules.
+- Sections repliables.
+- Panneaux latéraux.
+- Mode clair et sombre.
+- Animations discrètes.
+- Aucun dégradé.
+- Interface responsive.
+
+Ajouter les actions suivantes dans l'éditeur :
+
+- Générer avec l'IA.
+- Ajouter depuis le catalogue.
+- Ajouter une prestation personnalisée.
+- Ajouter un lot.
+- Comparer les estimations.
+- Relancer les prédictions.
+- Prévisualiser le PDF.
+- Enregistrer.
+- Valider et transmettre.
+
+Afficher discrètement la provenance des quantités :
+
+- Prédiction ML.
+- Calcul technique.
+- Catalogue.
+- Saisie manuelle.
+- Valeur corrigée.
+- À compléter.
+
+Éviter de surcharger visuellement le tableau avec des informations techniques secondaires.
+
+## 20. Génération du PDF
+
+Le PDF doit être généré exclusivement à partir des valeurs retenues dans la version du devis concernée.
+
+Afficher :
+
+- Informations de l'entreprise.
+- Informations du client.
+- Informations du projet.
+- Référence et version du devis.
+- Lots.
+- Prestations.
+- Descriptions.
+- Unités.
+- Quantités.
+- Prix unitaires HT.
+- Remises.
+- Totaux HT.
+- TVA applicable.
+- Total TTC.
+- Montant en toutes lettres.
+- Délais retenus.
+- Modalités de paiement.
+- Conditions commerciales.
+- Signatures et validation.
+- Pagination.
+
+Ne pas afficher :
+
+- Prédictions originales.
+- Identifiants des modèles.
+- Sources internes des valeurs.
+- Marges commerciales confidentielles.
+- Écarts entre prédictions et valeurs retenues.
+- Historique des corrections.
+
+Les prestations manuelles et les prestations issues du ML doivent avoir exactement la même présentation dans le PDF.
+
+## 21. Validation et création du projet
+
+Respecter le cycle de vie du devis existant.
+
+Avant transmission, vérifier :
+
+- Étude de faisabilité validée.
+- Informations obligatoires complètes.
+- Quantités et prix valides.
+- Absence de lignes facturables incomplètes.
+- Cohérence des montants.
+- Conditions commerciales renseignées.
+- Validation par l'ingénieur.
+
+L'absence de prédiction ML ne doit pas empêcher la validation.
+
+Un devis transmis ou accepté ne doit pas être directement modifiable.
+
+Toute révision doit créer une nouvelle version selon les règles métier existantes.
+
+Après acceptation par le client :
+
+- Créer le projet sans doublon.
+- Conserver une référence vers la version acceptée du devis.
+- Transférer les prestations retenues.
+- Préparer les étapes et les tâches correspondantes.
+- Récupérer les ressources et estimations techniques disponibles.
+- Identifier les informations restant à compléter manuellement.
+
+Ne pas transformer automatiquement toutes les prestations commerciales en tâches uniques si leur réalisation nécessite plusieurs tâches techniques.
+
+## 22. Sécurité et permissions
+
+Respecter les rôles et permissions existants.
+
+L'ingénieur autorisé peut élaborer, modifier et valider les devis dont il est responsable.
+
+Le client peut consulter les devis qui lui sont destinés, les télécharger et les accepter ou les refuser selon leur statut.
+
+Le client ne doit pas accéder aux prédictions internes, aux marges ou aux historiques techniques confidentiels.
+
+Vérifier les permissions côté backend pour chaque opération.
+
+Ne pas se limiter à masquer les boutons dans le frontend.
+
+## 23. Tests obligatoires
+
+Implémenter des tests couvrant au minimum :
+
+1. Création manuelle sans ML.
+2. Création assistée avec tous les modèles disponibles.
+3. Création assistée avec disponibilité partielle.
+4. Échec d'une prédiction.
+5. Modification d'une quantité prédite.
+6. Modification d'un prix unitaire.
+7. Ajout d'une prestation hors ML.
+8. Ajout d'une prestation hors catalogue.
+9. Suppression d'une prestation proposée.
+10. Ajout d'un lot personnalisé.
+11. Recalcul automatique des montants.
+12. Application des remises.
+13. Calcul de la TVA.
+14. Conservation des prédictions originales.
+15. Relance d'une prédiction sans écrasement des modifications.
+16. Conservation des prestations manuelles.
+17. Prévention du double comptage des matériaux.
+18. Génération correcte du PDF.
+19. Validation sans modèle ML disponible.
+20. Respect des permissions.
+21. Immutabilité des devis acceptés.
+22. Création du projet sans doublon.
+23. Conservation des prix historiques.
+24. Sauvegarde et récupération du brouillon.
+25. Gestion des erreurs et des données incomplètes.
+
+## 24. Contraintes techniques
+
+Respecter la stack existante :
+
+- FastAPI.
+- Python 3.12.
+- SQLAlchemy 2.x.
+- Pydantic v2.
+- PostgreSQL.
+- Alembic.
+- React.
+- TypeScript.
+- Vite.
+- Tailwind CSS.
+- TanStack Query.
+- React Hook Form et Zod.
+
+Privilégier une architecture modulaire, maintenable et testable.
+
+Séparer les services d'inférence, de génération du devis, de calcul financier et de planification.
+
+Ne pas introduire un LLM supplémentaire ou un nouveau modèle ML pour générer le devis.
+
+Ne pas modifier inutilement les autres modules.
+
+## 25. Stratégie d'implémentation
+
+Procéder progressivement :
+
+### Phase 1 — Audit
+
+Analyser les fonctionnalités existantes et identifier les écarts avec les exigences.
+
+### Phase 2 — Backend
+
+Implémenter la séparation des prédictions, les prestations manuelles, la provenance des données et les calculs financiers.
+
+### Phase 3 — Intégration ML
+
+Connecter les modèles disponibles et construire le moteur de proposition du devis.
+
+### Phase 4 — Frontend
+
+Adapter l'éditeur unique, les panneaux latéraux, les modifications directes et la comparaison des prédictions.
+
+### Phase 5 — PDF et validation
+
+Garantir la cohérence entre les données retenues, le document commercial et le projet créé.
+
+### Phase 6 — Tests
+
+Exécuter les tests unitaires, les tests d'intégration et les scénarios fonctionnels.
+
+## 26. Critères d'acceptation finaux
+
+L'implémentation est considérée comme terminée lorsque :
+
+- Un devis peut être élaboré entièrement sans ML.
+- Les prédictions disponibles peuvent initialiser un devis.
+- L'ingénieur peut modifier librement toutes les données du brouillon.
+- Une prestation inconnue des modèles peut être ajoutée sans restriction.
+- Les résultats originaux des modèles restent conservés.
+- Les nouvelles prédictions n'écrasent pas les modifications manuelles.
+- Les calculs financiers sont exacts et indépendants du ML.
+- Le PDF correspond aux valeurs retenues.
+- Le client peut accepter le devis.
+- Le projet est créé à partir du devis accepté.
+- Les tests sont exécutés avec succès.
+
+## 27. Rapport final attendu
+
+À la fin de l'implémentation, fournir :
+
+- Le résumé de l'audit initial.
+- Les fonctionnalités implémentées.
+- Les fichiers créés et modifiés.
+- Les modifications de la base de données.
+- Les migrations Alembic.
+- Les endpoints créés ou adaptés.
+- Les contrats réels des six modèles ML.
+- Les règles métier implémentées.
+- Les tests exécutés et leurs résultats.
+- Les limitations restantes.
+- Les éventuelles décisions nécessitant une validation humaine.
+
+Ne pas se limiter à proposer du code ou une architecture théorique. Implémenter les fonctionnalités dans le projet existant et vérifier leur fonctionnement réel.
+
+
+jjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjj
+
+interface de gestion des taches et suivie 
+
+# IOLTY — Refonte de l'interface de planification et intégration des modèles ML
+
+## 1. Objectif général
+
+Améliorer le module existant de planification et de gestion des tâches d'IOLTY en adoptant une interface minimaliste combinant :
+
+- Une liste hiérarchique inspirée de Notion.
+- Un panneau de détails inspiré de Linear.
+- La gestion complète des étapes et des sous-tâches.
+- L'intégration des modèles ML04, ML05 et ML06.
+- La gestion des ressources humaines et matérielles.
+- La planification automatique selon les dépendances.
+- Le suivi de l'exécution des travaux.
+
+Conserver la structure métier actuelle du projet.
+
+Ne pas reconstruire entièrement le module si les fonctionnalités nécessaires existent déjà.
+
+Le principe fondamental reste : **le ML propose, l'ingénieur décide et le système calcule.**
+
+## 2. Analyse préalable
+
+Avant toute modification :
+
+- Analyser le frontend et le backend existants.
+- Identifier les composants de planification actuels.
+- Identifier les entités liées aux projets, étapes, tâches, dépendances, ouvriers et matériaux.
+- Identifier les endpoints existants.
+- Vérifier les contrats d'entrée et de sortie des six modèles ML.
+- Identifier les fonctionnalités déjà opérationnelles.
+- Vérifier les relations avec le module de devis.
+- Réutiliser les composants et services existants.
+- Préserver les données enregistrées.
+
+Ne pas inventer de nouvelles sorties ML.
+
+Ne pas réentraîner les modèles dans le cadre de cette tâche.
+
+## 3. Structure générale de l'interface
+
+Créer une interface de planification sur une seule page.
+
+L'interface doit être composée de quatre zones principales :
+
+1. En-tête du projet.
+2. Indicateurs récapitulatifs.
+3. Liste hiérarchique des étapes et sous-tâches.
+4. Panneau de détails de l'élément sélectionné.
+
+Sur ordinateur :
+
+- Liste hiérarchique : environ 60 % de la largeur disponible.
+- Panneau de détails : environ 40 %.
+- Lorsque le panneau est fermé, la liste occupe toute la largeur.
+
+Sur mobile :
+
+- Afficher la liste hiérarchique sur toute la largeur.
+- Ouvrir les détails dans un panneau adapté à la taille de l'écran.
+
+Éviter les changements de page pour les opérations courantes.
+
+## 4. En-tête du projet
+
+Afficher :
+
+- Référence du projet.
+- Nom du projet.
+- Nom du client.
+- Localisation.
+- Surface habitable.
+- Type de construction.
+- Ingénieur responsable.
+- Statut du projet.
+- Statut du planning.
+
+Exemple :
+
+Construction maison R+1  
+PRJ-2026-0042  
+Antananarivo — 120 m²  
+Planning en préparation
+
+Ajouter les actions principales :
+
+- Estimer le projet.
+- Ajouter une étape.
+- Afficher ou masquer les prédictions.
+- Enregistrer.
+- Calculer le planning.
+- Valider le planning.
+
+## 5. Indicateurs récapitulatifs
+
+Afficher des indicateurs compacts en haut de la page :
+
+- Budget du devis accepté.
+- Budget estimé par ML01, si disponible.
+- Durée globale prédite par ML02.
+- Durée globale planifiée.
+- Nombre d'étapes.
+- Nombre de sous-tâches.
+- Avancement global.
+- Nombre de tâches à compléter.
+
+Ne pas utiliser de grandes cartes occupant inutilement l'espace.
+
+Distinguer clairement les estimations, les valeurs validées et les valeurs réelles.
+
+## 6. Liste hiérarchique des étapes
+
+Conserver les six étapes proposées par défaut lors de la création du projet :
+
+1. Études et conception.
+2. Fondations.
+3. Gros œuvre.
+4. Second œuvre.
+5. Finitions.
+6. Réception et clôture.
+
+Chaque étape contient directement ses sous-tâches.
+
+Les étapes doivent être repliables et dépliables indépendamment.
+
+Exemple de structure :
+
+```text
+▼ 01. Études et conception
+    ├── Étude du terrain
+    ├── Conception architecturale
+    └── Étude structurelle
+    + Ajouter une sous-tâche
+
+▼ 02. Fondations
+    ├── Terrassement
+    ├── Béton de propreté
+    ├── Ferraillage
+    ├── Coffrage
+    └── Coulage des fondations
+    + Ajouter une sous-tâche
+
+▶ 03. Gros œuvre
+▶ 04. Second œuvre
+▶ 05. Finitions
+▶ 06. Réception et clôture
+
++ Ajouter une étape
+```
+
+Ne pas recréer les étapes ou les sous-tâches par défaut à chaque ouverture de la page.
+
+Les études déjà réalisées doivent être identifiées afin de ne pas être planifiées une deuxième fois.
+
+## 7. Présentation d'une étape
+
+Chaque ligne d'étape doit afficher :
+
+- Icône de dépliage.
+- Numéro d'ordre.
+- Intitulé.
+- Nombre de sous-tâches.
+- Durée prédite ML04.
+- Durée planifiée.
+- Avancement.
+- Statut.
+- Actions rapides.
+
+Actions disponibles :
+
+- Ajouter une sous-tâche.
+- Modifier.
+- Dupliquer.
+- Supprimer.
+- Réorganiser.
+- Consulter les détails.
+- Actualiser l'estimation.
+
+Utiliser des icônes discrètes et des menus contextuels pour éviter de surcharger la ligne.
+
+## 8. Présentation d'une sous-tâche
+
+Chaque sous-tâche doit être affichée sous son étape avec une indentation visuelle.
+
+Afficher :
+
+- Intitulé.
+- Durée retenue.
+- Durée prédite ML05, si disponible.
+- Statut.
+- Avancement.
+- Indicateur de présence des matériaux.
+- Actions de modification et de suppression.
+
+Exemple :
+
+| Sous-tâche | ML05 | Durée retenue |
+|---|---:|---:|
+| Terrassement | 5 j | 5 j |
+| Béton de propreté | 3 j | 3 j |
+| Ferraillage | 7 j | 8 j |
+| Coffrage | 5 j | 5 j |
+| Coulage des fondations | 4 j | 4 j |
+
+Une valeur modifiée manuellement doit être identifiable discrètement.
+
+Ne pas afficher toutes les informations techniques directement dans la liste principale.
+
+## 9. Gestion des étapes — CRUD
+
+Permettre à l'ingénieur de :
+
+- Ajouter une étape personnalisée.
+- Modifier son intitulé.
+- Modifier sa description.
+- Modifier son ordre.
+- Dupliquer une étape.
+- Supprimer une étape.
+- Réorganiser les étapes par glisser-déposer.
+
+Lors de la création d'une étape personnalisée, permettre de renseigner manuellement les informations nécessaires, même si ML04 ne reconnaît pas cette étape.
+
+La suppression d'une étape doit afficher une confirmation indiquant les conséquences sur ses sous-tâches et leurs dépendances.
+
+Une étape contenant des travaux déjà exécutés ne doit pas être supprimée définitivement.
+
+## 10. Gestion des sous-tâches — CRUD
+
+Permettre à l'ingénieur de :
+
+- Ajouter une sous-tâche.
+- Modifier une sous-tâche.
+- Dupliquer une sous-tâche.
+- Supprimer une sous-tâche.
+- Déplacer une sous-tâche vers une autre étape.
+- Réorganiser les sous-tâches.
+- Ajouter une sous-tâche depuis le catalogue.
+- Ajouter une sous-tâche personnalisée.
+- Ajouter une sous-tâche à partir d'une prestation du devis accepté.
+
+L'ajout doit être possible directement sous chaque étape.
+
+Pour une création rapide, demander uniquement l'intitulé, puis ouvrir le panneau de détails pour compléter les autres informations.
+
+Ne pas imposer une association à une prédiction ML, une prestation ou une tâche du catalogue.
+
+## 11. Panneau de détails d'une sous-tâche
+
+Lorsqu'une sous-tâche est sélectionnée, ouvrir un panneau latéral sans quitter la liste principale.
+
+Le panneau doit contenir les onglets suivants :
+
+- Général.
+- Matériaux.
+- Ouvriers.
+- Planning.
+- Suivi.
+
+L'élément sélectionné doit être visuellement identifiable dans la liste.
+
+Le panneau doit pouvoir être fermé à tout moment.
+
+### Onglet Général
+
+Afficher et permettre de modifier :
+
+- Intitulé.
+- Description.
+- Étape associée.
+- Type de tâche.
+- Prestation du devis associée, facultative.
+- Quantité d'ouvrage.
+- Unité.
+- Durée prédite.
+- Durée retenue.
+- Priorité.
+- Statut.
+
+Présenter côte à côte la durée prédite et la durée retenue.
+
+Exemple :
+
+| Prédiction ML05 | Durée retenue |
+|---|---|
+| 7 jours — lecture seule | 8 jours — modifiable |
+
+La modification de la durée retenue ne doit jamais écraser la prédiction originale.
+
+### Onglet Matériaux
+
+Afficher les matériaux nécessaires à la réalisation de la sous-tâche.
+
+| Matériau | Unité | Prédit | Retenu | Utilisé |
+|---|---|---:|---:|---:|
+| Ciment | Sac | 84 | 90 | 65 |
+| Sable | m³ | 6 | 6,5 | 4 |
+| Gravier | m³ | 9,6 | 10 | 7 |
+
+Permettre de :
+
+- Ajouter un matériau.
+- Modifier un matériau.
+- Supprimer un matériau.
+- Modifier la quantité retenue.
+- Ajouter un matériau hors ML.
+- Renseigner la quantité réellement utilisée.
+- Renseigner le prix unitaire.
+- Calculer les coûts prévisionnels et réels.
+
+Conserver les quantités prédites originales.
+
+Ne pas réintroduire un module complet de gestion des stocks.
+
+### Onglet Ouvriers
+
+Permettre d'affecter les ressources humaines à la sous-tâche.
+
+Afficher :
+
+- Ouvrier.
+- Qualification.
+- Nombre de jours ou d'heures affectés.
+- Tarif journalier ou horaire.
+- Coût prévisionnel.
+- Coût réel.
+
+Permettre l'ajout, la modification et la suppression des affectations.
+
+Calculer automatiquement le coût de main-d'œuvre à partir des affectations.
+
+Détecter les conflits d'affectation lorsque plusieurs tâches utilisent simultanément le même ouvrier.
+
+Ne pas confondre la durée d'une tâche avec sa charge totale de travail.
+
+### Onglet Planning
+
+Afficher et permettre de gérer :
+
+- Durée retenue.
+- Date de début prévue.
+- Date de fin prévue.
+- Date de début réelle.
+- Date de fin réelle.
+- Tâches précédentes.
+- Tâches suivantes.
+- Dépendances.
+- Retards.
+- Appartenance au chemin critique.
+
+Privilégier les dépendances Fin-Début pour le MVP.
+
+Permettre plusieurs prédécesseurs lorsque cela est nécessaire.
+
+### Onglet Suivi
+
+Permettre de renseigner :
+
+- Pourcentage d'avancement.
+- Statut.
+- Travaux réalisés.
+- Difficultés rencontrées.
+- Observations.
+- Photos.
+- Matériaux réellement utilisés.
+- Temps réellement consacré.
+- Coûts réels.
+
+Conserver un historique des mises à jour significatives.
+
+## 12. Panneau de détails d'une étape
+
+Permettre également de sélectionner une étape pour consulter ses informations.
+
+Afficher :
+
+- Intitulé.
+- Description.
+- Durée prédite ML04.
+- Durée cible retenue par l'ingénieur.
+- Durée calculée selon les sous-tâches.
+- Dates prévues et réelles.
+- Avancement.
+- Nombre de sous-tâches terminées.
+- Coût prévisionnel.
+- Coût réel.
+- Matériaux agrégés.
+- Statut.
+
+La durée calculée de l'étape doit être déterminée à partir du planning réel de ses sous-tâches et non par une simple addition systématique des durées.
+
+## 13. Intégration des six modèles ML
+
+Respecter la répartition suivante, après vérification des contrats réels des modèles existants.
+
+| Modèle | Responsabilité | Emplacement |
+|---|---|---|
+| ML01 | Budget global | Récapitulatif du projet |
+| ML02 | Durée globale | Récapitulatif du planning |
+| ML03 | Matériaux globaux | Récapitulatif des ressources |
+| ML04 | Durée par étape | Ligne et détails de l'étape |
+| ML05 | Durée ou charge par tâche | Ligne et onglet Général |
+| ML06 | Matériaux par tâche | Onglet Matériaux |
+
+Ne pas créer de nouvelles responsabilités pour les modèles existants sans vérifier leur fonctionnement.
+
+Si ML05 prédit une charge de travail en heures-personnes, calculer la durée théorique selon les ressources affectées.
+
+Si ML05 prédit directement une durée, ne pas effectuer une division supplémentaire par le nombre d'ouvriers.
+
+## 14. Déclenchement des prédictions
+
+Proposer trois niveaux d'estimation.
+
+### Estimation globale
+
+Bouton « Estimer le projet ».
+
+Exécuter les modèles disponibles et compatibles avec le projet, ses étapes et ses sous-tâches.
+
+### Estimation d'une étape
+
+Bouton « Estimer cette étape ».
+
+Exécuter ML04 pour l'étape sélectionnée et, sur demande, ML05 et ML06 pour ses sous-tâches compatibles.
+
+### Estimation d'une sous-tâche
+
+Bouton « Estimer cette sous-tâche ».
+
+Exécuter uniquement ML05 et ML06 lorsque leurs entrées nécessaires sont disponibles.
+
+Afficher une prévisualisation des résultats avant leur application.
+
+Ne jamais écraser automatiquement les valeurs déjà corrigées.
+
+## 15. Gestion des prédictions et des modifications
+
+Appliquer la même architecture hybride que dans le module de devis.
+
+Séparer :
+
+- Valeur originale prédite.
+- Valeur initialement proposée.
+- Valeur retenue par l'ingénieur.
+- Valeur actuellement planifiée.
+- Valeur réelle constatée.
+
+Conserver la provenance des données :
+
+- ML.
+- CALCULATED.
+- CATALOG.
+- MANUAL.
+
+Une nouvelle prédiction doit être enregistrée séparément.
+
+Présenter les anciennes et nouvelles valeurs avant application.
+
+Préserver les tâches personnalisées et les corrections manuelles.
+
+Ne pas recréer automatiquement les tâches supprimées.
+
+Signaler les prédictions devenues obsolètes après modification de leurs entrées.
+
+## 16. Fonctionnement sans ML
+
+Le module doit rester entièrement fonctionnel lorsque :
+
+- Aucun modèle n'est disponible.
+- Une prédiction échoue.
+- Une étape n'est pas reconnue.
+- Une sous-tâche est personnalisée.
+- Un matériau n'est pas pris en charge.
+- Les données nécessaires à une prédiction sont incomplètes.
+
+Permettre une saisie manuelle complète.
+
+Afficher « À renseigner » lorsqu'une valeur est inconnue.
+
+Ne pas utiliser zéro pour représenter une donnée manquante.
+
+Ne pas générer de fausses prédictions.
+
+## 17. Cohérence entre le devis et la planification
+
+Le projet est créé après acceptation du devis par le client.
+
+Lors de l'initialisation du planning :
+
+- Créer les étapes par défaut.
+- Récupérer les prestations du devis accepté.
+- Proposer les sous-tâches techniques correspondantes lorsque des règles de correspondance existent.
+- Permettre à l'ingénieur de sélectionner et de modifier les propositions.
+- Identifier les prestations sans correspondance technique.
+- Permettre leur décomposition manuelle.
+
+Une prestation commerciale peut correspondre à plusieurs sous-tâches techniques.
+
+Exemple :
+
+Prestation : Semelles en béton armé.
+
+Sous-tâches associées :
+
+- Ferraillage.
+- Coffrage.
+- Coulage.
+- Décoffrage.
+
+Ne pas considérer systématiquement qu'une prestation correspond à une seule tâche.
+
+Les modifications du planning ne doivent pas modifier directement le devis accepté.
+
+Si une modification entraîne des travaux supplémentaires facturables, utiliser le mécanisme de révision ou d'avenant prévu par le système.
+
+## 18. Calcul automatique du planning
+
+Utiliser ou intégrer un moteur de planification CPM — Critical Path Method.
+
+Le moteur doit exploiter :
+
+- Les durées retenues.
+- Les dépendances.
+- La date de démarrage du projet.
+- Le calendrier de travail.
+- Les contraintes de dates.
+
+Calculer :
+
+- Dates de début au plus tôt.
+- Dates de fin au plus tôt.
+- Dates de début au plus tard.
+- Dates de fin au plus tard.
+- Marges.
+- Chemin critique.
+- Durée totale du projet.
+
+Détecter les dépendances circulaires.
+
+Interdire les dépendances d'une tâche vers elle-même.
+
+Lorsqu'une durée est modifiée, recalculer les dates concernées.
+
+Ne pas modifier automatiquement les durées retenues pour les faire correspondre aux prédictions ML04 ou ML02.
+
+Le CPM ne doit pas être présenté comme un moteur d'optimisation des ressources humaines s'il ne réalise pas cette fonctionnalité.
+
+## 19. Gestion des trois vues
+
+Conserver les trois vues de planification existantes :
+
+### Liste hiérarchique
+
+Vue principale pour la création, la modification et la gestion des tâches.
+
+### Gantt
+
+Visualisation des dates, durées, dépendances, retards et chemin critique.
+
+### Calendrier
+
+Visualisation des travaux par jour, semaine et mois.
+
+Les trois vues doivent utiliser les mêmes données et rester synchronisées.
+
+Ne pas créer trois systèmes de planification indépendants.
+
+## 20. Gestion de l'avancement
+
+Permettre à l'ingénieur de mettre à jour l'avancement de chaque sous-tâche.
+
+Valeur comprise entre 0 et 100 %.
+
+Calculer automatiquement l'avancement des étapes et du projet selon une règle de pondération cohérente.
+
+Privilégier une pondération fondée sur la charge de travail ou les durées de référence validées, sous réserve de compatibilité avec les règles existantes.
+
+Ne pas compter deux fois une tâche parente et ses sous-tâches.
+
+Conserver l'historique de l'avancement.
+
+## 21. Gestion des statuts
+
+Réutiliser les statuts existants.
+
+Si nécessaire, compléter le cycle de vie avec :
+
+- À planifier.
+- Planifiée.
+- En cours.
+- Suspendue.
+- Terminée.
+- Validée.
+- Annulée.
+
+Le retard doit être calculé à partir des dates et de l'avancement, indépendamment du statut principal.
+
+Une tâche terminée ne doit pas être considérée comme contrôlée tant que l'ingénieur ne l'a pas validée.
+
+## 22. Suppression et intégrité des données
+
+Avant toute suppression, vérifier :
+
+- Les dépendances entrantes et sortantes.
+- Les affectations des ouvriers.
+- Les matériaux associés.
+- Les consommations déjà enregistrées.
+- Les coûts réels.
+- L'avancement.
+- Les photos et observations.
+- L'état du projet.
+
+Pour une tâche encore en brouillon, permettre la suppression après confirmation et traitement explicite des dépendances.
+
+Pour une tâche déjà exécutée, privilégier l'annulation ou l'archivage.
+
+Ne pas supprimer silencieusement les données historiques.
+
+Utiliser des transactions backend pour les opérations complexes.
+
+## 23. Réception et remise du projet
+
+À la fin du chantier, permettre à l'ingénieur de vérifier :
+
+- Les étapes réalisées.
+- Les sous-tâches terminées et validées.
+- Les réserves restantes.
+- Les coûts réels.
+- Les durées réelles.
+- Les consommations réelles.
+- Les documents de réception.
+
+Préparer le rapport final du projet à partir des données effectivement enregistrées.
+
+Conserver les prédictions originales, le planning initial validé, les modifications et les résultats réels.
+
+Après clôture, protéger les données historiques contre les modifications non autorisées.
+
+## 24. Collecte des données réelles pour les modèles ML
+
+Préparer la collecte des observations réelles issues des chantiers.
+
+| Modèle | Donnée réelle à collecter |
+|---|---|
+| ML01 | Coût réel correspondant au périmètre prédit |
+| ML02 | Durée réelle du projet |
+| ML03 | Matériaux réellement consommés |
+| ML04 | Durée réelle des étapes |
+| ML05 | Durée ou charge réelle des tâches |
+| ML06 | Matériaux réellement utilisés par tâche |
+
+Conserver également les caractéristiques du projet, les unités, les changements de périmètre, les interruptions et les causes de retard.
+
+Prévoir une validation des données avant leur export vers les datasets.
+
+Ne pas utiliser les prédictions comme observations réelles d'entraînement.
+
+Ne pas déclencher automatiquement un réentraînement à la clôture du projet.
+
+## 25. Design UI/UX
+
+Respecter l'identité visuelle d'IOLTY.
+
+### Couleurs
+
+- Principale : #0A7C6E.
+- Secondaire : #F59E0B.
+- Accent : #FF6B35.
+- Fond clair : #FAFAFA.
+
+### Style
+
+- Minimaliste.
+- Inspiré de Notion et Linear.
+- Navigation principale horizontale.
+- Liste hiérarchique compacte.
+- Indentation claire des sous-tâches.
+- Bordures fines.
+- Icônes Lucide.
+- Typographie existante.
+- Espacement cohérent.
+- Animations discrètes.
+- Aucun dégradé.
+- Mode clair et sombre.
+- Responsive.
+
+### Interactions
+
+- Déplier et replier les étapes.
+- Ajouter directement sous une étape.
+- Modifier sans changer de page.
+- Sélectionner une sous-tâche pour ouvrir ses détails.
+- Fermer le panneau latéral.
+- Rechercher les étapes et sous-tâches.
+- Filtrer par statut.
+- Afficher ou masquer les prédictions.
+- Réorganiser les éléments par glisser-déposer.
+- Afficher une confirmation avant suppression.
+- Afficher les erreurs de validation.
+- Afficher les états de chargement et d'enregistrement.
+
+Éviter les grandes fenêtres modales pour les modifications courantes.
+
+## 26. Composants frontend
+
+Organiser les composants selon les conventions du projet.
+
+Responsabilités suggérées :
+
+```text
+PlanningPage
+├── ProjectPlanningHeader
+├── PlanningSummary
+├── PlanningToolbar
+├── HierarchicalTaskList
+│   ├── StageRow
+│   ├── TaskRow
+│   ├── InlineStageCreator
+│   └── InlineTaskCreator
+├── PlanningDetailsPanel
+│   ├── StageDetails
+│   └── TaskDetails
+│       ├── GeneralTab
+│       ├── MaterialsTab
+│       ├── WorkersTab
+│       ├── ScheduleTab
+│       └── TrackingTab
+├── PredictionComparisonPanel
+├── DeleteConfirmation
+├── GanttView
+└── CalendarView
+```
+
+Ces noms sont indicatifs.
+
+Réutiliser les composants existants lorsque leurs responsabilités correspondent.
+
+## 27. Backend et base de données
+
+Analyser les entités existantes avant toute modification.
+
+Préserver les relations entre :
+
+- Projet.
+- Étape.
+- Tâche.
+- Dépendance.
+- Prestation du devis.
+- Affectation des ouvriers.
+- Matériaux nécessaires.
+- Matériaux utilisés.
+- Prédiction ML.
+- Historique du planning.
+- Suivi de l'avancement.
+
+Prévoir des références facultatives vers les prédictions et les prestations du devis.
+
+Conserver l'ordre des étapes et des sous-tâches.
+
+Éviter les duplications de données.
+
+Créer les migrations Alembic uniquement lorsqu'elles sont nécessaires.
+
+## 28. API backend
+
+Créer ou adapter les endpoints nécessaires pour :
+
+- Récupérer la structure hiérarchique du projet.
+- Créer, modifier et supprimer une étape.
+- Créer, modifier et supprimer une sous-tâche.
+- Dupliquer une étape ou une sous-tâche.
+- Réorganiser les éléments.
+- Gérer les dépendances.
+- Gérer les matériaux.
+- Gérer les affectations.
+- Exécuter les prédictions.
+- Appliquer les propositions sélectionnées.
+- Calculer le planning.
+- Valider le planning.
+- Mettre à jour l'avancement.
+- Consulter les historiques.
+- Préparer la réception du projet.
+
+Respecter les conventions des endpoints existants.
+
+Vérifier les permissions et les règles métier côté serveur.
+
+## 29. Sécurité et permissions
+
+L'ingénieur responsable peut gérer les étapes, les sous-tâches, les prédictions, les ressources et le planning de son projet.
+
+Le client peut consulter :
+
+- Les étapes.
+- L'avancement.
+- Le planning communiqué.
+- Les informations de suivi autorisées.
+- Les documents de réception.
+
+Le client ne doit pas pouvoir modifier les tâches techniques.
+
+Les coûts internes, les prédictions détaillées et les informations confidentielles doivent respecter les permissions existantes.
+
+## 30. Contraintes techniques
+
+Respecter la stack actuelle :
+
+- FastAPI.
+- Python 3.12.
+- SQLAlchemy 2.x.
+- Pydantic v2.
+- PostgreSQL.
+- Alembic.
+- React.
+- TypeScript.
+- Vite.
+- Tailwind CSS.
+- TanStack Query.
+- React Hook Form.
+- Zod.
+
+Séparer les responsabilités :
+
+- Gestion des étapes et tâches.
+- Inférence ML.
+- Calcul des durées.
+- Calcul du planning.
+- Gestion des ressources.
+- Calcul des coûts.
+- Suivi du chantier.
+
+Ne pas introduire de nouveau framework sans justification.
+
+## 31. Tests obligatoires
+
+Tester au minimum :
+
+1. Initialisation unique des six étapes par défaut.
+2. Ajout d'une étape personnalisée.
+3. Modification d'une étape.
+4. Suppression d'une étape vide.
+5. Suppression contrôlée d'une étape contenant des tâches.
+6. Ajout d'une sous-tâche.
+7. Modification d'une sous-tâche.
+8. Suppression d'une sous-tâche.
+9. Duplication.
+10. Réorganisation.
+11. Déplacement entre étapes.
+12. Ouverture et fermeture du panneau de détails.
+13. Prédiction ML04.
+14. Prédiction ML05.
+15. Prédiction ML06.
+16. Modification d'une durée prédite.
+17. Modification d'une quantité de matériaux prédite.
+18. Ajout d'une tâche hors ML.
+19. Ajout d'un matériau hors ML.
+20. Fonctionnement sans modèles disponibles.
+21. Nouvelle prédiction sans écrasement des corrections.
+22. Affectation des ouvriers.
+23. Calcul des coûts.
+24. Détection des dépendances circulaires.
+25. Recalcul du planning.
+26. Synchronisation liste, Gantt et calendrier.
+27. Calcul de l'avancement.
+28. Respect des permissions.
+29. Conservation des données historiques.
+30. Protection des données après clôture.
+
+## 32. Critères d'acceptation
+
+L'implémentation est considérée comme terminée lorsque :
+
+- La liste hiérarchique correspond à l'interface demandée.
+- Les six étapes sont proposées par défaut.
+- Les sous-tâches apparaissent directement sous leurs étapes.
+- Les étapes sont repliables et dépliables.
+- Les étapes et sous-tâches peuvent être ajoutées, modifiées et supprimées selon les règles métier.
+- Les détails sont accessibles dans un panneau latéral.
+- Les modèles ML04, ML05 et ML06 sont correctement intégrés.
+- Toutes les estimations retenues restent modifiables.
+- Les prédictions originales sont conservées.
+- Les tâches personnalisées fonctionnent sans ML.
+- Les ressources sont gérées depuis les détails des tâches.
+- Le planning est calculé à partir des durées et dépendances.
+- Les trois vues sont synchronisées.
+- Les données réelles sont conservées jusqu'à la clôture du projet.
+- Les tests sont exécutés avec succès.
+
+## 33. Rapport final attendu
+
+À la fin de l'implémentation, fournir :
+
+- Résumé de l'audit initial.
+- Fonctionnalités existantes conservées.
+- Fonctionnalités ajoutées.
+- Fichiers créés et modifiés.
+- Composants frontend.
+- Services backend.
+- Endpoints adaptés.
+- Migrations éventuelles.
+- Contrats réels des modèles ML.
+- Tests exécutés et résultats.
+- Captures de l'interface finale.
+- Limitations restantes.
+- Décisions nécessitant une validation.
+
+Implémenter réellement les fonctionnalités dans le projet existant.
+
+Ne pas se limiter à une maquette statique, à des données fictives ou à une proposition théorique.
+
+
+lllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll
+
+remise du projet 
+
+# IOLTY — Planification du rendez-vous et remise effective du projet
+
+## 1. Objectif
+
+Compléter le module de réception et clôture d'IOLTY avec la gestion du rendez-vous de remise de la maison et l'enregistrement de la remise effective.
+
+Conserver toutes les fonctionnalités précédemment définies concernant les contrôles techniques, les réserves, le bilan final, les documents de réception et la clôture automatique.
+
+Ne pas créer un nouveau module indépendant.
+
+Ajouter une section « Remise » dans le module de réception existant.
+
+## 2. Analyse préalable
+
+Avant toute implémentation :
+
+- Analyser le frontend et le backend existants.
+- Examiner le module de réception et clôture.
+- Examiner les fonctionnalités existantes de gestion des rendez-vous.
+- Identifier les services de notifications et de messagerie.
+- Examiner le système de génération PDF.
+- Vérifier les statuts et les permissions existants.
+- Identifier les dates déjà enregistrées dans le projet.
+- Réutiliser les entités, composants et services compatibles.
+
+Éviter toute duplication de données ou de logique métier.
+
+## 3. Processus métier
+
+Implémenter le processus suivant :
+
+1. Les travaux obligatoires sont terminés.
+2. L'ingénieur effectue les contrôles techniques.
+3. Toutes les réserves sont corrigées et validées.
+4. Le bilan final est vérifié.
+5. L'ingénieur valide techniquement la réception.
+6. Le procès-verbal préparatoire est généré.
+7. L'ingénieur propose un rendez-vous de remise.
+8. Le client confirme le rendez-vous ou propose une autre date.
+9. Le rendez-vous est confirmé par les deux parties.
+10. La visite finale et la remise physique sont effectuées.
+11. L'ingénieur enregistre la date effective de remise.
+12. Le client confirme la remise et accepte la réception.
+13. Le procès-verbal final est généré.
+14. Le projet est automatiquement clôturé.
+15. Les documents et les données historiques sont archivés.
+
+Une simple confirmation du rendez-vous ne constitue pas une acceptation de la réception.
+
+## 4. Organisation de l'interface
+
+Conserver la navigation horizontale du module de réception.
+
+Sections :
+
+- Synthèse.
+- Contrôles.
+- Réserves.
+- Bilan final.
+- Documents.
+- Remise.
+- Clôture.
+
+Dans la section Remise, proposer les sous-sections suivantes :
+
+| Section | Fonctionnalité |
+|---|---|
+| Synthèse | État de préparation et indicateurs |
+| Rendez-vous | Proposition et confirmation de la date |
+| Remise effective | Enregistrement de la remise réelle |
+| Documents | Documents associés à la remise |
+| Historique | Événements et changements de date |
+
+Utiliser le prototype interactif validé comme référence visuelle.
+
+## 5. En-tête du projet
+
+Afficher :
+
+- Référence du projet.
+- Nom du projet.
+- Client.
+- Ingénieur responsable.
+- Localisation.
+- Surface habitable.
+- Statut du projet.
+- Statut du rendez-vous.
+- Date prévue de remise.
+- Date effective de remise.
+
+Ajouter un fil d'Ariane cliquable et des accès directs au suivi, à la planification et aux documents.
+
+## 6. Synthèse de la remise
+
+Afficher les indicateurs suivants :
+
+- Date prévue du rendez-vous.
+- Date effective de remise.
+- Statut de confirmation du client.
+- État de préparation du dossier.
+- Conditions restantes avant clôture.
+
+Ajouter des actions rapides :
+
+- Planifier un rendez-vous.
+- Modifier le rendez-vous.
+- Enregistrer la remise effective.
+- Consulter les documents.
+- Consulter l'historique.
+
+Les indicateurs doivent être cliquables.
+
+## 7. Conditions de planification
+
+Avant de proposer un rendez-vous définitif, vérifier :
+
+- L'achèvement des travaux obligatoires.
+- La validation technique de l'ingénieur.
+- La conformité des contrôles obligatoires.
+- La validation de toutes les réserves actives.
+- La vérification du bilan final.
+- La disponibilité du procès-verbal préparatoire.
+
+Si une condition n'est pas satisfaite, afficher le motif et un lien vers la section concernée.
+
+Ne pas considérer les opérations de remise elles-mêmes comme des travaux devant être terminés avant la planification du rendez-vous.
+
+## 8. Formulaire de planification du rendez-vous
+
+Créer un formulaire compact contenant :
+
+| Champ | Type | Obligatoire |
+|---|---|---|
+| Date prévue | Date | Oui |
+| Heure prévue | Heure | Oui |
+| Durée estimée du rendez-vous | Nombre de minutes | Oui |
+| Lieu | Texte | Oui |
+| Client | Relation existante | Oui |
+| Ingénieur | Relation existante | Oui |
+| Message au client | Texte | Non |
+| Observations internes | Texte | Non |
+
+Préremplir automatiquement :
+
+- Le projet.
+- Le client.
+- L'ingénieur responsable.
+- L'adresse du chantier.
+
+Utiliser par défaut le chantier comme lieu de remise.
+
+Proposer des durées de rendez-vous de 30, 60, 90 ou 120 minutes.
+
+Autoriser une durée personnalisée si nécessaire.
+
+## 9. Validation des dates
+
+Appliquer les validations suivantes côté frontend et backend :
+
+- La date et l'heure prévues doivent être valides.
+- Un nouveau rendez-vous ne peut pas être proposé dans le passé.
+- La durée estimée doit être positive.
+- Le lieu doit être renseigné.
+- Le rendez-vous doit appartenir au projet concerné.
+- L'ingénieur doit être autorisé à gérer ce projet.
+- Éviter les chevauchements avec les autres rendez-vous confirmés de l'ingénieur.
+
+Réutiliser le calendrier existant lorsqu'il est disponible.
+
+Utiliser le fuseau horaire Africa/Antananarivo pour l'affichage local.
+
+Stocker les horodatages avec une gestion correcte des fuseaux horaires.
+
+## 10. Proposition du rendez-vous
+
+Ajouter un bouton « Proposer le rendez-vous au client ».
+
+Lors de la transmission :
+
+- Enregistrer le rendez-vous.
+- Enregistrer la version de la proposition.
+- Enregistrer l'auteur et la date de proposition.
+- Passer au statut « En attente du client ».
+- Envoyer une notification au client.
+- Envoyer un email si le service de messagerie est disponible.
+- Ajouter un événement dans le journal du projet.
+
+Ne pas considérer le rendez-vous comme confirmé avant la réponse du client.
+
+## 11. Interface du client
+
+Créer une interface simplifiée dans l'espace client.
+
+Afficher :
+
+- Nom du projet.
+- Date proposée.
+- Heure proposée.
+- Durée estimée.
+- Lieu du rendez-vous.
+- Ingénieur responsable.
+- Message de l'ingénieur.
+- Statut du rendez-vous.
+
+Proposer deux actions :
+
+- Confirmer le rendez-vous.
+- Proposer une autre date.
+
+Ne pas afficher les observations internes.
+
+## 12. Confirmation du rendez-vous
+
+Lorsque le client confirme :
+
+- Vérifier que la proposition est toujours active.
+- Vérifier qu'elle n'a pas été remplacée ou annulée.
+- Enregistrer la version acceptée.
+- Enregistrer la date et l'heure de confirmation.
+- Enregistrer l'identité du client.
+- Passer le rendez-vous au statut « Confirmé ».
+- Notifier l'ingénieur.
+- Actualiser le calendrier.
+- Ajouter un événement dans le journal.
+
+Une confirmation du rendez-vous ne doit pas modifier l'état de réception finale du projet.
+
+## 13. Demande de changement de date
+
+Permettre au client de proposer :
+
+- Une nouvelle date.
+- Une nouvelle heure.
+- Un motif facultatif.
+
+Passer le rendez-vous au statut « Modification demandée ».
+
+Notifier l'ingénieur.
+
+L'ingénieur peut :
+
+- Accepter la proposition du client.
+- Proposer une autre date.
+- Annuler le rendez-vous.
+
+Lorsque l'ingénieur accepte exactement la proposition du client, considérer le rendez-vous comme confirmé par les deux parties.
+
+Si l'ingénieur propose une date différente, demander une nouvelle confirmation du client.
+
+Conserver l'historique de toutes les propositions.
+
+## 14. Replanification et annulation
+
+Permettre à l'ingénieur de replanifier un rendez-vous confirmé avant la remise effective.
+
+Lors d'une replanification :
+
+- Conserver l'ancienne date dans l'historique.
+- Enregistrer le motif.
+- Créer une nouvelle version de la proposition.
+- Invalider la confirmation précédente.
+- Notifier le client.
+- Demander une nouvelle confirmation.
+
+Lors d'une annulation :
+
+- Enregistrer le motif.
+- Enregistrer l'auteur.
+- Enregistrer la date d'annulation.
+- Notifier les participants.
+- Annuler les rappels programmés.
+
+L'annulation du rendez-vous ne doit pas annuler le projet.
+
+## 15. Gestion des statuts
+
+Réutiliser les statuts existants lorsque cela est possible.
+
+Statuts proposés pour le rendez-vous :
+
+- DRAFT : À planifier.
+- PENDING_CLIENT : En attente du client.
+- CHANGE_REQUESTED : Modification demandée.
+- CONFIRMED : Confirmé.
+- CANCELLED : Annulé.
+- NO_SHOW : Rendez-vous non effectué.
+- COMPLETED : Remise effectuée.
+
+Gérer séparément l'acceptation finale du client et la clôture du projet.
+
+Ne pas multiplier inutilement les statuts généraux du projet.
+
+## 16. Rendez-vous non effectué
+
+Si le rendez-vous confirmé n'a pas eu lieu, permettre à l'ingénieur de l'indiquer.
+
+Enregistrer :
+
+- Motif.
+- Date.
+- Auteur.
+- Observation éventuelle.
+
+Exemples :
+
+- Client absent.
+- Ingénieur indisponible.
+- Conditions empêchant la visite.
+- Défaut constaté avant la remise.
+
+Proposer ensuite une replanification.
+
+Ne jamais enregistrer automatiquement une remise effective simplement parce que la date prévue est dépassée.
+
+## 17. Date effective de remise
+
+Créer un formulaire distinct pour enregistrer la remise réellement effectuée.
+
+Afficher la date prévue comme référence.
+
+Champs :
+
+| Champ | Type | Obligatoire |
+|---|---|---|
+| Date effective de remise | Date | Oui |
+| Heure effective | Heure | Oui |
+| Lieu effectif | Texte | Oui |
+| Ingénieur présent | Relation | Oui |
+| Client présent ou représentant autorisé | Information | Oui |
+| Nombre de clés remises | Entier | Si applicable |
+| Observations | Texte | Selon le contexte |
+| Motif d'écart | Texte | Si écart de date |
+
+Préremplir la date et l'heure actuelles comme proposition modifiable au moment de l'enregistrement.
+
+Ne pas utiliser automatiquement la date prévue comme date réelle.
+
+La date effective ne doit pas être située dans le futur.
+
+Elle doit être cohérente avec la fin réelle des travaux et la validation technique.
+
+Une remise réalisée à une date différente du rendez-vous confirmé doit rester enregistrable avec justification.
+
+## 18. Checklist de remise physique
+
+Prévoir une checklist simple :
+
+- Visite finale effectuée.
+- Clés remises.
+- Documents nécessaires remis.
+- Équipements ou accessoires remis, si applicable.
+
+Permettre de déclarer un élément non applicable avec justification.
+
+Les documents facultatifs ne doivent pas empêcher la remise.
+
+Ne pas obliger l'ingénieur à renseigner un nombre de clés lorsqu'aucune clé physique n'est applicable.
+
+Prévoir des observations complémentaires.
+
+Ne pas créer un système complexe de gestion des équipements.
+
+## 19. Enregistrement de la remise
+
+Ajouter un bouton « Confirmer la remise effective ».
+
+Avant l'enregistrement :
+
+- Vérifier l'autorisation de l'ingénieur.
+- Vérifier la validité du rendez-vous.
+- Vérifier les conditions techniques de réception.
+- Vérifier les champs obligatoires.
+- Vérifier les éléments applicables de la checklist.
+- Vérifier la cohérence des dates.
+
+Après enregistrement :
+
+- Conserver la date et l'heure effectives.
+- Enregistrer l'auteur.
+- Passer le rendez-vous au statut « Remise effectuée ».
+- Ajouter un événement au journal.
+- Notifier le client.
+- Mettre à disposition le dossier à confirmer.
+
+Ne pas clôturer immédiatement le projet.
+
+Attendre la confirmation explicite du client.
+
+## 20. Confirmation finale par le client
+
+Afficher dans l'espace client :
+
+- Date effective de remise.
+- Heure effective.
+- Résumé des travaux.
+- Informations de remise des clés.
+- Documents disponibles.
+- Observations communicables.
+- Procès-verbal préparatoire à accepter.
+
+Proposer les actions suivantes :
+
+- Confirmer la remise et accepter la réception.
+- Signaler un problème.
+
+Avant acceptation, afficher une confirmation explicite indiquant que le client confirme avoir reçu la maison, les clés et les documents applicables.
+
+Enregistrer :
+
+- Identité du client.
+- Date et heure d'acceptation.
+- Version du dossier accepté.
+- Confirmation de remise.
+- Décision de réception.
+- Observation facultative.
+
+Ne pas permettre à l'ingénieur d'accepter à la place du client.
+
+## 21. Signalement d'un problème
+
+Si le client conteste la remise ou constate un défaut :
+
+- Enregistrer sa demande.
+- Conserver les informations de remise déjà enregistrées.
+- Notifier l'ingénieur.
+- Empêcher la clôture automatique.
+- Permettre une vérification complémentaire.
+
+Si le problème concerne une non-conformité des travaux, réutiliser la gestion des réserves.
+
+Si le problème concerne uniquement une information de remise, permettre une correction autorisée et historisée.
+
+Ne pas effacer la date réelle de remise si celle-ci a effectivement eu lieu.
+
+Après résolution, demander une nouvelle confirmation du client.
+
+## 22. Distinction des dates métier
+
+Conserver séparément :
+
+| Donnée | Signification |
+|---|---|
+| planned_start_at | Début planifié des travaux |
+| actual_start_at | Début réel des travaux |
+| planned_completion_at | Fin planifiée des travaux |
+| actual_completion_at | Fin réelle des travaux |
+| scheduled_handover_at | Date et heure prévues de remise |
+| actual_handover_at | Date et heure effectives de remise |
+| reception_accepted_at | Acceptation finale du client |
+| closed_at | Clôture du projet |
+
+Ces noms sont proposés à titre indicatif.
+
+Réutiliser les champs existants lorsqu'ils correspondent aux mêmes concepts.
+
+Ne pas écraser une date de fin des travaux avec une date de remise.
+
+Ne pas utiliser la date de clôture comme durée réelle de construction sans vérifier la définition attendue.
+
+## 23. Calcul des écarts
+
+Calculer automatiquement :
+
+- Écart entre la remise prévue et la remise effective.
+- Temps écoulé entre la fin réelle des travaux et la remise.
+- Temps écoulé entre la remise et l'acceptation du client.
+- Nombre de replanifications.
+
+Exemple :
+
+- Fin réelle des travaux : 18 décembre 2026.
+- Remise prévue : 23 décembre 2026.
+- Remise effective : 24 décembre 2026.
+- Écart de remise : +1 jour.
+- Délai entre fin des travaux et remise : 6 jours.
+
+Distinguer les écarts calendaires des durées exprimées en heures.
+
+Utiliser la dernière date confirmée comme référence opérationnelle, tout en conservant la première date proposée pour l'historique.
+
+## 24. Intégration au calendrier
+
+Réutiliser le calendrier existant d'IOLTY.
+
+Afficher les rendez-vous de remise parmi les événements de l'ingénieur.
+
+Pour chaque événement, afficher :
+
+- Projet.
+- Client.
+- Date et heure.
+- Durée.
+- Lieu.
+- Statut.
+
+Permettre d'accéder directement au rendez-vous depuis le calendrier.
+
+Mettre à jour le calendrier lors d'une confirmation, replanification ou annulation.
+
+Ne pas créer un second calendrier indépendant.
+
+## 25. Notifications et rappels
+
+Réutiliser le système de notifications existant.
+
+Déclencher des notifications pour :
+
+- Proposition du rendez-vous.
+- Confirmation du client.
+- Demande de changement.
+- Nouvelle proposition.
+- Replanification.
+- Annulation.
+- Rendez-vous non effectué.
+- Remise effective enregistrée.
+- Demande de confirmation finale.
+- Acceptation du client.
+- Clôture du projet.
+
+Prévoir un rappel automatique 24 heures avant le rendez-vous confirmé.
+
+Si le rendez-vous est confirmé moins de 24 heures avant sa date, éviter de générer un rappel rétroactif.
+
+Annuler les anciens rappels lors d'une replanification ou d'une annulation.
+
+Utiliser le mécanisme de tâches planifiées existant si disponible.
+
+Ne pas introduire une infrastructure complexe uniquement pour les rappels.
+
+Éviter les notifications dupliquées.
+
+Un échec d'envoi d'email ne doit pas annuler une opération métier correctement enregistrée.
+
+## 26. Intégration au procès-verbal de réception
+
+Conserver le procès-verbal de réception comme document principal.
+
+Ajouter une section « Remise du projet » contenant :
+
+- Date prévue de remise.
+- Date effective de remise.
+- Heure effective.
+- Lieu.
+- Participants.
+- Confirmation de remise des clés.
+- Nombre de clés, si applicable.
+- Confirmation de remise des documents.
+- Observations pertinentes.
+- Validation de l'ingénieur.
+- Confirmation du client.
+- Date d'acceptation finale.
+
+Ne pas générer un procès-verbal séparé pour la remise des clés.
+
+Avant la remise, afficher la date effective comme non renseignée.
+
+Ne jamais générer une fausse date effective.
+
+Après acceptation, produire une version finale du procès-verbal contenant les informations réellement enregistrées.
+
+Conserver la version préparatoire et la référence du dossier accepté.
+
+Ne pas présenter une validation applicative comme une signature électronique certifiée.
+
+## 27. Documents complémentaires
+
+Conserver le rapport final du chantier.
+
+Permettre également de mettre à disposition, lorsqu'ils existent :
+
+- Plans définitifs.
+- Documents techniques.
+- Notices des équipements.
+- Documents de garantie.
+
+Ces documents sont complémentaires selon le projet et les obligations contractuelles applicables.
+
+Ne pas créer artificiellement des documents indisponibles.
+
+Ne pas bloquer la clôture pour un document facultatif.
+
+Ne pas exposer les coûts internes ou les observations confidentielles.
+
+## 28. Clôture automatique du projet
+
+Après confirmation finale du client, vérifier côté backend :
+
+- Travaux obligatoires terminés.
+- Contrôles techniques validés.
+- Réserves actives corrigées et validées.
+- Bilan final vérifié.
+- Documents obligatoires disponibles.
+- Remise effective enregistrée.
+- Confirmation de remise par le client.
+- Acceptation finale de la réception.
+- Absence de problème bloquant non résolu.
+
+Si toutes les conditions sont satisfaites :
+
+- Finaliser le procès-verbal.
+- Enregistrer la date d'acceptation.
+- Enregistrer la date de clôture.
+- Passer le projet au statut « Clôturé ».
+- Finaliser l'étape de réception.
+- Archiver le dossier.
+- Notifier les utilisateurs concernés.
+- Protéger les données historiques.
+
+La clôture doit être idempotente.
+
+Une répétition de la requête ne doit pas créer plusieurs clôtures ou documents finaux identiques.
+
+En cas d'échec de finalisation, conserver un état récupérable et permettre une nouvelle tentative.
+
+## 29. Intégration aux modèles ML
+
+Ne pas ajouter de nouveau modèle ML.
+
+Conserver les dates et observations réelles pour les modèles existants.
+
+Pour ML02, vérifier la définition exacte de la durée cible.
+
+Si le modèle prédit la durée de construction, utiliser les dates réelles de début et de fin des travaux.
+
+Si le modèle couvre un cycle métier plus large, utiliser les dates correspondant précisément à son périmètre.
+
+Ne pas inclure automatiquement les délais administratifs, les reports de rendez-vous ou les attentes de confirmation dans la durée de construction.
+
+Conserver séparément les durées de remise et de clôture.
+
+Ne pas modifier les prédictions originales.
+
+Ne pas déclencher de réentraînement automatique.
+
+## 30. Historique et traçabilité
+
+Conserver les événements suivants :
+
+- Création du rendez-vous.
+- Proposition initiale.
+- Confirmation.
+- Demande de changement.
+- Nouvelle proposition.
+- Replanification.
+- Annulation.
+- Rendez-vous non effectué.
+- Remise effective.
+- Correction d'une information de remise.
+- Acceptation ou contestation du client.
+- Clôture.
+
+Pour chaque événement, enregistrer :
+
+- Auteur.
+- Date et heure.
+- Type d'événement.
+- Ancienne valeur.
+- Nouvelle valeur.
+- Motif, si applicable.
+- Projet et rendez-vous concernés.
+
+Afficher un historique chronologique dans l'interface.
+
+Ne pas permettre la suppression silencieuse de l'historique.
+
+## 31. Navigation rapide
+
+Conserver les raccourcis déjà implémentés dans IOLTY.
+
+Ajouter des commandes permettant de :
+
+- Ouvrir la section Remise.
+- Planifier un rendez-vous.
+- Consulter les rendez-vous à venir.
+- Consulter les demandes de modification.
+- Enregistrer une remise effective.
+- Consulter le procès-verbal.
+- Consulter l'historique.
+
+Ajouter des accès contextuels depuis :
+
+- Le tableau de bord de réception.
+- Le calendrier.
+- Les notifications.
+- Le suivi du projet.
+- L'espace client.
+
+Préserver le contexte du projet pendant la navigation.
+
+Éviter les conflits entre les raccourcis clavier globaux et locaux.
+
+## 32. Design
+
+Respecter l'identité visuelle actuelle d'IOLTY :
+
+- Couleur principale : #0A7C6E.
+- Avertissement : #F59E0B.
+- Accent : #FF6B35.
+- Fond clair : #FAFAFA.
+
+Utiliser :
+
+- Navigation horizontale.
+- Listes compactes.
+- Panneaux contextuels.
+- Icônes Lucide.
+- Typographie Inter ou typographie existante.
+- Bordures fines.
+- Animations discrètes.
+- Thème clair et sombre.
+- Interface responsive.
+- Aucun dégradé de couleurs.
+
+Privilégier des formulaires courts et une navigation en un ou deux clics.
+
+Sur mobile, rendre la confirmation du rendez-vous et l'enregistrement de la remise facilement accessibles.
+
+## 33. Base de données
+
+Analyser les structures existantes avant toute migration.
+
+Si aucune structure compatible n'existe, prévoir une entité de rendez-vous de remise contenant les informations suivantes :
+
+- Identifiant.
+- Projet.
+- Ingénieur.
+- Client.
+- Date et heure prévues.
+- Durée estimée.
+- Lieu.
+- Message client.
+- Observation interne.
+- Statut.
+- Version de la proposition.
+- Date de proposition.
+- Date de confirmation.
+- Motif d'annulation.
+- Date de création.
+- Date de modification.
+
+Prévoir également les informations de remise effective :
+
+- Rendez-vous associé.
+- Projet.
+- Date et heure effectives.
+- Lieu effectif.
+- Participants.
+- Nombre de clés.
+- Éléments remis.
+- Observations.
+- Auteur de l'enregistrement.
+- Date d'enregistrement.
+- Confirmation du client.
+- Date de confirmation.
+
+Conserver les anciennes propositions et les modifications.
+
+Ces concepts ne doivent pas nécessairement correspondre à plusieurs tables distinctes.
+
+Réutiliser les entités existantes lorsque cela est possible.
+
+Créer uniquement les migrations Alembic nécessaires.
+
+Préserver les données existantes.
+
+## 34. API backend
+
+Prévoir les opérations nécessaires pour :
+
+- Consulter l'état de préparation.
+- Créer une proposition de rendez-vous.
+- Consulter le rendez-vous actif.
+- Confirmer une proposition.
+- Proposer une autre date.
+- Accepter une contre-proposition.
+- Replanifier.
+- Annuler.
+- Signaler un rendez-vous non effectué.
+- Enregistrer la remise effective.
+- Consulter les informations de remise.
+- Confirmer la remise côté client.
+- Signaler un problème.
+- Consulter l'historique.
+- Finaliser la clôture.
+
+Réutiliser les endpoints existants lorsqu'ils sont suffisants.
+
+Appliquer les validations métier côté serveur.
+
+Sécuriser les opérations concurrentes.
+
+Empêcher l'acceptation d'une ancienne version de rendez-vous ou de dossier.
+
+## 35. Permissions
+
+### Ingénieur
+
+- Proposer un rendez-vous.
+- Consulter la réponse du client.
+- Accepter une contre-proposition.
+- Replanifier.
+- Annuler.
+- Enregistrer la remise effective.
+- Consulter l'historique.
+- Préparer les documents.
+
+### Client
+
+- Consulter ses rendez-vous.
+- Confirmer une proposition.
+- Proposer une autre date.
+- Consulter les documents autorisés.
+- Confirmer la remise effective.
+- Accepter la réception.
+- Signaler un problème.
+
+### Administrateur
+
+Respecter les permissions de supervision existantes.
+
+Les corrections exceptionnelles doivent être autorisées, justifiées et historisées.
+
+Appliquer toutes les permissions côté backend.
+
+## 36. Architecture technique
+
+Respecter la stack actuelle d'IOLTY :
+
+Backend :
+
+- Python 3.12.
+- FastAPI.
+- SQLAlchemy 2.x.
+- Pydantic v2.
+- PostgreSQL.
+- Alembic.
+
+Frontend :
+
+- React.
+- TypeScript.
+- Vite.
+- Tailwind CSS.
+- TanStack Query.
+- React Hook Form.
+- Zod.
+
+Réutiliser les services de réception, calendrier, notifications, documents et clôture.
+
+Séparer la logique de planification du rendez-vous de celle de la remise effective.
+
+Le backend doit rester la source de vérité.
+
+## 37. Composants frontend proposés
+
+Adapter les noms à l'architecture existante :
+
+- HandoverPage
+- HandoverHeader
+- HandoverSummary
+- HandoverReadinessChecklist
+- HandoverAppointmentForm
+- HandoverAppointmentCard
+- HandoverRescheduleForm
+- HandoverCancellationDialog
+- ActualHandoverForm
+- HandoverChecklist
+- HandoverDocuments
+- HandoverHistory
+- ClientHandoverPage
+- ClientAppointmentConfirmation
+- ClientAlternativeDateForm
+- ClientHandoverConfirmation
+
+Ne pas recréer des composants génériques déjà disponibles.
+
+## 38. Tests obligatoires
+
+Tester au minimum :
+
+1. Chargement de la section Remise.
+2. Vérification des conditions de réception.
+3. Création d'un rendez-vous.
+4. Refus d'une date passée.
+5. Détection des conflits de rendez-vous.
+6. Transmission de la proposition.
+7. Confirmation par le client.
+8. Demande d'une autre date.
+9. Acceptation de la contre-proposition.
+10. Replanification.
+11. Invalidation d'une ancienne confirmation.
+12. Annulation.
+13. Rendez-vous non effectué.
+14. Enregistrement de la date effective.
+15. Refus d'une date effective future.
+16. Enregistrement d'une remise à une date différente.
+17. Justification d'un écart.
+18. Validation de la checklist.
+19. Confirmation de remise par le client.
+20. Signalement d'un problème.
+21. Blocage de la clôture en cas de contestation.
+22. Mise à jour du procès-verbal.
+23. Conservation des différentes dates métier.
+24. Calcul des écarts.
+25. Intégration au calendrier.
+26. Notifications et rappels.
+27. Annulation des anciens rappels.
+28. Clôture automatique.
+29. Idempotence de la clôture.
+30. Respect des permissions.
+31. Protection des données après clôture.
+32. Conservation des prédictions ML.
+33. Adaptation mobile.
+34. Gestion des erreurs réseau.
+35. Conservation des données après actualisation.
+
+## 39. Priorités
+
+### P0 — MVP indispensable
+
+- Planification du rendez-vous.
+- Proposition au client.
+- Confirmation.
+- Demande de changement de date.
+- Replanification.
+- Annulation.
+- Enregistrement de la date effective.
+- Checklist simple de remise.
+- Confirmation finale du client.
+- Intégration au procès-verbal.
+- Clôture automatique.
+- Historique.
+- Notifications internes.
+- Permissions.
+
+### P1 — Améliorations
+
+- Rappel automatique.
+- Intégration avancée au calendrier.
+- Notifications email.
+- Détection avancée des conflits.
+- Statistiques sur les écarts de remise.
+
+### P2 — Fonctionnalités futures
+
+- Signature électronique avancée.
+- Gestion des garanties.
+- Interventions après livraison.
+
+Ne pas implémenter les fonctionnalités P2 dans le MVP.
+
+## 40. Critères d'acceptation
+
+L'ingénieur doit pouvoir :
+
+- Proposer une date de remise.
+- Consulter la réponse du client.
+- Modifier ou annuler le rendez-vous.
+- Enregistrer la date et l'heure effectives.
+- Confirmer la remise physique.
+- Consulter l'historique.
+
+Le client doit pouvoir :
+
+- Consulter le rendez-vous.
+- Confirmer la date.
+- Proposer une autre date.
+- Consulter les documents.
+- Confirmer la remise.
+- Accepter la réception.
+- Signaler un problème.
+
+Le système doit pouvoir :
+
+- Distinguer les dates prévues et réelles.
+- Conserver l'historique des propositions.
+- Générer les notifications.
+- Empêcher les clôtures prématurées.
+- Finaliser le procès-verbal.
+- Clôturer automatiquement un projet conforme et accepté.
+
+## 41. Consignes finales
+
+Implémenter réellement les fonctionnalités frontend et backend.
+
+Ne pas fournir uniquement une maquette.
+
+Ne pas modifier inutilement les autres modules.
+
+Ne pas créer un nouveau module indépendant de remise.
+
+Ne pas créer un PDF séparé de remise des clés.
+
+Ne pas ajouter de nouveau modèle ML.
+
+Ne pas utiliser de données fictives dans l'application finale.
+
+À la fin de l'implémentation, fournir :
+
+- Analyse de l'existant.
+- Fonctionnalités réutilisées.
+- Fonctionnalités ajoutées.
+- Fichiers modifiés.
+- Migrations réalisées.
+- Endpoints ajoutés ou modifiés.
+- Captures des interfaces.
+- Tests exécutés et résultats.
+- Limitations rencontrées.
+- Décisions techniques prises.
+
+Privilégier une implémentation simple, sécurisée, fonctionnelle et cohérente avec le MVP d'IOLTY.

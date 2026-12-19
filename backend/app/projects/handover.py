@@ -87,7 +87,7 @@ class Propose(Command):
 class Counter(Command):
     action: Literal["counter"]
     at: AwareDatetime
-    note: Text
+    note: Text | None = None
 
 
 class Decide(Command):
@@ -175,6 +175,54 @@ def view(db: Session, p: Project, auth: AuthContext) -> Data:
     return state
 
 
+TRACKED_CHANGES = (
+    "version",
+    "controls",
+    "document",
+    "has_annex",
+    "prepared_at",
+    "acknowledged_at",
+    "accepted_at",
+    "dispute",
+    "delta_days",
+    "appointment",
+    "delivery",
+    "reserves",
+)
+
+
+def _flatten(value: Any, prefix: str = "") -> dict[str, Any]:
+    if isinstance(value, dict):
+        flat: dict[str, Any] = {}
+        for key, item in value.items():
+            if key == "private_note":
+                continue
+            flat.update(_flatten(item, f"{prefix}.{key}" if prefix else key))
+        return flat
+    if isinstance(value, list):
+        flat = {}
+        for index, item in enumerate(value):
+            flat.update(_flatten(item, f"{prefix}[{index}]"))
+        return flat
+    return {prefix: value}
+
+
+def _changes(before: Data, after: Data) -> list[Data]:
+    def flat(state: Data) -> dict[str, Any]:
+        collected: dict[str, Any] = {}
+        for key in TRACKED_CHANGES:
+            if key in state:
+                collected.update(_flatten(state[key], key))
+        return collected
+
+    old, new = flat(before), flat(after)
+    return [
+        {"field": key, "before": old.get(key), "after": new.get(key)}
+        for key in sorted(old.keys() | new.keys())
+        if old.get(key) != new.get(key)
+    ]
+
+
 def record(
     db: Session,
     p: Project,
@@ -185,6 +233,9 @@ def record(
     pdf: bytes | None = None,
     annex: bytes | None = None,
 ) -> None:
+    changes = _changes(p.handover or {}, state)
+    if changes:
+        details = {**details, "changes": changes}
     state["revision"] = state.get("revision", 0) + 1
     p.handover = deepcopy(state)
     db.add(
@@ -226,26 +277,46 @@ def render_pdf(p: Project, state: Data, *, final: bool) -> bytes:
     ]
     for r in state["reserves"]:
         lines.append(f"{r['place']} — {r['note']} · {r['correction']} · {r['verification']}")
-    if state.get("delivery"):
-        d = state["delivery"]
-        slot = state["appointment"]
+    lines.append("Remise du projet")
+    slot = state.get("appointment") or {}
+    if slot:
+        status = {
+            "proposed": "Proposé",
+            "confirmed": "Confirmé",
+            "counter": "Autre date proposée",
+            "missed": "Non effectué",
+            "cancelled": "Annulé",
+            "delivered": "Remise effectuée",
+        }.get(slot.get("status"), str(slot.get("status", "")))
+        lines.append(
+            f"Date prévue de remise — {display(slot['at'])}, {slot['place']}, "
+            f"{slot['minutes']} minutes · {status}"
+        )
+    else:
+        lines.append("Date prévue de remise — non planifiée")
+    d = state.get("delivery")
+    if d:
         lines.extend(
             [
-                f"Rendez-vous — {display(slot['at'])}, {slot['place']}",
-                f"Remise réelle — {display(d['at'])}, {d['place']} · {d['recipient']}",
+                f"Date effective de remise — {display(d['at'])}, {d['place']} · {d['recipient']}",
                 f"Clés — {d.get('keys') or d.get('no_keys_reason')}",
                 f"Visite effectuée et documents remis · Équipements — {d['equipment']}",
-                d.get("note", ""),
             ]
         )
-    if final:
-        lines.extend(
-            [
-                f"Remise confirmée le {display(state['acknowledged_at'])}",
-                f"Accord sur la version {state['version']} le {display(state['accepted_at'])}",
-                p.reception_note or "",
-            ]
-        )
+        if d.get("note"):
+            lines.append(d["note"])
+    else:
+        lines.append("Date effective de remise — non renseignée")
+    if state.get("acknowledged_at"):
+        lines.append(f"Remise confirmée par le client le {display(state['acknowledged_at'])}")
+    else:
+        lines.append("Confirmation de remise — non renseignée")
+    if state.get("accepted_at"):
+        lines.append(f"Accord sur la version {state['version']} le {display(state['accepted_at'])}")
+    else:
+        lines.append("Acceptation finale du client — non renseignée")
+    if final and p.reception_note:
+        lines.append(p.reception_note)
     lines.append("Heures locales de Madagascar (UTC+3)")
     SimpleDocTemplate(output, title=title).build(
         [
@@ -298,6 +369,7 @@ def prepare(db: Session, p: Project, state: Data, body: Prepare) -> tuple[bytes,
         document=body.document,
         has_annex=bool(annex),
         prepared_at=clock.utcnow().isoformat(),
+        accepted_at=None,
         dispute=None,
     )
     ensure_ready(db, p, state)
@@ -366,6 +438,10 @@ def appointment(db: Session, p: Project, state: Data, body: Action) -> None:
     slot = state.get("appointment", {})
     status = slot.get("status")
     if isinstance(body, Propose):
+        if status in ("confirmed", "missed") and not body.note:
+            raise bad_request(
+                "reason_required", "Justifiez la replanification du rendez-vous."
+            )
         slot = {
             "at": body.at.astimezone(UTC).isoformat(),
             "minutes": body.minutes,

@@ -13,7 +13,7 @@ test('simulation publique sans compte', async ({ page }) => {
   await expect(page).toHaveURL(/\/simulation$/)
   await page.getByLabel(/Surface habitable/).fill('5')
   await page.getByRole('button', { name: 'Estimer' }).click()
-  await expect(page.getByText('9 m² au minimum.')).toBeVisible()
+  await expect(page.getByText('Le modèle accepte de 40 à 500.')).toBeVisible()
   await page.getByLabel(/Surface habitable/).fill('120')
   await page.getByRole('button', { name: 'Estimer' }).click()
   await expect(page.getByText(/Estimation indicative/)).toBeVisible()

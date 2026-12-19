@@ -9,12 +9,91 @@ import { useToast } from '@/components/ui/Toast'
 import { useAuth } from '@/lib/auth'
 import { apiBlob } from '@/lib/api'
 import { saveBlob } from '@/lib/download'
-import { formatDate, formatDateTime } from '@/lib/format'
+import { formatDate, formatDateTime, toLocalInput } from '@/lib/format'
 import { errorMessage } from '@/lib/forms'
 import { useProjectAction } from './useProjectAction'
 import { useProjectContext } from './useProjectContext'
 
 const dateValue = () => new Date(Date.now() + 3 * 3600000).toISOString().slice(0, 19)
+
+const APPOINTMENT_STATUSES: Record<string, string> = {
+  proposed: 'Proposé',
+  confirmed: 'Confirmé',
+  counter: 'Autre date proposée',
+  missed: 'Non effectué',
+  cancelled: 'Annulé',
+  delivered: 'Remise effectuée',
+}
+
+const DETAIL_LABELS: Record<string, string> = {
+  appointment: 'Rendez-vous',
+  delivery: 'Remise effective',
+  reserves: 'Réserves',
+  at: 'Date et heure',
+  place: 'Lieu',
+  minutes: 'Durée (minutes)',
+  status: 'Statut',
+  note: 'Note ou motif',
+  private_note: 'Note interne',
+  recipient: 'Client ou représentant',
+  keys: 'Clés remises',
+  no_keys_reason: 'Absence de clés',
+  visited: 'Visite effectuée',
+  documents: 'Documents remis',
+  equipment: 'Équipements',
+  controls: 'Contrôles techniques',
+  balance_checked: 'Bilan vérifié',
+  document: 'Pièces et informations',
+  responsible: 'Responsable',
+  due: 'Échéance',
+  version: 'Version',
+  prepared_at: 'Validation technique',
+  acknowledged_at: 'Confirmation de remise',
+  accepted_at: 'Acceptation finale',
+  dispute: 'Contestation',
+  delta_days: 'Écart (jours)',
+  has_annex: 'Annexe',
+  index: 'Réserve',
+}
+
+type HandoverChange = { field: string; before: unknown; after: unknown }
+
+function eventChanges(details: Record<string, unknown>): HandoverChange[] {
+  const raw = details.changes
+  if (!Array.isArray(raw)) return []
+  return raw.filter(
+    (item): item is HandoverChange => item !== null && typeof item === 'object' && 'field' in item,
+  )
+}
+
+function changeFieldLabel(field: string): string {
+  const parts = field.replace(/\[(\d+)\]/g, '.$1').split('.')
+  const root = parts[0]
+  const base = DETAIL_LABELS[root] ?? root
+  if (parts.length === 1) return base
+  const [index, ...tail] = parts.slice(1)
+  if (/^\d+$/.test(index)) {
+    const label = `${base} ${Number(index) + 1}`
+    return tail.length ? `${label} — ${tail.map((part) => DETAIL_LABELS[part] ?? part).join(' / ')}` : label
+  }
+  return [base, ...parts.slice(1)].map((part) => DETAIL_LABELS[part] ?? part).join(' — ')
+}
+
+function handoverValue(field: string, value: unknown): string {
+  if (value === null || value === undefined || value === '') return 'Non renseignée'
+  if (typeof value === 'boolean') return value ? 'Oui' : 'Non'
+  if (typeof value === 'string') {
+    if (field.endsWith('.status') || field === 'status') return APPOINTMENT_STATUSES[value] ?? value
+    if (field.endsWith('.at') || ['at', 'prepared_at', 'acknowledged_at', 'accepted_at'].includes(field)) {
+      return formatDateTime(value)
+    }
+    if (field.endsWith('.due') || field === 'due') return formatDate(value)
+    return value
+  }
+  if (Array.isArray(value)) return value.length ? value.map(String).join(', ') : 'Aucun'
+  if (typeof value === 'object') return JSON.stringify(value)
+  return String(value)
+}
 type FormKind =
   | 'prepare'
   | 'reserve'
@@ -52,6 +131,7 @@ export function ReceptionPage() {
   const [agreed, setAgreed] = useState(false)
   const [noKeys, setNoKeys] = useState(false)
   const [note, setNote] = useState('')
+  const [formDate, setFormDate] = useState('')
   const [file, setFile] = useState<File | null>(null)
   const action = useProjectAction<Record<string, unknown>>(project.id, (body) => ({
     path: '/projects/' + project.id + '/handover',
@@ -114,6 +194,7 @@ export function ReceptionPage() {
     setForm({ kind, index })
     setError(null)
     setFile(null)
+    setFormDate(dateValue())
   }
   const choose = (value: typeof decision) => {
     setDecision(value)
@@ -122,6 +203,32 @@ export function ReceptionPage() {
   }
   const finished = ['termine', 'receptionne'].includes(project.status)
   const slot = state.appointment
+  const slotDate = slot ? toLocalInput(slot.at).slice(0, 10) : ''
+  const replanning =
+    form?.kind === 'propose' && Boolean(slot && ['confirmed', 'missed'].includes(slot.status))
+  const dateChanged =
+    form?.kind === 'deliver' && Boolean(slotDate && formDate && formDate.slice(0, 10) !== slotDate)
+  const noteRequired = Boolean(
+    form &&
+    (form.kind === 'rectify' ||
+      replanning ||
+      dateChanged ||
+      !['propose', 'counter', 'deliver', 'rectify'].includes(form.kind)),
+  )
+  const noteLabel =
+    form?.kind === 'propose'
+      ? replanning
+        ? 'Motif de la replanification'
+        : 'Message au client (facultatif)'
+      : form?.kind === 'counter'
+        ? 'Message au client (facultatif)'
+        : form?.kind === 'deliver'
+          ? dateChanged
+            ? 'Motif du changement de date'
+            : 'Note sur la remise (facultative)'
+          : form?.kind === 'rectify'
+            ? 'Motif de la rectification'
+            : 'Description, preuve ou justification'
   const buttons = (label: string, kind: FormKind, index?: number) => (
     <Button variant="secondary" onClick={() => open(kind, index)}>
       {label}
@@ -244,19 +351,13 @@ export function ReceptionPage() {
         <div className="flex flex-col gap-3">
           <p>Heures du chantier à Madagascar (UTC+3).</p>
           {slot ? (
-            <p>
-              Rendez-vous — {formatDateTime(slot.at)} · {slot.place} · {slot.minutes} minutes ·{' '}
-              {
-                {
-                  proposed: 'Proposé',
-                  confirmed: 'Confirmé',
-                  counter: 'Autre date proposée',
-                  missed: 'Non effectué',
-                  cancelled: 'Annulé',
-                  delivered: 'Remise effectuée',
-                }[slot.status as 'proposed']
-              }
-            </p>
+            <>
+              <p>
+                Rendez-vous — {formatDateTime(slot.at)} · {slot.place} · {slot.minutes} minutes ·{' '}
+                {APPOINTMENT_STATUSES[slot.status] ?? slot.status}
+              </p>
+              {slot.note && <p>Message — {slot.note}</p>}
+            </>
           ) : (
             <p>Aucun rendez-vous proposé.</p>
           )}
@@ -272,6 +373,7 @@ export function ReceptionPage() {
                   : state.delivery.no_keys_reason}
               </p>
               <p>{state.delivery.equipment}</p>
+              {state.delivery.note && <p>Note sur la remise — {state.delivery.note}</p>}
             </>
           )}
           <div className="flex flex-wrap gap-2">
@@ -388,7 +490,8 @@ export function ReceptionPage() {
                 name="at"
                 type="datetime-local"
                 step={1}
-                defaultValue={dateValue()}
+                value={formDate}
+                onChange={(event) => setFormDate(event.target.value)}
                 required
               />
             )}
@@ -440,12 +543,7 @@ export function ReceptionPage() {
               </>
             )}
             {form.kind !== 'prepare' && (
-              <Textarea
-                label="Description, preuve ou justification"
-                name="note"
-                required={!['propose', 'deliver'].includes(form.kind)}
-                maxLength={1000}
-              />
+              <Textarea label={noteLabel} name="note" required={noteRequired} maxLength={1000} />
             )}
             <div className="flex gap-2">
               <Button type="submit" loading={action.isPending}>
@@ -460,27 +558,45 @@ export function ReceptionPage() {
       )}
       <SettingsSection padded title="Historique de la réception">
         <ol>
-          {state.history.map((event) => (
-            <li key={event.revision} className="border-separator border-b py-3">
-              <p>
-                {event.label} · version {event.version} · {event.actor} · {formatDateTime(event.at)}
-              </p>
-              {Object.entries(event.details)
-                .filter(
-                  ([key, value]) =>
-                    value != null &&
-                    ['note', 'private_note', 'document', 'controls', 'place', 'responsible', 'due'].includes(
-                      key,
-                    ),
-                )
-                .map(([key, value]) => (
+          {state.history.map((event) => {
+            const changes = eventChanges(event.details)
+            const changedLeaves = new Set(changes.map((change) => change.field.split('.').pop() ?? ''))
+            const details = Object.entries(event.details).filter(
+              ([key, value]) =>
+                key !== 'changes' &&
+                value != null &&
+                value !== '' &&
+                !changedLeaves.has(key) &&
+                (key !== 'private_note' || state.manage) &&
+                key in DETAIL_LABELS,
+            )
+            return (
+              <li key={event.revision} className="border-separator border-b py-3">
+                <p>
+                  {event.label} · version {event.version} · {event.actor} · {formatDateTime(event.at)}
+                </p>
+                {details.map(([key, value]) => (
                   <p key={key}>
-                    {key === 'private_note' ? 'Note interne — ' : ''}
-                    {String(value)}
+                    {DETAIL_LABELS[key]} —{' '}
+                    {key === 'index' ? String(Number(value) + 1) : handoverValue(key, value)}
+                    {key === 'private_note' ? ' (interne)' : ''}
                   </p>
                 ))}
-            </li>
-          ))}
+                {changes.length > 0 && (
+                  <div className="mt-2 flex flex-col gap-1">
+                    <p className="font-medium">Modifications enregistrées</p>
+                    {changes.map((change, index) => (
+                      <p key={`${change.field}-${index}`}>
+                        {changeFieldLabel(change.field)} — Ancienne valeur :{' '}
+                        {handoverValue(change.field, change.before)} · Nouvelle valeur :{' '}
+                        {handoverValue(change.field, change.after)}
+                      </p>
+                    ))}
+                  </div>
+                )}
+              </li>
+            )
+          })}
         </ol>
       </SettingsSection>
       <ConfirmDialog

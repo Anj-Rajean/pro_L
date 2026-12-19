@@ -4,13 +4,63 @@ import type { AiCatalog, AiProjectResult } from './types'
 /** Valeurs des variables v2 telles que saisies (texte), indexées par nom de variable. */
 export type V2Values = Record<string, string>
 
+/** Les 20 variables des modèles v2, groupées pour la saisie avancée. */
+export const V2_SECTIONS: { title: string; fields: string[] }[] = [
+  {
+    title: 'Maison',
+    fields: [
+      'surface_habitable_m2',
+      'nb_niveaux',
+      'nb_chambres',
+      'nb_sdb_wc',
+      'hauteur_sous_plafond_m',
+      'standing',
+    ],
+  },
+  {
+    title: 'Terrain et chantier',
+    fields: [
+      'region',
+      'zone_urbaine_rurale',
+      'zone_cyclonique',
+      'acces_chantier',
+      'distance_route_carrossable_m',
+      'distance_depot_materiaux_km',
+      'nature_sol',
+      'mur_soutenement_m2',
+      'annee',
+      'mois_demarrage',
+    ],
+  },
+  {
+    title: 'Construction et équipements',
+    fields: ['materiau_mur_principal', 'type_toiture', 'installation_solaire', 'autonomie_eau'],
+  },
+]
+
+export const V2_FIELDS = V2_SECTIONS.flatMap((section) => section.fields)
+
+/** Les 9 variables essentielles de la simulation classique. */
+export const ESSENTIAL_SECTIONS: { title: string; fields: string[] }[] = [
+  {
+    title: 'Maison',
+    fields: ['surface_habitable_m2', 'nb_niveaux', 'nb_chambres', 'nb_sdb_wc', 'standing'],
+  },
+  {
+    title: 'Terrain et construction',
+    fields: ['region', 'zone_urbaine_rurale', 'materiau_mur_principal', 'type_toiture'],
+  },
+]
+
+export const ESSENTIAL_FIELDS = ESSENTIAL_SECTIONS.flatMap((section) => section.fields)
+
 /** Région de la maison de référence du modèle (EXEMPLE de predict.py), proposée dans la simulation. */
 export const AI_DEFAULT_REGION = 'Analamanga'
 
 /** Variables oui / non (0 ou 1 dans le modèle). */
 export const V2_FLAGS = ['zone_cyclonique']
 
-/** Précisions facultatives de la simulation classique : vides, le type de construction et la toiture décident. */
+/** Précisions facultatives (matériau des murs, toiture) : vides par défaut, le type de construction et la toiture décident. */
 export const V2_OVERRIDES = ['materiau_mur_principal', 'type_toiture']
 
 /** Pré-remplissage : maison de référence du modèle, visible et modifiable (précisions facultatives : vides). */
@@ -64,6 +114,41 @@ export function v2Errors(catalog: AiCatalog, values: V2Values): Record<string, s
     errors.mur_soutenement_m2 = 'Un terrain en pente demande un mur de soutènement (plus de 0 m²).'
   }
   return errors
+}
+
+/** Applique à `base` les variables v2 valides présentes dans l'URL (les autres restent ignorées). */
+export function applyV2Query(catalog: AiCatalog, params: URLSearchParams, base: V2Values): V2Values {
+  const values = { ...base }
+  for (const field of V2_FIELDS) {
+    const raw = params.get(field)
+    if (raw === null) continue
+    const value = raw.trim()
+    if (validV2Value(catalog, field, value)) values[field] = value
+  }
+  return values
+}
+
+/** Variables v2 préremplies avec la maison de référence, puis celles valides de l'URL. */
+export function v2ValuesFromQuery(catalog: AiCatalog, params: URLSearchParams): V2Values {
+  return applyV2Query(catalog, params, v2Initial(catalog, V2_FIELDS))
+}
+
+/** Encode les variables v2 pour les liens entre simulation classique et avancée. */
+export function v2QueryString(values: V2Values): string {
+  return new URLSearchParams(values).toString()
+}
+
+function validV2Value(catalog: AiCatalog, field: string, value: string): boolean {
+  if (V2_FLAGS.includes(field)) return value === '0' || value === '1'
+  if (field === 'region') return catalog.regions.includes(value)
+  const choices = catalog.v2_choices[field]
+  if (choices) return Object.hasOwn(choices, value)
+  if (value === '' || !/^-?\d+(?:[.,]\d+)?$/.test(value)) return false
+  const n = Number(value.replace(',', '.'))
+  if (!Number.isFinite(n)) return false
+  if (V2_INTEGERS.includes(field) && !Number.isInteger(n)) return false
+  const bounds = catalog.v2_bounds[field]
+  return !bounds || (n >= bounds[0] && n <= bounds[1])
 }
 
 /** Durées partielles en jours (gros œuvre et second œuvre sommés sur la durée totale). */

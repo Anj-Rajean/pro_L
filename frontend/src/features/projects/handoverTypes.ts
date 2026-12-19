@@ -12,7 +12,13 @@ export interface Handover {
   pdf_error?: boolean
   dispute?: string | null
   has_annex?: boolean
-  appointment?: { at: string; place: string; minutes: number; status: string }
+  appointment?: {
+    at: string
+    place: string
+    minutes: number
+    status: string
+    note?: string | null
+  }
   delivery?: {
     at: string
     recipient: string
@@ -20,6 +26,7 @@ export interface Handover {
     keys?: number
     no_keys_reason?: string
     equipment: string
+    note?: string | null
   }
   reserves: {
     place: string

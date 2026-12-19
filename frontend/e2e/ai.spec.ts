@@ -9,7 +9,7 @@ test.describe('Estimation par IA', () => {
   test('page publique : champs préremplis, prix, durées et coût des matériaux', async ({ page }) => {
     await page.goto('/simulation')
     await page.getByRole('link', { name: 'Saisir toutes les variables du modèle' }).click()
-    await expect(page).toHaveURL(/\/simulation\/ia$/)
+    await expect(page).toHaveURL(/\/simulation\/ia\?.*surface_habitable_m2=150/)
     await expect(
       page.getByRole('heading', { name: 'Estimation par intelligence artificielle' }),
     ).toBeVisible()
@@ -38,41 +38,42 @@ test.describe('Estimation par IA', () => {
     await expect(page.getByText(/Coût des matériaux non estimé/)).toBeVisible()
   })
 
-  test('simulation : seule l’estimation par IA est affichée, région proposée', async ({ page }) => {
+  test('simulation classique : seule l’estimation par IA est affichée, région proposée', async ({ page }) => {
     let classic = 0
     page.on('request', (r) => {
       if (r.url().endsWith('/simulations/estimate')) classic++
     })
     await page.goto('/simulation')
     await expect(page.getByLabel('Région')).toHaveValue('Analamanga')
+    await expect(page.getByLabel(/Matériau des murs/)).toHaveValue('brique_cuite')
+    await expect(page.getByLabel(/Situation du terrain/)).toHaveValue('peripherie')
     await page.getByLabel(/Surface habitable/).fill('120')
     await page.getByLabel(/Nombre de niveaux/).fill('2')
-    await page.getByText('Détails du projet', { exact: true }).click()
-    await page.getByLabel(/Saison de démarrage/).selectOption('pluies')
     await page.getByRole('button', { name: 'Estimer' }).click()
     const results = page.getByRole('region', { name: 'Résultat de l’estimation' })
     await expect(results).toContainText(/\d[\d\s ]* Ar/)
-    await expect(page.getByRole('table', { name: 'Coût des matériaux estimé' })).toBeVisible()
-    await expect(page.getByText(/nombre de pièces n'est pas utilisé/)).toBeVisible()
-    await expect(page.getByRole('table', { name: 'Bon de commande' })).toBeVisible()
-    await expect(results).toContainText(/\d+ ouvriers/)
+    await expect(results).toContainText('Matériaux principaux')
+    await expect(results).toContainText('Équipe moyenne')
+    await expect(page.getByText('Détails du projet')).toHaveCount(0)
+    await expect(page.getByText(/nombre de pièces n'est pas utilisé/)).toHaveCount(0)
     await expect(page.getByRole('table', { name: 'Estimation classique et estimation par IA' })).toHaveCount(
       0,
     )
     expect(classic).toBe(0)
   })
 
-  test('simulation : sans région ou hors domaine, l’IA l’explique', async ({ page }) => {
-    await page.goto('/simulation')
-    await page.getByLabel('Région').selectOption('')
-    await page.getByRole('button', { name: 'Estimer' }).click()
-    await expect(page.getByText('Indiquez la région : le modèle en a besoin.')).toBeVisible()
-
-    await page.goto('/simulation/ia')
+  test('simulation : hors domaine, l’IA l’explique', async ({ page }) => {
     let calls = 0
     page.on('request', (r) => {
       if (r.url().endsWith('/ai/project')) calls++
     })
+    await page.goto('/simulation')
+    await page.getByLabel(/Surface habitable/).fill('30')
+    await page.getByRole('button', { name: 'Estimer' }).click()
+    await expect(page.getByText('Le modèle accepte de 40 à 500.')).toBeVisible()
+    expect(calls).toBe(0)
+
+    await page.goto('/simulation/ia')
     await page.getByLabel(/Surface habitable/).fill('30')
     await page.getByRole('button', { name: 'Estimer' }).click()
     await expect(page.locator('input:invalid')).toHaveCount(1)
