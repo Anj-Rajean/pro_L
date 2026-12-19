@@ -61,17 +61,19 @@ type HandoverChange = { field: string; before: unknown; after: unknown }
 function eventChanges(details: Record<string, unknown>): HandoverChange[] {
   const raw = details.changes
   if (!Array.isArray(raw)) return []
-  return raw.filter(
-    (item): item is HandoverChange => item !== null && typeof item === 'object' && 'field' in item,
-  )
+  return raw.filter((item): item is HandoverChange => {
+    if (item === null || typeof item !== 'object') return false
+    return typeof (item as Record<string, unknown>).field === 'string'
+  })
 }
 
 function changeFieldLabel(field: string): string {
   const parts = field.replace(/\[(\d+)\]/g, '.$1').split('.')
-  const root = parts[0]
+  const root = parts[0] ?? field
   const base = DETAIL_LABELS[root] ?? root
   if (parts.length === 1) return base
   const [index, ...tail] = parts.slice(1)
+  if (!index) return base
   if (/^\d+$/.test(index)) {
     const label = `${base} ${Number(index) + 1}`
     return tail.length ? `${label} — ${tail.map((part) => DETAIL_LABELS[part] ?? part).join(' / ')}` : label
@@ -90,9 +92,10 @@ function handoverValue(field: string, value: unknown): string {
     if (field.endsWith('.due') || field === 'due') return formatDate(value)
     return value
   }
-  if (Array.isArray(value)) return value.length ? value.map(String).join(', ') : 'Aucun'
-  if (typeof value === 'object') return JSON.stringify(value)
-  return String(value)
+  if (Array.isArray(value)) return value.length ? value.map((item) => handoverValue(field, item)).join(', ') : 'Aucun'
+  if (typeof value === 'object') return JSON.stringify(value) ?? 'Non renseignée'
+  if (typeof value === 'number' || typeof value === 'bigint') return value.toLocaleString('fr-FR')
+  return 'Non renseignée'
 }
 type FormKind =
   | 'prepare'
