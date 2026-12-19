@@ -93,7 +93,7 @@ function handoverValue(field: string, value: unknown): string {
     return value
   }
   if (Array.isArray(value)) return value.length ? value.map((item) => handoverValue(field, item)).join(', ') : 'Aucun'
-  if (typeof value === 'object') return JSON.stringify(value) ?? 'Non renseignée'
+  if (typeof value === 'object') return JSON.stringify(value)
   if (typeof value === 'number' || typeof value === 'bigint') return value.toLocaleString('fr-FR')
   return 'Non renseignée'
 }

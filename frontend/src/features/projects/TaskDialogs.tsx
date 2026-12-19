@@ -153,7 +153,13 @@ export function TaskFormDialog({
         </>
       }
     >
-      <form id="task-form" onSubmit={(e) => void submit(e)} noValidate className="flex flex-col gap-4">
+      <form
+        id="task-form"
+        data-planning-form
+        onSubmit={(e) => void submit(e)}
+        noValidate
+        className="flex flex-col gap-4"
+      >
         {general ? <Alert>{general}</Alert> : null}
         <Button variant="secondary" type="button" onClick={() => setImporting(!importing)}>
           Choisir une prestation
