@@ -45,3 +45,6 @@ test.md
 
 # Comptes locaux persistants (indépendants des rapports Playwright)
 /comptes-dev.local/
+
+# Graphe de connaissances local (généré, ne pas versionner)
+graphify-out/
