@@ -63,7 +63,13 @@ from app.quotes.models import (
     Service,
 )
 from app.rbac.models import Permission, Role, role_permissions
-from app.users.models import ClientProfile, EngineerProfile, NotificationPreference, User
+from app.users.models import (
+    ClientProfile,
+    EngineerProfile,
+    EngineerVerificationEvent,
+    NotificationPreference,
+    User,
+)
 
 __all__ = [
     "AuditLog",
@@ -73,6 +79,7 @@ __all__ = [
     "CostReference",
     "EmailVerificationToken",
     "EngineerProfile",
+    "EngineerVerificationEvent",
     "HandoverEvent",
     "KnownDevice",
     "LaborAssignment",

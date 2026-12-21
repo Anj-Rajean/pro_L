@@ -6,7 +6,7 @@ import { api } from '@/lib/api'
 
 export interface AppNotification {
   id: string
-  topic: 'demand_updates' | 'quote_updates' | 'project_updates'
+  topic: 'demand_updates' | 'quote_updates' | 'project_updates' | 'account_updates'
   title: string
   body: string
   path: string

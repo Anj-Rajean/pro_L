@@ -89,6 +89,17 @@ class User(UUIDPrimaryKey, Timestamps, Base):
     def is_active(self) -> bool:
         return self.status == "active"
 
+    @property
+    def effective_permission_codes(self) -> set[str]:
+        from app.rbac.catalog import ACCOUNT_PERMISSIONS
+
+        codes = self.role.permission_codes
+        if self.role.kind == "ENGINEER" and (
+            self.engineer_profile is None or self.engineer_profile.verification_status != "verified"
+        ):
+            return codes & ACCOUNT_PERMISSIONS
+        return codes
+
 
 class ClientProfile(Base):
     __tablename__ = "client_profiles"
@@ -136,6 +147,8 @@ class EngineerProfile(Base):
     verification_status: Mapped[str] = mapped_column(
         String(16), nullable=False, server_default="pending"
     )
+    verification_reason: Mapped[str | None] = mapped_column(Text)
+    submitted_at: Mapped[datetime | None]
     verified_at: Mapped[datetime | None]
     verified_by: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("users.id", ondelete="SET NULL")
@@ -143,8 +156,19 @@ class EngineerProfile(Base):
     intervention_region: Mapped[str | None] = mapped_column(String(60))
     capacity: Mapped[int] = mapped_column(Integer, nullable=False, server_default="5")
     availability_note: Mapped[str | None] = mapped_column(String(500))
-
     user: Mapped[User] = relationship(back_populates="engineer_profile", foreign_keys=[user_id])
+
+
+class EngineerVerificationEvent(UUIDPrimaryKey, Base):
+    __tablename__ = "engineer_verification_events"
+
+    engineer_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    actor_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    status: Mapped[str] = mapped_column(String(16), nullable=False)
+    reason: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(nullable=False)
 
 
 class NotificationPreference(Base):

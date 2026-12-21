@@ -198,3 +198,25 @@ def test_manual_after_unavailable_model(client: TestClient, actors: Actors, monk
     ok(client.put(path, json={**terms(), "lines": [free]}, headers=a.engineer))
     sent = ok(client.post(path + "/send", headers=a.engineer))
     assert sent["total"] == 250000 and sent["lines"][0]["unit"] == "module"
+
+
+def test_internal_review_resets_when_content_changes(client: TestClient, actors: Actors):
+    path = draft(client, actors)
+    ok(client.put(path, json=terms(), headers=actors.engineer))
+    assert (
+        client.post(path + "/review", json={"state": "pret"}, headers=actors.engineer).status_code
+        == 409
+    )
+    q = ok(client.post(path + "/review", json={"state": "verification"}, headers=actors.engineer))
+    assert q["review_state"] == "verification"
+    assert client.post(path + "/send", headers=actors.engineer).status_code == 409
+    q = ok(client.post(path + "/review", json={"state": "pret"}, headers=actors.engineer))
+    assert q["review_state"] == "pret"
+    q = ok(client.put(path, json=terms(), headers=actors.engineer))
+    assert q["review_state"] == "brouillon"
+    assert (
+        client.post(
+            path + "/review", json={"state": "verification"}, headers=actors.client
+        ).status_code
+        == 403
+    )

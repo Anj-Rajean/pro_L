@@ -51,7 +51,7 @@ from app.notifications.models import Notification
 from app.projects.models import Project
 from app.quotes.models import Quote
 from app.users import avatars
-from app.users.models import User
+from app.users.models import EngineerVerificationEvent, User
 
 EXPORT_FORMAT_VERSION = 1
 DELETE_CONFIRMATION = "SUPPRIMER"
@@ -98,6 +98,12 @@ def export_data(db: Session, user: User, client: ClientInfo) -> dict[str, Any]:
         },
         "client_profile": _row(user.client_profile) if user.client_profile else None,
         "engineer_profile": _row(user.engineer_profile) if user.engineer_profile else None,
+        "engineer_verification_history": _rows(
+            db,
+            select(EngineerVerificationEvent)
+            .where(EngineerVerificationEvent.engineer_id == user.id)
+            .order_by(EngineerVerificationEvent.created_at.desc()),
+        ),
         "notification_preferences": (
             _row(user.notification_preferences) if user.notification_preferences else None
         ),
@@ -276,8 +282,18 @@ def anonymize(db: Session, user: User, *, actor_id: uuid.UUID, client: ClientInf
         eng.availability = "unavailable"
         eng.intervention_region = None
         eng.verification_status = "suspended"
+        eng.verification_reason = None
+        eng.submitted_at = None
         eng.verified_at = None
         eng.verified_by = None
+    db.execute(
+        delete(EngineerVerificationEvent).where(EngineerVerificationEvent.engineer_id == user.id)
+    )
+    db.execute(
+        update(EngineerVerificationEvent)
+        .where(EngineerVerificationEvent.actor_id == user.id)
+        .values(actor_id=None)
+    )
     for application in db.scalars(
         select(RequestApplication).where(RequestApplication.engineer_id == user.id)
     ):

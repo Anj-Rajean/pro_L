@@ -180,6 +180,7 @@ export interface Amendment {
 }
 
 export interface Quote {
+  review_state?: 'brouillon' | 'verification' | 'pret'
   amendments?: Amendment[]
   revised_total_ht?: number | null
   revised_total_ttc?: number

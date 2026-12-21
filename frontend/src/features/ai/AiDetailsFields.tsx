@@ -2,7 +2,8 @@ import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 
 import { V2_FLAGS, V2_INTEGERS, V2_OVERRIDES, type V2Values } from './aiDetails'
-import { MONTHS, toOptions, type AiCatalog } from './types'
+import { toOptions, type AiCatalog } from './types'
+import { StartMonthPicker } from './StartMonthPicker'
 
 const YES_NO = [
   { value: '0', label: 'Non' },
@@ -49,9 +50,8 @@ export function V2Field({
       />
     )
   }
-  if (field === 'mois_demarrage') {
-    return <Select label={label} required options={MONTHS} value={value} onChange={set} error={error} />
-  }
+  if (field === 'annee') return <StartMonthPicker values={values} onChange={onChange} error={error} />
+  if (field === 'mois_demarrage') return null
   if (V2_FLAGS.includes(field)) {
     return <Select label={label} options={YES_NO} value={value} onChange={set} error={error} />
   }

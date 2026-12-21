@@ -175,6 +175,42 @@ describe('Connexion', () => {
 })
 
 describe('Inscription', () => {
+  it('envoie un dossier ingénieur avec les champs professionnels', async () => {
+    let body: Record<string, unknown> = {}
+    server.use(
+      http.post('/api/v1/auth/register', async ({ request }) => {
+        body = (await request.json()) as Record<string, unknown>
+        return HttpResponse.json({ message: 'ok' }, { status: 202 })
+      }),
+    )
+    const { user } = renderRoutes([{ path: '/inscription', element: <RegisterPage /> }], '/inscription')
+    await user.click(screen.getByRole('radio', { name: 'Ingénieur' }))
+    await user.type(screen.getByLabelText('Prénom'), 'Hery')
+    await user.type(screen.getByLabelText('Nom'), 'Rabe')
+    await user.type(screen.getByLabelText('Adresse email'), 'hery@iolty.mg')
+    await user.type(screen.getByLabelText('Téléphone'), '034 12 345 67')
+    await user.type(screen.getByLabelText('Qualification ou diplôme'), 'Ingénieur génie civil')
+    await user.type(screen.getByLabelText('Spécialité'), 'Structure')
+    await user.type(screen.getByLabelText('Années d’expérience'), '4')
+    await user.selectOptions(screen.getByLabelText('Région d’intervention'), 'Analamanga')
+    await user.type(screen.getByLabelText('Mot de passe'), 'Construire-2026')
+    await user.type(screen.getByLabelText('Confirmation du mot de passe'), 'Construire-2026')
+    await user.click(await screen.findByRole('checkbox'))
+    await user.click(screen.getByRole('button', { name: 'Créer mon compte' }))
+    expect(
+      await screen.findByRole('heading', { name: 'Vérifiez votre boîte de réception' }),
+    ).toBeInTheDocument()
+    expect(body).toMatchObject({
+      account_type: 'ENGINEER',
+      engineer_profile: {
+        qualification: 'Ingénieur génie civil',
+        specialization: 'Structure',
+        years_experience: 4,
+        intervention_region: 'Analamanga',
+      },
+    })
+  })
+
   it('reporte les erreurs du serveur sur les champs', async () => {
     server.use(
       http.post('/api/v1/auth/register', () =>

@@ -11,7 +11,7 @@ from html import escape
 from io import BytesIO
 from typing import Annotated, Any, Literal
 
-from pydantic import AwareDatetime, Field, StringConstraints, model_validator
+from pydantic import AwareDatetime, BeforeValidator, Field, StringConstraints, model_validator
 from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.platypus import Paragraph, SimpleDocTemplate
 from sqlalchemy import select
@@ -24,6 +24,7 @@ from app.core import clock
 from app.core.errors import bad_request, conflict, forbidden, not_found
 from app.core.request_meta import ClientInfo
 from app.core.schemas import InputModel
+from app.core.validation import clean_text
 from app.notifications import business
 from app.notifications.service import Notifier
 from app.projects import service
@@ -34,12 +35,8 @@ from app.users.models import User
 type Data = dict[str, Any]
 type Text = Annotated[
     str,
-    StringConstraints(
-        strip_whitespace=True,
-        min_length=1,
-        max_length=1000,
-        pattern=r"^[^\x00-\x08\x0b\x0c\x0e-\x1f]+$",
-    ),
+    StringConstraints(min_length=1, max_length=1000),
+    BeforeValidator(lambda v: clean_text(v, max_length=1000, multiline=True) if isinstance(v, str) else v),
 ]
 
 
@@ -115,6 +112,8 @@ class Delivery(Command):
     def check_keys(self) -> Delivery:
         if (self.keys is None) == (self.no_keys_reason is None):
             raise ValueError("Précisez le nombre de clés ou le motif de leur absence.")
+        if self.no_keys_reason is not None and not any(c.isalpha() for c in self.no_keys_reason):
+            raise ValueError("La justification doit contenir au moins une lettre.")
         return self
 
 
@@ -280,6 +279,7 @@ def render_pdf(p: Project, state: Data, *, final: bool) -> bytes:
     lines.append("Remise du projet")
     slot = state.get("appointment") or {}
     if slot:
+        code = str(slot.get("status", ""))
         status = {
             "proposed": "Proposé",
             "confirmed": "Confirmé",
@@ -287,7 +287,7 @@ def render_pdf(p: Project, state: Data, *, final: bool) -> bytes:
             "missed": "Non effectué",
             "cancelled": "Annulé",
             "delivered": "Remise effectuée",
-        }.get(slot.get("status"), str(slot.get("status", "")))
+        }.get(code, code)
         lines.append(
             f"Date prévue de remise — {display(slot['at'])}, {slot['place']}, "
             f"{slot['minutes']} minutes · {status}"

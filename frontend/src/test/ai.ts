@@ -52,7 +52,7 @@ const v2 = {
     },
   },
   v2_bounds: {
-    annee: [2023, 2026],
+    annee: [2023, 2100],
     mois_demarrage: [1, 12],
     distance_route_carrossable_m: [0, 600],
     distance_depot_materiaux_km: [2, 150],

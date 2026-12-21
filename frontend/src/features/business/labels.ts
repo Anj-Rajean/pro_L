@@ -74,6 +74,8 @@ export const DEMAND_STATUS: Record<string, StatusDef> = {
 }
 
 export const QUOTE_STATUS: Record<string, StatusDef> = {
+  verification: { label: 'Vérification interne', tone: 'warning' },
+  pret: { label: 'Prêt à transmettre', tone: 'success' },
   brouillon: { label: 'Brouillon', tone: 'neutral' },
   envoye: { label: 'En attente de réponse', tone: 'warning' },
   accepte: { label: 'Accepté', tone: 'success' },

@@ -51,6 +51,7 @@ RESOURCES: dict[str, tuple[str, Any]] = {
         "C",
         {"amendment_id": str(uuid.uuid4()), "decision": "refuser"},
     ),
+    "POST /quotes/{quote_id}/review": ("I", {"state": "verification"}),
     "POST /quotes/{quote_id}/send": ("I", None),
     "POST /quotes/{quote_id}/respond": ("C", {"decision": "accepter"}),
     "DELETE /quotes/{quote_id}": ("I", None),
@@ -103,6 +104,10 @@ RESOURCES: dict[str, tuple[str, Any]] = {
     "PUT /tasks/{task_id}/dependencies": ("I", {"depends_on": []}),
     "PUT /tasks/{task_id}/schedule": ("I", {"start_date": "2027-01-04"}),
     "PUT /tasks/{task_id}/blocked": ("I", {"blocked": True, "reason": "Pluie"}),
+    "POST /projects/{project_id}/planning/preview-dates": (
+        "I",
+        {"start_date": "2027-02-04", "duration_days": 3},
+    ),
     "POST /projects/{project_id}/planning/recalculate": ("I", None),
     "GET /tasks/{task_id}/history": (READ, None),
     "POST /tasks/{task_id}/photos": ("I", "photo"),

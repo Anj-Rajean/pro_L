@@ -77,6 +77,8 @@ def normalize_email(value: str) -> str:
 def clean_text(value: str, *, max_length: int, multiline: bool = False) -> str:
     """Normalise (NFC), retire les caractères de contrôle et les espaces superflus."""
     value = unicodedata.normalize("NFC", value)
+    if any(unicodedata.category(c) == "Cf" for c in value):
+        raise ValueError("Retirez les caractères de formatage invisibles.")
     if _CONTROL_RE.search(value):
         raise ValueError("Caractères de contrôle interdits.")
     if not multiline and ("\n" in value or "\r" in value):

@@ -7,7 +7,7 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Any, Literal
 
-from pydantic import Field, field_validator
+from pydantic import Field, ValidationInfo, field_validator
 
 from app.core.schemas import InputModel, OutputModel
 from app.core.types import Num
@@ -28,6 +28,14 @@ class CharacteristicsIn(InputModel):
     roof_type: RoofType
     finish_level: FinishLevel = "standard"
     region: str | None = Field(default=None, max_length=100)
+
+    @field_validator("rooms")
+    @classmethod
+    def _room_density(cls, rooms: int, info: ValidationInfo) -> int:
+        surface = info.data.get("surface")
+        if surface is not None and 4 * rooms > surface:
+            raise ValueError("Prévoyez au moins 4 m² par pièce ou vérifiez la surface totale.")
+        return rooms
 
     @field_validator("region")
     @classmethod

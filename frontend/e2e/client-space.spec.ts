@@ -181,6 +181,7 @@ test('espace client : de la première simulation à la clôture', async ({ page:
   await sendQuote(demandId, [line(0, 40), line(1, 200), line(2, 30)])
   await client.goto('/devis?statut=examiner')
   await client.getByRole('link', { name: 'Examiner le devis' }).click()
+  await client.getByRole('button', { name: 'Historique', exact: true }).click()
   const changes = client.getByRole('table', { name: 'Différences entre les versions 1 et 2' })
   await expect(changes.getByRole('row', { name: `${line(2, 1).designation} Ajoutée` })).toBeVisible()
   await expect(changes.getByRole('row', { name: `${line(1, 1).designation} Modifiée` })).toBeVisible()
@@ -228,8 +229,8 @@ test('espace client : de la première simulation à la clôture', async ({ page:
   const projectPath = new URL(client.url()).pathname
   const projectId = projectPath.split('/').pop() ?? ''
   await client.goto(quotePath)
-  await expect(client.getByText('Votre devis a été accepté.')).toBeVisible()
-  await expect(client.getByRole('link', { name: 'Accéder à mon projet' })).toHaveAttribute(
+  await expect(client.getByText('Accepté', { exact: true })).toBeVisible()
+  await expect(client.getByRole('link', { name: 'Voir le projet associé' })).toHaveAttribute(
     'href',
     projectPath,
   )

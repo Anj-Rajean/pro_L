@@ -71,6 +71,8 @@ const site = (over: Partial<ProjectDetail> = {}) =>
         stage_id: 's-1',
         duration_days: 3,
         planned_workers: 6,
+        target_quantity: 27,
+        unit: 'm³',
       }),
       task({ id: 'lot', name: 'Lot', stage_id: 's-1', has_children: true }),
     ],
@@ -145,6 +147,24 @@ describe('Estimations du planning', () => {
     expect(await screen.findByText('Estimations des tâches et étapes')).toBeInTheDocument()
   })
 
+  it('reprend le planning actuel avant les anciennes hypothèses et permet une correction', async () => {
+    const { user, dialog } = await openTask(
+      site(),
+      handlers([
+        estimate({ parameters: { task_type: 'T03', workers: 12, work_quantity: 90, stage_code: 'E02' } }),
+      ]),
+    )
+    const quantity = within(dialog).getByLabelText('Quantité de travaux (m³)')
+    expect(quantity).toHaveValue(27)
+    expect(quantity).not.toBeVisible()
+    expect(within(dialog).getByLabelText('Ouvriers dans l’équipe')).toHaveValue(6)
+    expect(within(dialog).getByLabelText('Type d’étape du modèle')).toHaveValue('E03')
+    await user.click(within(dialog).getByRole('button', { name: 'Vérifier et modifier les paramètres' }))
+    expect(quantity).toBeVisible()
+    await user.selectOptions(within(dialog).getByLabelText('Type de tâche du modèle'), 'T10')
+    expect(within(dialog).getByLabelText('Quantité de travaux (points)')).toHaveValue(null)
+  })
+
   it('génère, ajuste puis applique une estimation de tâche', async () => {
     const sent: unknown[] = []
     const applied: unknown[] = []
@@ -167,9 +187,12 @@ describe('Estimations du planning', () => {
     await user.selectOptions(within(dialog).getByLabelText('Type de tâche du modèle'), 'T03')
     await user.click(within(dialog).getByRole('button', { name: 'Estimer la tâche' }))
     expect(await screen.findByText('Résultat enregistré · 2 jours')).toBeInTheDocument()
-    expect(sent[0]).toMatchObject({ kind: 'task', target_id: 't-1' })
+    expect(sent[0]).toMatchObject({ kind: 'task', target_id: 't-1', parameters: { work_quantity: 27 } })
     expect(screen.getByText(/Prévu actuellement : 100 kg/)).toBeInTheDocument()
 
+    const comparison = within(dialog).getByRole('table', { name: 'Comparaison avec le planning actuel' })
+    expect(within(comparison).getByRole('row', { name: 'Durée 3 j 2 j' })).toBeVisible()
+    expect(within(comparison).getByRole('row', { name: 'Effectif 6 6' })).toBeVisible()
     const duration = within(dialog).getByLabelText('Durée retenue (jours ouvrés)')
     await user.clear(duration)
     await user.type(duration, '0')
@@ -179,6 +202,12 @@ describe('Estimations du planning', () => {
     await user.clear(duration)
     await user.type(duration, '2.5')
     await user.click(within(dialog).getByLabelText('Appliquer l’effectif'))
+    await user.click(within(dialog).getByRole('button', { name: 'Revoir les paramètres' }))
+    expect(comparison).not.toBeVisible()
+    await user.click(within(dialog).getByRole('button', { name: /Revenir au résultat/ }))
+    expect(duration).toBeVisible()
+    expect(duration).toHaveValue(2.5)
+    expect(applied).toHaveLength(0)
     const material = within(dialog).getByLabelText('Retenir Ciment')
     await user.click(material)
     await user.click(material)
@@ -229,6 +258,8 @@ describe('Estimations du planning', () => {
 
     const surface = within(dialog).getByLabelText('Surface bâtie totale (m²)')
     expect(surface).toHaveValue(110)
+    expect(surface).not.toBeVisible()
+    expect(within(dialog).getByText(/Volume \(m³\) · 27/)).toBeVisible()
     expect(within(dialog).getByLabelText('Nombre de tâches de l’étape')).toHaveValue(1)
     expect(within(dialog).getByLabelText('Région')).toHaveValue('Analamanga')
     expect(within(dialog).getByLabelText('Année de démarrage')).toHaveValue(2027)
@@ -274,7 +305,7 @@ describe('Estimations du planning', () => {
       ]),
     )
 
-    await user.click(await screen.findByText('Historique des estimations (2)'))
+    expect(await screen.findByRole('heading', { name: 'Historique des estimations (2)' })).toBeVisible()
     const buttons = await screen.findAllByRole('button', { name: 'Consulter l’estimation' })
     await user.click(buttons[0]!)
     expect(screen.getByText(/Valeurs retenues : 2.5 j/)).toBeInTheDocument()

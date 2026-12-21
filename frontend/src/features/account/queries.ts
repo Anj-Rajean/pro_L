@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useEffect } from 'react'
 
 import { api } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
@@ -13,7 +14,12 @@ export const accountKeys = {
 }
 
 export function useProfile() {
-  return useQuery({ queryKey: accountKeys.profile, queryFn: () => api<Profile>('/users/me') })
+  const query = useQuery({ queryKey: accountKeys.profile, queryFn: () => api<Profile>('/users/me') })
+  const { updateUser } = useAuth()
+  useEffect(() => {
+    if (query.data?.permissions) updateUser({ permissions: query.data.permissions })
+  }, [query.data?.permissions, updateUser])
+  return query
 }
 
 /** Met à jour le profil en cache et la session affichée (nom, photo). */

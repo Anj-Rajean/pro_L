@@ -151,6 +151,8 @@ class ClientProfileOut(OutputModel):
 
 class EngineerProfileOut(OutputModel):
     verification_status: str
+    verification_reason: str | None = None
+    submitted_at: datetime | None = None
     intervention_region: str | None
     capacity: int
     specialization: str | None
@@ -187,6 +189,7 @@ class ProfileOut(OutputModel):
     google_linked: bool
     client_profile: ClientProfileOut | None
     engineer_profile: EngineerProfileOut | None
+    permissions: list[str] = Field(default_factory=list)
 
 
 class NotificationPreferencesOut(OutputModel):

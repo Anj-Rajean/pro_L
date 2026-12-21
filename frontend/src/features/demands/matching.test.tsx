@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 
 import { clientUser, engineerUser, renderAs } from '@/test/business'
 
+import { EngineerDirectoryPage } from './EngineerDirectory'
 import { MatchingSection } from './MatchingSection'
 import type { Invitation } from './matchingTypes'
 import { OpportunitiesPage } from './OpportunitiesPage'
@@ -35,6 +36,23 @@ const proposal: Invitation = {
 }
 
 describe('Mise en relation', () => {
+  it('filtre les profils et conserve l’ingénieur choisi dans le lien vers la demande', async () => {
+    const { user } = renderAs(clientUser(), '/ingenieurs', '/ingenieurs', <EngineerDirectoryPage />, [
+      http.get('/api/v1/matching/engineers', ({ request }) =>
+        HttpResponse.json(new URL(request.url).searchParams.get('region') ? [] : [engineer]),
+      ),
+    ])
+    await screen.findByText('Hery Rabe · Vérifié')
+    expect(screen.queryByRole('button', { name: 'Suivant' })).toBeNull()
+    await user.type(screen.getByLabelText('Région d’intervention'), 'Boeny')
+    expect(await screen.findByText(/Aucun profil ne correspond/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Réinitialiser' }))
+    expect(await screen.findByRole('link', { name: 'Présenter mon projet' })).toHaveAttribute(
+      'href',
+      '/demandes/nouvelle?engineer=engineer-1',
+    )
+  })
+
   it('sélectionne provisoirement un candidat et attend sa confirmation', async () => {
     let invitations: Invitation[] = []
     let selected = false

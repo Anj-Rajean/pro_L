@@ -10,12 +10,12 @@ const PERMS = [...ADMIN_PERMS, 'stats.read', 'projects.read_all', 'audit.read']
 const mainNav = () => screen.findByRole('navigation', { name: 'Navigation principale' })
 
 describe('Menu supérieur', () => {
-  it('client : liens directs dans la barre, sans panneau', async () => {
+  it('client : accès aux devis', async () => {
     renderAs(clientUser(), '/espace', '/espace', <AppShell />)
     const nav = await mainNav()
     expect(within(nav).getByRole('link', { name: 'Mon espace' })).toHaveAttribute('aria-current', 'page')
     expect(within(nav).getByRole('link', { name: 'Devis' })).toHaveAttribute('href', '/devis')
-    expect(within(nav).queryByRole('button')).not.toBeInTheDocument()
+    expect(within(nav).queryByRole('link', { name: 'Vérification interne' })).not.toBeInTheDocument()
   })
 
   it('administrateur : le panneau s’ouvre au clavier et se ferme avec Échap', async () => {

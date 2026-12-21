@@ -1,4 +1,6 @@
+import { ArrowLeft } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { Link } from 'react-router'
 
 import { useEnter } from '@/lib/motion'
 
@@ -6,6 +8,73 @@ import { Brand } from './Brand'
 import { SlimFooter } from './Footer'
 import { GlassHeader } from './GlassHeader'
 import { PublicHeader } from './PublicHeader'
+
+/** Écrans d’entrée. Le visuel reste en place pendant le défilement du formulaire. */
+export function AccessLayout({
+  title,
+  subtitle,
+  children,
+  switchAccount,
+  signup = false,
+}: {
+  title: string
+  subtitle: string
+  children: ReactNode
+  switchAccount: ReactNode
+  signup?: boolean
+}) {
+  const mainRef = useEnter<HTMLElement>()
+  return (
+    <div className="bg-surface min-h-dvh lg:grid lg:grid-cols-[44%_1fr]">
+      <a
+        href="#contenu"
+        className="focus:bg-surface sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:p-2"
+      >
+        Aller au contenu
+      </a>
+      <aside className="sticky top-0 hidden h-dvh flex-col justify-between overflow-hidden bg-[#082e2a] p-[4vw] text-white lg:flex">
+        <img src="/images/maison-moderne.webp" alt="" className="absolute inset-0 size-full object-cover" />
+        <div className="absolute inset-0 bg-linear-to-b from-[#06231f]/70 via-[#06231f]/5 via-35% to-[#021e1c]/95" />
+        <Brand className="relative self-start text-white [&>svg:first-child]:h-6 [&>svg:last-child]:h-4" />
+        <div className="relative max-w-lg">
+          <div className="mb-5 flex items-center gap-3 text-xs font-semibold tracking-[.18em] uppercase">
+            <span className="h-0.5 w-9 bg-teal-300" />
+            Construction à Madagascar
+          </div>
+          <p className="font-display text-[clamp(2.5rem,4vw,4.75rem)] leading-[1.05] font-semibold tracking-[-.04em]">
+            Votre chantier,
+            <br />
+            étape par étape.
+          </p>
+          <p className="mt-5 max-w-sm text-base leading-relaxed text-white/90">
+            Du premier devis à la remise des clés, clients et ingénieurs suivent ensemble chaque projet sur
+            IOLTY.
+          </p>
+        </div>
+      </aside>
+      <div className="flex min-h-dvh min-w-0 flex-col">
+        <header className="text-footnote text-label-2 flex flex-wrap items-center justify-between gap-x-3 px-5 py-3 sm:px-10 lg:py-5">
+          <Brand className="lg:hidden" />
+          <Link to="/" className="hover:text-accent hidden items-center gap-2 lg:inline-flex">
+            <ArrowLeft className="size-4" aria-hidden="true" />
+            Retour à l’accueil
+          </Link>
+          <div>{switchAccount}</div>
+        </header>
+        <main
+          ref={mainRef}
+          id="contenu"
+          className={`mx-auto my-auto w-full px-5 py-7 sm:px-10 ${signup ? 'max-w-[40rem]' : 'max-w-[32rem]'}`}
+        >
+          <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">{title}</h1>
+          <p className="text-label-2 mt-2 mb-6 text-sm leading-relaxed">{subtitle}</p>
+          {children}
+        </main>
+        <SlimFooter />
+      </div>
+    </div>
+  )
+}
 
 export function AuthLayout({
   title,

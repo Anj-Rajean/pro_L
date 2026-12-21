@@ -36,7 +36,7 @@ from app.core.errors import bad_request, conflict, forbidden, not_found
 from app.notifications import business
 from app.notifications.service import Notifier
 from app.rbac.models import Role
-from app.users.models import EngineerProfile, User
+from app.users.models import EngineerProfile, EngineerVerificationEvent, User
 
 
 def settings(db: Session) -> MatchingSettings:
@@ -763,8 +763,35 @@ def verify(
     if user is None or user.role.kind != "ENGINEER" or user.engineer_profile is None:
         raise not_found("Ingénieur introuvable.")
     user.engineer_profile.verification_status = body.status
+    user.engineer_profile.verification_reason = body.reason
     user.engineer_profile.verified_at = clock.utcnow() if body.status == "verified" else None
     user.engineer_profile.verified_by = auth.user.id
+    db.add(
+        EngineerVerificationEvent(
+            engineer_id=user.id,
+            actor_id=auth.user.id,
+            status=body.status,
+            reason=body.reason,
+            created_at=clock.utcnow(),
+        )
+    )
+    from app.notifications import business
+
+    labels = {
+        "verified": "validée",
+        "rejected": "refusée",
+        "suspended": "suspendue",
+        "pending": "en attente",
+    }
+    business.in_app(
+        db,
+        user,
+        "account_updates",
+        "Vérification professionnelle",
+        f"Votre vérification professionnelle est {labels[body.status]}."
+        + (f" Motif : {body.reason}" if body.reason else ""),
+        "/compte/profil-professionnel",
+    )
     from app.audit import service as audit
 
     audit.record(
@@ -777,6 +804,50 @@ def verify(
     )
     db.commit()
     return Response(status_code=204)
+
+
+def engineer_reviews(db: Session) -> list[dict[str, object]]:
+    rows = db.scalars(
+        select(User)
+        .join(EngineerProfile, EngineerProfile.user_id == User.id)
+        .join(Role, Role.id == User.role_id)
+        .where(User.status != "deactivated", Role.kind == "ENGINEER")
+        .order_by(EngineerProfile.submitted_at.desc().nullslast(), User.created_at.desc())
+        .limit(500)
+    )
+    return [
+        {
+            "id": user.id,
+            "email": user.email,
+            "first_name": user.first_name,
+            "last_name": user.last_name,
+            "qualification": user.engineer_profile.qualification,
+            "specialization": user.engineer_profile.specialization,
+            "intervention_region": user.engineer_profile.intervention_region,
+            "years_experience": user.engineer_profile.years_experience,
+            "registration_number": user.engineer_profile.registration_number,
+            "verification_status": user.engineer_profile.verification_status,
+            "verification_reason": user.engineer_profile.verification_reason,
+            "submitted_at": user.engineer_profile.submitted_at,
+        }
+        for user in rows
+        if user.engineer_profile is not None
+    ]
+
+
+def engineer_verification_history(
+    db: Session, engineer_id: uuid.UUID
+) -> list[EngineerVerificationEvent]:
+    user = db.get(User, engineer_id)
+    if user is None or user.role.kind != "ENGINEER":
+        raise not_found("Ingénieur introuvable.")
+    return list(
+        db.scalars(
+            select(EngineerVerificationEvent)
+            .where(EngineerVerificationEvent.engineer_id == engineer_id)
+            .order_by(EngineerVerificationEvent.created_at.desc(), EngineerVerificationEvent.id)
+        )
+    )
 
 
 def put_settings(body: MatchingSettingsIn, auth: AuthContext, db: Session) -> MatchingSettingsIn:

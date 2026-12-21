@@ -80,6 +80,50 @@ describe('Accueil', () => {
     expect(seen.size).toBe(8)
   })
 
+  it('simulation : bloque les valeurs hors modèle puis transmet les chambres au seuil exact', async () => {
+    const { user, router } = open()
+    const form = within(await screen.findByRole('form', { name: 'Commencer une simulation' }))
+    const surface = form.getByLabelText(/Surface/)
+    const levels = form.getByLabelText(/Niveaux/)
+    const bedrooms = form.getByLabelText(/Chambres/)
+    const submit = form.getByRole('button', { name: 'Simuler mon projet' })
+    for (const [field, value] of [
+      [surface, '39'],
+      [levels, '5'],
+      [bedrooms, '21'],
+    ] as const) {
+      await user.clear(field)
+      await user.type(field, value)
+    }
+    await user.click(submit)
+    expect(surface).toHaveFocus()
+    expect(surface).toHaveAccessibleDescription(/40 à 500/)
+    expect(levels).toHaveAccessibleDescription(/1 à 4/)
+    expect(bedrooms).toHaveAccessibleDescription(/1 à 20/)
+    for (const [field, value] of [
+      [surface, '203'],
+      [levels, '4'],
+      [bedrooms, '20'],
+    ] as const) {
+      await user.clear(field)
+      await user.type(field, value)
+    }
+    await user.click(submit)
+    expect(surface).toHaveAccessibleDescription(/204 m²/)
+    expect(router.state.location.pathname).toBe('/')
+    expect(calls).toHaveLength(0)
+    await user.clear(surface)
+    await user.type(surface, '204')
+    await user.click(submit)
+    await screen.findByRole('region', { name: 'Résultat de l’estimation' })
+    expect(JSON.parse(calls[0] ?? '')).toMatchObject({
+      surface_habitable_m2: 204,
+      nb_niveaux: 4,
+      nb_chambres: 20,
+      nb_sdb_wc: 3,
+    })
+  })
+
   it('simulation : adapte la maison puis transmet les valeurs au vrai formulaire', async () => {
     const { user, router, container } = open()
     const form = within(await screen.findByRole('form', { name: 'Commencer une simulation' }))
@@ -91,13 +135,14 @@ describe('Accueil', () => {
     await user.click(form.getByRole('button', { name: 'Simuler mon projet' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/simulation'))
     expect(await screen.findByRole('region', { name: 'Résultat de l’estimation' })).toBeInTheDocument()
-    expect(screen.getByLabelText(/Nombre de niveaux/)).toHaveValue(3)
+    await user.click(screen.getByRole('tab', { name: 'Configuration' }))
+    expect(screen.getByRole('button', { name: 'R+2' })).toHaveAttribute('aria-pressed', 'true')
     expect(calls).toHaveLength(1)
     expect(JSON.parse(calls[0] ?? '')).toMatchObject({
       surface_habitable_m2: 120,
       nb_niveaux: 3,
       standing: 'haut_standing',
-      nb_chambres: 5,
+      nb_chambres: 3,
       region: 'Analamanga',
     })
   })

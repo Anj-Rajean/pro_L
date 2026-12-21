@@ -120,6 +120,11 @@ class TaskIn(InputModel):
     def _description(cls, v: str | None) -> str | None:
         return _opt(v, 4000)
 
+    @field_validator("unit")
+    @classmethod
+    def _unit(cls, v: str | None) -> str | None:
+        return _opt(v, 20)
+
     @model_validator(mode="after")
     def _dates(self) -> TaskIn:
         if (self.target_quantity is not None) != bool(self.unit and self.unit.strip()):
@@ -127,6 +132,16 @@ class TaskIn(InputModel):
         if self.start_date and self.end_date and self.end_date < self.start_date:
             raise ValueError("La date de fin précède la date de début.")
         return self
+
+
+class TaskDatesIn(InputModel):
+    start_date: date = Field(ge=date(2000, 1, 1), le=date(2100, 12, 31))
+    duration_days: Decimal = Field(ge=0, le=1000, decimal_places=2)
+
+
+class TaskDatesOut(OutputModel):
+    start_date: date
+    end_date: date
 
 
 class ScheduleIn(InputModel):

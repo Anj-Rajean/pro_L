@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { useToast } from '@/components/ui/Toast'
 import { today } from '@/lib/format'
 import { errorMessage } from '@/lib/forms'
+import { MADAGASCAR_REGIONS, optionalText, phoneSchema } from '@/lib/validation'
 import { QUOTE_UNITS } from '../business/labels'
 import { keys, useApiMutation } from '../business/queries'
 import type { Characteristics, Quote } from '../business/types'
@@ -13,17 +14,17 @@ import { OTHER_LOT } from './versions'
 
 const email = z.union([z.email('Adresse email invalide.'), z.literal('')])
 const detailsSchema = z.object({
-  client_name: z.string().trim().min(1, 'Nom obligatoire.').max(160),
+  client_name: optionalText(160).trim().min(1, 'Nom obligatoire.'),
   client_email: email,
-  client_phone: z.string().max(50),
-  client_address: z.string().max(255),
-  engineer_name: z.string().trim().min(1, 'Nom obligatoire.').max(160),
+  client_phone: phoneSchema,
+  client_address: optionalText(255),
+  engineer_name: optionalText(160).trim().min(1, 'Nom obligatoire.'),
   engineer_email: email,
-  engineer_phone: z.string().max(50),
-  site_address: z.string().trim().min(1, 'Adresse obligatoire.').max(255),
-  site_city: z.string().trim().min(1, 'Ville obligatoire.').max(100),
-  site_region: z.string().max(100),
-  description: z.string().max(4000),
+  engineer_phone: phoneSchema,
+  site_address: optionalText(255).trim().min(1, 'Adresse obligatoire.'),
+  site_city: optionalText(100).trim().min(1, 'Ville obligatoire.'),
+  site_region: z.string().trim().refine((v) => !v || MADAGASCAR_REGIONS.some((r) => r === v), 'Région inconnue.'),
+  description: optionalText(4000, true),
   characteristics: z.custom<Characteristics>().nullable().optional(),
 })
 const lineSchema = z.object({

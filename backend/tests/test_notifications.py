@@ -61,8 +61,8 @@ def test_read_filter_and_pagination(client: TestClient, actors: Actors) -> None:
     assert client.post(f"{URL}/read-all", headers=actors.client).status_code == 204
     assert ok(client.get(URL, headers=actors.client))["unread"] == 0
     assert (
-        ok(client.get(URL, headers=actors.engineer))["unread"] == 6
-    )  # invitation et confirmation pour chaque dossier
+        ok(client.get(URL, headers=actors.engineer))["unread"] == 9
+    )  # invitation, confirmation et décision de vérification pour chaque dossier
 
 
 def test_isolation(client: TestClient, actors: Actors, make_user: Any) -> None:  # noqa: F811

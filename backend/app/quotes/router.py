@@ -19,6 +19,7 @@ from app.quotes.schemas import (
     QuoteCreateIn,
     QuoteOut,
     QuoteResponseIn,
+    QuoteReviewIn,
     QuoteSettingsIn,
     QuoteSettingsOut,
     QuoteUpdateIn,
@@ -209,3 +210,12 @@ def decide_amendment(
     notifier: NotifierDep,
 ) -> QuoteOut:
     return service.amend(db, auth, quote_id, body, client, notifier)
+
+
+@router.post(
+    "/quotes/{quote_id}/review", response_model=QuoteOut, summary="Préparation interne du devis"
+)
+def review_quote(
+    quote_id: uuid.UUID, body: QuoteReviewIn, auth: ManageAuth, db: DbSession
+) -> QuoteOut:
+    return service.review(db, auth, quote_id, body.state)

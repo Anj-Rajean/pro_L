@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
 import type { z } from 'zod'
 
@@ -10,6 +11,7 @@ import { Card, PageHeader } from '@/components/ui/Settings'
 import { PageSkeleton } from '@/components/ui/Skeleton'
 import { Alert, ErrorState } from '@/components/ui/States'
 import { useToast } from '@/components/ui/Toast'
+import { api } from '@/lib/api'
 import { applyApiErrors } from '@/lib/forms'
 import { AVAILABILITY_LABELS } from '@/lib/format'
 import type { EngineerProfile } from '@/lib/types'
@@ -155,6 +157,15 @@ function EngineerForm({ initial }: { initial: EngineerProfile }) {
 
 export function EngineerProfilePage() {
   const profile = useProfile()
+  const queryClient = useQueryClient()
+  const { notify } = useToast()
+  const resubmit = useMutation({
+    mutationFn: () => api('/users/me/engineer-verification/resubmit', { method: 'POST' }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['me'] })
+      notify('Dossier renvoyé pour vérification.')
+    },
+  })
   if (profile.isPending) return <PageSkeleton />
   if (profile.isError) return <ErrorState error={profile.error} onRetry={() => void profile.refetch()} />
   const engineer = profile.data.engineer_profile
@@ -165,12 +176,23 @@ export function EngineerProfilePage() {
         description="Ces informations aident à attribuer les demandes de construction."
       />
       {engineer ? (
-        <p>
+        <div>
           Vérification professionnelle :{' '}
           {engineer.verification_status === 'verified'
             ? 'validée'
-            : 'en attente de validation administrative'}
-        </p>
+            : engineer.verification_status === 'rejected'
+              ? 'refusée'
+              : engineer.verification_status === 'suspended'
+                ? 'suspendue'
+                : 'en attente de validation administrative'}
+          {engineer.verification_reason ? <p>Motif : {engineer.verification_reason}</p> : null}
+          {engineer.verification_status === 'rejected' ? (
+            <Button type="button" loading={resubmit.isPending} onClick={() => resubmit.mutate()}>
+              Demander un nouvel examen
+            </Button>
+          ) : null}
+          {resubmit.error ? <Alert>Impossible de renvoyer le dossier.</Alert> : null}
+        </div>
       ) : null}
       {engineer ? (
         <EngineerForm initial={engineer} />

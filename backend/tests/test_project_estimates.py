@@ -180,7 +180,7 @@ def test_permissions_and_cancelled_project(
     from tests.factories import auth_headers
 
     path, tid, _ = dossier
-    other = auth_headers(client, make_user("ENGINEER", with_mfa=True))
+    other = auth_headers(client, make_user("ENGINEER", with_mfa=True, verified=True))
     for who, status in [(actors.client, 403), (actors.admin, 403), (other, 404)]:
         assert (
             client.post(
@@ -242,3 +242,36 @@ def test_stage_comparison_and_unavailable_model(
     )
     assert r.status_code == 503
     assert len(ok(client.get(path + "/estimates", headers=actors.engineer))) == 1
+
+
+def test_archived_task_keeps_only_history(
+    client: TestClient, actors: Actors, dossier: tuple[str, str, str]
+):
+    path, tid, _ = dossier
+    saved = estimate(client, actors, path, tid)
+    task = actors.db.get(Task, UUID(tid))
+    task.archive_reason = "Hors périmètre"
+    actors.db.commit()
+    for route, body in [
+        ("/estimates", {"kind": "task", "target_id": tid, "parameters": TASK_INPUT}),
+        (f"/estimates/{saved['id']}/apply", {"duration_days": 1}),
+    ]:
+        response = client.post(path + route, json=body, headers=actors.engineer)
+        assert response.status_code == 409
+        assert response.json()["error"]["code"] == "task_archived"
+    assert ok(client.get(path + "/estimates", headers=actors.engineer))[0]["id"] == saved["id"]
+
+
+def test_v03_history(client: TestClient, actors: Actors, dossier: tuple[str, str, str]) -> None:
+    import hashlib
+
+    from app.ai import v03
+
+    path, task, _ = dossier
+    body = {"kind": "task", "target_id": task, "parameters": {**TASK_INPUT, "engine": "v03"}}
+    saved = ok(client.post(path + "/estimates", json=body, headers=actors.engineer), 201)
+    assert saved["parameters"]["engine"] == "v03"
+    assert saved["model_version"] == "V03:" + ";".join(
+        f"{code}:{hashlib.sha256(v03.path(code).read_bytes()).hexdigest()[:16]}"
+        for code in ("ML05", "ML06")
+    )

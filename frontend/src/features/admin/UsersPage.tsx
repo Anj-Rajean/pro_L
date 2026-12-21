@@ -170,6 +170,11 @@ export function UsersPage() {
           ) : null
         }
       />
+      {can('demands.assign') ? (
+        <Link to="/admin/verifications-ingenieurs" className="text-accent font-semibold hover:underline">
+          Voir les vérifications professionnelles
+        </Link>
+      ) : null}
       <search className="grid gap-3 sm:grid-cols-[1fr_12rem_12rem]">
         <div className="relative">
           <Input

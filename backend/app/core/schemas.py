@@ -2,13 +2,42 @@
 
 from __future__ import annotations
 
-from pydantic import BaseModel, ConfigDict, Field
+from decimal import Decimal
+from typing import get_args
+
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
+from pydantic_core import InitErrorDetails
 
 
 class InputModel(BaseModel):
     """Entrée stricte : tout champ inconnu est refusé (protection contre l'affectation de masse)."""
 
     model_config = ConfigDict(extra="forbid")
+
+    @model_validator(mode="before")
+    @classmethod
+    def _no_boolean_numbers(cls, data: object) -> object:
+        # Conserver les décimaux textuels, mais jamais assimiler true/false à 1/0.
+        if not isinstance(data, dict):
+            return data
+        errors: list[InitErrorDetails] = []
+        for key, value in data.items():
+            if not isinstance(value, bool) or key not in cls.model_fields:
+                continue
+            annotation = cls.model_fields[key].annotation
+            types = get_args(annotation) or (annotation,)
+            if bool not in types and any(t in (int, float, Decimal) for t in types):
+                errors.append(
+                    {
+                        "type": "value_error",
+                        "loc": (key,),
+                        "input": value,
+                        "ctx": {"error": ValueError("Saisissez un nombre, pas un booléen.")},
+                    }
+                )
+        if errors:
+            raise ValidationError.from_exception_data(cls.__name__, errors)
+        return data
 
 
 class OutputModel(BaseModel):

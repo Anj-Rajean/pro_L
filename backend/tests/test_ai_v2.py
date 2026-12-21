@@ -4,15 +4,19 @@ valeurs admises, effectif moyen, domaine d'entraînement et garde-fous (sans bas
 from __future__ import annotations
 
 import math
+from datetime import date
 from decimal import Decimal
 from typing import Any
 
 import pytest
 
-from app.ai import v2
+from app.ai import router as ai_router
+from app.ai import v03, v2
 from app.ai import v2_catalog as cat
 from app.ai.predictor import ModelUnavailableError
 from app.ai.schemas import ProjectV2In
+from app.core import clock
+from app.core.errors import AppError
 
 pytestmark = pytest.mark.skipif(
     not all(v2.available(c) for c in cat.FILES), reason="modèles du projet absents de models/"
@@ -128,10 +132,60 @@ def test_plus_grand_coute_plus_et_consomme_plus() -> None:
     assert qty(big, "total_ciment_sacs_50kg") > qty(small, "total_ciment_sacs_50kg")
 
 
+def test_annee_future_conserve_la_base_des_prix_et_la_duree_en_mois() -> None:
+    reference, future = predict(annee=2026), predict(annee=2027)
+    assert future["cost_mga"] == reference["cost_mga"]
+    assert future["material_costs"] == reference["material_costs"]
+    assert future["relational"]["total_mga"] == reference["relational"]["total_mga"]
+    assert future["duration_months"] == reference["duration_months"]
+    assert any("ariary de 2026" in warning for warning in future["warnings"])
+
+
+def test_fenetre_de_demarrage_traverse_le_changement_d_annee() -> None:
+    months = cat.allowed_start_months(date(2026, 12, 21))
+    assert len(months) == 37
+    assert months[0] == (2026, 12)
+    assert months[24] == (2028, 12)
+    assert months[36] == (2029, 12)
+    assert cat.start_month_offset(2029, 1, date(2026, 12, 21)) == 25
+    assert "12/2026 à 12/2029" in cat.start_date_message(date(2026, 12, 21))
+
+
+def test_api_valide_le_seuil_de_24_et_la_limite_de_36_mois(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(clock, "today", lambda: date(2026, 12, 21))
+    assert ai_router._check_start_date(2028, 12) == 24
+    assert ai_router._check_start_date(2029, 1) == 25
+    assert ai_router._check_start_date(2029, 12) == 36
+    with pytest.raises(AppError) as invalid:
+        ai_router._check_start_date(2030, 1)
+    assert invalid.value.code == "invalid_start_date"
+    assert ai_router._with_horizon_warning({"warnings": []}, 24)["warnings"] == []
+    assert "indicatifs" in ai_router._with_horizon_warning({"warnings": []}, 25)["warnings"][0]
+
+
+def test_comparaison_v03_utilise_aussi_l_annee_de_reference(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    years: list[int] = []
+
+    def fake_predict(
+        code: str, row: dict[str, Any], warnings: list[str] | None = None
+    ) -> dict[str, float]:
+        years.append(row["start_year"])
+        return {"ML01": {"cost_mga": 1.0}, "ML02": {"duration_months": 1.0}, "ML03": {}}[code]
+
+    monkeypatch.setattr(v03, "predict", fake_predict)
+    result = v03.project(ProjectV2In(**{**BASE, "annee": 2027}))
+    assert years == [2026, 2026, 2026]
+    assert any("ariary de 2026" in warning for warning in result["warnings"])
+
+
 @pytest.mark.parametrize(
     "change",
     [
-        {"annee": 2027},
+        {"annee": 2101},
         {"surface_habitable_m2": 30},
         {"nb_niveaux": 5},
         {"hauteur_sous_plafond_m": 2.5},
@@ -172,3 +226,22 @@ def test_categories_differentes_du_modele_refusees(monkeypatch: pytest.MonkeyPat
             v2.load(cat.PROJECT)
     finally:
         v2._load.cache_clear()
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        ({"nb_chambres": 1}, "3 chambres"),
+        ({"nb_sdb_wc": 1}, "2 salles d’eau"),
+        ({"surface_habitable_m2": 79}, "80 m²"),
+        ({"nb_chambres": 7}, "84 m²"),
+        ({"nb_niveaux": 1, "nb_chambres": 6}, "maximum 5 chambres"),
+        ({"nb_niveaux": 1, "nb_sdb_wc": 5}, "maximum 4 salles"),
+        ({"nb_niveaux": 2, "nb_chambres": 11, "surface_habitable_m2": 150}, "maximum 10 chambres"),
+    ],
+)
+def test_project_layout(change: dict[str, int], message: str) -> None:
+    house = {**BASE, "nb_niveaux": 4, "nb_chambres": 3, "nb_sdb_wc": 2, "surface_habitable_m2": 80}
+    ProjectV2In(**house)
+    with pytest.raises(ValueError, match=message):
+        ProjectV2In(**{**house, **change})

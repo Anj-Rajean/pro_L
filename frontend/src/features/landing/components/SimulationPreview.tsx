@@ -6,6 +6,9 @@ import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { MADAGASCAR_REGIONS } from '@/lib/regions'
 
+import { suggestedBedrooms, useInvalidFieldFocus, v2Errors } from '../../ai/aiDetails'
+import { useAiCatalog } from '../../ai/queries'
+import type { AiCatalog } from '../../ai/types'
 import {
   CONSTRUCTION_TYPES,
   FINISH_LEVELS,
@@ -20,29 +23,72 @@ import { Arrow, Section } from './ui'
 const DEFAULTS = {
   surface: '120',
   levels: '2',
-  rooms: '5',
+  nb_chambres: '',
   construction_type: 'maconnerie_briques',
   roof_type: 'tole',
   finish_level: 'standard',
   region: '',
 }
+const PREVIEW_BOUNDS = {
+  surface_habitable_m2: [40, 500],
+  nb_niveaux: [1, 4],
+  nb_chambres: [1, 20],
+} satisfies AiCatalog['v2_bounds']
 const REGIONS = MADAGASCAR_REGIONS.map((r) => ({ value: r, label: r }))
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
 
 /** Début de la vraie simulation : les valeurs saisies sont transmises au formulaire, qui calcule. */
 export function SimulationPreview() {
   const navigate = useNavigate()
-  const [values, setValues] = useState(DEFAULTS)
+  const [draft, setValues] = useState(DEFAULTS)
+  const [manualBedrooms, setManualBedrooms] = useState(false)
+  const { data: catalog } = useAiCatalog()
+  const [errors, setErrors] = useState<Record<string, string>>({})
+  const formRef = useInvalidFieldFocus(errors)
+  const bathrooms = String(catalog?.v2_defaults.nb_sdb_wc ?? 3)
+  const bounds = { ...PREVIEW_BOUNDS, ...catalog?.v2_bounds }
+  const values = manualBedrooms
+    ? draft
+    : {
+        ...draft,
+        nb_chambres: suggestedBedrooms(
+          { v2_bounds: bounds },
+          {
+            surface_habitable_m2: draft.surface,
+            nb_niveaux: draft.levels,
+            nb_sdb_wc: bathrooms,
+          },
+        ),
+      }
+  const [minSurface, maxSurface] = bounds.surface_habitable_m2
+  const [minLevels, maxLevels] = bounds.nb_niveaux
+  const [minBedrooms, maxBedrooms] = bounds.nb_chambres
   const field = (name: keyof typeof DEFAULTS) => ({
     name,
     value: values[name],
-    onChange: (event: { target: { value: string } }) => setValues({ ...values, [name]: event.target.value }),
+    onChange: (event: { target: { value: string } }) => {
+      if (name === 'nb_chambres') setManualBedrooms(true)
+      setValues({ ...draft, [name]: event.target.value })
+    },
   })
-  const levels = clamp(Math.round(Number(values.levels)) || 1, 1, 5)
-  const surface = clamp(Number(values.surface) || 9, 9, 2000)
+  const levels = clamp(Math.round(Number(values.levels)) || minLevels, minLevels, maxLevels)
+  const surface = clamp(Number(values.surface) || minSurface, minSurface, maxSurface)
   const onSubmit = (event: SyntheticEvent) => {
     event.preventDefault()
-    void navigate(`/simulation?${new URLSearchParams(values).toString()}`)
+    const problems = v2Errors(
+      { v2_bounds: bounds },
+      {
+        surface_habitable_m2: values.surface,
+        nb_niveaux: values.levels,
+        nb_chambres: values.nb_chambres,
+        nb_sdb_wc: bathrooms,
+      },
+    )
+    setErrors(problems)
+    if (Object.keys(problems).length) return
+    const params = new URLSearchParams(values)
+    if (!manualBedrooms) params.delete('nb_chambres')
+    void navigate(`/simulation?${params.toString()}`)
   }
   return (
     <Section
@@ -51,6 +97,8 @@ export function SimulationPreview() {
       text="Explorez les possibilités de votre future maison grâce à une simulation adaptée à ses caractéristiques."
     >
       <form
+        ref={formRef}
+        noValidate
         onSubmit={onSubmit}
         aria-label="Commencer une simulation"
         className={`${panelClass} mt-12 grid grid-cols-1 overflow-hidden lg:grid-cols-2`}
@@ -61,9 +109,11 @@ export function SimulationPreview() {
             <Input
               label="Surface (m²)"
               type="number"
-              inputMode="numeric"
-              min={9}
-              max={2000}
+              inputMode="decimal"
+              step="any"
+              min={minSurface}
+              max={maxSurface}
+              error={errors.surface_habitable_m2}
               required
               {...field('surface')}
             />
@@ -71,19 +121,22 @@ export function SimulationPreview() {
               label="Niveaux"
               type="number"
               inputMode="numeric"
-              min={1}
-              max={5}
+              min={minLevels}
+              max={maxLevels}
+              error={errors.nb_niveaux}
               required
               {...field('levels')}
             />
             <Input
-              label="Pièces"
+              label="Chambres"
               type="number"
               inputMode="numeric"
-              min={1}
-              max={40}
+              min={minBedrooms}
+              max={maxBedrooms}
+              hint={`${bathrooms} salles d’eau et WC par défaut, modifiables à l’étape suivante.`}
+              error={errors.nb_chambres}
               required
-              {...field('rooms')}
+              {...field('nb_chambres')}
             />
             <Select
               label="Type de construction"

@@ -12,7 +12,7 @@ from pydantic import Field, field_validator, model_validator
 from app.ai.schemas import ProjectAiOut
 from app.core.schemas import InputModel, OutputModel
 from app.core.types import Num
-from app.core.validation import clean_text, normalize_email
+from app.core.validation import MADAGASCAR_REGIONS, clean_text, normalize_email, normalize_phone
 from app.estimation.schemas import CharacteristicsOut
 
 Unit = Literal["m²", "m³", "ml", "kg", "t", "u", "ens", "forfait", "jour", "h", "sac", "l"]
@@ -81,6 +81,29 @@ class QuoteDetailsIn(InputModel):
     @classmethod
     def _email(cls, value: str) -> str:
         return normalize_email(value) if value.strip() else ""
+
+    @field_validator("client_phone", "engineer_phone")
+    @classmethod
+    def _phone(cls, value: str) -> str:
+        return normalize_phone(value) or ""
+
+    @field_validator("site_region")
+    @classmethod
+    def _region(cls, value: str) -> str:
+        value = clean_text(value, max_length=100)
+        if value and value not in MADAGASCAR_REGIONS:
+            raise ValueError("Région inconnue.")
+        return value
+
+    @field_validator("client_address")
+    @classmethod
+    def _address(cls, value: str) -> str:
+        return clean_text(value, max_length=255)
+
+    @field_validator("description")
+    @classmethod
+    def _description(cls, value: str) -> str:
+        return clean_text(value, max_length=4000, multiline=True)
 
     @field_validator("client_name", "engineer_name", "site_address", "site_city")
     @classmethod
@@ -261,7 +284,12 @@ class QuoteLineOut(OutputModel):
     amount: Num
 
 
+class QuoteReviewIn(InputModel):
+    state: Literal["brouillon", "verification", "pret"]
+
+
 class QuoteOut(OutputModel):
+    review_state: str = "brouillon"
     lots: list[str]
     terms: QuoteTerms
     can_revise: bool

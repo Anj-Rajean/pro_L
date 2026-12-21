@@ -86,10 +86,6 @@ export function QuoteAmendments({ quote }: { quote: Quote }) {
   return (
     <SettingsSection title="Avenants" padded>
       <div className="grid gap-4">
-        <p>
-          Devis initial · {quote.financials && formatQuoteAr(quote.financials.total_ht) + ' HT · '}
-          {formatQuoteAr(quote.total)} TTC
-        </p>
         {amendments.map((a) => (
           <article className="border-separator grid gap-2 border-t pt-3" key={a.id}>
             <h4>
@@ -120,55 +116,60 @@ export function QuoteAmendments({ quote }: { quote: Quote }) {
             )}
           </article>
         ))}
-        <strong>
-          Total avec avenants acceptés ·{' '}
-          {quote.revised_total_ht != null && formatQuoteAr(quote.revised_total_ht) + ' HT · '}
-          {formatQuoteAr(quote.revised_total_ttc ?? quote.total)} TTC
-        </strong>
+        {amendments.some((a) => a.status === 'accepte') && (
+          <strong>
+            Total avec avenants acceptés ·{' '}
+            {quote.revised_total_ht != null && formatQuoteAr(quote.revised_total_ht) + ' HT · '}
+            {formatQuoteAr(quote.revised_total_ttc ?? quote.total)} TTC
+          </strong>
+        )}
         {quote.can_amend && (
-          <form
-            className="grid gap-3"
-            onSubmit={(event) => {
-              event.preventDefault()
-              action.mutate(
-                { description, amount_ht: Number(amount), proposed_end: end || null },
-                {
-                  onSuccess: () => {
-                    setAmount('')
-                    setEnd('')
-                    setDescription('')
-                    notify('Avenant proposé au client.')
+          <details>
+            <summary className="text-accent cursor-pointer font-semibold">Proposer un avenant</summary>
+            <form
+              className="grid gap-3"
+              onSubmit={(event) => {
+                event.preventDefault()
+                action.mutate(
+                  { description, amount_ht: Number(amount), proposed_end: end || null },
+                  {
+                    onSuccess: () => {
+                      setAmount('')
+                      setEnd('')
+                      setDescription('')
+                      notify('Avenant proposé au client.')
+                    },
                   },
-                },
-              )
-            }}
-          >
-            <Textarea
-              label="Objet de l’avenant"
-              value={description}
-              required
-              maxLength={2000}
-              onChange={(e) => setDescription(e.target.value)}
-            />
-            <Input
-              label="Variation du prix HT (Ar)"
-              hint="Utilisez un nombre négatif pour une réduction et zéro si le prix reste identique."
-              type="number"
-              step="0.01"
-              required
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-            />
-            <Input
-              label="Nouvelle échéance (facultatif)"
-              type="date"
-              value={end}
-              onChange={(e) => setEnd(e.target.value)}
-            />
-            <Button type="submit" loading={action.isPending}>
-              Proposer un avenant
-            </Button>
-          </form>
+                )
+              }}
+            >
+              <Textarea
+                label="Objet de l’avenant"
+                value={description}
+                required
+                maxLength={2000}
+                onChange={(e) => setDescription(e.target.value)}
+              />
+              <Input
+                label="Variation du prix HT (Ar)"
+                hint="Utilisez un nombre négatif pour une réduction et zéro si le prix reste identique."
+                type="number"
+                step="0.01"
+                required
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+              />
+              <Input
+                label="Nouvelle échéance (facultatif)"
+                type="date"
+                value={end}
+                onChange={(e) => setEnd(e.target.value)}
+              />
+              <Button type="submit" loading={action.isPending}>
+                Proposer un avenant
+              </Button>
+            </form>
+          </details>
         )}
         {action.error && <Alert>{errorMessage(action.error)}</Alert>}
       </div>

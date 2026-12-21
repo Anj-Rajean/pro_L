@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 
 import { PageHeader } from '@/components/ui/Settings'
 import { useAuth } from '@/lib/auth'
+import { useProfile } from '@/features/account/queries'
 
 import { ClientDashboard } from './ClientDashboard'
 
@@ -48,6 +49,7 @@ const ENGINEER_TILES: Tile[] = [
 /** Espace d'accueil : tableau de bord du client, accès aux modules pour l'ingénieur. */
 export function SpacePage() {
   const { user, can } = useAuth()
+  const profile = useProfile()
   if (!user) return null
   const client = user.role_kind === 'CLIENT'
   const tiles = ENGINEER_TILES.filter((t) => can(t.permission))
@@ -73,6 +75,23 @@ export function SpacePage() {
       )}
       {client ? (
         <ClientDashboard firstName={user.first_name} notice={notice} />
+      ) : profile.data?.engineer_profile?.verification_status !== 'verified' ? (
+        <div className="rounded-card border-separator border p-6">
+          <h2 className="text-headline font-semibold">Vérification professionnelle en cours</h2>
+          <p className="mt-2">
+            Votre compte est actif. Les missions, études, devis et projets seront disponibles après validation
+            de votre profil.
+          </p>
+          {profile.data?.engineer_profile?.verification_status === 'rejected' ? (
+            <p className="mt-2">Dossier refusé : {profile.data.engineer_profile.verification_reason}</p>
+          ) : null}
+          {profile.data?.engineer_profile?.verification_status === 'suspended' ? (
+            <p className="mt-2">Votre vérification professionnelle est suspendue.</p>
+          ) : null}
+          <Link className="text-accent mt-4 inline-block font-semibold" to="/compte/profil-professionnel">
+            Consulter mon profil professionnel
+          </Link>
+        </div>
       ) : (
         <ul className="office-index">
           {tiles.map(({ icon: Icon, title, text, to }) => (

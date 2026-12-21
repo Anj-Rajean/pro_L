@@ -6,11 +6,13 @@ import uuid
 from datetime import datetime
 from typing import Literal
 
-from pydantic import Field, ValidationInfo, field_validator
+from pydantic import Field, ValidationInfo, field_validator, model_validator
 
 from app.core.schemas import InputModel, OutputModel
 from app.core.validation import (
+    MADAGASCAR_REGIONS,
     PASSWORD_MAX,
+    clean_text,
     normalize_email,
     normalize_phone,
     validate_password,
@@ -42,7 +44,42 @@ class EmailField(InputModel):
         return normalize_email(value)
 
 
+class EngineerRegistrationIn(InputModel):
+    qualification: str = Field(min_length=1, max_length=120)
+    specialization: str = Field(min_length=1, max_length=120)
+    years_experience: int = Field(ge=0, le=60)
+    intervention_region: str
+    registration_number: str | None = Field(default=None, max_length=50)
+
+    @field_validator("qualification", "specialization")
+    @classmethod
+    def _professional_name(cls, value: str) -> str:
+        cleaned = clean_text(value, max_length=120)
+        if not cleaned:
+            raise ValueError("Ce champ est obligatoire.")
+        return cleaned
+
+    @field_validator("registration_number")
+    @classmethod
+    def _registration(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = clean_text(value, max_length=50)
+        if not all(ch.isalnum() or ch in "-/ ." for ch in cleaned):
+            raise ValueError("Numéro professionnel invalide.")
+        return cleaned or None
+
+    @field_validator("intervention_region")
+    @classmethod
+    def _region(cls, value: str) -> str:
+        if value not in MADAGASCAR_REGIONS:
+            raise ValueError("Région inconnue.")
+        return value
+
+
 class RegisterIn(EmailField):
+    account_type: Literal["CLIENT", "ENGINEER"] = "CLIENT"
+    engineer_profile: EngineerRegistrationIn | None = None
     first_name: str = Field(max_length=200)
     last_name: str = Field(max_length=200)
     phone: str | None = Field(default=None, max_length=30)
@@ -63,6 +100,17 @@ class RegisterIn(EmailField):
 
     _strong = field_validator("password")(classmethod(lambda cls, v, info: _strong(v, info)))
     _confirm = field_validator("password_confirm")(_confirm("password"))
+
+    @model_validator(mode="after")
+    def _engineer_fields(self) -> RegisterIn:
+        if self.account_type == "ENGINEER":
+            if not self.phone:
+                raise ValueError("Le téléphone est obligatoire pour un ingénieur.")
+            if self.engineer_profile is None:
+                raise ValueError("Le profil professionnel est obligatoire.")
+        elif self.engineer_profile is not None:
+            raise ValueError("Le profil professionnel est réservé aux ingénieurs.")
+        return self
 
 
 class LoginIn(InputModel):

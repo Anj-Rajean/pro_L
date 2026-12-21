@@ -56,6 +56,7 @@ def make_user(db: Session):  # type: ignore[no-untyped-def]
         email: str | None = None,
         password: str = PASSWORD,
         with_mfa: bool = False,
+        verified: bool = False,
         first_name: str = "Rado",
         last_name: str = "Rakoto",
     ) -> Account:
@@ -75,6 +76,9 @@ def make_user(db: Session):  # type: ignore[no-untyped-def]
         if status == "deactivated":
             user.status = "deactivated"
             user.deleted_at = clock.utcnow()
+        if role == "ENGINEER" and verified and user.engineer_profile is not None:
+            user.engineer_profile.verification_status = "verified"
+            user.engineer_profile.verified_at = clock.utcnow()
         db.flush()
         account = Account(user=user, password=password)
         if with_mfa:

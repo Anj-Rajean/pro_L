@@ -1,6 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { useQuery } from '@tanstack/react-query'
+import { CalendarCheck } from 'lucide-react'
 import { useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { z } from 'zod'
 
 import { Button } from '@/components/ui/Button'
@@ -10,7 +12,8 @@ import { Input, Textarea } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { Alert } from '@/components/ui/States'
 import { useToast } from '@/components/ui/Toast'
-import { formatDateTime } from '@/lib/format'
+import { api } from '@/lib/api'
+import { formatDate, formatDateTime } from '@/lib/format'
 import { applyApiErrors, errorMessage } from '@/lib/forms'
 
 import { formatPercent, PRIORITY_OPTIONS, statusOf, TASK_STATUS } from '../business/labels'
@@ -18,37 +21,32 @@ import { useTaskHistory, useQuote, useServices } from '../business/queries'
 import type { ProjectDetail, Stage, Task } from '../business/types'
 import { useProjectAction } from './useProjectAction'
 
-const taskSchema = z
-  .object({
-    stage_id: z.string().min(1, 'Choisissez une étape.'),
-    parent_id: z.string(),
-    name: z.string().trim().min(1, 'Ce champ est obligatoire.').max(160, '160 caractères au maximum.'),
-    description: z.string().max(4000, '4 000 caractères au maximum.'),
-    start_date: z.string(),
-    end_date: z.string(),
-    duration_days: z.union([
-      z.nan(),
-      z
-        .number()
-        .min(0, '0 au minimum (jalon).')
-        .max(1000, '1 000 au maximum.')
-        .multipleOf(0.01, 'Deux décimales au maximum.'),
-    ]),
-    planned_workers: z.union([
-      z.nan(),
-      z.number().int('Nombre entier.').min(1, '1 au minimum.').max(500, '500 au maximum.'),
-    ]),
-    priority: z.string(),
-    target_quantity: z.string(),
-    unit: z.string(),
-    work_kind: z.string(),
-    quote_line_id: z.string(),
-    position: z.string(),
-  })
-  .refine((v) => !v.start_date || !v.end_date || v.end_date >= v.start_date, {
-    path: ['end_date'],
-    error: 'La date de fin précède la date de début.',
-  })
+const taskSchema = z.object({
+  stage_id: z.string().min(1, 'Choisissez une étape.'),
+  parent_id: z.string(),
+  name: z.string().trim().min(1, 'Ce champ est obligatoire.').max(160, '160 caractères au maximum.'),
+  description: z.string().max(4000, '4 000 caractères au maximum.'),
+  start_date: z.union([
+    z.literal(''),
+    z.iso
+      .date()
+      .refine((value) => value >= '2000-01-01' && value <= '2100-12-31', 'Début attendu entre 2000 et 2100.'),
+  ]),
+  duration_days: z.union([
+    z.nan(),
+    z
+      .number()
+      .min(0, '0 au minimum (jalon).')
+      .max(1000, '1 000 au maximum.')
+      .multipleOf(0.01, 'Deux décimales au maximum.'),
+  ]),
+  planned_workers: z.union([
+    z.nan(),
+    z.number().int('Nombre entier.').min(1, '1 au minimum.').max(500, '500 au maximum.'),
+  ]),
+  priority: z.string(),
+  quote_line_id: z.string(),
+})
 type TaskForm = z.infer<typeof taskSchema>
 const TASK_FIELDS = [
   'stage_id',
@@ -56,7 +54,6 @@ const TASK_FIELDS = [
   'name',
   'description',
   'start_date',
-  'end_date',
   'duration_days',
   'planned_workers',
   'priority',
@@ -64,6 +61,64 @@ const TASK_FIELDS = [
 
 export type TaskDialogState =
   { mode: 'create'; stage: Stage; parent: Task | null } | { mode: 'edit'; task: Task }
+
+type TaskDates = { start_date: string; end_date: string }
+
+function EndDatePreview({
+  projectId,
+  start,
+  duration,
+  existing,
+}: {
+  projectId: string
+  start: string
+  duration: number
+  existing?: Task
+}) {
+  const preview = useQuery({
+    queryKey: ['task-dates', projectId, start, duration],
+    enabled:
+      !existing &&
+      !!start &&
+      taskSchema.shape.start_date.safeParse(start).success &&
+      Number.isFinite(duration) &&
+      taskSchema.shape.duration_days.safeParse(duration).success,
+    queryFn: ({ signal }) =>
+      api<TaskDates>(`/projects/${projectId}/planning/preview-dates`, {
+        method: 'POST',
+        body: { start_date: start, duration_days: duration },
+        signal,
+      }),
+    staleTime: Infinity,
+    retry: false,
+  })
+  const dates = existing ?? preview.data
+  return (
+    <div
+      role="status"
+      className="bg-accent-soft text-footnote flex items-start gap-2 rounded-xl p-3 sm:col-span-2"
+    >
+      <CalendarCheck aria-hidden="true" className="text-accent mt-0.5 size-4 shrink-0" />
+      <div>
+        <p className="font-semibold">
+          Fin prévue ·{' '}
+          {dates?.end_date
+            ? formatDate(dates.end_date)
+            : !existing && preview.isFetching
+              ? 'Calcul en cours…'
+              : 'À planifier'}
+        </p>
+        {!existing && preview.isError ? (
+          <p className="text-danger">Aperçu indisponible. Le calcul sera effectué à l’enregistrement.</p>
+        ) : dates?.start_date && dates.start_date !== start ? (
+          <p>Début reporté au premier jour ouvré, le {formatDate(dates.start_date)}.</p>
+        ) : (
+          !existing && <p>Le calcul exclut les week-ends et les jours fériés du calendrier du projet.</p>
+        )}
+      </div>
+    </div>
+  )
+}
 
 export function TaskFormDialog({
   project,
@@ -78,7 +133,7 @@ export function TaskFormDialog({
   const [general, setGeneral] = useState<string | null>(null)
   const task = state.mode === 'edit' ? state.task : null
   const [importing, setImporting] = useState(false)
-  const { register, handleSubmit, setError, setValue, formState } = useForm<TaskForm>({
+  const { register, control, handleSubmit, setError, setValue, formState } = useForm<TaskForm>({
     resolver: zodResolver(taskSchema),
     defaultValues: {
       stage_id: task?.stage_id ?? (state.mode === 'create' ? state.stage.id : ''),
@@ -86,15 +141,10 @@ export function TaskFormDialog({
       name: task?.name ?? '',
       description: task?.description ?? '',
       start_date: task?.start_date ?? '',
-      end_date: task?.end_date ?? '',
       duration_days: task?.duration_days ?? Number.NaN,
       planned_workers: task?.planned_workers ?? Number.NaN,
       priority: task?.priority ?? 'normale',
-      work_kind: task?.work_kind ?? '',
-      target_quantity: task?.target_quantity?.toString() ?? '',
-      unit: task?.unit ?? '',
       quote_line_id: task?.quote_line_id ?? '',
-      position: task?.position.toString() ?? '',
     },
   })
   const action = useProjectAction<Record<string, unknown>>(project.id, (body) =>
@@ -103,8 +153,13 @@ export function TaskFormDialog({
       : { path: `/projects/${project.id}/tasks`, method: 'POST', body },
   )
   const errors = formState.errors
+  const [start, duration, stageId] = useWatch({ control, name: ['start_date', 'duration_days', 'stage_id'] })
+  const changedDates =
+    !task ||
+    (task.start_date ?? '') !== start ||
+    task.duration_days !== (Number.isNaN(duration) ? null : duration)
   const parentOptions = project.tasks
-    .filter((t) => t.id !== task?.id)
+    .filter((t) => t.stage_id === stageId && t.id !== task?.id && !t.archive_reason)
     .map((t) => ({ value: t.id, label: t.name }))
   const submit = handleSubmit(async (v) => {
     setGeneral(null)
@@ -114,33 +169,39 @@ export function TaskFormDialog({
         parent_id: v.parent_id || null,
         name: v.name,
         description: v.description.trim() || null,
-        start_date: v.start_date || null,
-        end_date: v.end_date || null,
-        duration_days: Number.isNaN(v.duration_days) ? null : v.duration_days,
+        ...(!task?.has_children &&
+          changedDates && {
+            start_date: v.start_date || null,
+            duration_days: Number.isNaN(v.duration_days) ? null : v.duration_days,
+          }),
         planned_workers: Number.isNaN(v.planned_workers) ? null : v.planned_workers,
         priority: v.priority,
-        work_kind: v.work_kind || null,
         quote_line_id: v.quote_line_id || null,
-        target_quantity: v.target_quantity ? Number(v.target_quantity) : null,
-        unit: v.unit.trim() || null,
-        position: v.position ? Number(v.position) : null,
       })
       notify(task ? 'Tâche modifiée.' : 'Tâche ajoutée.')
       onClose()
     } catch (error) {
-      setGeneral(applyApiErrors(error, setError, TASK_FIELDS))
+      setGeneral(
+        applyApiErrors(
+          error,
+          setError,
+          task ? TASK_FIELDS : TASK_FIELDS.filter((field) => field !== 'stage_id' && field !== 'parent_id'),
+        ),
+      )
     }
   })
-  const title = task
-    ? `Modifier « ${task.name} »`
-    : state.mode === 'create' && state.parent
-      ? `Sous-tâche de « ${state.parent.name} »`
-      : 'Nouvelle tâche'
+  const title =
+    state.mode === 'edit'
+      ? `Modifier « ${state.task.name} »`
+      : state.parent
+        ? `Sous-tâche de « ${state.parent.name} »`
+        : `Nouvelle tâche dans « ${state.stage.name} »`
   return (
     <Dialog
       open
       onClose={onClose}
       title={title}
+      description={state.mode === 'create' && state.parent ? `Étape · ${state.stage.name}` : undefined}
       size="side"
       footer={
         <>
@@ -176,33 +237,38 @@ export function TaskFormDialog({
         <input type="hidden" {...register('quote_line_id')} />
         <Input label="Nom" required error={errors.name?.message} {...register('name')} />
         <div className="grid gap-4 sm:grid-cols-2">
-          <Select
-            label="Étape"
-            options={project.stages.map((s) => ({ value: s.id, label: s.name }))}
-            error={errors.stage_id?.message}
-            {...register('stage_id')}
-          />
-          <Select
-            label="Tâche parente"
-            options={parentOptions}
-            placeholder="Aucune (tâche principale)"
-            error={errors.parent_id?.message}
-            {...register('parent_id')}
-          />
-          <Input label="Début" type="date" error={errors.start_date?.message} {...register('start_date')} />
-          <Input label="Fin" type="date" error={errors.end_date?.message} {...register('end_date')} />
-          <Input
-            label="Durée (jours ouvrés)"
-            type="number"
-            min={0}
-            max={1000}
-            step="0.01"
-            hint={
-              task?.has_children ? 'Ignorée : la durée vient des sous-tâches.' : 'Sert au chemin critique.'
-            }
-            error={errors.duration_days?.message}
-            {...register('duration_days', { valueAsNumber: true })}
-          />
+          {task?.has_children ? (
+            <p className="text-footnote text-label-2 sm:col-span-2">
+              Les dates de cette tâche dépendent de ses sous-tâches.
+            </p>
+          ) : (
+            <>
+              <Input
+                label="Début"
+                type="date"
+                min="2000-01-01"
+                max="2100-12-31"
+                error={errors.start_date?.message}
+                {...register('start_date')}
+              />
+              <Input
+                label="Durée (jours ouvrés)"
+                type="number"
+                min={0}
+                max={1000}
+                step="0.01"
+                hint="Saisissez 0 pour un jalon."
+                error={errors.duration_days?.message}
+                {...register('duration_days', { valueAsNumber: true })}
+              />
+              <EndDatePreview
+                projectId={project.id}
+                start={start}
+                duration={duration}
+                existing={changedDates ? undefined : task}
+              />
+            </>
+          )}
           <Input
             label="Effectif prévu"
             type="number"
@@ -211,25 +277,6 @@ export function TaskFormDialog({
             error={errors.planned_workers?.message}
             {...register('planned_workers', { valueAsNumber: true })}
           />
-          <Select
-            label="Nature de la tâche"
-            placeholder="Selon l’étape"
-            options={[
-              { value: 'work', label: 'Travaux et études d’exécution' },
-              { value: 'prior_study', label: 'Étude préalable déjà effectuée' },
-              { value: 'reception', label: 'Réception et clôture' },
-            ]}
-            {...register('work_kind')}
-          />
-          <Input label="Position dans le groupe" type="number" min={1} max={500} {...register('position')} />
-          <Input
-            label="Quantité cible"
-            type="number"
-            min="0.001"
-            step="0.001"
-            {...register('target_quantity')}
-          />
-          <Input label="Unité" maxLength={20} {...register('unit')} />
           <Select label="Priorité" options={PRIORITY_OPTIONS} {...register('priority')} />
         </div>
         <Textarea
@@ -238,6 +285,27 @@ export function TaskFormDialog({
           error={errors.description?.message}
           {...register('description')}
         />
+        {task && (
+          <details className="border-separator border-t pt-3">
+            <summary className="text-accent text-body cursor-pointer font-medium">Déplacer la tâche</summary>
+            <div className="mt-3 grid gap-4 sm:grid-cols-2">
+              <Select
+                label="Étape"
+                disabled={task.has_children}
+                options={project.stages.map((s) => ({ value: s.id, label: s.name }))}
+                error={errors.stage_id?.message}
+                {...register('stage_id', { onChange: () => setValue('parent_id', '') })}
+              />
+              <Select
+                label="Tâche parente"
+                options={parentOptions}
+                placeholder="Aucune (tâche principale)"
+                error={errors.parent_id?.message}
+                {...register('parent_id')}
+              />
+            </div>
+          </details>
+        )}
       </form>
     </Dialog>
   )

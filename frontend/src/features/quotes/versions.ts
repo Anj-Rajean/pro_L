@@ -61,6 +61,9 @@ export function compareQuotes(previous: Quote, current: Quote): LineChange[] {
 }
 
 export const FILTERS = {
+  verification: { label: 'Vérification interne', test: (q: Quote) => quoteStatus(q) === 'verification' },
+  prets: { label: 'Prêts à transmettre', test: (q: Quote) => quoteStatus(q) === 'pret' },
+  transmis: { label: 'Transmis au client', test: (q: Quote) => q.status === 'envoye' },
   examiner: {
     label: 'À examiner',
     test: (q: Quote) => (q.status === 'envoye' && !q.is_expired) || !!q.can_answer_amendment,
@@ -72,4 +75,8 @@ export const FILTERS = {
     label: 'Archives',
     test: (q: Quote) => q.status === 'retire' || q.status === 'remplace' || q.is_expired,
   },
+}
+
+export function quoteStatus(q: Quote) {
+  return q.is_expired ? 'expire' : q.status === 'brouillon' ? (q.review_state ?? 'brouillon') : q.status
 }

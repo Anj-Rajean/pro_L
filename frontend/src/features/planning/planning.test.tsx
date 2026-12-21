@@ -144,6 +144,33 @@ describe('Modèle du planning', () => {
     expect(find('jalon').milestone).toBe(true)
   })
 
+  it('conserve l’ordre des étapes et trie chaque fratrie par début puis position, sans date à la fin', () => {
+    const data = site({
+      stages: [
+        { id: 's-1', name: 'Façade', position: 1, progress: 0 },
+        { id: 's-2', name: 'Toiture', position: 2, progress: 0 },
+      ],
+      tasks: [
+        task({ id: 'sans', position: 1, start_date: null, end_date: null }),
+        task({ id: 'mur', position: 2, has_children: true, start_date: '2027-03-01' }),
+        task({ id: 'sud', parent_id: 'mur', position: 1, start_date: '2027-02-08' }),
+        task({ id: 'nord', parent_id: 'mur', position: 2, start_date: '2027-02-01' }),
+        task({ id: 'lot-b', position: 4, start_date: '2027-02-02' }),
+        task({ id: 'lot-a', position: 3, start_date: '2027-02-02' }),
+        task({ id: 'toit', stage_id: 's-2', start_date: '2027-01-04' }),
+      ],
+    })
+    expect(buildRows(data, []).map((r) => r.task.id)).toEqual([
+      'mur',
+      'nord',
+      'sud',
+      'lot-a',
+      'lot-b',
+      'sans',
+      'toit',
+    ])
+  })
+
   it('filtre sans tenir compte des accents et garde les parents', () => {
     expect(names('q=elevation')).toEqual(['sud'])
     expect(withAncestors(rows, [find('sud')]).map((r) => r.task.id)).toEqual(['murs', 'sud'])
@@ -217,10 +244,34 @@ describe('Espace de planification', () => {
     expect(screen.queryByRole('button', { name: 'Mur nord' })).not.toBeInTheDocument()
     await user.click(screen.getByRole('link', { name: 'Kanban' }))
     expect(router.state.location.search).toBe('?vue=kanban&q=toit')
-    expect(screen.getByText('1 sur 5 tâche(s)')).toBeInTheDocument()
+    expect(screen.getByText('1 sur 5 tâches')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Réinitialiser' }))
     expect(router.state.location.search).toBe('?vue=kanban')
     expect(screen.getByRole('button', { name: /Mur nord/ })).toBeInTheDocument()
+  })
+
+  it('conserve la recherche en passant du tableau aux estimations et distingue les exports', async () => {
+    const { user, router } = open('?q=toit')
+    await user.click(await screen.findByRole('button', { name: 'Exporter' }))
+    expect(screen.getByRole('menuitem', { name: 'Planning filtré (CSV)' })).toBeVisible()
+    expect(screen.getByRole('menuitem', { name: 'Relevés vérifiés (JSON)' })).toBeVisible()
+    await user.keyboard('{Escape}')
+    await user.click(screen.getByRole('link', { name: 'Estimations IA' }))
+    expect(router.state.location.search).toBe('?q=toit&vue=estimations')
+    expect(await screen.findByText('Aucune estimation enregistrée pour ce projet.')).toBeVisible()
+    await user.click(screen.getByRole('link', { name: 'Tableau' }))
+    expect(screen.getByRole('searchbox')).toHaveValue('toit')
+    expect(screen.getByRole('button', { name: 'Toiture' })).toBeVisible()
+  })
+
+  it('ne propose au client ni les estimations ni les relevés, même avec un lien direct', async () => {
+    const { user } = open('?vue=estimations', site({ can_manage: false }), clientUser())
+    expect(await screen.findByRole('link', { name: 'Tableau' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.queryByRole('link', { name: 'Estimations IA' })).toBeNull()
+    expect(screen.queryByText('Estimations des tâches et étapes')).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Exporter' }))
+    expect(screen.getByRole('menuitem', { name: 'Planning (CSV)' })).toBeVisible()
+    expect(screen.queryByRole('menuitem', { name: /Relevés/ })).toBeNull()
   })
 
   it('replie puis déplie toutes les étapes et ouvre une sous-tâche', async () => {
@@ -230,6 +281,13 @@ describe('Espace de planification', () => {
     await user.click(screen.getByRole('button', { name: 'Tout déplier' }))
     await user.click(screen.getByRole('button', { name: 'Ajouter une sous-tâche à Toiture' }))
     expect(screen.getByRole('dialog', { name: /Sous-tâche de « Toiture »/ })).toBeInTheDocument()
+  })
+
+  it('ouvre la prédiction IA depuis une sous-tâche et exclut la tâche parente', async () => {
+    const { user } = open()
+    await user.click(await screen.findByRole('button', { name: 'Prédiction IA pour Mur nord' }))
+    expect(screen.getByRole('dialog', { name: 'Estimation · Mur nord' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Prédiction IA pour Murs', hidden: true })).toBeNull()
   })
 
   it('tableau : réduire une tâche masque ses sous-tâches', async () => {

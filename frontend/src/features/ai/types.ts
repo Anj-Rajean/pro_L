@@ -36,6 +36,13 @@ export interface AiMaterialCosts {
 }
 
 export interface AiProjectResult {
+  v03?: {
+    cost_mga: number
+    duration_months: number
+    quantities: AiMaterial[]
+    warnings: string[]
+    notice: string
+  } | null
   cost_mga: number
   cost_m2_mga: number
   duration_structural_days: number

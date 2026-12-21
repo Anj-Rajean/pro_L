@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 
 import { EngineerDirectory } from './EngineerDirectory'
@@ -8,12 +8,21 @@ import type { MatchingMode } from './matchingTypes'
 import { Button } from '@/components/ui/Button'
 import { Input, Textarea } from '@/components/ui/Input'
 import { Alert } from '@/components/ui/States'
+import { today } from '@/lib/format'
 import { applyApiErrors } from '@/lib/forms'
 
 import { CharacteristicsFields } from '../business/CharacteristicsFields'
 import { LiveHouse } from '../business/LiveHouse'
 import { characteristicsPayload } from '../business/schemas'
-import { DEMAND_FIELDS, demandSchema, type DemandFormInput, type DemandFormOutput } from './demandSchema'
+import {
+  DEMAND_FIELDS,
+  MAX_BUDGET,
+  MAX_LAND_AREA,
+  MAX_START,
+  demandSchema,
+  type DemandFormInput,
+  type DemandFormOutput,
+} from './demandSchema'
 
 export function DemandForm({
   defaults,
@@ -32,16 +41,35 @@ export function DemandForm({
   const [engineerId, setEngineerId] = useState(initialEngineer)
   const [mode, setMode] = useState<MatchingMode>('direct')
   const [general, setGeneral] = useState<string | null>(null)
-  const { register, handleSubmit, setError, formState, control, trigger, getValues } = useForm<
-    DemandFormInput,
-    unknown,
-    DemandFormOutput
-  >({
+  const [pendingFocus, setPendingFocus] = useState<{ field: keyof DemandFormInput }>()
+  const {
+    register,
+    handleSubmit,
+    setError,
+    formState,
+    control,
+    trigger,
+    getValues,
+    getFieldState,
+    setFocus,
+  } = useForm<DemandFormInput, unknown, DemandFormOutput>({
     resolver: zodResolver(demandSchema),
     defaultValues: defaults,
+    shouldFocusError: false,
   })
   const { errors } = formState
-  const landArea = useWatch({ control, name: 'land_area' })
+  const [landArea, budget, surface] = useWatch({ control, name: ['land_area', 'budget', 'surface'] })
+  const price = budget / surface
+  function showFirstError() {
+    const first = DEMAND_FIELDS.find((field) => getFieldState(field).invalid)
+    if (first) {
+      setStep(0)
+      setPendingFocus({ field: first })
+    }
+  }
+  useEffect(() => {
+    if (pendingFocus) setFocus(pendingFocus.field)
+  }, [pendingFocus, setFocus])
   const submit = handleSubmit(async (values) => {
     setGeneral(null)
     try {
@@ -54,8 +82,9 @@ export function DemandForm({
       })
     } catch (error) {
       setGeneral(applyApiErrors(error, setError, DEMAND_FIELDS))
+      showFirstError()
     }
-  })
+  }, showFirstError)
   return (
     <form
       onSubmit={(e) => {
@@ -112,20 +141,31 @@ export function DemandForm({
             type="number"
             inputMode="decimal"
             min={20}
+            max={MAX_LAND_AREA}
+            step="0.01"
             error={errors.land_area?.message}
             {...register('land_area', { valueAsNumber: true })}
           />
           <Input
             label="Budget envisagé (Ar)"
             type="number"
-            inputMode="numeric"
-            min={1}
+            inputMode="decimal"
+            min={0.01}
+            max={MAX_BUDGET}
+            step="0.01"
+            hint={
+              Number.isFinite(price) && price > 0
+                ? `Soit ${price < 0.01 ? 'moins de 0,01' : price.toLocaleString('fr-FR', { maximumFractionDigits: 2 })} Ar/m². Vérifiez que ce montant couvre les travaux envisagés.`
+                : undefined
+            }
             error={errors.budget?.message}
             {...register('budget', { valueAsNumber: true })}
           />
           <Input
             label="Début des travaux souhaité"
             type="date"
+            min={today()}
+            max={MAX_START}
             error={errors.desired_start?.message}
             {...register('desired_start')}
           />
@@ -221,6 +261,7 @@ export function DemandForm({
               event.preventDefault()
               void trigger().then((valid) => {
                 if (valid) setStep(step + 1)
+                else showFirstError()
               })
             }}
           >

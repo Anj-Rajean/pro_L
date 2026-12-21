@@ -40,7 +40,7 @@ def test_visit_lifecycle(
     naive = {"planned_at": "2030-01-01T10:00"}  # sans fuseau : ambigu
     assert client.put(url, json=naive, headers=actors.engineer).status_code == 422
     assert plan(at, actors.client).status_code == 403
-    other = auth_headers(client, make_user("ENGINEER", with_mfa=True))
+    other = auth_headers(client, make_user("ENGINEER", with_mfa=True, verified=True))
     assert plan(at, other).status_code == 404
 
     view = ok(plan(at))

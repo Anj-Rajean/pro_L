@@ -7,7 +7,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Literal
 
-from pydantic import AwareDatetime, Field, field_validator
+from pydantic import AwareDatetime, Field, ValidationInfo, field_validator
 
 from app.core.schemas import InputModel, OutputModel
 from app.core.types import Num
@@ -28,7 +28,7 @@ def _optional(v: str | None, max_length: int, *, multiline: bool = False) -> str
     return clean_text(v, max_length=max_length, multiline=multiline) or None
 
 
-class RequestFields(InputModel):
+class RequestFields(CharacteristicsIn):
     title: str = Field(max_length=200)
     description: str = Field(max_length=6000)
     address: str = Field(max_length=400)
@@ -37,9 +37,28 @@ class RequestFields(InputModel):
         default=None, ge=20, le=1_000_000, max_digits=12, decimal_places=2
     )
     budget: Decimal | None = Field(
-        default=None, gt=0, le=Decimal("1e13"), max_digits=15, decimal_places=2
+        default=None, gt=0, le=Decimal("9999999999999.99"), max_digits=15, decimal_places=2
     )
     desired_start: date | None = None
+
+    @field_validator("land_area")
+    @classmethod
+    def _land_area(cls, v: Decimal | None, info: ValidationInfo) -> Decimal | None:
+        surface = info.data.get("surface")
+        levels = info.data.get("levels")
+        if v is not None and surface is not None and levels is not None and surface > v * levels:
+            raise ValueError(
+                "La surface habitable dépasse la surface du terrain "
+                "multipliée par le nombre de niveaux."
+            )
+        return v
+
+    @field_validator("desired_start")
+    @classmethod
+    def _desired_start(cls, v: date | None) -> date | None:
+        if v is not None and v > date(2100, 12, 31):
+            raise ValueError("Choisissez une date au plus tard le 31 décembre 2100.")
+        return v
 
     @field_validator("title")
     @classmethod
@@ -68,13 +87,13 @@ class RequestFields(InputModel):
         return _required(v, 100)
 
 
-class RequestCreateIn(CharacteristicsIn, RequestFields):
+class RequestCreateIn(RequestFields):
     matching_mode: Literal["direct", "open", "assisted"] = "direct"
     selected_engineer_id: uuid.UUID | None = None
     simulation_id: uuid.UUID | None = None
 
 
-class RequestUpdateIn(CharacteristicsIn, RequestFields):
+class RequestUpdateIn(RequestFields):
     pass
 
 

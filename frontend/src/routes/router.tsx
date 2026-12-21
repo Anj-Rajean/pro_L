@@ -1,10 +1,10 @@
-import { lazy, Suspense } from 'react'
-import { createBrowserRouter, Navigate, Outlet, ScrollRestoration } from 'react-router'
+import { lazy } from 'react'
+import { createBrowserRouter, Navigate, Outlet } from 'react-router'
 
-import { PageSkeleton } from '@/components/ui/Skeleton'
 import { LandingPage } from '@/features/landing/LandingPage'
 
 import { GuestOnly, RequireAnyPermission, RequireAuth, RequireKind, RequirePermission } from './guards'
+import { RootLayout } from './RootLayout'
 import { RouteErrorPage } from './RouteErrorPage'
 
 /** L'accueil ne charge pas le code de l'application : il arrive avec la première autre page. */
@@ -35,6 +35,7 @@ const DevicesPage = page('DevicesPage')
 const DocumentsPage = page('DocumentsPage')
 const EditDemandPage = page('EditDemandPage')
 const EngineerProfilePage = page('EngineerProfilePage')
+const EngineerReviewsPage = page('EngineerReviewsPage')
 const EstimationPage = page('EstimationPage')
 const ForgotPasswordPage = page('ForgotPasswordPage')
 const GoogleCallbackPage = page('GoogleCallbackPage')
@@ -87,21 +88,7 @@ const PROJECT_PERMS = ['projects.read_own', 'projects.read_assigned', 'projects.
 
 export const routes = [
   {
-    element: (
-      <>
-        <Suspense
-          fallback={
-            <div className="mx-auto max-w-3xl p-10">
-              <PageSkeleton />
-            </div>
-          }
-        >
-          <Outlet />
-        </Suspense>
-        {/* Haut de page à chaque navigation, position retrouvée avec « Précédent ». */}
-        <ScrollRestoration />
-      </>
-    ),
+    element: <RootLayout />,
     errorElement: <RouteErrorPage />,
     children: [
       { path: '/', element: <LandingPage /> },
@@ -306,6 +293,14 @@ export const routes = [
                     element: (
                       <RequirePermission permission="users.create">
                         <InvitationsPage />
+                      </RequirePermission>
+                    ),
+                  },
+                  {
+                    path: 'verifications-ingenieurs',
+                    element: (
+                      <RequirePermission permission="demands.assign">
+                        <EngineerReviewsPage />
                       </RequirePermission>
                     ),
                   },

@@ -8,14 +8,15 @@ from __future__ import annotations
 
 import math
 import threading
-from datetime import date
 from functools import cache
 from pathlib import Path
 from typing import Any
 
-from app.ai import catalog
+from app.ai import catalog, v03
 from app.ai.schemas import StageAiIn, TaskAiIn
+from app.core import clock
 from app.core.config import get_settings
+from app.core.errors import bad_request
 
 NOTICE = (
     "Estimation indicative produite par des modèles entraînés sur des données majoritairement "
@@ -112,14 +113,20 @@ def _materials(artefact: dict[str, Any], frame: Any, factor: float) -> list[dict
 
 def predict_stage(body: StageAiIn) -> dict[str, Any]:
     """ML04 : durée d'une étape en jours."""
-    ml04 = load("ML04")
     row = body.model_dump()
     row.update(
         country="Madagascar",
         building_type=catalog.model_building_type(body.building_type, body.num_floors),
-        start_year=body.start_year or date.today().year,
+        start_year=body.start_year or clock.today().year,
         start_month=body.start_month if body.start_month is not None else math.nan,
     )
+    if body.engine == "v03":
+        warnings: list[str] = []
+        if not 40 <= body.surface_m2 <= 1012.6:
+            warnings.append("Surface hors du domaine V03 (40 à 1 012,6 m²).")
+        days = v03.predict("ML04", row, warnings)["duration_days"]
+        return {"duration_days": round(days, 1), "warnings": warnings, "notice": v03.NOTICE}
+    ml04 = load("ML04")
     days = _predict(ml04["modele"], _frame(row), ml04)
     return {
         "duration_days": round(days, 1),
@@ -130,7 +137,6 @@ def predict_stage(body: StageAiIn) -> dict[str, Any]:
 
 def predict_task(body: TaskAiIn) -> dict[str, Any]:
     """ML05 (heures par unité × quantité) et ML06 (consommations par unité × quantité)."""
-    ml05 = load("ML05")
     unit = catalog.TASK_UNIT[body.task_type]
     q = body.work_quantity
     row = {
@@ -142,19 +148,40 @@ def predict_task(body: TaskAiIn) -> dict[str, Any]:
         "work_unit": unit,
         "material_type": body.material_type,
     }
-    frame = _frame(row)
-    hours = _predict(ml05["modele"], frame, ml05) * q
     materials = None
-    if body.task_type in catalog.ML06_TASKS:
-        materials = [m for m in _materials(load("ML06"), frame, q) if m["quantity"] > 0]
+    if body.engine == "v03":
+        hours = v03.predict("ML05", row)["labour_hours"]
+        if body.task_type in catalog.ML06_TASKS:
+            materials = [m for m in v03.materials(v03.predict("ML06", row)) if m["quantity"] > 0]
+    else:
+        ml05 = load("ML05")
+        frame = _frame(row)
+        hours = _predict(ml05["modele"], frame, ml05) * q
+        if body.task_type in catalog.ML06_TASKS:
+            materials = [m for m in _materials(load("ML06"), frame, q) if m["quantity"] > 0]
+    duration = hours / (body.workers * body.hours_per_day)
+    if duration > 1000:
+        raise bad_request(
+            "invalid_duration",
+            "La durée dépasse 1 000 jours ouvrés. "
+            "Vérifiez la quantité et l’effectif ou scindez la tâche.",
+            "work_quantity",
+        )
+    if round(duration, 1) <= 0 or round(hours, 1) <= 0:
+        raise bad_request(
+            "invalid_duration",
+            "Durée trop courte pour être estimée au dixième de jour. "
+            "Vérifiez la quantité et l’effectif.",
+            "work_quantity",
+        )
     return {
         "unit": catalog.UNIT_LABEL[unit],
         "labour_hours": round(hours, 1),
-        "duration_days": round(hours / (body.workers * body.hours_per_day), 1),
+        "duration_days": round(duration, 1),
         "materials": materials,
         "warnings": [
             "ML05 et ML06 reproduisent un barème de référence (APSR) : leur précision apparente "
             "ne mesure pas des chantiers réels."
         ],
-        "notice": NOTICE,
+        "notice": v03.NOTICE if body.engine == "v03" else NOTICE,
     }

@@ -15,3 +15,5 @@
 !models/ml_complet/ml04_stage_duration/ml04_stage_duration.joblib
 !models/ml_complet/ml05_task_duration/ml05_task_duration.joblib
 !models/ml_complet/ml06_task_materials/ml06_task_materials.joblib
+
+!models/ml_complet/v03/ML0[1-6].npz

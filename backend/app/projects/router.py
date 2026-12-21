@@ -32,6 +32,8 @@ from app.projects.schemas import (
     ReceptionIn,
     ScheduleIn,
     StageIn,
+    TaskDatesIn,
+    TaskDatesOut,
     TaskIn,
     TransitionIn,
 )
@@ -39,6 +41,7 @@ from app.projects.schemas import (
 router = APIRouter(tags=["Projets et suivi des travaux"])
 
 ManageAuth = Annotated[AuthContext, Depends(require_permission("projects.manage_assigned"))]
+TaskDatesAuth = Annotated[AuthContext, Depends(require_permission("projects.read_assigned"))]
 TaskCreateAuth = Annotated[AuthContext, Depends(require_permission("tasks.create"))]
 TaskUpdateAuth = Annotated[AuthContext, Depends(require_permission("tasks.update"))]
 PredictAuth = Annotated[AuthContext, Depends(require_permission("predictions.validate"))]
@@ -192,6 +195,17 @@ def delete_stage(
     project_id: uuid.UUID, stage_id: uuid.UUID, auth: TaskCreateAuth, db: DbSession
 ) -> ProjectDetailOut:
     return service.delete_stage(db, auth, project_id, stage_id)
+
+
+@router.post(
+    "/projects/{project_id}/planning/preview-dates",
+    response_model=TaskDatesOut,
+    summary="Prévisualiser les dates ouvrées d’une tâche sans modifier le planning",
+)
+def preview_task_dates(
+    project_id: uuid.UUID, body: TaskDatesIn, auth: TaskDatesAuth, db: DbSession
+) -> TaskDatesOut:
+    return service.preview_task_dates(db, auth, project_id, body)
 
 
 @router.post(

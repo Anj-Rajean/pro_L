@@ -104,6 +104,9 @@ def load(code: str) -> dict[str, Any]:
 
 def _row(body: ProjectV2In) -> dict[str, Any]:
     row: dict[str, Any] = body.model_dump()
+    # Les modèles n'ont pas appris les années futures. On garde des montants
+    # à la dernière année connue et on le signale dans la réponse.
+    row["annee"] = min(body.annee, v2.MODEL_REFERENCE_YEAR)
     row["region"] = v2.model_region(body.region)
     row["zone_cyclonique"] = int(row["zone_cyclonique"])
     row["saison_demarrage"] = v2.season(body.mois_demarrage)
@@ -241,6 +244,13 @@ def predict_project(
     detail, detail_note = _relational(row)
     cost = int(price_m2 * surface)
     total = structural + finishing
+    warnings = [n for n in (note, detail_note) if n]
+    if body.annee > v2.MODEL_REFERENCE_YEAR:
+        warnings.insert(
+            0,
+            f"Année {body.annee} : montants exprimés en ariary de {v2.MODEL_REFERENCE_YEAR}, "
+            "sans prévision d'inflation. Les durées restent estimées en jours et en mois.",
+        )
     return {
         "cost_mga": cost,
         "cost_m2_mga": int(price_m2),
@@ -258,7 +268,7 @@ def predict_project(
         "material_costs": costs,
         "relational": detail,
         "adaptations": adaptations or [],
-        "warnings": [n for n in (note, detail_note) if n],
+        "warnings": warnings,
         "model_version": str(a.get("version", v2.PROJECT)),
         "notice": NOTICE,
     }

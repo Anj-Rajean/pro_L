@@ -47,7 +47,7 @@ def test_agenda_reservations_contacts_and_permissions(
         409,
         "visit_conflict",
     )
-    stranger = auth_headers(client, make_user("ENGINEER", with_mfa=True))
+    stranger = auth_headers(client, make_user("ENGINEER", with_mfa=True, verified=True))
     assert client.get(path, params=params, headers=stranger).status_code == 404
     assert client.get(path, params=params, headers=actors.client).status_code == 403
     assert client.get(path, params=params, headers=actors.admin).status_code == 403

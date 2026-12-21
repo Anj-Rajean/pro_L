@@ -54,6 +54,15 @@ def update_me(body: ProfileUpdateIn, auth: UpdateAuth, db: DbSession, client: Cl
     return service.update_profile(db, auth.user, body, client)
 
 
+@router.post(
+    "/engineer-verification/resubmit",
+    response_model=ProfileOut,
+    summary="Renvoyer mon dossier professionnel",
+)
+def resubmit_engineer(auth: UpdateAuth, db: DbSession, client: Client) -> ProfileOut:
+    return service.resubmit_engineer(db, auth.user, client)
+
+
 @router.get(
     "/export",
     summary="Exporter mes données personnelles",

@@ -146,6 +146,7 @@ export function EditableLots({
   const target = lots.includes(active) ? active : (lots[0] ?? '')
   const [collapsed, setCollapsed] = useState<string[]>([])
   const [editing, setEditing] = useState<string | null>(null)
+  const [deletingLine, setDeletingLine] = useState<string | null>(null)
   const [deleting, setDeleting] = useState<string | null>(null)
   const setLots = (items: string[]) => setValue('lots', items, { shouldDirty: true })
   const expand = (name: string) => setCollapsed((prev) => prev.filter((l) => l !== name))
@@ -165,7 +166,25 @@ export function EditableLots({
   }
 
   return (
-    <div className="grid min-w-0 gap-3">
+    <div className="grid min-w-0 gap-3 2xl:grid-cols-[12rem_minmax(0,1fr)]">
+      <nav aria-label="Lots du devis" className="flex flex-col gap-2 2xl:row-span-4">
+        <h3 className="font-semibold">Lots du devis</h3>
+        {lots.map((name) => (
+          <Button
+            key={name}
+            variant={target === name ? 'primary' : 'secondary'}
+            aria-pressed={target === name}
+            className="h-auto flex-col items-start text-left"
+            onClick={() => {
+              setActive(name)
+              expand(name)
+            }}
+          >
+            <span>{name}</span>
+            <span>{formatQuoteAr(quoteTotal(lines.filter((line) => line.category === name)))} HT</span>
+          </Button>
+        ))}
+      </nav>
       <div className="flex flex-wrap items-end gap-2">
         <Select
           label="Lot actif"
@@ -261,7 +280,11 @@ export function EditableLots({
             const subtotal = quoteTotal(lines.filter((l) => l.category === name))
             const first = lines.filter((l) => lots.indexOf(l.category) < i).length
             return (
-              <section key={name} className="rounded-card border-separator min-w-0 border">
+              <section
+                key={name}
+                hidden={name !== target && !own.some((index) => !!errors.lines?.[index])}
+                className="rounded-card border-separator min-w-0 border"
+              >
                 <div className="bg-surface-2 rounded-card flex flex-wrap items-center gap-1 px-2 py-1">
                   <button
                     type="button"
@@ -440,7 +463,7 @@ export function EditableLots({
                             variant="destructive-plain"
                             size="sm"
                             aria-label={'Retirer la ligne ' + String(ordinal)}
-                            onClick={() => remove(index)}
+                            onClick={() => setDeletingLine(fields[index]?.id ?? null)}
                           >
                             <Trash2 className="size-4" />
                           </Button>
@@ -539,6 +562,19 @@ export function EditableLots({
           })}
         </div>
       </div>
+      <ConfirmDialog
+        open={deletingLine !== null}
+        destructive
+        title="Supprimer cette prestation ?"
+        description="La prestation sera retirée et les montants du devis seront recalculés."
+        confirmLabel="Supprimer la prestation"
+        onClose={() => setDeletingLine(null)}
+        onConfirm={() => {
+          const index = fields.findIndex((field) => field.id === deletingLine)
+          if (index >= 0) remove(index)
+          setDeletingLine(null)
+        }}
+      />
       <ConfirmDialog
         open={!!deleting}
         destructive

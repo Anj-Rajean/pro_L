@@ -17,7 +17,8 @@ class Notification(UUIDPrimaryKey, Base):
     __tablename__ = "notifications"
     __table_args__ = (
         CheckConstraint(
-            "topic IN ('demand_updates', 'quote_updates', 'project_updates')", name="topic_valid"
+            "topic IN ('demand_updates', 'quote_updates', 'project_updates', 'account_updates')",
+            name="topic_valid",
         ),
         # Chemin interne uniquement : une notification ne mène jamais vers un autre site.
         CheckConstraint("path ~ '^/[a-z]'", name="path_internal"),

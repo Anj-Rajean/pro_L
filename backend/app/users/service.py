@@ -20,7 +20,7 @@ from app.mfa import service as mfa
 from app.notifications.service import Notifier
 from app.users import avatars
 from app.users import repository as users
-from app.users.models import EngineerProfile, User
+from app.users.models import EngineerProfile, EngineerVerificationEvent, User
 from app.users.presenters import avatar_url
 from app.users.schemas import (
     NotificationPreferencesIn,
@@ -54,10 +54,11 @@ def profile(db: Session, user: User) -> ProfileOut:
         is not None,
         client_profile=user.client_profile if user.role.kind == "CLIENT" else None,
         engineer_profile=user.engineer_profile if user.role.kind == "ENGINEER" else None,
+        permissions=sorted(user.effective_permission_codes),
     )
 
 
-def update_profile(
+def update_profile(  # noqa: PLR0912 - champs client et ingénieur validés séparément
     db: Session, user: User, body: ProfileUpdateIn, client: ClientInfo
 ) -> ProfileOut:
     # Même verrou que les prises en charge : disponibilité et capacité cohérentes.
@@ -84,12 +85,24 @@ def update_profile(
     if body.engineer_profile is not None:
         if user.role.kind != "ENGINEER" or user.engineer_profile is None:
             raise forbidden("profile_kind_mismatch", "Ce profil ne correspond pas à votre rôle.")
+        was_verified = user.engineer_profile.verification_status == "verified"
         for key, value in body.engineer_profile.model_dump(exclude_unset=True).items():
             if key in ("years_experience", "availability") and value is None:
                 raise validation_failed(f"engineer_profile.{key}", "Ce champ est obligatoire.")
             _review_professional_change(user.engineer_profile, key, value)
             setattr(user.engineer_profile, key, value)
             changed.append(f"engineer_profile.{key}")
+        if was_verified and user.engineer_profile.verification_status == "pending":
+            user.engineer_profile.submitted_at = clock.utcnow()
+            db.add(
+                EngineerVerificationEvent(
+                    engineer_id=user.id,
+                    actor_id=user.id,
+                    status="pending",
+                    reason="Qualification ou numéro professionnel modifié",
+                    created_at=clock.utcnow(),
+                )
+            )
     if changed:
         audit.record(
             db,
@@ -292,7 +305,48 @@ def unlink_google(db: Session, user: User, client: ClientInfo) -> ProfileOut:
 
 
 def _review_professional_change(profile: EngineerProfile, key: str, value: object) -> None:
-    if key in ("qualification", "registration_number") and getattr(profile, key) != value:
+    if (
+        profile.verification_status == "verified"
+        and key in ("qualification", "registration_number")
+        and getattr(profile, key) != value
+    ):
         profile.verification_status = "pending"
+        profile.verification_reason = None
         profile.verified_at = None
         profile.verified_by = None
+
+
+def resubmit_engineer(db: Session, user: User, client: ClientInfo) -> ProfileOut:
+    target = users.by_id(db, user.id, lock=True)
+    if target is None or target.role.kind != "ENGINEER" or target.engineer_profile is None:
+        raise not_found("Profil professionnel introuvable.")
+    profile_row = target.engineer_profile
+    if profile_row.verification_status != "rejected":
+        raise conflict("verification_not_rejected", "Seul un dossier refusé peut être renvoyé.")
+    if not all(
+        (profile_row.qualification, profile_row.specialization, profile_row.intervention_region)
+    ):
+        raise conflict("incomplete_engineer_profile", "Complétez votre profil professionnel.")
+    profile_row.verification_status = "pending"
+    profile_row.verification_reason = None
+    profile_row.verified_at = None
+    profile_row.verified_by = None
+    profile_row.submitted_at = clock.utcnow()
+    db.add(
+        EngineerVerificationEvent(
+            engineer_id=user.id,
+            actor_id=user.id,
+            status="pending",
+            created_at=profile_row.submitted_at,
+        )
+    )
+    audit.record(
+        db,
+        "engineer.resubmitted",
+        actor_id=user.id,
+        target_type="user",
+        target_id=user.id,
+        client=client,
+    )
+    db.commit()
+    return profile(db, target)

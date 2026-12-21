@@ -1,4 +1,4 @@
-import { SlidersHorizontal } from 'lucide-react'
+import { Search, SlidersHorizontal } from 'lucide-react'
 import { useId, useState } from 'react'
 
 import { Button } from '@/components/ui/Button'
@@ -33,18 +33,24 @@ export function PlanningToolbar({
   const value = (key: string) => params.get(key) ?? ''
   return (
     <div className="flex flex-col gap-3 print:hidden">
-      <div className="flex flex-wrap items-center gap-2">
-        <Input
-          label="Rechercher une tâche"
-          hideLabel
-          type="search"
-          data-task-search
-          placeholder="Rechercher une tâche ou une étape"
-          maxLength={100}
-          value={value('q')}
-          onChange={(e) => onChange('q', e.target.value)}
-          className="min-w-48 flex-1 sm:max-w-xs"
-        />
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:flex sm:flex-wrap">
+        <div className="relative min-w-0 flex-1 sm:max-w-xs">
+          <Search
+            aria-hidden="true"
+            className="text-label-2 pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
+          />
+          <Input
+            label="Rechercher une tâche"
+            hideLabel
+            type="search"
+            data-task-search
+            placeholder="Rechercher"
+            maxLength={100}
+            value={value('q')}
+            onChange={(e) => onChange('q', e.target.value)}
+            className="[&_input]:pl-9"
+          />
+        </div>
         <Button
           variant="secondary"
           aria-expanded={open}
@@ -59,8 +65,9 @@ export function PlanningToolbar({
             Réinitialiser
           </Button>
         ) : null}
-        <p role="status" className="text-footnote text-label-2 ml-auto tabular-nums">
-          {shown === total ? `${total} tâche(s)` : `${shown} sur ${total} tâche(s)`}
+        <p role="status" className="text-footnote text-label-2 ml-auto tabular-nums max-sm:col-start-2">
+          {shown !== total && `${shown} sur `}
+          {total} {total > 1 ? 'tâches' : 'tâche'}
         </p>
       </div>
       {open ? (

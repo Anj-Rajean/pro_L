@@ -4,11 +4,11 @@ dépense n'est créée ; l'ingénieur reste seul responsable de la planification
 from __future__ import annotations
 
 from datetime import timedelta
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends
 
-from app.ai import catalog, predictor, relational, v2
+from app.ai import catalog, predictor, relational, v03, v2
 from app.ai import v2_catalog as v2c
 from app.ai.schemas import (
     AiCatalogOut,
@@ -34,8 +34,35 @@ def _unavailable(exc: predictor.ModelUnavailableError) -> AppError:
     return AppError(503, "model_unavailable", str(exc))
 
 
+def _check_start_date(year: int, month: int, prefix: str = "") -> int:
+    horizon = v2c.start_month_offset(year, month)
+    if 0 <= horizon <= 36:
+        return horizon
+    message = v2c.start_date_message()
+    raise AppError(
+        422,
+        "invalid_start_date",
+        message,
+        [
+            {"field": f"{prefix}annee", "message": message},
+            {"field": f"{prefix}mois_demarrage", "message": message},
+        ],
+    )
+
+
+def _with_horizon_warning(result: dict[str, Any], horizon: int) -> dict[str, Any]:
+    if horizon > 24:
+        result["warnings"].insert(
+            0,
+            "Démarrage dans plus de 24 mois : les résultats sont indicatifs. "
+            "Les modèles de prix utilisent les années couvertes par leurs données d'entraînement.",
+        )
+    return result
+
+
 @router.get("/ai/catalog", response_model=AiCatalogOut, summary="Modèles et valeurs acceptées")
 def ai_catalog() -> AiCatalogOut:
+    current_year = v2c.allowed_start_months()[0][0]
     return AiCatalogOut(
         models=[
             *(ModelInfo(code=c, name=v2c.NAMES[c], available=v2.available(c)) for c in v2c.FILES),
@@ -48,8 +75,11 @@ def ai_catalog() -> AiCatalogOut:
         building_types=catalog.BUILDING_TYPES,
         regions=list(catalog.REGIONS),
         v2_choices=v2c.CHOICES,
-        v2_bounds={k: [lo, hi] for k, (lo, hi) in v2c.BOUNDS.items()},
-        v2_defaults=v2c.DEFAULTS,
+        v2_bounds={
+            **{k: [lo, hi] for k, (lo, hi) in v2c.BOUNDS.items()},
+            "annee": [current_year, current_year + 3],
+        },
+        v2_defaults=v2c.catalog_defaults(),
         v2_labels=v2c.LABELS,
         v2_detail_fields=list(v2c.DETAIL_FIELDS),
         stages=catalog.STAGES,
@@ -71,10 +101,16 @@ def ai_catalog() -> AiCatalogOut:
     "moyen applique la règle main-d'œuvre du référentiel au coût et à la durée prédits.",
     responses={429: {"description": "Trop de demandes"}, 503: {"description": "Modèle absent"}},
 )
-def ai_project(body: ProjectV2In, db: DbSession, client: Client) -> ProjectAiOut:
+def ai_project(
+    body: ProjectV2In, db: DbSession, client: Client, compare_v03: bool = False
+) -> ProjectAiOut:
     rate_limit.hit(db, f"ai:ip:{client.ip}", limit=60, window=timedelta(hours=1))
+    horizon = _check_start_date(body.annee, body.mois_demarrage)
     try:
-        return ProjectAiOut(**v2.predict_project(body, refs=reference_values(db)))
+        return ProjectAiOut(
+            **_with_horizon_warning(v2.predict_project(body, refs=reference_values(db)), horizon),
+            v03=v03.project(body) if compare_v03 else None,
+        )
     except predictor.ModelUnavailableError as exc:
         raise _unavailable(exc) from exc
 
@@ -114,10 +150,19 @@ def ai_task(body: TaskAiIn, auth: PlanningAuth) -> TaskAiOut:
     "« adaptations ». Hors domaine : 400 out_of_domain.",
     responses={429: {"description": "Trop de demandes"}, 503: {"description": "Modèle absent"}},
 )
-def ai_simulation(body: AiSimulationIn, db: DbSession, client: Client) -> ProjectAiOut:
+def ai_simulation(
+    body: AiSimulationIn, db: DbSession, client: Client, compare_v03: bool = False
+) -> ProjectAiOut:
     rate_limit.hit(db, f"ai:ip:{client.ip}", limit=60, window=timedelta(hours=1))
+    horizon = _check_start_date(body.details.annee, body.details.mois_demarrage, "details.")
     try:
-        return ProjectAiOut(**v2.predict_from_characteristics(body, reference_values(db)))
+        project, notes = v2.from_characteristics(body)
+        return ProjectAiOut(
+            **_with_horizon_warning(
+                v2.predict_project(project, notes, reference_values(db)), horizon
+            ),
+            v03=v03.project(project) if compare_v03 else None,
+        )
     except v2.OutOfDomainError as exc:
         raise bad_request("out_of_domain", str(exc), exc.field) from exc
     except predictor.ModelUnavailableError as exc:

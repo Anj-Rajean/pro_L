@@ -73,8 +73,11 @@ export function MatchingAdminPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Mise en relation et modération"
-        description="Superviser les annonces et configurer les recommandations. La vérification professionnelle est disponible dans chaque fiche utilisateur."
+        description="Superviser les annonces, les recommandations et les vérifications professionnelles."
       />
+      <Link to="/admin/verifications-ingenieurs" className="text-accent font-semibold hover:underline">
+        Examiner les dossiers d’ingénieurs
+      </Link>
       {settings.error || stats.error || demands.error || action.error ? (
         <Alert>{errorMessage(settings.error ?? stats.error ?? demands.error ?? action.error)}</Alert>
       ) : null}

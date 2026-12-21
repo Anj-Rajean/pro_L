@@ -6,7 +6,12 @@ import { formatDateTime, formatRelative } from '@/lib/format'
 
 import { useOpenNotification, type AppNotification } from './queries'
 
-const ICONS = { demand_updates: ClipboardList, quote_updates: FileText, project_updates: HardHat }
+const ICONS = {
+  demand_updates: ClipboardList,
+  quote_updates: FileText,
+  project_updates: HardHat,
+  account_updates: ClipboardList,
+}
 
 export function NotificationItem({
   item,

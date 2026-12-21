@@ -45,7 +45,7 @@ class AuthContext:
 
     @property
     def permissions(self) -> set[str]:
-        return self.user.role.permission_codes
+        return self.user.effective_permission_codes
 
     def can(self, permission: str) -> bool:
         return permission in self.permissions

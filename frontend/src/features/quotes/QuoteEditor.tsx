@@ -1,10 +1,14 @@
+import { QuoteReview } from './QuoteReview'
+import { QuoteHistory, QuoteComparison } from './QuoteVersions'
+import { useQuotes } from '../business/queries'
+import { formatDate } from '@/lib/format'
 import { useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import { Input, Textarea } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { Alert } from '@/components/ui/States'
 import type { Quote, QuoteDetails } from '../business/types'
-import { formatQuoteAr, netAmount, quoteFinancials } from './amounts'
+import { netAmount, quoteFinancials } from './amounts'
 import { QuoteDocumentDetails, QuoteFinancialSummary, QuoteTerms } from './QuoteDocument'
 import { QuoteLots } from './QuoteLots'
 import { EditableLots } from './EditableLots'
@@ -38,7 +42,10 @@ export function QuoteEditor({
   const { form, values, dirty, isPending, save, error } = useQuoteDraft(quote)
   const { register, formState, handleSubmit } = form
   const [details, setDetails] = useState(false)
-  const [terms, setTerms] = useState(false)
+  const [tab, setTab] = useState('Prestations')
+  const versionsQuery = useQuotes()
+  const versions = (versionsQuery.data ?? [quote]).filter((item) => item.request_id === quote.request_id)
+  const older = versions.filter((item) => item.version < quote.version)
   const [previewing, setPreviewing] = useState(false)
   const finances = quoteFinancials(values.lines, values)
   const preview: Quote = {
@@ -59,7 +66,7 @@ export function QuoteEditor({
     (v) => save(v, true),
     (errors) => {
       setDetails(!!errors.details)
-      setTerms(true)
+      setTab(errors.lines || errors.details ? 'Prestations' : 'Conditions')
       setPreviewing(false)
     },
   )
@@ -93,60 +100,73 @@ export function QuoteEditor({
         <PdfButton quote={quote} preview disabled={pending} />
         <PdfButton quote={quote} disabled={pending} />
       </div>
+      <p className="text-footnote text-label-2">
+        Émis le {formatDate(quote.created_at)} · Validité : {formatDate(values.valid_until)}
+      </p>
+      <nav aria-label="Rubriques du devis" className="flex flex-wrap gap-2">
+        {['Prestations', 'Conditions', 'Documents', 'Historique'].map((label) => (
+          <Button
+            key={label}
+            variant={tab === label ? 'primary' : 'secondary'}
+            aria-pressed={tab === label}
+            onClick={() => {
+              setTab(label)
+              setPreviewing(false)
+            }}
+          >
+            {label}
+          </Button>
+        ))}
+      </nav>
+      <QuoteReview quote={quote} disabled={pending} />
       {error && <Alert>{error}</Alert>}
       <div className="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_19rem]">
         <div className="min-w-0">
           <div hidden={previewing}>
             <div className="grid gap-4">
-              <Button
-                variant="secondary"
-                className="justify-start"
-                aria-expanded={details}
-                onClick={() => setDetails(!details)}
-              >
-                Informations
-              </Button>
-              {details ? (
-                values.details ? (
-                  <div className="flex flex-col gap-5">
-                    <p className="text-body text-label-2">
-                      Informations préremplies du dossier. Les corrections restent propres à cette version du
-                      devis.
-                    </p>
-                    <div className="grid gap-4 sm:grid-cols-2">
-                      {DETAIL_FIELDS.map((f) => (
-                        <Input
-                          key={f.key}
-                          label={f.label}
-                          error={formState.errors.details?.[f.key]?.message}
-                          {...register(`details.${f.key}`)}
-                        />
-                      ))}
+              <div hidden={tab !== 'Prestations'} className="grid gap-4">
+                <Button
+                  variant="secondary"
+                  className="justify-start"
+                  aria-expanded={details}
+                  onClick={() => setDetails(!details)}
+                >
+                  Informations
+                </Button>
+                {details ? (
+                  values.details ? (
+                    <div className="flex flex-col gap-5">
+                      <p className="text-body text-label-2">
+                        Informations préremplies du dossier. Les corrections restent propres à cette version
+                        du devis.
+                      </p>
+                      <div className="grid gap-4 sm:grid-cols-2">
+                        {DETAIL_FIELDS.map((f) => (
+                          <Input
+                            key={f.key}
+                            label={f.label}
+                            error={formState.errors.details?.[f.key]?.message}
+                            {...register(`details.${f.key}`)}
+                          />
+                        ))}
+                      </div>
+                      <Textarea
+                        label="Objet et description des travaux"
+                        rows={4}
+                        error={formState.errors.details?.description?.message}
+                        {...register('details.description')}
+                      />
                     </div>
-                    <Textarea
-                      label="Objet et description des travaux"
-                      rows={4}
-                      error={formState.errors.details?.description?.message}
-                      {...register('details.description')}
-                    />
-                  </div>
-                ) : (
-                  <p className="text-body text-label-2">
-                    Les coordonnées de ce devis historique sont consultables dans le dossier d’origine.
-                  </p>
-                )
-              ) : null}
+                  ) : (
+                    <p className="text-body text-label-2">
+                      Les coordonnées de ce devis historique sont consultables dans le dossier d’origine.
+                    </p>
+                  )
+                ) : null}
 
-              <EditableLots quote={quote} form={form} values={values} />
-              <Button
-                variant="secondary"
-                className="justify-start"
-                aria-expanded={terms}
-                onClick={() => setTerms(!terms)}
-              >
-                Conditions et montants
-              </Button>
-              {terms ? (
+                <EditableLots quote={quote} form={form} values={values} />
+              </div>
+              {tab === 'Conditions' ? (
                 <div className="flex flex-col gap-6">
                   {/* Gestalt : TVA, remise et acompte sont réunis, avec leur base de calcul explicite. */}
                   <div className="grid gap-4 sm:grid-cols-3">
@@ -220,6 +240,24 @@ export function QuoteEditor({
               ) : null}
             </div>
           </div>
+          {tab === 'Documents' && !previewing && (
+            <div className="grid gap-3">
+              <h3 className="font-semibold">Document du devis enregistré</h3>
+              <p>Le PDF reprend les prestations, les montants et les conditions de la dernière sauvegarde.</p>
+              <PdfButton quote={quote} preview disabled={pending} />
+              <PdfButton quote={quote} disabled={pending} />
+            </div>
+          )}
+          {tab === 'Historique' && !previewing && (
+            <div className="grid gap-4">
+              {versionsQuery.isError ? (
+                <Alert>Impossible de charger les versions du devis.</Alert>
+              ) : (
+                <QuoteHistory quote={quote} versions={versions} />
+              )}
+              {older.length > 0 && <QuoteComparison quote={quote} older={older} />}
+            </div>
+          )}
           {previewing && (
             <>
               <QuoteDocumentDetails quote={preview} />
@@ -230,19 +268,11 @@ export function QuoteEditor({
           )}
         </div>
         <aside className="xl:sticky xl:top-24">
-          <QuoteFinancialSummary quote={preview} />
+          <QuoteFinancialSummary quote={preview} editing />
+          <p className="text-footnote mt-3">{values.lines.length} prestation(s)</p>
         </aside>
       </div>
-      {/* Fitts : enregistrement, transmission et total restent accessibles au bas du formulaire. */}
-      <div className="border-separator bg-surface sticky bottom-3 z-10 flex flex-wrap items-center justify-between gap-4 rounded-xl border p-4 shadow-lg">
-        <div>
-          <p className="text-footnote text-label-2">
-            {Number.isFinite(values.tax_rate) ? 'Montant TTC' : 'Montant HT · TVA à renseigner'}
-          </p>
-          <p className="text-title3 font-semibold tabular-nums" aria-live="polite">
-            Total : {formatQuoteAr(finances.total_ttc)}
-          </p>
-        </div>
+      <div className="border-separator bg-surface sticky bottom-3 z-10 flex flex-wrap justify-end rounded-xl border p-4 shadow-lg">
         <div className="flex flex-wrap gap-3">
           <Button type="submit" loading={isPending} disabled={!dirty || isPending}>
             Enregistrer le brouillon

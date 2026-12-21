@@ -353,6 +353,10 @@ describe('Projet — ingénieur', () => {
             }
             return HttpResponse.json(current, { status: 201 })
           }),
+          http.post('/api/v1/projects/p-1/planning/preview-dates', async ({ request }) => {
+            expect(await request.json()).toEqual({ start_date: '2027-02-04', duration_days: 3 })
+            return HttpResponse.json({ start_date: '2027-02-04', end_date: '2027-02-08' })
+          }),
           http.post('/api/v1/projects/p-1/tasks', async ({ request }) => {
             bodies.push(await request.json())
             current = {
@@ -369,29 +373,92 @@ describe('Projet — ingénieur', () => {
     await user.type(within(dialog).getByLabelText('Nom de l’étape'), 'Finitions')
     await user.click(within(dialog).getByRole('button', { name: 'Enregistrer' }))
     expect(await screen.findByRole('rowheader', { name: /2\. Finitions/ })).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Fondations' }))
-    await user.click(screen.getByRole('button', { name: 'Ajouter une sous-tâche' }))
+    expect(screen.queryByRole('button', { name: 'Nouvelle tâche' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Ajouter une tâche à Finitions' }))
+    const creation = await screen.findByRole('dialog', { name: 'Nouvelle tâche dans « Finitions »' })
+    for (const label of [
+      'Étape',
+      'Tâche parente',
+      'Fin',
+      'Nature de la tâche',
+      'Position dans le groupe',
+      'Quantité cible',
+      'Unité',
+    ]) {
+      expect(within(creation).queryByLabelText(label)).toBeNull()
+    }
+    await user.click(within(creation).getByRole('button', { name: 'Annuler' }))
+    await user.click(screen.getByRole('button', { name: 'Ajouter une sous-tâche à Fondations' }))
     dialog = await screen.findByRole('dialog', { name: /Sous-tâche de « Fondations »/ })
     await user.type(within(dialog).getByLabelText('Nom'), 'Semelles')
-    await user.type(within(dialog).getByLabelText('Début'), '2027-02-01')
-    await user.type(within(dialog).getByLabelText('Fin'), '2027-01-01')
+    expect(within(dialog).queryByLabelText('Étape')).toBeNull()
+    expect(within(dialog).queryByLabelText('Tâche parente')).toBeNull()
+    await user.type(within(dialog).getByLabelText('Début'), '2027-02-04')
+    expect(within(dialog).getByText('Fin prévue · À planifier')).toBeVisible()
+    const duration = within(dialog).getByLabelText('Durée (jours ouvrés)')
+    await user.type(duration, '-1')
     await user.click(within(dialog).getByRole('button', { name: 'Enregistrer' }))
-    expect(await within(dialog).findByText('La date de fin précède la date de début.')).toBeInTheDocument()
-    await user.clear(within(dialog).getByLabelText('Fin'))
+    expect(await within(dialog).findByText('0 au minimum (jalon).')).toBeInTheDocument()
+    await user.clear(duration)
+    await user.type(duration, '3')
+    expect(await within(dialog).findByText('Fin prévue · 8 février 2027')).toBeVisible()
     await user.click(within(dialog).getByRole('button', { name: 'Enregistrer' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(screen.getByRole('button', { name: 'Semelles' })).toBeInTheDocument()
+    for (const key of ['work_kind', 'position', 'target_quantity', 'unit', 'end_date'])
+      expect(bodies[1]).not.toHaveProperty(key)
     expect(bodies).toEqual([
       { name: 'Finitions', position: 2 },
       expect.objectContaining({
         name: 'Semelles',
         parent_id: 't-1',
         stage_id: 's-1',
-        start_date: '2027-02-01',
-        end_date: null,
+        start_date: '2027-02-04',
+        duration_days: 3,
         planned_workers: null,
       }),
     ])
+  })
+
+  it('préserve les données de suivi et les dates lors d’un renommage', async () => {
+    const original = task({ work_kind: 'prior_study', target_quantity: 20, unit: 'm²', duration_days: 2 })
+    const data = project({ can_manage: true, tasks: [original] })
+    const sent: unknown[] = []
+    const { user } = renderProject(
+      engineerUser(),
+      '/planning',
+      route(
+        () => data,
+        [
+          http.put('/api/v1/tasks/t-1', async ({ request }) => {
+            sent.push(await request.json())
+            return HttpResponse.json(data)
+          }),
+        ],
+      ),
+    )
+    await user.click(await screen.findByRole('button', { name: 'Fondations' }))
+    const sheet = await screen.findByRole('dialog', { name: 'Fondations' })
+    expect(within(sheet).queryByRole('button', { name: /Ajouter une sous-tâche/ })).toBeNull()
+    await user.click(within(sheet).getByRole('button', { name: 'Modifier' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Modifier « Fondations »' })
+    expect(within(dialog).getByText('Fin prévue · 20 janvier 2027')).toBeVisible()
+    for (const label of ['Fin', 'Nature de la tâche', 'Position dans le groupe', 'Quantité cible', 'Unité'])
+      expect(within(dialog).queryByLabelText(label)).toBeNull()
+    await user.type(within(dialog).getByLabelText('Nom'), ' nord')
+    await user.click(within(dialog).getByRole('button', { name: 'Enregistrer' }))
+    await waitFor(() => expect(sent).toHaveLength(1))
+    expect(sent[0]).toMatchObject({ name: 'Fondations nord', stage_id: 's-1', parent_id: null })
+    for (const key of [
+      'work_kind',
+      'position',
+      'target_quantity',
+      'unit',
+      'start_date',
+      'end_date',
+      'duration_days',
+    ])
+      expect(sent[0]).not.toHaveProperty(key)
   })
 
   it('examine et applique une proposition de planning (RG15)', async () => {

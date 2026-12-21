@@ -264,9 +264,17 @@ export function AiStageMaterialsTable({ relational }: { relational: AiRelational
 }
 
 /** Résultat des modèles : coût, durées, ouvriers, quantités, bon de commande, coût des matériaux, saisie traduite. */
+function ResultPanel({ children }: { children: ReactNode }) {
+  return (
+    <section className="border-separator bg-surface min-w-0 overflow-x-auto rounded-2xl border p-5 shadow-sm sm:p-6">
+      {children}
+    </section>
+  )
+}
+
 export function AiEstimateView({ result }: { result: AiProjectResult }) {
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       <MetricGrid label="Résultat de l’estimation">
         <MetricCard
           label="Coût estimé"
@@ -286,26 +294,44 @@ export function AiEstimateView({ result }: { result: AiProjectResult }) {
           />
         ) : null}
       </MetricGrid>
-      {result.labour ? <p className="text-footnote text-label-2">{result.labour.basis}</p> : null}
-      <AiMaterialsTable materials={result.quantities} caption="Quantités de matériaux estimées" />
-      <AiPurchaseOrderTable order={result.purchase_order} />
-      {result.material_costs ? <AiMaterialCostsTable costs={result.material_costs} /> : null}
+      {result.labour ? <p className="text-footnote text-label-2 px-1">{result.labour.basis}</p> : null}
+      <div className="grid items-start gap-5 lg:grid-cols-2">
+        <ResultPanel>
+          <AiMaterialsTable materials={result.quantities} caption="Quantités de matériaux estimées" />
+        </ResultPanel>
+        <ResultPanel>
+          <AiPurchaseOrderTable order={result.purchase_order} />
+        </ResultPanel>
+      </div>
+      {result.material_costs ? (
+        <ResultPanel>
+          <AiMaterialCostsTable costs={result.material_costs} />
+        </ResultPanel>
+      ) : null}
       {result.relational ? (
         <>
-          <AiCostItemsTable relational={result.relational} />
-          <AiStagesTable relational={result.relational} />
-          <AiStageMaterialsTable relational={result.relational} />
+          <div className="grid items-start gap-5 lg:grid-cols-2">
+            <ResultPanel>
+              <AiCostItemsTable relational={result.relational} />
+            </ResultPanel>
+            <ResultPanel>
+              <AiStagesTable relational={result.relational} />
+            </ResultPanel>
+          </div>
+          <ResultPanel>
+            <AiStageMaterialsTable relational={result.relational} />
+          </ResultPanel>
         </>
       ) : null}
       {result.adaptations.length > 0 ? (
-        <div>
+        <ResultPanel>
           <h3 className="text-headline font-semibold">Comment votre saisie a été traduite</h3>
           <ul className="text-body mt-1 list-disc pl-5">
             {result.adaptations.map((a) => (
               <li key={a}>{a}</li>
             ))}
           </ul>
-        </div>
+        </ResultPanel>
       ) : null}
       <AiNotices
         warnings={[...result.warnings, ...(result.relational?.warnings ?? [])]}
@@ -314,3 +340,46 @@ export function AiEstimateView({ result }: { result: AiProjectResult }) {
     </div>
   )
 }
+
+export function CompareV03({
+  checked,
+  onChange,
+}: {
+  checked: boolean
+  onChange: (checked: boolean) => void
+}) {
+  return (
+    <label className="text-body flex min-h-11 cursor-pointer items-center gap-3">
+      <input
+        type="checkbox"
+        className="size-5 shrink-0"
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+      />
+      Comparer avec V03 (expérimental)
+    </label>
+  )
+}
+
+export function V03Comparison({ result }: { result: AiProjectResult }) {
+  const comparison = result.v03
+  if (!comparison) return null
+  return (
+    <section className="bg-accent-soft mb-5 flex flex-col gap-3 rounded-xl p-4">
+      <h3 className="text-headline font-semibold">Comparaison expérimentale V03</h3>
+      <p>
+        Référence : {formatAr(result.cost_mga)} · {formatNumber(result.duration_months)} mois
+      </p>
+      <p className="font-semibold">
+        V03 : {formatAr(comparison.cost_mga)} · {formatNumber(comparison.duration_months)} mois
+      </p>
+      <p className="text-footnote">Seule la référence sert au chiffrage et au bon de commande.</p>
+      <details>
+        <summary className="min-h-11 cursor-pointer py-3">Voir les quantités V03</summary>
+        <AiMaterialsTable caption="Matériaux estimés par V03" materials={comparison.quantities} />
+      </details>
+      <AiNotices warnings={comparison.warnings} notice={comparison.notice} />
+    </section>
+  )
+}
+import type { ReactNode } from 'react'

@@ -1,11 +1,18 @@
-import { ArrowLeft, Calculator } from 'lucide-react'
+import {
+  ArrowLeft,
+  CalendarDays,
+  Calculator,
+  ClipboardList,
+  Layers3,
+  RotateCcw,
+  SlidersHorizontal,
+} from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type SyntheticEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 
-import { GridBackground } from '@/components/layout/GridBackground'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
-import { Card, PageHeader } from '@/components/ui/Settings'
+import { Card } from '@/components/ui/Settings'
 import { Alert, ErrorState } from '@/components/ui/States'
 import { useToast } from '@/components/ui/Toast'
 import { api, ApiError } from '@/lib/api'
@@ -13,20 +20,22 @@ import { homePathFor, useAuth } from '@/lib/auth'
 import { errorMessage } from '@/lib/forms'
 
 import {
-  ESSENTIAL_FIELDS,
-  ESSENTIAL_SECTIONS,
+  V2_FIELDS,
+  suggestedBedrooms,
   v2Errors,
   v2Payload,
   v2QueryString,
   type V2Values,
 } from '../ai/aiDetails'
-import { V2FieldSection } from '../ai/AiDetailsFields'
 import { useAiCatalog } from '../ai/queries'
 import type { AiCatalog, AiProjectResult } from '../ai/types'
 import { keys, useApiMutation } from '../business/queries'
 import type { Simulation } from '../business/types'
 import { classicInitial, classicSimulationInput } from './classic'
+import { AiStagesTable } from '../ai/AiResultParts'
+import { MainMaterials } from './MainMaterials'
 import { EstimateSummary } from './EstimateSummary'
+import { SimulationConfigFields } from './SimulationConfigFields'
 
 const SERVER_FIELDS: Record<string, string> = {
   surface: 'surface_habitable_m2',
@@ -49,8 +58,7 @@ export function SimulationPage() {
   const canSave = can('simulations.run') && user?.role_kind === 'CLIENT'
 
   return (
-    <div className="atelier-studio flex flex-col gap-4">
-      <GridBackground />
+    <div className="flex flex-col gap-5 pb-8">
       {user ? (
         <>
           <Link
@@ -60,25 +68,8 @@ export function SimulationPage() {
             <ArrowLeft className="size-4" aria-hidden="true" />
             {canSave ? 'Mes simulations' : 'Mon espace'}
           </Link>
-          <PageHeader
-            title="Nouvelle simulation"
-            description={
-              canSave
-                ? 'Estimez votre projet, puis enregistrez-le ou demandez une étude à un ingénieur.'
-                : 'Estimez le coût, les délais et les matériaux.'
-            }
-          />
         </>
-      ) : (
-        <div>
-          <p className="atelier-index mb-2">Atelier de conception</p>
-          <h1 className="atelier-heading">Simuler ma construction</h1>
-          <p className="text-body text-label-2 mt-1">
-            Renseignez l’essentiel de votre maison : le budget, les délais et les matériaux sont estimés par
-            les modèles entraînés sur les données de référence.
-          </p>
-        </div>
-      )}
+      ) : null}
       {catalog.isError ? (
         <ErrorState error={catalog.error} onRetry={() => void catalog.refetch()} />
       ) : catalog.data ? (
@@ -112,7 +103,17 @@ function SimulationForm({
   const { notify } = useToast()
   const [params] = useSearchParams()
   const [initial] = useState(() => classicInitial(catalog, params))
+  // Garder le mode de saisie stable pendant les modifications des anciens projets.
+  const [totalFields, setTotalFields] = useState(() =>
+    ['nb_chambres', 'nb_sdb_wc'].filter(
+      (key) => Number(initial.values[key]) % Number(initial.values.nb_niveaux) !== 0,
+    ),
+  )
+  const suggestBedrooms = useRef(initial.suggestBedrooms)
   const [values, setValues] = useState<V2Values>(initial.values)
+  const [projectName, setProjectName] = useState('Maison individuelle')
+  const [projectNameError, setProjectNameError] = useState<string | null>(null)
+  const [tab, setTab] = useState<'configuration' | 'estimation' | 'planning' | 'ressources'>('configuration')
   const [result, setResult] = useState<AiProjectResult | null>(null)
   const [predictionInput, setPredictionInput] = useState<ReturnType<typeof classicSimulationInput> | null>(
     null,
@@ -161,6 +162,7 @@ function SimulationForm({
         if (request.current !== id) return
         setResult(prediction)
         setPredictionInput(input)
+        setTab('estimation')
       } catch (err) {
         if (request.current !== id) return
         setResult(null)
@@ -170,7 +172,7 @@ function SimulationForm({
           let other: string | null = null
           for (const item of err.fields) {
             const field = fieldOfServerError(item.field)
-            if (ESSENTIAL_FIELDS.includes(field)) mapped[field] = item.message
+            if (V2_FIELDS.includes(field)) mapped[field] = item.message
             else other ??= item.message
           }
           setFieldErrors(mapped)
@@ -224,28 +226,38 @@ function SimulationForm({
 
   const handleValues = (next: V2Values, field?: string) => {
     invalidate()
+    setTab('configuration')
+    if (field === 'nb_chambres') suggestBedrooms.current = false
+    if (
+      suggestBedrooms.current &&
+      (field === 'nb_niveaux' || field === 'surface_habitable_m2' || field === 'nb_sdb_wc')
+    ) {
+      next = { ...next, nb_chambres: suggestedBedrooms(catalog, next) }
+    }
     setValues(next)
     if (field) {
-      setFieldErrors((old) => {
-        if (!(field in old)) return old
-        const rest: Record<string, string> = {}
-        for (const [key, message] of Object.entries(old)) {
-          if (key !== field) rest[key] = message
-        }
-        return rest
-      })
+      setFieldErrors(v2Errors(catalog, next))
     }
   }
 
   const onSubmit = (e: SyntheticEvent) => {
     e.preventDefault()
+    if (!projectName.trim()) {
+      setProjectNameError('Saisissez un nom de projet.')
+      setTab('configuration')
+      return
+    }
+    setProjectNameError(null)
     void submitValues(values)
   }
 
   const onSave = async (next: 'list' | 'request') => {
     if (!predictionInput || !result) return
     try {
-      const sim = await save.mutateAsync({ input: predictionInput, label })
+      const sim = await save.mutateAsync({
+        input: predictionInput,
+        label: label.trim() || projectName.trim(),
+      })
       notify('Simulation enregistrée.')
       void navigate(next === 'list' ? `/simulations#${sim.id}` : `/demandes/nouvelle?simulation=${sim.id}`)
     } catch (err) {
@@ -253,37 +265,102 @@ function SimulationForm({
     }
   }
 
+  const standing = catalog.v2_choices.standing?.[values.standing ?? ''] ?? values.standing ?? '—'
+  const tabs = [
+    { id: 'configuration', label: 'Configuration', icon: SlidersHorizontal },
+    { id: 'estimation', label: 'Estimation', icon: Calculator },
+    { id: 'planning', label: 'Planning', icon: CalendarDays },
+    { id: 'ressources', label: 'Ressources', icon: Layers3 },
+  ] as const
+
   return (
     <>
       {!ready ? <Alert tone="warning">Les modèles ne sont pas installés sur ce serveur.</Alert> : null}
-      <div className="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <Card>
-          <form ref={formRef} noValidate onSubmit={onSubmit} className="flex flex-col gap-6">
-            <p className="text-footnote text-label-2">
-              Les autres paramètres du modèle (année, sol, accès au chantier, équipements) reprennent les
-              valeurs de la maison de référence. Vous pourrez les ajuster dans la simulation avancée.
-            </p>
-            {error ? (
-              <div ref={errorRef} tabIndex={-1} className="scroll-mt-28 focus:outline-none">
-                <Alert>{error}</Alert>
-              </div>
-            ) : null}
-            {ESSENTIAL_SECTIONS.map((section) => (
-              <V2FieldSection
-                key={section.title}
-                title={section.title}
-                fields={section.fields}
-                catalog={catalog}
-                values={values}
-                onChange={handleValues}
-                errors={fieldErrors}
-              />
-            ))}
-            <div className="estimate-actions flex-wrap">
+      <div className="rounded-2xl bg-[#142c29] p-6 text-white shadow-md sm:p-8">
+        <p className="text-xs font-bold tracking-[0.18em] text-[#79ddca] uppercase">IOLTY · Simulation</p>
+        <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Simulation de construction</h1>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-white/75">
+          Estimez le budget, la durée des travaux et les matériaux nécessaires pour votre maison.
+        </p>
+        <div className="mt-6 grid gap-3 sm:grid-cols-3">
+          {[
+            ['Surface', `${values.surface_habitable_m2 || '—'} m²`],
+            [
+              'Niveaux',
+              values.nb_niveaux
+                ? values.nb_niveaux === '1'
+                  ? 'RDC'
+                  : `R+${Number(values.nb_niveaux) - 1}`
+                : '—',
+            ],
+            ['Standing', standing],
+          ].map(([name, value]) => (
+            <div key={name} className="rounded-xl border border-white/15 bg-white/10 px-4 py-3">
+              <p className="text-xs text-white/65">{name}</p>
+              <p className="mt-1 text-lg font-bold tabular-nums">{value}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div
+        role="tablist"
+        aria-label="Résultats de la simulation"
+        className="border-separator bg-surface grid grid-cols-2 gap-1 rounded-2xl border p-1.5 sm:grid-cols-4"
+      >
+        {tabs.map(({ id, label: title, icon: Icon }) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={tab === id}
+            aria-controls={`simulation-${id}`}
+            disabled={id !== 'configuration' && !result}
+            onClick={() => setTab(id)}
+            className={`focus-visible:outline-accent flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-sm font-semibold transition-colors focus-visible:outline-2 ${tab === id ? 'bg-accent text-on-accent' : 'text-label-2 hover:bg-fill hover:text-label'} disabled:cursor-not-allowed disabled:opacity-40`}
+          >
+            <Icon className="size-4" aria-hidden="true" />
+            {title}
+          </button>
+        ))}
+      </div>
+
+      <div
+        id="simulation-configuration"
+        role="tabpanel"
+        hidden={tab !== 'configuration'}
+        style={{ display: tab === 'configuration' ? undefined : 'none' }}
+      >
+        <form ref={formRef} noValidate onSubmit={onSubmit} className="grid gap-5">
+          {error ? (
+            <div ref={errorRef} tabIndex={-1} className="scroll-mt-28 focus:outline-none">
+              <Alert>{error}</Alert>
+            </div>
+          ) : null}
+          <SimulationConfigFields
+            totalFields={totalFields}
+            catalog={catalog}
+            values={values}
+            errors={fieldErrors}
+            onChange={handleValues}
+            projectName={projectName}
+            onProjectNameChange={(name) => {
+              setProjectName(name)
+              setProjectNameError(name.trim() ? null : 'Saisissez un nom de projet.')
+              invalidate()
+            }}
+            projectNameError={projectNameError}
+          />
+          <div className="border-separator bg-surface rounded-2xl border p-5 shadow-sm sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <Button
                 variant="plain"
+                icon={<RotateCcw className="size-4" aria-hidden="true" />}
                 onClick={() => {
+                  suggestBedrooms.current = true
+                  setTotalFields([])
                   handleValues(classicInitial(catalog, new URLSearchParams()).values)
+                  setProjectName('Maison individuelle')
+                  setProjectNameError(null)
                   setFieldErrors({})
                   setLabel('')
                 }}
@@ -294,23 +371,41 @@ function SimulationForm({
                 to={`/simulation/ia?${v2QueryString(values)}`}
                 className="text-accent text-footnote font-medium hover:underline"
               >
-                Saisir toutes les variables du modèle
+                Voir la prédiction détaillée
               </Link>
-              <Button type="submit" loading={busy} icon={<Calculator size={17} aria-hidden="true" />}>
-                Estimer
-              </Button>
             </div>
-          </form>
-        </Card>
-        {result && predictionInput ? (
-          <div ref={feedbackRef} tabIndex={-1} className="scroll-mt-28 focus:outline-none">
+            <div className="border-separator mt-4 border-t pt-5">
+              <button
+                type="submit"
+                disabled={busy}
+                aria-busy={busy}
+                className="bg-accent text-on-accent focus-visible:outline-accent flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-bold transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-wait disabled:opacity-60"
+              >
+                <Calculator className="size-4" aria-hidden="true" />
+                {busy ? 'Simulation en cours…' : 'Simuler mon projet'}
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      {result && predictionInput ? (
+        <>
+          <div
+            id="simulation-estimation"
+            role="tabpanel"
+            hidden={tab !== 'estimation'}
+            style={{ display: tab === 'estimation' ? undefined : 'none' }}
+            ref={feedbackRef}
+            tabIndex={-1}
+            className="scroll-mt-28 focus:outline-none"
+          >
             <Card>
               <EstimateSummary result={result} surface={predictionInput.surface} />
               {canSave ? (
                 <div className="border-separator mt-6 border-t pt-6">
                   <p className="text-footnote text-label-2 mb-3">
-                    La sauvegarde conserve les caractéristiques de la simulation et les paramètres du modèle
-                    utilisés. Vous pourrez la retrouver dans « Mes simulations ».
+                    La sauvegarde conserve les caractéristiques et les paramètres du modèle utilisés.
                   </p>
                   <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
                     <Input
@@ -342,16 +437,46 @@ function SimulationForm({
               ) : null}
             </Card>
           </div>
-        ) : (
-          <aside className="border-separator text-body text-label-2 rounded-xl border border-dashed p-6">
-            <h2 className="text-headline text-label font-semibold">Votre estimation</h2>
-            <p className="mt-2">
-              Le budget et la durée apparaîtront ici après le calcul. Ces indications restent à valider par un
-              ingénieur.
-            </p>
-          </aside>
-        )}
-      </div>
+          <div
+            id="simulation-planning"
+            role="tabpanel"
+            hidden={tab !== 'planning'}
+            style={{ display: tab === 'planning' ? undefined : 'none' }}
+            className="grid gap-5"
+          >
+            <div className="border-separator bg-surface rounded-2xl border p-5 shadow-sm sm:p-6">
+              <h2 className="text-headline font-bold">Planning prévisionnel</h2>
+              <p className="text-label-2 text-footnote mt-1">
+                Durées calculées par les modèles pour votre projet.
+              </p>
+            </div>
+            {result.relational ? (
+              <div className="border-separator bg-surface rounded-2xl border p-5 shadow-sm sm:p-6">
+                <AiStagesTable relational={result.relational} />
+              </div>
+            ) : (
+              <Alert tone="info">Le détail des étapes n’est pas disponible pour cette configuration.</Alert>
+            )}
+          </div>
+          <div
+            id="simulation-ressources"
+            role="tabpanel"
+            hidden={tab !== 'ressources'}
+            style={{ display: tab === 'ressources' ? undefined : 'none' }}
+          >
+            <MainMaterials materials={result.quantities} surface={predictionInput.surface} />
+          </div>
+          <div className="flex justify-end">
+            <Button
+              variant="secondary"
+              onClick={() => setTab('configuration')}
+              icon={<ClipboardList className="size-4" aria-hidden="true" />}
+            >
+              Modifier la configuration
+            </Button>
+          </div>
+        </>
+      ) : null}
     </>
   )
 }

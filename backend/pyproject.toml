@@ -50,6 +50,7 @@ build-backend = "setuptools.build_meta"
 include = ["app*"]
 
 [tool.setuptools.package-data]
+"app.quotes" = ["assets/*.png"]
 "app.legal" = ["content/*.md"]
 
 [tool.ruff]

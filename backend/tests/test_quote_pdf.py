@@ -82,7 +82,7 @@ def test_pdf_content_and_visibility(client: TestClient, actors: Actors, make_use
     # Aucun accès pour un tiers (404, comme le détail) ni sans authentification.
     for headers in (
         auth_headers(client, make_user("CLIENT")),
-        auth_headers(client, make_user("ENGINEER", with_mfa=True)),
+        auth_headers(client, make_user("ENGINEER", with_mfa=True, verified=True)),
     ):
         assert client.get(url, headers=headers).status_code == 404
     assert client.get(url).status_code == 401

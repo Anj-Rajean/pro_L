@@ -584,25 +584,65 @@ export function UserDetailPage() {
 
 function ProfessionalVerification({ engineerId }: { engineerId: string }) {
   const client = useQueryClient()
+  const [verificationReason, setVerificationReason] = useState('')
+  const history = useQuery({
+    queryKey: ['admin', 'engineer-verification', engineerId],
+    queryFn: () =>
+      api<{ status: string; reason: string | null; created_at: string }[]>(
+        `/admin/matching/engineers/${engineerId}/verification/history`,
+      ),
+  })
   const action = useMutation({
     mutationFn: (status: string) =>
-      api(`/admin/matching/engineers/${engineerId}/verification`, { method: 'PUT', body: { status } }),
+      api(`/admin/matching/engineers/${engineerId}/verification`, {
+        method: 'PUT',
+        body: { status, reason: verificationReason.trim() || null },
+      }),
     onSuccess: async () => {
+      setVerificationReason('')
       await client.invalidateQueries()
     },
   })
   return (
     <div className="flex flex-wrap gap-2">
       {action.error ? <Alert>{errorMessage(action.error)}</Alert> : null}
+      <Textarea
+        label="Motif de la décision"
+        value={verificationReason}
+        onChange={(event) => setVerificationReason(event.target.value)}
+        hint="Obligatoire pour refuser ou suspendre."
+        className="w-full"
+      />
       <Button disabled={action.isPending} onClick={() => action.mutate('verified')}>
         Valider les qualifications
       </Button>
-      <Button variant="secondary" disabled={action.isPending} onClick={() => action.mutate('rejected')}>
+      <Button
+        variant="secondary"
+        disabled={action.isPending || verificationReason.trim().length < 3}
+        onClick={() => action.mutate('rejected')}
+      >
         Refuser la vérification
       </Button>
-      <Button variant="secondary" disabled={action.isPending} onClick={() => action.mutate('suspended')}>
+      <Button
+        variant="secondary"
+        disabled={action.isPending || verificationReason.trim().length < 3}
+        onClick={() => action.mutate('suspended')}
+      >
         Suspendre la vérification
       </Button>
+      {history.data?.length ? (
+        <div className="w-full">
+          <h3 className="font-semibold">Historique des vérifications</h3>
+          <ul>
+            {history.data.map((entry) => (
+              <li key={`${entry.created_at}-${entry.status}`}>
+                {formatDateTime(entry.created_at)} · {entry.status}
+                {entry.reason ? ` — ${entry.reason}` : ''}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
     </div>
   )
 }

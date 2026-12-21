@@ -144,6 +144,16 @@ export const acceptTermsSchema = (required: boolean) =>
 export const registerSchemaFor = (termsRequired: boolean) =>
   newPasswordFields(
     {
+      account_type: z.enum(['CLIENT', 'ENGINEER']).optional(),
+      engineer_profile: z
+        .object({
+          qualification: z.string().trim().min(1, 'Qualification obligatoire.').max(120),
+          specialization: z.string().trim().min(1, 'Spécialité obligatoire.').max(120),
+          years_experience: z.coerce.number().int().min(0).max(60),
+          intervention_region: z.enum(MADAGASCAR_REGIONS, { error: 'Choisissez une région.' }),
+          registration_number: optionalText(50).optional(),
+        })
+        .optional(),
       email: emailSchema,
       first_name: nameSchema,
       last_name: nameSchema,
@@ -151,12 +161,22 @@ export const registerSchemaFor = (termsRequired: boolean) =>
       accept_terms: acceptTermsSchema(termsRequired),
     },
     'email',
-  )
+  ).superRefine((data, ctx) => {
+    if (data.account_type !== 'ENGINEER') return
+    if (!data.phone.trim())
+      ctx.addIssue({ code: 'custom', path: ['phone'], message: 'Le téléphone est obligatoire.' })
+    if (!data.engineer_profile)
+      ctx.addIssue({
+        code: 'custom',
+        path: ['engineer_profile'],
+        message: 'Complétez le profil professionnel.',
+      })
+  })
 export const registerSchema = registerSchemaFor(true)
 export type RegisterInput = z.input<typeof registerSchema>
 
 export const loginSchema = z.object({
-  email: z.string().trim().min(1, 'L’adresse email est obligatoire.').max(320),
+  email: emailSchema,
   password: z.string().min(1, 'Le mot de passe est obligatoire.').max(PASSWORD_MAX),
 })
 export type LoginInput = z.infer<typeof loginSchema>

@@ -12,6 +12,8 @@ from app.construction.matching_schemas import (
     ApplicationOut,
     AssignmentOut,
     DecisionIn,
+    EngineerReviewOut,
+    EngineerVerificationEventOut,
     InviteIn,
     MatchingMessageOut,
     MatchingSettingsIn,
@@ -124,6 +126,24 @@ def professional(body: ProfessionalIn, auth: Auth, db: DbSession) -> Response:
 @router.put("/admin/matching/engineers/{engineer_id}/verification", status_code=204)
 def verify(engineer_id: uuid.UUID, body: VerificationIn, auth: Admin, db: DbSession) -> Response:
     return matching.verify(engineer_id, body, auth, db)
+
+
+@router.get("/admin/matching/engineers/reviews", response_model=list[EngineerReviewOut])
+def engineer_reviews(auth: Admin, db: DbSession) -> list[EngineerReviewOut]:
+    return [EngineerReviewOut.model_validate(item) for item in matching.engineer_reviews(db)]
+
+
+@router.get(
+    "/admin/matching/engineers/{engineer_id}/verification/history",
+    response_model=list[EngineerVerificationEventOut],
+)
+def engineer_verification_history(
+    engineer_id: uuid.UUID, auth: Admin, db: DbSession
+) -> list[EngineerVerificationEventOut]:
+    return [
+        EngineerVerificationEventOut.model_validate(item)
+        for item in matching.engineer_verification_history(db, engineer_id)
+    ]
 
 
 @router.get("/admin/matching/settings", response_model=MatchingSettingsIn)

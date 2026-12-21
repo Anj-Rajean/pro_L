@@ -146,9 +146,11 @@ def _out(
             line.prediction_code = None
     active = is_engineer and req.status == "devis" and quote.status == "envoye"
     return QuoteOut(
+        review_state=quote.review_state,
         lots=quote.lots,
         terms=QuoteTerms.model_validate(quote.terms),
-        can_revise=active,
+        can_revise=active
+        or (is_engineer and req.status == "devis" and quote.status == "revision_demandee"),
         can_withdraw=active and not quote.is_expired,
         can_amend=is_engineer and amendable and not pending,
         can_answer_amendment=is_client and amendable and pending,
@@ -386,6 +388,7 @@ def update(db: Session, auth: AuthContext, quote_id: uuid.UUID, body: QuoteUpdat
         raise bad_request("invalid_dates", "La fin proposée précède le début.", "proposed_end")
     if body.details is not None:
         quote.details = body.details.model_dump(mode="json")
+    quote.review_state = "brouillon"
     quote.valid_until = body.valid_until
     quote.notes = body.notes
     if "lots" in body.model_fields_set:
@@ -471,6 +474,8 @@ def send(
     demands.require_assigned_engineer(auth, req, "quotes.manage_assigned")
     if quote.status != "brouillon" or req.status not in ("faisable", "devis"):
         raise conflict("not_sendable", "Ce devis ne peut pas être transmis.")
+    if quote.review_state == "verification":
+        raise conflict("review_pending", "Terminez la vérification avant la transmission.")
     if not quote.lines:
         raise bad_request("empty_quote", "Ajoutez au moins une prestation.", "lines")
     if quote.valid_until is None or quote.valid_until < clock.today():
@@ -849,6 +854,39 @@ def amend(
         message,
         f"{message} pour le projet {project.reference}.",
         _PATH.format(id=quote.id),
+    )
+    db.commit()
+    return to_out(db, auth, quote, req)
+
+
+def review(db: Session, auth: AuthContext, quote_id: uuid.UUID, state: str) -> QuoteOut:
+    quote, req = _get(db, auth, quote_id, lock=True)
+    demands.require_assigned_engineer(auth, req, "quotes.manage_assigned")
+    if quote.status != "brouillon" or req.status not in ("faisable", "devis"):
+        raise conflict("not_editable", "Seul un brouillon actif peut être vérifié.")
+    transitions = {
+        "brouillon": {"verification"},
+        "verification": {"brouillon", "pret"},
+        "pret": {"brouillon"},
+    }
+    if state not in transitions[quote.review_state]:
+        raise conflict(
+            "invalid_review_transition", "Cette transition de vérification est impossible."
+        )
+    if state == "pret":
+        if not quote.lines or quote.tax_rate is None:
+            raise bad_request("incomplete_quote", "Ajoutez les prestations et renseignez la TVA.")
+        if quote.valid_until is None or quote.valid_until < clock.today():
+            raise bad_request("invalid_date", "Indiquez une date de validité à venir.")
+    previous = quote.review_state
+    quote.review_state = state
+    audit.record(
+        db,
+        "quote.reviewed",
+        actor_id=auth.user.id,
+        target_type="quote",
+        target_id=quote.id,
+        details={"from": previous, "to": state},
     )
     db.commit()
     return to_out(db, auth, quote, req)

@@ -65,6 +65,8 @@ export interface ClientProfile {
 
 export interface EngineerProfile {
   verification_status?: string
+  verification_reason?: string | null
+  submitted_at?: string | null
   intervention_region?: string | null
   capacity?: number
   specialization: string | null
@@ -78,6 +80,7 @@ export interface EngineerProfile {
 }
 
 export interface Profile {
+  permissions?: string[]
   id: string
   email: string
   email_verified: boolean

@@ -25,7 +25,7 @@ def session_user(db: Session, user: User) -> SessionUser:
         role_code=user.role.code,
         role_name=user.role.name,
         role_kind=user.role.kind,
-        permissions=sorted(user.role.permission_codes),
+        permissions=sorted(user.effective_permission_codes),
         avatar_url=avatar_url(user),
         mfa_enabled=mfa.is_enabled(db, user),
     )

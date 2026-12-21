@@ -1,20 +1,124 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 
-import { aiResult } from '@/test/ai'
+import { aiCatalog, aiResult } from '@/test/ai'
 import { clientUser, engineerUser, renderAs, simulation } from '@/test/business'
 import { authenticated, renderPage, renderRoutes, setCsrfCookie } from '@/test/render'
 import { server } from '@/test/server'
 import type { SessionUser } from '@/lib/types'
 
+import { classicInitial, classicSimulationInput } from './classic'
 import { CompareSimulationsPage } from './CompareSimulationsPage'
 import { MySimulationsPage } from './MySimulationsPage'
 import { SimulationLayout } from './SimulationLayout'
 import { SimulationDetailPage } from './SimulationDetailPage'
 import { SimulationPage } from './SimulationPage'
+import { firstStartMonth, startMonths } from '../ai/startMonths'
 
 describe('Simulation publique', () => {
+  it('classe les mois jusqu’à 24 mois puis comme indicatifs jusqu’à 36 mois', () => {
+    const months = startMonths(new Date('2026-12-21T12:00:00Z'))
+    expect(months.find((month) => month.offset === 0)).toMatchObject({
+      year: 2026,
+      month: 12,
+      available: true,
+      indicative: false,
+    })
+    expect(months.find((month) => month.offset === 24)).toMatchObject({
+      year: 2028,
+      month: 12,
+      available: true,
+      indicative: false,
+    })
+    expect(months.find((month) => month.offset === 25)).toMatchObject({
+      year: 2029,
+      month: 1,
+      available: true,
+      indicative: true,
+    })
+    expect(months.find((month) => month.offset === 36)).toMatchObject({
+      year: 2029,
+      month: 12,
+      available: true,
+      indicative: true,
+    })
+    expect(months.find((month) => month.offset === -1)?.available).toBe(false)
+  })
+
+  it('grise les mois hors fenêtre et transmet le mois sélectionné', async () => {
+    let body: Record<string, unknown> = {}
+    server.use(
+      http.post('/api/v1/auth/refresh', () => new HttpResponse(null, { status: 401 })),
+      http.post('/api/v1/ai/project', async ({ request }) => {
+        body = (await request.json()) as Record<string, unknown>
+        return HttpResponse.json(aiResult())
+      }),
+    )
+    const { user } = renderPage(<SimulationPage />, '/simulation')
+    await screen.findByRole('button', { name: 'Simuler mon projet' })
+    const options = startMonths()
+    const allowed = options.filter((option) => option.available)
+    const unavailable = options.filter((option) => !option.available)
+    expect(allowed).toHaveLength(37)
+    expect(unavailable.length).toBeGreaterThan(0)
+    const later = options.find((option) => option.offset === 25)
+    if (!later) throw new Error('Le mois indicatif est absent.')
+    const year = screen.getByLabelText('Année de démarrage')
+    expect(within(year).getAllByRole('option')).toHaveLength(4)
+    await user.selectOptions(year, String(later.year))
+    const months = within(screen.getByRole('group', { name: 'Mois de démarrage' }))
+    const monthLabel = later.label.split(' ')[0]
+    if (!monthLabel) throw new Error('Libellé du mois absent.')
+    await user.click(months.getByRole('button', { name: monthLabel }))
+    expect(months.getByRole('button', { name: monthLabel })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('status')).toHaveTextContent(/résultats seront indicatifs/)
+    expect(screen.queryByText('Paramètres complémentaires')).toBeNull()
+    expect(screen.queryByText('Hauteur sous plafond')).toBeNull()
+    expect(screen.queryByText('Zone cyclonique')).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Simuler mon projet' }))
+    expect(await screen.findByRole('region', { name: 'Résultat de l’estimation' })).toBeInTheDocument()
+    expect(body).toMatchObject({ annee: later.year, mois_demarrage: later.month })
+  })
+
+  it('met à jour le résumé, les contrôles et les onglets avec les vrais résultats', async () => {
+    const result = aiResult()
+    result.quantities.push({ code: 'total_peinture_litres', label: 'Peinture', quantity: 50, unit: 'litres' })
+    server.use(
+      http.post('/api/v1/auth/refresh', () => new HttpResponse(null, { status: 401 })),
+      http.post('/api/v1/ai/project', ({ request }) => {
+        expect(new URL(request.url).search).toBe('')
+        return HttpResponse.json(result)
+      }),
+    )
+    const { user } = renderPage(<SimulationPage />, '/simulation')
+    expect(await screen.findByText('125 m²')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'R+3' })).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.change(screen.getByRole('slider', { name: 'Ajuster surface habitable' }), {
+      target: { value: '180' },
+    })
+    expect(screen.getByText('180 m²')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'R+2' }))
+    expect(screen.getByRole('button', { name: 'R+2' })).toHaveAttribute('aria-pressed', 'true')
+    await user.click(screen.getByRole('radio', { name: 'Standard' }))
+    expect(screen.getByRole('radio', { name: 'Standard' })).toBeChecked()
+    expect(
+      screen.queryByText(/route carrossable|Mur de soutènement|Installation solaire|Autonomie en eau|V03/i),
+    ).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Simuler mon projet' }))
+    expect(await screen.findByRole('tab', { name: 'Estimation', selected: true })).toBeInTheDocument()
+    await user.click(screen.getByRole('tab', { name: 'Planning' }))
+    expect(screen.getByRole('table', { name: 'Planning par étape' })).toBeInTheDocument()
+    await user.click(screen.getByRole('tab', { name: 'Ressources' }))
+    const materials = screen.getByRole('table', { name: 'Matériaux principaux' })
+    expect(materials).toHaveTextContent('671 sacs de 50 kg')
+    expect(materials).toHaveTextContent('Fer à béton')
+    expect(materials).not.toHaveTextContent('Peinture')
+    expect(screen.queryByText(/Bon de commande|Matériaux par étape|Main-d’œuvre/)).toBeNull()
+    await user.click(screen.getByRole('tab', { name: 'Configuration' }))
+    expect(screen.getByLabelText(/Surface habitable/)).toHaveValue(180)
+  })
+
   it('propose les matériaux du modèle et écarte les prix régionaux de briques pour un mur en parpaings', async () => {
     const result = aiResult()
     result.quantities = [{ code: 'total_parpaings_pcs', label: 'Parpaings', unit: 'pièces', quantity: 800 }]
@@ -44,7 +148,7 @@ describe('Simulation publique', () => {
         .map((o) => o.textContent),
     ).toEqual(['Brique cuite', 'Parpaing creux'])
     await user.selectOptions(select, 'parpaing_creux')
-    await user.click(screen.getByRole('button', { name: 'Estimer' }))
+    await user.click(screen.getByRole('button', { name: 'Simuler mon projet' }))
     const summary = await screen.findByRole('region', { name: 'Résultat de l’estimation' })
     expect(material).toBe('parpaing_creux')
     expect(summary).toHaveTextContent('800 pièces')
@@ -67,12 +171,16 @@ describe('Simulation publique', () => {
     const surface = await screen.findByLabelText(/Surface habitable/)
     await user.clear(surface)
     await user.type(surface, '120')
-    expect(screen.getByLabelText('Région')).toHaveValue('Analamanga')
-    await user.click(screen.getByRole('button', { name: 'Estimer' }))
+    fireEvent.change(screen.getByLabelText(/^Chambres/), { target: { value: '2' } })
+    expect(screen.getByText('2 chambres × 4 niveaux = 8 chambres')).toBeInTheDocument()
+    expect(screen.getByLabelText('Région du chantier')).toHaveValue('Analamanga')
+    await user.click(screen.getByRole('button', { name: 'Simuler mon projet' }))
     expect(await screen.findByText('245 700 000 Ar', { exact: false })).toBeInTheDocument()
     expect(body).toMatchObject({
       surface_habitable_m2: 120,
-      nb_niveaux: 2,
+      nb_chambres: 8,
+      nb_sdb_wc: 4,
+      nb_niveaux: 4,
       region: 'Analamanga',
       materiau_mur_principal: 'brique_cuite',
     })
@@ -80,6 +188,99 @@ describe('Simulation publique', () => {
     expect(authorization).toBeNull()
     expect(screen.getByText('Vérifiez la surface.')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Créez un compte' })).toBeInTheDocument()
+  })
+
+  it('ne tronque pas les anciens liens et bloque une surface incohérente', async () => {
+    let calls = 0
+    server.use(
+      http.post('/api/v1/ai/project', () => {
+        calls++
+        return HttpResponse.json(aiResult())
+      }),
+    )
+    const { user } = renderRoutes(
+      [{ path: '/simulation', element: <SimulationPage /> }],
+      '/simulation?surface=40&rooms=25',
+    )
+    const bedrooms = await screen.findByLabelText(/Chambres/)
+    expect(bedrooms).toHaveValue(25)
+    await waitFor(() => expect(bedrooms).toHaveFocus())
+    await user.clear(bedrooms)
+    await user.type(bedrooms, '10')
+    await user.click(screen.getByRole('button', { name: 'Simuler mon projet' }))
+    const surface = screen.getByLabelText(/Surface habitable/)
+    expect(surface).toHaveAccessibleDescription(/114 m²/)
+    expect(surface).toHaveFocus()
+    expect(calls).toBe(0)
+  })
+
+  it('recalcule les totaux selon les niveaux et signale les terrains en pente', async () => {
+    let calls = 0
+    server.use(
+      http.post('/api/v1/ai/project', () => {
+        calls++
+        return HttpResponse.json(aiResult())
+      }),
+    )
+    const { user } = renderPage(<SimulationPage />, '/simulation')
+    const bedrooms = await screen.findByLabelText(/^Chambres/)
+    const bathrooms = screen.getByLabelText(/^Salles d’eau et WC/)
+    await user.click(screen.getByRole('button', { name: 'RDC' }))
+    for (const field of [bedrooms, bathrooms]) fireEvent.change(field, { target: { value: '1' } })
+    await user.click(screen.getByRole('button', { name: 'R+3' }))
+    expect(screen.getByText('1 chambre × 4 niveaux = 4 chambres')).toBeInTheDocument()
+    expect(screen.getByText('1 salle d’eau × 4 niveaux = 4 salles d’eau')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'RDC' }))
+    expect(bedrooms).toHaveValue(1)
+    expect(bathrooms).toHaveValue(1)
+    const soil = screen.getByLabelText(/Nature du sol/)
+    await user.selectOptions(soil, 'pente_forte')
+    expect(soil).toHaveAccessibleDescription(/soutènement/)
+    expect(screen.getByRole('link', { name: /Préciser le soutènement/ }).getAttribute('href')).toContain(
+      'nature_sol=pente_forte',
+    )
+    await user.click(screen.getByRole('button', { name: 'Simuler mon projet' }))
+    expect(calls).toBe(0)
+  })
+
+  it('limite les pièces selon les niveaux, la surface et les autres pièces sans écraser la saisie', async () => {
+    const { user } = renderPage(<SimulationPage />, '/simulation')
+    const bedrooms = await screen.findByLabelText(/^Chambres/)
+    const bathrooms = screen.getByLabelText(/^Salles d’eau et WC/)
+    expect(bedrooms).toHaveAttribute('max', '2')
+    expect(bathrooms).toHaveAttribute('max', '1')
+    await user.click(screen.getByRole('button', { name: 'RDC' }))
+    expect(bedrooms).toHaveAttribute('max', '5')
+    expect(bathrooms).toHaveAttribute('max', '4')
+    fireEvent.change(bedrooms, { target: { value: '6' } })
+    expect(bedrooms).toHaveAccessibleDescription(/maximum 5 chambres/)
+    fireEvent.change(bedrooms, { target: { value: '3' } })
+    fireEvent.change(bathrooms, { target: { value: '2' } })
+    const surface = screen.getByLabelText(/Surface habitable/)
+    fireEvent.change(surface, { target: { value: '48' } })
+    expect(bathrooms).toHaveAttribute('max', '2')
+    expect(screen.getByRole('slider', { name: 'Ajuster chambres' })).toHaveAttribute('max', '3')
+    fireEvent.change(surface, { target: { value: '47' } })
+    expect(bedrooms).toHaveValue(3)
+    expect(bedrooms).toHaveAttribute('max', '2')
+    expect(surface).toHaveAccessibleDescription(/48 m²/)
+  })
+
+  it('adapte les chambres à la surface par niveau jusqu’à une saisie manuelle ou une réinitialisation', async () => {
+    const { user } = renderPage(<SimulationPage />, '/simulation')
+    const bedrooms = await screen.findByLabelText(/^Chambres/)
+    const surface = screen.getByLabelText(/Surface habitable/)
+    expect(bedrooms).toHaveValue(1)
+    await user.click(screen.getByRole('button', { name: 'R+1' }))
+    expect(bedrooms).toHaveValue(2)
+    fireEvent.change(surface, { target: { value: '180' } })
+    expect(screen.getByText('3 chambres × 2 niveaux = 6 chambres')).toBeInTheDocument()
+    fireEvent.change(bedrooms, { target: { value: '2' } })
+    fireEvent.change(surface, { target: { value: '240' } })
+    expect(bedrooms).toHaveValue(2)
+    await user.click(screen.getByRole('button', { name: 'Réinitialiser' }))
+    fireEvent.change(surface, { target: { value: '360' } })
+    expect(bedrooms).toHaveValue(3)
   })
 
   it('valide les bornes avant tout appel', async () => {
@@ -95,10 +296,10 @@ describe('Simulation publique', () => {
     const surface = await screen.findByLabelText(/Surface habitable/)
     await user.clear(surface)
     await user.type(surface, '5')
-    await user.clear(screen.getByLabelText(/Nombre de niveaux/))
-    await user.click(screen.getByRole('button', { name: 'Estimer' }))
+    await user.click(screen.getByRole('button', { name: 'R+1' }))
+    expect(screen.getByRole('button', { name: 'R+1' })).toHaveAttribute('aria-pressed', 'true')
+    await user.click(screen.getByRole('button', { name: 'Simuler mon projet' }))
     expect(await screen.findByText('Le modèle accepte de 40 à 500.')).toBeInTheDocument()
-    expect(screen.getByText('Saisissez une valeur.')).toBeInTheDocument()
     expect(surface).toHaveAccessibleDescription(/Le modèle accepte de 40 à 500/)
     expect(calls).toBe(0)
   })
@@ -120,12 +321,12 @@ describe('Simulation publique', () => {
       ),
     )
     const { user } = renderPage(<SimulationPage />, '/simulation')
-    await user.click(await screen.findByRole('button', { name: 'Estimer' }))
+    await user.click(await screen.findByRole('button', { name: 'Simuler mon projet' }))
     expect(await screen.findByText('Trop de pièces.')).toBeInTheDocument()
     expect(screen.getByLabelText(/Chambres/)).toHaveAccessibleDescription(/Trop de pièces/)
   })
 
-  it('préremplit le modèle choisi et n’affiche que les 9 champs essentiels', async () => {
+  it('préremplit le modèle choisi et affiche le calendrier sans paramètres complémentaires', async () => {
     let calls = 0
     server.use(
       http.post('/api/v1/auth/refresh', () => new HttpResponse(null, { status: 401 })),
@@ -136,13 +337,13 @@ describe('Simulation publique', () => {
     )
     renderRoutes([{ path: '/simulation', element: <SimulationPage /> }], '/simulation?modele=Imerina')
     expect(await screen.findByLabelText(/Surface habitable/)).toHaveValue(144)
-    expect(screen.getByLabelText(/Nombre de niveaux/)).toHaveValue(2)
-    expect(screen.getByLabelText(/^Chambres/)).toHaveValue(4)
+    expect(screen.getByRole('button', { name: 'R+1' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByLabelText(/^Chambres/)).toHaveValue(2)
     expect(screen.getByLabelText(/Toiture/)).toHaveValue('tuile')
-    expect(screen.getAllByRole('spinbutton')).toHaveLength(4)
-    expect(screen.getAllByRole('combobox')).toHaveLength(5)
-    expect(screen.queryByLabelText(/Nature du sol/)).toBeNull()
-    expect(screen.queryByText('Détails du projet')).toBeNull()
+    expect(screen.getByRole('group', { name: 'Nombre de niveaux' })).toBeInTheDocument()
+    expect(screen.getByLabelText(/Nature du sol/)).toBeInTheDocument()
+    expect(screen.getByLabelText('Année de démarrage')).toBeInTheDocument()
+    expect(screen.queryByText('Paramètres complémentaires')).toBeNull()
     expect(calls).toBe(0)
   })
 
@@ -155,13 +356,14 @@ describe('Simulation publique', () => {
         return HttpResponse.json(aiResult())
       }),
     )
-    renderRoutes(
+    const { user } = renderRoutes(
       [{ path: '/simulation', element: <SimulationPage /> }],
       '/simulation?surface=140&levels=3&rooms=4&construction_type=beton_arme&roof_type=tuiles&finish_level=haut_standing&region=Boeny',
     )
     expect(await screen.findByRole('region', { name: 'Résultat de l’estimation' })).toBeInTheDocument()
     expect(screen.getByLabelText(/Surface habitable/)).toHaveValue(140)
-    expect(screen.getByLabelText(/Nombre de niveaux/)).toHaveValue(3)
+    await user.click(screen.getByRole('tab', { name: 'Configuration' }))
+    expect(screen.getByRole('button', { name: 'R+2' })).toHaveAttribute('aria-pressed', 'true')
     expect(body).toMatchObject({
       surface_habitable_m2: 140,
       nb_niveaux: 3,
@@ -170,6 +372,16 @@ describe('Simulation publique', () => {
       region: 'Boeny',
       materiau_mur_principal: 'parpaing_creux',
       type_toiture: 'tuile',
+    })
+  })
+
+  it('limite les pièces supplémentaires sans modifier les chambres enregistrées', () => {
+    const catalog = aiCatalog()
+    const { values } = classicInitial(catalog, new URLSearchParams('surface=40&rooms=9'))
+    expect(classicSimulationInput(catalog, values)).toMatchObject({
+      surface: 40,
+      rooms: 10,
+      ai_parameters: { details: { nb_chambres: 9 } },
     })
   })
 
@@ -189,25 +401,30 @@ describe('Simulation publique', () => {
       ],
       [{ path: '/simulations', element: <h1>Liste</h1> }],
     )
-    await user.click(await screen.findByRole('button', { name: 'Estimer' }))
+    await user.click(await screen.findByRole('button', { name: 'Simuler mon projet' }))
     expect(await screen.findByText('245 700 000 Ar', { exact: false })).toBeInTheDocument()
     await user.type(screen.getByLabelText(/Nom de la simulation/), '  Villa  ')
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/simulations'))
     expect(saved).toMatchObject({
       label: 'Villa',
-      surface: 150,
-      levels: 2,
-      rooms: 7,
+      surface: 125,
+      levels: 4,
+      rooms: 6,
       construction_type: 'maconnerie_briques',
       roof_type: 'tole',
-      finish_level: 'standard',
+      finish_level: 'haut_standing',
       region: 'Analamanga',
       ai_parameters: {
         region: 'Analamanga',
         materiau_mur_principal: 'brique_cuite',
         type_toiture: 'tole_bac_prelaquee',
-        details: { annee: 2026, nb_chambres: 5, nature_sol: 'laterite_ferme' },
+        details: {
+          annee: firstStartMonth().year,
+          mois_demarrage: firstStartMonth().month,
+          nb_chambres: 4,
+          nature_sol: 'laterite_ferme',
+        },
       },
     })
   })
@@ -234,7 +451,7 @@ describe('Page de simulation selon la session', () => {
 
   it('visiteur : menu public et invitation à se connecter', async () => {
     open(null)
-    expect(await screen.findByRole('heading', { name: 'Simuler ma construction' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Simulation de construction' })).toBeInTheDocument()
     const header = within(screen.getByRole('banner'))
     expect(header.getByRole('link', { name: 'Connexion' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Menu du profil' })).not.toBeInTheDocument()
@@ -242,12 +459,12 @@ describe('Page de simulation selon la session', () => {
 
   it('client : reste dans son espace et passe directement à la demande d’étude', async () => {
     const { user, router } = open(clientUser())
-    expect(await screen.findByRole('heading', { name: 'Nouvelle simulation' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Simulation de construction' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Menu du profil' })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Fonctionnalités' })).not.toBeInTheDocument()
     expect(screen.getAllByRole('main')).toHaveLength(1)
-    expect(screen.getByTestId('fond-plan')).toHaveAttribute('aria-hidden', 'true')
-    await user.click(await screen.findByRole('button', { name: 'Estimer' }))
+    expect(screen.queryByTestId('fond-plan')).toBeNull()
+    await user.click(await screen.findByRole('button', { name: 'Simuler mon projet' }))
     await user.click(await screen.findByRole('button', { name: 'Enregistrer et demander une étude' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/demandes/nouvelle'))
     expect(router.state.location.search).toBe('?simulation=sim-9')
@@ -255,7 +472,7 @@ describe('Page de simulation selon la session', () => {
 
   it('ingénieur : estimation sans enregistrement', async () => {
     const { user } = open(engineerUser())
-    await user.click(await screen.findByRole('button', { name: 'Estimer' }))
+    await user.click(await screen.findByRole('button', { name: 'Simuler mon projet' }))
     expect(await screen.findByRole('region', { name: 'Résultat de l’estimation' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Enregistrer/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Créez un compte' })).not.toBeInTheDocument()

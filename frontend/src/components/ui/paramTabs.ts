@@ -4,7 +4,7 @@ import type { TabItem } from './TabNav'
 export function paramTabs<K extends string>(
   params: URLSearchParams,
   name: string,
-  tabs: readonly { key: K; label: string; count?: number }[],
+  tabs: readonly { key: K; label: string; count?: number; icon?: TabItem['icon'] }[],
 ): { active: K; items: TabItem[] } {
   const first = tabs[0]
   if (!first) throw new Error('Aucun onglet.')
@@ -15,7 +15,13 @@ export function paramTabs<K extends string>(
       const next = new URLSearchParams(params)
       if (tab === first) next.delete(name)
       else next.set(name, tab.key)
-      return { to: `?${next.toString()}`, label: tab.label, count: tab.count, active: tab === active }
+      return {
+        to: `?${next.toString()}`,
+        label: tab.label,
+        count: tab.count,
+        icon: tab.icon,
+        active: tab === active,
+      }
     }),
   }
 }

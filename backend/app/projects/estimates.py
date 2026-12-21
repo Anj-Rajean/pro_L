@@ -15,7 +15,7 @@ from sqlalchemy import CheckConstraint, ForeignKey, String, select
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
-from app.ai import predictor
+from app.ai import predictor, v03
 from app.ai.schemas import StageAiIn, StageAiOut, TaskAiIn, TaskAiOut
 from app.audit import service as audit
 from app.auth.deps import AuthContext
@@ -204,16 +204,16 @@ def _fingerprint(path: str, size: int, modified: int) -> str:
         return hashlib.file_digest(stream, "sha256").hexdigest()[:16]
 
 
-def _versions(codes: list[str]) -> str:
+def _versions(codes: list[str], engine: str) -> str:
     versions = []
     for code in codes:
-        path = predictor.model_path(code)
+        path = v03.path(code) if engine == "v03" else predictor.model_path(code)
         if path.is_file():
             st = path.stat()
             versions.append(f"{code}:{_fingerprint(str(path), st.st_size, st.st_mtime_ns)}")
         else:
             versions.append(code)
-    return ";".join(versions)
+    return ("V03:" if engine == "v03" else "") + ";".join(versions)
 
 
 def create_estimate(
@@ -228,6 +228,8 @@ def create_estimate(
     target = db.get(Task, body.target_id) if body.kind == "task" else db.get(Stage, body.target_id)
     if target is None or target.project_id != project.id:
         raise not_found("Tâche ou étape introuvable dans ce projet.")
+    if isinstance(target, Task) and target.archive_reason:
+        raise conflict("task_archived", "Cette tâche est archivée.")
     try:
         if isinstance(body, TaskEstimateIn):
             result = TaskAiOut.model_validate(predictor.predict_task(body.parameters)).model_dump(
@@ -256,7 +258,7 @@ def create_estimate(
         context=_snapshot(db, project, target)
         if isinstance(target, Task)
         else _stage_snapshot(db, target, float(result["duration_days"])),
-        model_version=_versions(codes),
+        model_version=_versions(codes, body.parameters.engine),
         author_id=auth.user.id,
     )
     db.add(estimate)
@@ -303,6 +305,8 @@ def apply_estimate(  # noqa: PLR0912 - validation atomique des choix de l’ing�
     task = db.get(Task, estimate.task_id)
     if task is None:
         raise not_found("La tâche n’existe plus.")
+    if task.archive_reason:
+        raise conflict("task_archived", "Cette tâche est archivée.")
     if (
         task.progress > 0
         or task.status in ("en_cours", "terminee")

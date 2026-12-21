@@ -18,9 +18,12 @@ from app.rbac.models import Permission, Role
 from app.users.models import NotificationPreference, User
 
 Topic = Literal["demand_updates", "quote_updates", "project_updates"]
+InAppTopic = Topic | Literal["account_updates"]
 
 
-def in_app(db: Session, user: User, topic: Topic, subject: str, sentence: str, path: str) -> None:
+def in_app(
+    db: Session, user: User, topic: InAppTopic, subject: str, sentence: str, path: str
+) -> None:
     db.add(
         Notification(
             user_id=user.id,

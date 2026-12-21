@@ -21,7 +21,7 @@ from app.notifications.service import Notifier
 from app.policy.service import get_policy
 from app.rbac.models import Role
 from app.users import repository as users
-from app.users.models import User
+from app.users.models import EngineerVerificationEvent, User
 
 if TYPE_CHECKING:
     from app.auth.schemas import AcceptInvitationIn
@@ -167,6 +167,13 @@ def accept(db: Session, body: AcceptInvitationIn, client: ClientInfo) -> User:
         raise conflict("email_taken", "Un compte existe déjà avec cette adresse.") from None
     # Le lien reçu par email prouve la possession de l'adresse.
     user.email_verified_at = now
+    if user.role.kind == "ENGINEER" and user.engineer_profile is not None:
+        user.engineer_profile.submitted_at = now
+        db.add(
+            EngineerVerificationEvent(
+                engineer_id=user.id, actor_id=user.id, status="pending", created_at=now
+            )
+        )
     legal.record_registration(db, user, terms)
     invitation.accepted_at = now
     invitation.accepted_user_id = user.id

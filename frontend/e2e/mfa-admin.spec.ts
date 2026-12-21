@@ -112,6 +112,48 @@ test.describe.serial('Administration et MFA', () => {
     await expect(page.getByText('Suspendu', { exact: true })).toBeVisible()
   })
 
+  test('ingénieur inscrit directement : accès limité puis validation administrative', async ({
+    page,
+    browser,
+  }) => {
+    const email = uniqueEmail('ingenieur-public')
+    await page.goto('/inscription')
+    await page.getByRole('radio', { name: 'Ingénieur' }).check()
+    await page.getByLabel('Prénom').fill('Hery')
+    await page.getByLabel('Nom', { exact: true }).fill('Rabe')
+    await page.getByLabel('Adresse email').fill(email)
+    await page.getByLabel('Téléphone').fill('034 12 345 67')
+    await page.getByLabel('Qualification ou diplôme').fill('Ingénieur génie civil')
+    await page.getByLabel('Spécialité').fill('Structure')
+    await page.getByLabel('Années d’expérience').fill('4')
+    await page.getByLabel('Région d’intervention').selectOption('Analamanga')
+    await page.getByLabel('Mot de passe', { exact: true }).fill(PASSWORD)
+    await page.getByLabel('Confirmation du mot de passe').fill(PASSWORD)
+    await acceptTerms(page)
+    await page.getByRole('button', { name: 'Créer mon compte' }).click()
+    await expect(page.getByRole('heading', { name: 'Vérifiez votre boîte de réception' })).toBeVisible()
+    const mail = await waitForEmail(email, /Confirmez/i)
+    await page.goto(linkFrom(mail.text, '/verifier-email'))
+    await expect(page.getByRole('heading', { name: 'Adresse confirmée' })).toBeVisible()
+    await fillLogin(page, email, PASSWORD)
+    await expect(page.getByRole('heading', { name: 'Activez la double authentification' })).toBeVisible()
+    await typeOtp(page, await readSecret(page))
+    await page.getByLabel('J’ai conservé mes codes en lieu sûr.').check()
+    await page.getByRole('button', { name: 'Continuer' }).click()
+    await expect(page.getByText('Vérification professionnelle en cours')).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Devis' })).toHaveCount(0)
+
+    const adminContext = await browser.newContext()
+    const admin = await adminContext.newPage()
+    await loginAdmin(admin)
+    await admin.goto('/admin/verifications-ingenieurs')
+    await admin.getByRole('link', { name: new RegExp(email) }).click()
+    await admin.getByRole('button', { name: 'Valider les qualifications' }).click()
+    await page.reload()
+    await expect(page.getByRole('link', { name: /Devis/ })).toBeVisible()
+    await adminContext.close()
+  })
+
   test('admin : journal d’audit et matrice des permissions', async ({ page }) => {
     await loginAdmin(page)
     await page.goto('/admin/audit')

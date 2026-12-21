@@ -94,8 +94,8 @@ def _authenticated(
     "/register",
     status_code=status.HTTP_202_ACCEPTED,
     response_model=Message,
-    summary="Créer un compte client",
-    description="Inscription publique, réservée au rôle CLIENT. La réponse est identique que "
+    summary="Créer un compte client ou ingénieur",
+    description="Inscription publique pour les clients et ingénieurs. La réponse est identique que "
     "l'adresse soit déjà utilisée ou non (anti-énumération) ; un email de vérification est envoyé.",
     responses={422: E422, 429: E429},
 )
@@ -109,6 +109,8 @@ def register(body: RegisterIn, db: DbSession, client: Client, notifier: Notifier
         phone=body.phone,
         accept_terms=body.accept_terms,
         terms_version_id=body.terms_version_id,
+        account_type=body.account_type,
+        engineer_profile=body.engineer_profile,
         client=client,
         notifier=notifier,
     )

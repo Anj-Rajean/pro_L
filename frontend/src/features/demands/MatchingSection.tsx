@@ -1,7 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { BadgeCheck, BriefcaseBusiness, MapPin } from 'lucide-react'
 import { useState } from 'react'
 
 import { MatchingConversation } from './MatchingConversation'
+import { Avatar } from '@/components/ui/Avatar'
 import { Input } from '@/components/ui/Input'
 import { Button } from '@/components/ui/Button'
 import { SettingsSection } from '@/components/ui/Settings'
@@ -50,26 +52,57 @@ export function ModeCards({
 export function EngineerCard({
   engineer,
   children,
+  selected = false,
 }: {
   engineer: PublicEngineer
   children?: React.ReactNode
+  selected?: boolean
 }) {
+  const names = engineer.name.trim().split(/\s+/)
   return (
-    <div className="border-border rounded-xl border p-4">
-      <h3 className="font-semibold">
-        {engineer.name} · {engineer.verified ? 'Vérifié' : 'Vérification en attente'}
-      </h3>
-      <p>
-        {engineer.specialization ?? 'Spécialité non précisée'} · {engineer.years_experience} ans d’expérience
-      </p>
-      <p>
-        {engineer.qualification ?? 'Qualification non précisée'} · {engineer.region ?? 'Zone non précisée'}
-      </p>
-      <p>{AVAILABILITY_LABELS[engineer.availability] ?? 'Disponibilité non précisée'}</p>
-      <p>
-        {engineer.open_requests} demandes en cours · capacité : {engineer.capacity}
-      </p>
-      {engineer.bio ? <p>{engineer.bio}</p> : null}
+    <article
+      className={`bg-surface flex min-w-0 flex-col gap-4 rounded-2xl border p-5 text-sm [overflow-wrap:anywhere] shadow-sm ${selected ? 'border-accent ring-accent-soft ring-2' : 'border-separator'}`}
+    >
+      <header className="flex items-center gap-3">
+        <Avatar
+          firstName={names[0] ?? ''}
+          lastName={names.length > 1 ? (names.at(-1) ?? '') : ''}
+          className="size-12"
+        />
+        <div className="min-w-0">
+          <h3 className="text-headline font-semibold">
+            {engineer.name} · {engineer.verified ? 'Vérifié' : 'Vérification en attente'}
+            {engineer.verified && (
+              <BadgeCheck className="text-accent ml-1 inline size-4" aria-hidden="true" />
+            )}
+          </h3>
+          <p className="text-label-2 mt-1">
+            {engineer.specialization ?? 'Spécialité non précisée'} ·{' '}
+            {engineer.qualification ?? 'Qualification non précisée'}
+          </p>
+        </div>
+      </header>
+      <div className="flex flex-wrap gap-x-5 gap-y-2">
+        <p className="flex items-center gap-2">
+          <MapPin aria-hidden="true" className="text-accent size-4 shrink-0" />
+          {engineer.region ?? 'Zone non précisée'}
+        </p>
+        <p className="flex items-center gap-2">
+          <BriefcaseBusiness aria-hidden="true" className="text-accent size-4 shrink-0" />
+          {engineer.years_experience} {engineer.years_experience > 1 ? 'ans' : 'an'} d’expérience
+        </p>
+      </div>
+      <div className="bg-fill text-footnote flex flex-wrap items-center justify-between gap-2 rounded-xl px-3 py-2">
+        <span
+          className={engineer.availability === 'available' ? 'text-accent font-semibold' : 'text-label-2'}
+        >
+          {AVAILABILITY_LABELS[engineer.availability] ?? 'Disponibilité non précisée'}
+        </span>
+        <span className="text-label-2 tabular-nums">
+          Demandes en cours · {engineer.open_requests} / {engineer.capacity}
+        </span>
+      </div>
+      {engineer.bio ? <p className="text-label-2 leading-6">{engineer.bio}</p> : null}
       {engineer.score !== null ? (
         <p>
           Compatibilité : {engineer.score.toFixed(0)}/100. Critères disponibles :{' '}
@@ -87,8 +120,8 @@ export function EngineerCard({
           . Les évaluations et compétences techniques non structurées sont exclues du calcul.
         </p>
       ) : null}
-      {children}
-    </div>
+      <div className="mt-auto grid min-w-0 gap-3">{children}</div>
+    </article>
   )
 }
 
@@ -198,7 +231,7 @@ export function MatchingSection({ requestId, mode }: { requestId: string; mode: 
                   : 'Candidature clôturée'}
             </p>
             {application.status === 'pending' ? (
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <Button
                   disabled={!!pending || action.isPending}
                   onClick={() =>

@@ -117,13 +117,13 @@ describe('Réponse du client (RG09, RG10)', () => {
       ],
       [{ path: '/projets/:id', element: <h1>Projet</h1> }],
     )
-    expect(await screen.findAllByText('16 282 500 Ar')).toHaveLength(3) // ligne, lot et total
+    expect(await screen.findAllByText('16 282 500 Ar')).toHaveLength(2) // Ligne et total, sans sous-total pour un lot unique.
     expect(await screen.findByText('Illustration indicative')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Accepter le devis' }))
     const dialog = await screen.findByRole('dialog')
     const confirm = within(dialog).getByRole('button', { name: 'Accepter le devis' })
     expect(within(dialog).getByText('DEV-00001-V1')).toBeInTheDocument()
-    expect(within(dialog).getAllByText('16 282 500 Ar')).toHaveLength(2)
+    expect(within(dialog).getByText('16 282 500 Ar')).toBeVisible()
     expect(confirm).toBeDisabled()
     await user.click(within(dialog).getByLabelText(/J’ai lu ce devis/))
     await user.click(confirm)
@@ -255,6 +255,7 @@ describe('Liste des devis', () => {
       http.get('/api/v1/quotes/:id', ({ params }) => HttpResponse.json(params.id === 'q-1' ? v1 : v2)),
     ]
     const { user } = renderAs(clientUser(), '/devis/q-2', '/devis/:id', <QuoteDetailPage />, handlers)
+    await user.click(await screen.findByRole('button', { name: 'Historique' }))
     const table = await screen.findByRole('table', { name: 'Différences entre les versions 1 et 2' })
     expect(within(table).getByRole('row', { name: /Maçonnerie de briques Modifiée/ })).toHaveTextContent(
       '−9 782 500 Ar',
@@ -278,7 +279,7 @@ it('prépare les conditions financières et conserve les lignes entre les vues',
       return HttpResponse.json({ ...current, ...saved })
     }),
   ])
-  await user.click(await screen.findByRole('button', { name: 'Conditions et montants' }))
+  await user.click(await screen.findByRole('button', { name: 'Conditions' }))
   await user.clear(screen.getByLabelText('TVA (%)'))
   await user.type(screen.getByLabelText('TVA (%)'), '17.5')
   await user.click(screen.getByRole('button', { name: 'Aperçu' }))

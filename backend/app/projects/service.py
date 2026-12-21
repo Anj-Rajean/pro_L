@@ -57,6 +57,8 @@ from app.projects.schemas import (
     ScheduleIn,
     StageIn,
     StageOut,
+    TaskDatesIn,
+    TaskDatesOut,
     TaskIn,
     TaskOut,
     TransitionIn,
@@ -1155,6 +1157,54 @@ def _scope_change(
     )
 
 
+def _working_dates(start: date, duration: Decimal) -> TaskDatesOut:
+    if not date(2000, 1, 1) <= start <= date(2100, 12, 31):
+        raise bad_request("invalid_date", "Début attendu entre 2000 et 2100.", "start_date")
+    first, last = cpm.WorkCalendar(start).span(Decimal(0), duration)
+    return TaskDatesOut(start_date=first, end_date=last)
+
+
+def preview_task_dates(
+    db: Session, auth: AuthContext, project_id: uuid.UUID, body: TaskDatesIn
+) -> TaskDatesOut:
+    project = get_visible(db, auth, project_id)
+    _require(auth, project, "projects.read_assigned")
+    return _working_dates(body.start_date, body.duration_days)
+
+
+def _resolve_dates(body: TaskIn, task: Task | None = None) -> TaskIn:
+    """Conserve les fins explicites des autres clients et les plannings non modifiés."""
+    fields = body.model_fields_set
+    if not fields.intersection({"start_date", "duration_days", "end_date"}):
+        return body
+    start, duration = body.start_date, body.duration_days
+    if task is not None:
+        if "start_date" not in fields:
+            start = task.start_date
+        if "duration_days" not in fields:
+            duration = task.duration_days
+        if "end_date" not in fields and (start, duration) == (task.start_date, task.duration_days):
+            return body
+    if "end_date" in fields and body.end_date is not None:
+        if not 2000 <= body.end_date.year <= 2100:
+            raise bad_request("invalid_date", "Fin attendue entre 2000 et 2100.", "end_date")
+        if start is not None:
+            if body.end_date < start:
+                raise bad_request("invalid_dates", "La fin précède le début.", "end_date")
+            # Une plage manuelle peut inclure de la marge, mais doit contenir le travail.
+            if duration is not None and _working_dates(start, duration).end_date > body.end_date:
+                raise bad_request(
+                    "invalid_duration",
+                    "La durée dépasse les jours ouvrés disponibles entre ces dates.",
+                    "duration_days",
+                )
+        return body
+    if start is None or duration is None:
+        return body.model_copy(update={"end_date": None})
+    dates = _working_dates(start, duration)
+    return body.model_copy(update={"start_date": dates.start_date, "end_date": dates.end_date})
+
+
 def add_task(
     db: Session, auth: AuthContext, project_id: uuid.UUID, body: TaskIn
 ) -> ProjectDetailOut:
@@ -1176,6 +1226,7 @@ def add_task(
         or 0
     ) + 1
     _check_line(db, project, body)
+    body = _resolve_dates(body)
     task = Task(
         project_id=project.id,
         position=position,
@@ -1225,6 +1276,7 @@ def update_task(
     if body.archive_reason:
         _archive_task(db, task, body.archive_reason)
     else:
+        body = _resolve_dates(body, task)
         moved = task.stage_id != stage.id or task.parent_id != body.parent_id
         if task.measured_quantity is not None and (
             (

@@ -1,10 +1,30 @@
-import { Download, ListTree, Plus, RefreshCw } from 'lucide-react'
+import {
+  CalendarDays,
+  CalendarCheck,
+  ChartGantt,
+  ChartNoAxesCombined,
+  CircleCheck,
+  Clock3,
+  Download,
+  FileJson,
+  FileSpreadsheet,
+  GitFork,
+  Kanban,
+  Layers,
+  LayoutDashboard,
+  ListTree,
+  Plus,
+  RefreshCw,
+  Sparkles,
+  TimerOff,
+  type LucideIcon,
+} from 'lucide-react'
 import { useState, type ComponentType } from 'react'
 import { Navigate, useParams } from 'react-router'
 
-import { Button } from '@/components/ui/Button'
+import { Button, buttonClass } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
-import { Card } from '@/components/ui/Settings'
+import { Dropdown, type DropdownItem } from '@/components/ui/Dropdown'
 import { PageSkeleton } from '@/components/ui/Skeleton'
 import { Alert, EmptyState, ErrorState } from '@/components/ui/States'
 import { paramTabs } from '@/components/ui/paramTabs'
@@ -23,6 +43,7 @@ import { PredictionsSection } from '../projects/PredictionsSection'
 import { PlanningDialogs, type PlanningAction } from '../projects/PlanningDialogs'
 import { useProjectAction } from '../projects/useProjectAction'
 import { ProjectEstimatesSection } from './ProjectEstimates'
+import { useEstimateAccess } from './useEstimates'
 import { CalendarView } from './CalendarView'
 import { GanttView } from './GanttView'
 import { KanbanView } from './KanbanView'
@@ -33,20 +54,59 @@ import { PlanningToolbar } from './PlanningToolbar'
 import { TableView } from './TableView'
 import { TaskSheet } from './TaskSheet'
 
-const VIEWS: { key: string; label: string; view: ComponentType<ViewProps>; tree?: boolean }[] = [
-  { key: 'tableau', label: 'Tableau · Liste', view: TableView, tree: true },
-  { key: 'synthese', label: 'Vue d’ensemble', view: OverviewView },
-  { key: 'gantt', label: 'Gantt', view: GanttView, tree: true },
-  { key: 'calendrier', label: 'Calendrier', view: CalendarView },
-  { key: 'kanban', label: 'Kanban', view: KanbanView },
-  { key: 'pert', label: 'PERT', view: PertView },
+const VIEWS: {
+  key: string
+  label: string
+  icon: LucideIcon
+  view?: ComponentType<ViewProps>
+  tree?: boolean
+}[] = [
+  { key: 'tableau', icon: ListTree, label: 'Tableau', view: TableView, tree: true },
+  { key: 'estimations', label: 'Estimations IA', icon: Sparkles },
+  { key: 'synthese', icon: LayoutDashboard, label: 'Vue d’ensemble', view: OverviewView },
+  { key: 'gantt', icon: ChartGantt, label: 'Gantt', view: GanttView, tree: true },
+  { key: 'calendrier', icon: CalendarDays, label: 'Calendrier', view: CalendarView },
+  { key: 'kanban', icon: Kanban, label: 'Kanban', view: KanbanView },
+  { key: 'pert', icon: GitFork, label: 'PERT', view: PertView },
 ]
 
-function Figure({ label, value, danger }: { label: string; value: string; danger?: boolean }) {
+function Figure({
+  label,
+  value,
+  icon: Icon,
+  danger,
+  progress,
+}: {
+  label: string
+  value: string
+  icon: LucideIcon
+  danger?: boolean
+  progress?: number
+}) {
   return (
-    <div className="rounded-card border-separator bg-surface shadow-card px-4 py-3">
-      <dt className="text-footnote text-label-2">{label}</dt>
-      <dd className={cn('text-headline font-semibold tabular-nums', danger && 'text-danger')}>{value}</dd>
+    <div
+      className={cn(
+        'bg-surface flex min-w-0 flex-col gap-1 px-3 py-2 sm:px-4 sm:py-3',
+        danger && 'bg-danger-soft',
+      )}
+    >
+      <dt
+        className={cn(
+          'text-caption sm:text-footnote text-label-2 flex items-center gap-1.5',
+          danger && 'text-danger',
+        )}
+      >
+        <Icon className={cn('size-4 shrink-0', !danger && 'text-accent')} aria-hidden="true" />
+        {label}
+      </dt>
+      <dd className={cn('text-body sm:text-headline font-semibold tabular-nums', danger && 'text-danger')}>
+        {value}
+        {progress != null && (
+          <div className="bg-fill mt-1.5 h-1.5 overflow-hidden rounded-full" aria-hidden="true">
+            <div className="bg-accent h-full rounded-full" style={{ width: `${progress}%` }} />
+          </div>
+        )}
+      </dd>
     </div>
   )
 }
@@ -57,6 +117,7 @@ export function PlanningPage() {
   const { notify } = useToast()
   const [params, update] = useUrlParams()
   const query = useProject(id)
+  const { readable } = useEstimateAccess(query.data)
   const path = useCriticalPath(id, (query.data?.tasks.length ?? 0) > 0)
   const [pending, setPending] = useState<PlanningAction | null>(null)
   const sheet = params.get('task')
@@ -75,7 +136,8 @@ export function PlanningPage() {
   const today = dayOf(todayIso())
   const all = buildRows(project, path.data?.tasks ?? [], params.get('sous') === '0')
   const kept = all.filter((row) => matches(row, params))
-  const { active, items } = paramTabs(params, 'vue', VIEWS)
+  const navigation = VIEWS.filter((view) => view.key !== 'estimations' || readable)
+  const { active, items } = paramTabs(params, 'vue', navigation)
   const current = VIEWS.find((v) => v.key === active)
   const View = current?.view ?? OverviewView
   const rows = current?.tree ? withAncestors(all, kept) : kept
@@ -92,6 +154,35 @@ export function PlanningPage() {
   const missing = path.data?.missing ?? []
   const firstStage = project.stages[0]
 
+  const exportObservations = async () => {
+    try {
+      const data = await api<unknown[]>('/projects/' + project.id + '/observations')
+      saveBlob(
+        new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }),
+        'releves-' + project.reference + '.json',
+      )
+    } catch (e) {
+      notify(errorMessage(e), 'error')
+    }
+  }
+  const exports: DropdownItem[] = []
+  if (kept.length)
+    exports.push({
+      label: kept.length === all.length ? 'Planning (CSV)' : 'Planning filtré (CSV)',
+      icon: <FileSpreadsheet size={16} aria-hidden="true" />,
+      onSelect: () =>
+        saveBlob(
+          new Blob([toCsv(project, kept)], { type: 'text/csv;charset=utf-8' }),
+          `planning-${project.reference}.csv`,
+        ),
+    })
+  if (manage)
+    exports.push({
+      label: 'Relevés vérifiés (JSON)',
+      icon: <FileJson size={16} aria-hidden="true" />,
+      onSelect: () => void exportObservations(),
+    })
+
   const change = (key: string, value: string) =>
     update((next) => {
       if (value) next.set(key, value)
@@ -101,25 +192,14 @@ export function PlanningPage() {
   const reset = () => update((next) => FILTER_KEYS.forEach((key) => next.delete(key)))
 
   return (
-    <div className="flex min-w-0 flex-col gap-4">
-      <div className="border-separator bg-surface rounded-card shadow-card flex flex-wrap items-center justify-between gap-4 border px-5 py-4">
+    <div className="flex min-w-0 flex-col gap-3 sm:gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-title3 font-semibold">Planning des travaux</h2>
-        <div className="flex flex-wrap gap-2 print:hidden">
+        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap print:hidden max-sm:[&>*:last-child:nth-child(odd)]:col-span-full">
           {manage ? (
             <>
-              {firstStage ? (
-                <Button
-                  data-new-task
-                  icon={<Plus className="size-4" aria-hidden="true" />}
-                  onClick={() =>
-                    setPending({ kind: 'task', state: { mode: 'create', stage: firstStage, parent: null } })
-                  }
-                >
-                  Nouvelle tâche
-                </Button>
-              ) : null}
               <Button
-                variant={firstStage ? 'secondary' : 'primary'}
+                size="sm"
                 icon={<Plus className="size-4" aria-hidden="true" />}
                 onClick={() => setPending({ kind: 'stage', stage: null })}
               >
@@ -127,6 +207,7 @@ export function PlanningPage() {
               </Button>
               {all.length ? (
                 <Button
+                  size="sm"
                   variant="secondary"
                   icon={<RefreshCw className="size-4" aria-hidden="true" />}
                   onClick={() => setConfirming(true)}
@@ -136,79 +217,66 @@ export function PlanningPage() {
               ) : null}
             </>
           ) : null}
-          {manage ? (
-            <Button
-              variant="secondary"
-              onClick={async () => {
-                try {
-                  const data = await api<unknown[]>('/projects/' + project.id + '/observations')
-                  saveBlob(
-                    new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }),
-                    'releves-' + project.reference + '.json',
-                  )
-                } catch (e) {
-                  notify(errorMessage(e), 'error')
-                }
-              }}
-            >
-              Exporter les relevés vérifiés
-            </Button>
-          ) : null}
-          {kept.length ? (
-            <Button
-              variant="secondary"
-              icon={<Download className="size-4" aria-hidden="true" />}
-              onClick={() =>
-                saveBlob(
-                  new Blob([toCsv(project, kept)], { type: 'text/csv;charset=utf-8' }),
-                  `planning-${project.reference}.csv`,
-                )
+          {exports.length > 0 && (
+            <Dropdown
+              label="Exporter"
+              trigger={
+                <>
+                  <Download className="size-4" aria-hidden="true" />
+                  Exporter
+                </>
               }
-            >
-              Exporter (CSV)
-            </Button>
-          ) : null}
+              triggerClassName={buttonClass('secondary', 'sm', 'w-full')}
+              items={exports}
+            />
+          )}
         </div>
       </div>
-      <Card className="border-0 bg-transparent p-0 shadow-none">
-        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-          <Figure
-            label="Tâches terminées"
-            value={`${leaves.filter((t) => t.status === 'terminee').length} / ${leaves.length}`}
-          />
-          <Figure
-            label="Avancement des travaux"
-            value={project.progress_available === false ? 'À planifier' : formatPercent(project.progress)}
-          />
-          <Figure label="Étapes vérifiées" value={`${completedStages.length} / ${project.stages.length}`} />
-          <Figure label="Fin prévue" value={formatDate(project.planned_end_date)} />
-          <Figure
-            label="Durée minimale"
-            value={
-              typeof path.data?.total_days === 'number'
-                ? `${formatNumber(path.data.total_days)} j ouvrés`
-                : '—'
-            }
-          />
-          <Figure label="Tâches en retard" value={String(late)} danger={late > 0} />
-        </dl>
-      </Card>
+      <dl className="bg-separator border-separator rounded-card shadow-card grid grid-cols-2 gap-px overflow-hidden border sm:grid-cols-3 lg:grid-cols-6">
+        <Figure
+          label="Avancement"
+          icon={ChartNoAxesCombined}
+          progress={project.progress_available === false ? undefined : project.progress}
+          value={project.progress_available === false ? 'À planifier' : formatPercent(project.progress)}
+        />
+        <Figure
+          icon={CircleCheck}
+          label="Tâches terminées"
+          value={`${leaves.filter((t) => t.status === 'terminee').length} / ${leaves.length}`}
+        />
+        <Figure
+          icon={Layers}
+          label="Étapes vérifiées"
+          value={`${completedStages.length} / ${project.stages.length}`}
+        />
+        <Figure icon={CalendarCheck} label="Fin prévue" value={formatDate(project.planned_end_date)} />
+        <Figure
+          icon={Clock3}
+          label="Durée minimale"
+          value={
+            typeof path.data?.total_days === 'number' ? `${formatNumber(path.data.total_days)} j ouvrés` : '—'
+          }
+        />
+        <Figure icon={TimerOff} label="Tâches en retard" value={String(late)} danger={late > 0} />
+      </dl>
       {project.progress_available === false ? (
         <Alert tone="info">
           À planifier · indiquez une durée positive sur une tâche de travaux sans enfant. Le démarrage fixe
           les durées de référence.
         </Alert>
       ) : null}
-      <div className="border-separator bg-surface rounded-card shadow-card flex items-center gap-2 overflow-x-auto border px-3">
-        <ListTree className="text-accent size-4 shrink-0" aria-hidden="true" />
-        <TabNav label="Vues du planning" items={items} />
-      </div>
-      {all.length === 0 && (active !== 'tableau' || !firstStage) ? (
+      <TabNav label="Vues du planning" items={items} />
+      {active === 'estimations' ? (
+        <ProjectEstimatesSection
+          project={project}
+          onOpen={(target) => setPending({ kind: 'estimate', target })}
+        />
+      ) : all.length === 0 && (active !== 'tableau' || !firstStage) ? (
         <EmptyState
           title="Aucune tâche"
           description={
             manage
-              ? 'Ajoutez une étape puis des tâches, ou faites proposer un planning depuis la page du projet.'
+              ? 'Dans le tableau, utilisez le bouton « + » d’une étape pour ajouter une tâche. Créez d’abord une étape si nécessaire.'
               : 'Le planning n’est pas encore établi.'
           }
         />
@@ -248,13 +316,11 @@ export function PlanningPage() {
           )}
         </>
       )}
-      {project.status !== 'annule' && (manage || project.predictions.length > 0) ? (
+      {active !== 'estimations' &&
+      project.status !== 'annule' &&
+      (manage || project.predictions.length > 0) ? (
         <PredictionsSection project={project} />
       ) : null}
-      <ProjectEstimatesSection
-        project={project}
-        onOpen={(target) => setPending({ kind: 'estimate', target })}
-      />
       {opened ? (
         <TaskSheet
           project={project}

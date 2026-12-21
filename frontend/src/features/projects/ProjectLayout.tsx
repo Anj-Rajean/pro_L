@@ -164,14 +164,11 @@ export function ProjectLayout() {
       )
         return
       const key = event.key.toLowerCase()
-      if (key === 'n' || key === '/') {
-        const target = document.querySelector<HTMLElement>(
-          key === 'n' ? '[data-new-task]' : 'input[data-task-search]',
-        )
+      if (key === '/') {
+        const target = document.querySelector<HTMLInputElement>('input[data-task-search]')
         if (target) {
           event.preventDefault()
-          if (key === 'n') target.click()
-          else target.focus()
+          target.focus()
         }
         return
       }
@@ -194,6 +191,7 @@ export function ProjectLayout() {
   const project = query.data,
     base = `/projets/${project.id}`,
     current = pathname.slice(base.length + 1).replace(/\/$/, '')
+  const planning = current === 'planning'
   const tab = TABS.find(([key]) => key === current) ?? ['documents', 'Documents']
   const isClient = project.client.id === user?.id || user?.role_kind === 'CLIENT'
   const groups = TABS.filter(([key]) => !isClient || !internal.has(key))
@@ -218,20 +216,20 @@ export function ProjectLayout() {
       if (!project.start_date)
         primary = <Button onClick={() => setEditing(true)}>Définir le début prévu</Button>
       else if (project.tasks.length === 0)
-        primary = (
+        primary = !planning && (
           <Link to={`${base}/planning`} className={buttonClass()}>
             Établir le planning
           </Link>
         )
       else primary = transitionButton('demarrer')
     } else if (project.status === 'en_cours')
-      primary = !(project.work_blockers?.length ?? (project.progress < 100 ? 1 : 0)) ? (
-        transitionButton('terminer')
-      ) : (
-        <Link to={`${base}/planning`} className={buttonClass()}>
-          Mettre à jour l’avancement
-        </Link>
-      )
+      primary = !(project.work_blockers?.length ?? (project.progress < 100 ? 1 : 0))
+        ? transitionButton('terminer')
+        : !planning && (
+            <Link to={`${base}/planning`} className={buttonClass()}>
+              Mettre à jour l’avancement
+            </Link>
+          )
     else if (project.status === 'suspendu') primary = transitionButton('reprendre')
   }
   const secondary: DropdownItem[] = engineerActions
@@ -274,48 +272,8 @@ export function ProjectLayout() {
                   : project.status === 'termine'
                     ? 'Finaliser la réception et la clôture'
                     : 'Consulter les prochaines actions du dossier'
-  return (
-    <div className="flex flex-col gap-4">
-      <Breadcrumb
-        items={[
-          ...(isClient ? [{ label: 'Mon espace', to: '/espace' }] : []),
-          { label: 'Projets', to: '/projets' },
-          ...(current
-            ? [{ label: project.reference, to: base }, { label: tab[1] }]
-            : [{ label: project.reference }]),
-        ]}
-      />
-      <PageHeader
-        title={project.name}
-        description={
-          <span className="flex flex-wrap items-center gap-2">
-            <StatusBadge map={PROJECT_STATUS} status={project.status} />
-            <span>
-              {project.reference} · {project.city}
-            </span>
-          </span>
-        }
-        actions={
-          <div className="flex flex-wrap items-center gap-2 print:hidden">
-            {primary}
-            {project.can_manage && !(project.status === 'planifie' && !project.start_date) ? (
-              <Button variant="secondary" onClick={() => setEditing(true)}>
-                {project.status === 'planifie' ? 'Modifier les dates' : 'Paramètres'}
-              </Button>
-            ) : null}
-            <Link to={`/devis/${project.quote_id}`} className={buttonClass('secondary')}>
-              Devis accepté
-            </Link>
-            {secondary.length ? (
-              <Dropdown
-                label="Autres actions du projet"
-                trigger={<Ellipsis className="size-5" />}
-                items={secondary}
-              />
-            ) : null}
-          </div>
-        }
-      />
+  const summary = (
+    <>
       <div className="bg-fill/50 text-body flex flex-wrap gap-x-8 gap-y-2 rounded-xl px-4 py-3">
         <p>
           <span className="text-label-2">{project.actual_start_date ? 'Début réel' : 'Début prévu'} : </span>
@@ -348,6 +306,92 @@ export function ProjectLayout() {
           </span>
         ) : null}
       </div>
+    </>
+  )
+  const shortcuts = (
+    <div className="text-footnote flex flex-wrap items-center gap-3">
+      <Link className="text-accent" to={base + '/documents'}>
+        Documents
+      </Link>
+      {!isClient && (
+        <Link className="text-accent" to={base + '/budget'}>
+          Ressources et coûts
+        </Link>
+      )}
+      {user?.role_kind !== 'CLIENT' && (
+        <PersonDetailsButton requestId={project.request_id} person={project.client} kind="client" />
+      )}
+      {user?.role_kind !== 'ENGINEER' && (
+        <PersonDetailsButton requestId={project.request_id} person={project.engineer} kind="engineer" />
+      )}
+      <details className="ml-auto">
+        <summary>Aide aux raccourcis</summary>
+        {groups.map(([key, label, k]) => (
+          <p key={key}>
+            G puis {k.toUpperCase()} · {label}
+          </p>
+        ))}
+      </details>
+    </div>
+  )
+  return (
+    <div className={planning ? 'flex flex-col gap-2.5' : 'flex flex-col gap-4'}>
+      <Breadcrumb
+        items={[
+          ...(isClient ? [{ label: 'Mon espace', to: '/espace' }] : []),
+          { label: 'Projets', to: '/projets' },
+          ...(current
+            ? [{ label: project.reference, to: base }, { label: tab[1] }]
+            : [{ label: project.reference }]),
+        ]}
+      />
+      <PageHeader
+        title={project.name}
+        description={
+          <span className="flex flex-wrap items-center gap-2">
+            <StatusBadge map={PROJECT_STATUS} status={project.status} />
+            <span>
+              {project.reference} · {project.city}
+            </span>
+          </span>
+        }
+        actions={
+          <div className="flex flex-wrap items-center gap-2 print:hidden">
+            {primary}
+            {project.can_manage && !(project.status === 'planifie' && !project.start_date) ? (
+              <Button variant="secondary" size={planning ? 'sm' : 'md'} onClick={() => setEditing(true)}>
+                {project.status === 'planifie' ? 'Modifier les dates' : 'Paramètres'}
+              </Button>
+            ) : null}
+            <Link
+              to={`/devis/${project.quote_id}`}
+              className={buttonClass('secondary', planning ? 'sm' : 'md')}
+            >
+              Devis accepté
+            </Link>
+            {secondary.length ? (
+              <Dropdown
+                label="Autres actions du projet"
+                trigger={<Ellipsis className="size-5" />}
+                items={secondary}
+              />
+            ) : null}
+          </div>
+        }
+      />
+      {planning ? (
+        <details>
+          <summary className="text-footnote text-label-2 hover:text-accent w-fit cursor-pointer py-1 font-medium">
+            Détails du projet et raccourcis
+          </summary>
+          <div className="mt-2 grid gap-3">
+            {summary}
+            {shortcuts}
+          </div>
+        </details>
+      ) : (
+        summary
+      )}
       {project.status === 'annule' ? (
         <Alert tone="warning" title="Projet annulé — consultation uniquement">
           <p>{project.cancellation_reason}</p>
@@ -366,30 +410,7 @@ export function ProjectLayout() {
           }))}
         />
       </div>
-      <div className="text-footnote flex flex-wrap items-center gap-3">
-        <Link className="text-accent" to={base + '/documents'}>
-          Documents
-        </Link>
-        {!isClient && (
-          <Link className="text-accent" to={base + '/budget'}>
-            Ressources et coûts
-          </Link>
-        )}
-        {user?.role_kind !== 'CLIENT' && (
-          <PersonDetailsButton requestId={project.request_id} person={project.client} kind="client" />
-        )}
-        {user?.role_kind !== 'ENGINEER' && (
-          <PersonDetailsButton requestId={project.request_id} person={project.engineer} kind="engineer" />
-        )}
-        <details className="ml-auto">
-          <summary>Aide aux raccourcis</summary>
-          {groups.map(([key, label, k]) => (
-            <p key={key}>
-              G puis {k.toUpperCase()} · {label}
-            </p>
-          ))}
-        </details>
-      </div>
+      {!planning && shortcuts}
       <div className="min-w-0">
         <Outlet context={project} />
       </div>

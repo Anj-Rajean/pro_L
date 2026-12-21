@@ -68,6 +68,46 @@ def test_free_float_pinned_and_release() -> None:
     assert slots["G2"].early_start == 8
 
 
+def test_task_dates_preview_save_and_edit(site: Site) -> None:  # noqa: F811
+    stage = site.stage()
+    url = f"{API}/projects/{site.pid}/planning/preview-dates"
+    for start, days, first, last in (
+        ("2027-02-04", 3, "2027-02-04", "2027-02-08"),
+        ("2027-02-06", 0, "2027-02-08", "2027-02-08"),
+        ("2027-02-05", 1.25, "2027-02-05", "2027-02-08"),
+        ("2027-03-26", 2, "2027-03-26", "2027-03-30"),
+    ):
+        payload = {"start_date": start, "duration_days": days}
+        preview = ok(site.http.post(url, headers=site.a.engineer, json=payload))
+        assert preview == {"start_date": first, "end_date": last}
+        name = f"Lot {days}"
+        saved = ok(site.task_response(stage, name, **payload), 201)
+        assert dates(saved, name) == (first, last)
+    assert len(saved["tasks"]) == 4
+    invalid = {"start_date": "2027-02-01", "duration_days": -1}
+    assert site.http.post(url, headers=site.a.engineer, json=invalid).status_code == 422
+
+    # Une ancienne date manuelle et les informations de suivi survivent à un renommage.
+    task = site.task(
+        stage,
+        "Mur",
+        start_date="2027-02-01",
+        end_date="2027-02-20",
+        duration_days=2,
+        target_quantity=12,
+        unit="m²",
+        work_kind="prior_study",
+    )
+    changed = ok(put(site, task, name="Mur nord", stage_id=stage))
+    t = view(changed, "Mur nord")
+    assert t["end_date"] == "2027-02-20"
+    assert (t["target_quantity"], t["unit"], t["work_kind"]) == (12, "m²", "prior_study")
+    changed = ok(put(site, task, name="Mur nord", stage_id=stage, duration_days=6))
+    assert dates(changed, "Mur nord") == ("2027-02-01", "2027-02-08")
+    changed = ok(put(site, task, name="Mur nord", stage_id=stage, duration_days=None))
+    assert view(changed, "Mur nord")["end_date"] is None
+
+
 def test_move_and_resize(site: Site) -> None:  # noqa: F811
     stage = site.stage()
     t = site.task(stage, "Murs", duration_days=3)
@@ -161,3 +201,15 @@ def test_block_unblock_and_actual_dates(site: Site) -> None:  # noqa: F811
     err(put(site, f"{t}/schedule", start_date=today), 409, "task_finished")
     ok(site.go("terminer"))
     err(recalc(site), 409, "project_locked")
+
+
+def test_task_input_consistency(site: Site) -> None:  # noqa: F811
+    stage = site.stage()
+    for changes in ({"unit": "\u200b", "target_quantity": 5}, {"planned_workers": True}):
+        assert site.task_response(stage, "Mur", **changes).status_code == 422
+    assert site.task_response(stage, "\u200b" * 6).status_code == 422
+    span = {"start_date": "2027-02-05", "end_date": "2027-02-08"}
+    err(site.task_response(stage, "Mur", **span, duration_days=100), 400, "invalid_duration")
+    task = site.task(stage, "Mur", **span, duration_days="1.25")
+    err(put(site, task, name="Mur", stage_id=stage, end_date="2027-02-07"), 400, "invalid_duration")
+    err(put(site, task, name="Mur", stage_id=stage, end_date="2027-02-04"), 400, "invalid_dates")

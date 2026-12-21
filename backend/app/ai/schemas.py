@@ -46,7 +46,7 @@ class V2DetailsIn(InputModel):
     le formulaire les propose préremplies (maison de référence du modèle), jamais complétées ici.
     La saison de ml_complet est déduite du mois de démarrage."""
 
-    annee: int = Field(ge=2023, le=2026)
+    annee: int = Field(ge=2023, le=2100)
     mois_demarrage: int = Field(ge=1, le=12)
     zone_urbaine_rurale: str
     zone_cyclonique: bool
@@ -81,15 +81,43 @@ class V2DetailsIn(InputModel):
         return v
 
 
+def _check_layout(surface: float, levels: int, bedrooms: int, bathrooms: int) -> None:
+    # Hypothèses du simulateur : RDC disponible pour le séjour, un sanitaire
+    # pour deux niveaux, 15 m² réservés aux espaces communs. Pas une norme.
+    if bedrooms < max(1, levels - 1):
+        raise ValueError(f"Pour {levels} niveaux, prévoyez au moins {levels - 1} chambres.")
+    if bathrooms < (levels + 1) // 2:
+        raise ValueError(
+            f"Pour {levels} niveaux, prévoyez au moins {(levels + 1) // 2} salles d’eau."
+        )
+    if bedrooms > 5 * levels:
+        raise ValueError(
+            f"Le simulateur accepte au maximum {5 * levels} chambres pour cette maison."
+        )
+    if bathrooms > 4 * levels:
+        raise ValueError("Le simulateur accepte au maximum 4 salles d’eau de plain-pied.")
+    minimum = max(20 * levels, 15 + 9 * bedrooms + 3 * bathrooms)
+    if surface < minimum:
+        raise ValueError(f"Cette configuration demande au moins {minimum} m² habitables.")
+
+
 class ProjectV2In(V2DetailsIn):
     """Les 18 variables de ml_complet (page « Estimation par IA »)."""
 
     region: str
-    surface_habitable_m2: float = Field(ge=40, le=500)
     nb_niveaux: int = Field(ge=1, le=4)
+    surface_habitable_m2: float = Field(ge=40, le=500)
     materiau_mur_principal: str
     type_toiture: str
     standing: str
+
+    @field_validator("surface_habitable_m2")
+    @classmethod
+    def _density(cls, surface: float, info: ValidationInfo) -> float:
+        data = info.data
+        if {"nb_niveaux", "nb_chambres", "nb_sdb_wc"} <= data.keys():
+            _check_layout(surface, data["nb_niveaux"], data["nb_chambres"], data["nb_sdb_wc"])
+        return surface
 
     @field_validator("materiau_mur_principal", "type_toiture", "standing")
     @classmethod
@@ -111,6 +139,16 @@ class AiSimulationIn(CharacteristicsIn):
     materiau_mur_principal: str | None = None
     type_toiture: str | None = None
 
+    @field_validator("details")
+    @classmethod
+    def _density(cls, details: V2DetailsIn, info: ValidationInfo) -> V2DetailsIn:
+        surface = float(info.data.get("surface", 0))
+        levels = info.data.get("levels", 0)
+        # Les projets hors domaine sont signalés par from_characteristics.
+        if 40 <= surface <= 500 and 1 <= levels <= 4:
+            _check_layout(surface, levels, details.nb_chambres, details.nb_sdb_wc)
+        return details
+
     @field_validator("materiau_mur_principal", "type_toiture")
     @classmethod
     def _overrides(cls, v: str | None, info: ValidationInfo) -> str | None:
@@ -120,13 +158,14 @@ class AiSimulationIn(CharacteristicsIn):
 class StageAiIn(InputModel):
     """ML04 : les quantités sont la somme des tâches de l'étape."""
 
+    engine: Literal["legacy", "v03"] = "legacy"
     stage_code: StageCode
     tasks: int = Field(ge=1, le=5)
     quantity_m3: float = Field(default=0, ge=0, le=1e6)
     quantity_m2: float = Field(default=0, ge=0, le=1e6)
     quantity_kg: float = Field(default=0, ge=0, le=1e7)
     quantity_m: float = Field(default=0, ge=0, le=1e6)
-    quantity_point: float = Field(default=0, ge=0, le=1e5)
+    quantity_point: int = Field(default=0, ge=0, le=1e5)
     surface_m2: float = Field(ge=20, le=3000)
     num_floors: int = Field(ge=1, le=5)
     building_type: BuildingType = "maison_individuelle"
@@ -144,12 +183,21 @@ class StageAiIn(InputModel):
 class TaskAiIn(InputModel):
     """ML05 et ML06 : une tâche, son matériau et sa quantité de travaux."""
 
+    engine: Literal["legacy", "v03"] = "legacy"
     task_type: TaskType
     material_type: str = Field(max_length=60)
-    work_quantity: float = Field(gt=0, le=1e7)
+    work_quantity: float = Field(ge=0.01, le=1e7)
     stage_code: StageCode | None = None
     workers: int = Field(default=6, ge=1, le=200)
-    hours_per_day: float = Field(default=8, gt=0, le=12)
+    hours_per_day: float = Field(default=8, ge=1, le=12, multiple_of=0.5)
+
+    @field_validator("work_quantity")
+    @classmethod
+    def _quantity(cls, value: float, info: ValidationInfo) -> float:
+        unit = catalog.TASK_UNIT.get(info.data.get("task_type", ""))
+        if unit == "nos" and not value.is_integer():
+            raise ValueError("Indiquez un nombre entier de points électriques.")
+        return value
 
     @model_validator(mode="after")
     def _coherent(self) -> TaskAiIn:
@@ -159,6 +207,13 @@ class TaskAiIn(InputModel):
             self.stage_code = cast(StageCode, catalog.TASK_STAGES[self.task_type][0])
         elif self.stage_code not in catalog.TASK_STAGES[self.task_type]:
             raise ValueError("Étape non prévue pour cette tâche.")
+        if (
+            self.engine == "v03"
+            and self.stage_code == "E03"
+            and self.task_type == "T03"
+            and self.material_type != "béton armé M25"
+        ):
+            raise ValueError("V03 : seul le béton armé M25 est disponible pour T03 en E03.")
         return self
 
 
@@ -245,7 +300,16 @@ class RelationalOut(OutputModel):
     model_version: str
 
 
+class ProjectComparisonOut(OutputModel):
+    cost_mga: float
+    duration_months: float
+    quantities: list[MaterialOut]
+    warnings: list[str]
+    notice: str
+
+
 class ProjectAiOut(OutputModel):
+    v03: ProjectComparisonOut | None = None
     cost_mga: float
     cost_m2_mga: float
     duration_structural_days: int

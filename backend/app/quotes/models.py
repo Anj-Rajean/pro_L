@@ -94,6 +94,9 @@ class Quote(UUIDPrimaryKey, Timestamps, Base):
         ForeignKey("users.id", ondelete="RESTRICT"), nullable=False
     )
     status: Mapped[str] = mapped_column(String(20), nullable=False, server_default="brouillon")
+    review_state: Mapped[str] = mapped_column(
+        String(20), nullable=False, server_default="brouillon"
+    )
     valid_until: Mapped[date | None]
     total: Mapped[Decimal] = mapped_column(Numeric(15, 2), nullable=False, server_default="0")
     notes: Mapped[str | None] = mapped_column(Text)

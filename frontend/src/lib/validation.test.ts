@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   clientProfileSchema,
   emailSchema,
+  loginSchema,
   engineerProfileSchema,
   nameSchema,
   normalizePhone,
@@ -107,4 +108,8 @@ describe('schémas de saisie', () => {
     const paths = result.error?.issues.map((i) => i.path.join('.'))
     expect(paths).toEqual(expect.arrayContaining(['password_confirm', 'accept_terms']))
   })
+})
+
+it('refuse un identifiant sans adresse email avant la connexion', () => {
+  expect(loginSchema.safeParse({ email: '12345', password: 'x' }).success).toBe(false)
 })

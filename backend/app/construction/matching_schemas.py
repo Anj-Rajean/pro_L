@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 
 from app.core.schemas import InputModel, OutputModel
 from app.core.validation import clean_text
@@ -38,6 +38,45 @@ class DecisionIn(InputModel):
 
 class VerificationIn(InputModel):
     status: Literal["verified", "rejected", "suspended", "pending"]
+    reason: str | None = Field(default=None, min_length=3, max_length=500)
+
+    @field_validator("reason")
+    @classmethod
+    def _clean_reason(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = clean_text(value, max_length=500, multiline=True)
+        if len(cleaned) < 3:
+            raise ValueError("Précisez le motif (3 caractères minimum).")
+        return cleaned
+
+    @model_validator(mode="after")
+    def _reason_required(self) -> "VerificationIn":
+        if self.status in ("rejected", "suspended") and not self.reason:
+            raise ValueError("Un motif est obligatoire pour un refus ou une suspension.")
+        return self
+
+
+class EngineerReviewOut(OutputModel):
+    id: UUID
+    email: str
+    first_name: str
+    last_name: str
+    qualification: str | None
+    specialization: str | None
+    intervention_region: str | None
+    years_experience: int
+    registration_number: str | None
+    verification_status: str
+    verification_reason: str | None
+    submitted_at: datetime | None
+
+
+class EngineerVerificationEventOut(OutputModel):
+    status: str
+    reason: str | None
+    created_at: datetime
+    actor_id: UUID | None
 
 
 class ProfessionalIn(InputModel):

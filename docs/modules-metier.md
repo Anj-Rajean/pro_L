@@ -62,6 +62,10 @@ Contrôle d'accès : une ressource invisible pour l'utilisateur renvoie **404** 
 
 ## Estimation et prédiction
 
+**V03 expérimentale** : sur `/simulation` et `/simulation/ia`, « Comparer avec V03 » affiche le budget (ML01), la durée en mois (ML02) et dix quantités (ML03). La comparaison ne modifie ni la simulation enregistrée, ni le devis, ni le bon de commande. Les contrôles documentaires restent trop limités pour remplacer la référence.
+
+Dans **Projet → Travaux**, le formulaire d’estimation d’une étape (ML04) ou d’une tâche (ML05 et, si applicable, ML06) propose le choix du modèle. L’historique conserve les paramètres et l’empreinte des fichiers utilisés. Seule une estimation de tâche peut être appliquée, sur validation explicite. Les [exports V03](../models/v3_models/README.md) sont entraînés sur simulations ; les rendements de tâche reflètent un barème, pas des mesures sur chantier.
+
 Les nouvelles simulations utilisent les modèles entraînés `ml_complet` (prix, durées, quantités), `ml02_v2` (coûts des matériaux) et le modèle relationnel (coûts par poste, durées et matériaux par étape). Elles ne reviennent jamais au calcul par règles : modèle indisponible → erreur 503 ; détails manquants ou projet hors domaine → erreur explicite. Les modèles sont entraînés sur des données synthétiques, avec leurs limites affichées dans l'estimation.
 
 L'écran envoie les mêmes caractéristiques et `ai_parameters` à la prévisualisation et à l'enregistrement. Les détails, la version du modèle et le résultat sont conservés dans `predictions.resources`. Modification, duplication et nouvelle estimation reprennent ces détails. Renommer ne recalcule rien. Les anciennes simulations restent consultables ; une ancienne simulation sans détails IA doit être recréée depuis le formulaire pour être recalculée.
@@ -158,6 +162,7 @@ Préfixe `/api/v1`. *Connecté* : jeton valide ; le résultat est ensuite filtr�
 | `POST` | `/projects/{id}/stages` | Ajouter une étape | `tasks.create` |
 | `PUT` `DELETE` | `/projects/{id}/stages/{stage_id}` | Modifier, supprimer une étape | `tasks.create` |
 | `POST` | `/projects/{id}/tasks` | Ajouter une tâche ou sous-tâche | `tasks.create` |
+| `POST` | `/projects/{id}/planning/preview-dates` | Prévisualiser les dates ouvrées sans enregistrer | Ingénieur responsable avec `projects.read_assigned` |
 | `PUT` | `/tasks/{id}` | Modifier une tâche | `tasks.update` |
 | `DELETE` | `/tasks/{id}` | Supprimer une tâche | `tasks.create` |
 | `PUT` | `/tasks/{id}/dependencies` | Définir les préalables | `tasks.update` |
@@ -222,7 +227,13 @@ Les règles d'affichage (parcours, décisions attendues, prochaines dates) sont 
 
 ## Espace de planification
 
-Onglet `/projets/:id/planning` : vue d'ensemble, tableau, Gantt, calendrier, Kanban et PERT. Toutes les vues lisent le même détail de projet et ouvrent les mêmes fenêtres de saisie. Les filtres sont dans l'adresse et restent actifs d'une vue à l'autre. Le client et l'administrateur consultent sans modifier.
+Dans **Projet → Travaux** (`/projets/:id/planning`), le tableau, la vue d’ensemble, le Gantt, le calendrier, le Kanban et le PERT partagent les filtres de l’adresse. L’onglet **Estimations IA** est réservé à l’ingénieur responsable et aux utilisateurs disposant de `projects.read_all`.
+
+Dans le tableau, le **+** d’une étape ajoute une tâche principale. Le **+** d’une tâche ajoute une sous-tâche dans la même étape. Le formulaire reprend automatiquement le rattachement choisi. Pour le modifier ensuite, ouvrir la tâche puis **Modifier → Déplacer la tâche**.
+
+L’ingénieur fixe l’ordre des étapes. Dans chaque groupe, les tâches sont classées par début prévu croissant. Les dates identiques conservent l’ordre des positions enregistrées et les tâches sans date viennent en dernier. Un parent reste au-dessus de ses sous-tâches et prend la date de début de la première. Le tri conserve les dates et les dépendances.
+
+Le formulaire transmet `start_date` et `duration_days` pour prévisualiser le début ouvré et la fin incluse. Un début non ouvré est reporté au jour ouvré suivant. Une durée de zéro correspond à un jalon. Si le début ou la durée manque, la tâche peut être enregistrée sans fin calculée. À la création ou lors d’un changement de calendrier, le serveur refait le calcul si `end_date` est omis. Renommer une tâche conserve ses dates, sa nature, sa quantité cible et son unité.
 
 | Action | Route | Règles |
 | --- | --- | --- |

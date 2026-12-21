@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 
-import { AuthLayout } from '@/components/layout/AuthLayout'
+import { AccessLayout } from '@/components/layout/AuthLayout'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { PasswordInput } from '@/components/ui/PasswordInput'
@@ -60,10 +60,10 @@ export function LoginPage() {
   }
 
   return (
-    <AuthLayout
+    <AccessLayout
       title="Connexion"
       subtitle="Accédez à votre espace IOLTY."
-      footer={
+      switchAccount={
         <>
           Pas encore de compte ?{' '}
           <Link to="/inscription" className="text-accent font-semibold hover:underline">
@@ -120,6 +120,6 @@ export function LoginPage() {
         </Button>
         <GoogleButton />
       </form>
-    </AuthLayout>
+    </AccessLayout>
   )
 }

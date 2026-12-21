@@ -15,6 +15,9 @@ Les catégories sont vérifiées contre celles enregistrées dans les modèles a
 
 from __future__ import annotations
 
+from datetime import date
+
+from app.core import clock
 from app.core.validation import MADAGASCAR_REGIONS
 
 XGBOOST_VERSION = "3.4.1"
@@ -84,9 +87,40 @@ def season(month: int) -> str:
     return "pluies" if month in RAINY_MONTHS else "seche"
 
 
-# Bornes du domaine d'entraînement (complet/predict.py, BORNES ; distances : relationnel).
+# Bornes de saisie. Les modèles ont été entraînés jusqu'en 2026 : une année future
+# est ramenée à cette référence pour le calcul, sans extrapoler les prix.
+MODEL_REFERENCE_YEAR = 2026
+
+
+def start_month_offset(year: int, month: int, today: date | None = None) -> int:
+    """Écart en mois civils depuis la simulation, dans le fuseau de Madagascar."""
+    today = today or clock.today()
+    return (year - today.year) * 12 + month - today.month
+
+
+def allowed_start_months(today: date | None = None) -> tuple[tuple[int, int], ...]:
+    """Mois de chantier admis : du mois courant à 36 mois après la simulation."""
+    today = today or clock.today()
+    current = today.year * 12 + today.month - 1
+    return tuple((year, month + 1) for year, month in (divmod(current + i, 12) for i in range(37)))
+
+
+def start_date_message(today: date | None = None) -> str:
+    (first_year, first_month), *_, (last_year, last_month) = allowed_start_months(today)
+    return (
+        "Le chantier doit démarrer dans les 36 mois suivant la simulation : "
+        f"de {first_month:02d}/{first_year} à {last_month:02d}/{last_year}."
+    )
+
+
+def catalog_defaults() -> dict[str, object]:
+    """Maison de référence avec une date de chantier encore sélectionnable."""
+    year, month = allowed_start_months()[0]
+    return {**DEFAULTS, "annee": year, "mois_demarrage": month}
+
+
 BOUNDS: dict[str, tuple[float, float]] = {
-    "annee": (2023, 2026),
+    "annee": (2023, 2100),
     "mois_demarrage": (1, 12),
     "distance_route_carrossable_m": (0, 600),
     "distance_depot_materiaux_km": (2, 150),

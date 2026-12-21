@@ -213,14 +213,6 @@ export function TaskSheet({
               <Button variant="secondary" onClick={() => onAction({ kind: 'deps', task })}>
                 Dépendances
               </Button>
-              {row.depth < 2 ? (
-                <Button
-                  variant="secondary"
-                  onClick={() => onAction({ kind: 'task', state: { mode: 'create', stage, parent: task } })}
-                >
-                  Ajouter une sous-tâche
-                </Button>
-              ) : null}
               <Button variant="secondary" loading={action.isPending} onClick={() => run('copy')}>
                 Dupliquer la tâche
               </Button>

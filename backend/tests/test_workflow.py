@@ -253,7 +253,7 @@ class TestDemands:
         demand = submit(client, actors)
         did = demand["id"]
         other_client = auth_headers(client, make_user("CLIENT"))
-        other_engineer = auth_headers(client, make_user("ENGINEER", with_mfa=True))
+        other_engineer = auth_headers(client, make_user("ENGINEER", with_mfa=True, verified=True))
         for headers in (other_client, other_engineer, actors.engineer):
             assert client.get(f"{API}/demands/{did}", headers=headers).status_code == 404
             assert client.get(f"{API}/demands", headers=headers).json() == []
@@ -406,6 +406,14 @@ class TestStudy:
     def test_rg06_study_flow(self, client: TestClient, actors: Actors, make_user: Any) -> None:
         did = submit(client, actors)["id"]
         study = {"visit_date": clock.today().isoformat(), "soil_type": "Argile"}
+        ok(
+            client.put(
+                f"{API}/admin/matching/engineers/{actors.engineer_account.user.id}/verification",
+                json={"status": "verified"},
+                headers=actors.admin,
+            ),
+            204,
+        )
         # Non affecté : refusé.
         err(
             client.put(f"{API}/demands/{did}/study", json=study, headers=actors.engineer),
@@ -685,7 +693,7 @@ class TestProjects:
         ]
         for headers in (
             auth_headers(client, make_user("CLIENT")),
-            auth_headers(client, make_user("ENGINEER", with_mfa=True)),
+            auth_headers(client, make_user("ENGINEER", with_mfa=True, verified=True)),
         ):
             assert client.get(f"{API}/projects/{pid}", headers=headers).status_code == 404
             assert client.get(f"{API}/projects", headers=headers).json() == []
@@ -1299,6 +1307,14 @@ class TestProjects:
 
 class TestServicesCatalog:
     def test_catalog_admin_and_read(self, client: TestClient, actors: Actors) -> None:
+        ok(
+            client.put(
+                f"{API}/admin/matching/engineers/{actors.engineer_account.user.id}/verification",
+                json={"status": "verified"},
+                headers=actors.admin,
+            ),
+            204,
+        )
         seeded = ok(client.get(f"{API}/services", headers=actors.engineer))
         assert len(seeded) >= 20
         assert client.get(f"{API}/services", headers=actors.client).status_code == 403

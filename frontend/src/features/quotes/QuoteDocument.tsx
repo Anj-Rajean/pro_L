@@ -6,58 +6,59 @@ import type { Quote } from '../business/types'
 import { TERM_KEYS, TERM_LABELS } from './useQuoteDraft'
 import { formatQuoteAr } from './amounts'
 
-/** Gestalt (proximité) : un seul bloc financier, dans le même ordre que le PDF. */
 export function QuoteFinancialSummary({
   quote,
+  initial = false,
+  editing = false,
 }: {
   quote: Pick<Quote, 'financials' | 'tax_rate' | 'total'>
+  initial?: boolean
+  editing?: boolean
 }) {
   const f = quote.financials
-  if (!f)
-    return (
-      <div>
-        <p className="text-footnote text-label-2">Montant historique · détail fiscal non renseigné</p>
-        <p className="text-title2 font-semibold">{formatQuoteAr(quote.total)}</p>
-      </div>
-    )
-  const rows = [
-    ['Sous-total HT', f.subtotal_ht],
-    ['Remise', -f.discount_amount],
-    ['Total HT net', f.total_ht],
-    [
-      quote.tax_rate == null || !Number.isFinite(quote.tax_rate)
-        ? 'TVA à renseigner'
-        : `TVA (${formatNumber(quote.tax_rate)} %)`,
-      f.tax_amount,
-    ],
-    ['Acompte demandé', f.deposit_amount],
-    ['Solde prévu après acompte', f.balance_after_deposit],
-  ] as const
+  const taxed = quote.tax_rate != null && Number.isFinite(quote.tax_rate)
+  const rows: [string, number][] = []
+  if (f) {
+    if (f.discount_amount) rows.push(['Sous-total HT', f.subtotal_ht], ['Remise globale', -f.discount_amount])
+    if (f.tax_amount || f.discount_amount) rows.push(['Total HT net', f.total_ht])
+    if (f.tax_amount) rows.push([`TVA (${formatNumber(quote.tax_rate ?? 0)} %)`, f.tax_amount])
+    if (f.deposit_amount)
+      rows.push(['Acompte demandé', f.deposit_amount], ['Solde prévu', f.balance_after_deposit])
+  }
   return (
-    <div className="flex flex-col gap-3" aria-label="Détail financier du devis">
-      <dl className="text-body flex flex-col gap-2">
-        {rows.slice(0, 4).map(([label, value]) => (
-          <div key={label} className="flex flex-wrap justify-between gap-2">
-            <dt className="text-label-2">{label}</dt>
-            <dd className="tabular-nums">{formatQuoteAr(value)}</dd>
-          </div>
-        ))}
-      </dl>
-      <div className="border-separator flex flex-wrap items-baseline justify-between gap-3 border-y py-3">
-        <span className="text-headline font-semibold">Total TTC</span>
-        <strong className="text-title2 tabular-nums">{formatQuoteAr(f.total_ttc)}</strong>
+    <div className="grid gap-4" aria-label="Détail financier du devis">
+      <div>
+        <p className="text-footnote text-label-2">
+          {initial ? 'Montant de référence' : !f ? 'Montant historique' : taxed ? 'Total TTC' : 'Montant HT'}
+        </p>
+        <p
+          className="mt-1 text-2xl font-semibold tracking-tight wrap-anywhere tabular-nums"
+          aria-live="polite"
+        >
+          {initial ? 'Devis initial · ' : editing ? 'Total : ' : ''}
+          {formatQuoteAr(f?.total_ttc ?? quote.total)}
+          {initial && ' TTC'}
+        </p>
+        {!f && <p className="text-footnote text-label-2">Détail fiscal non renseigné</p>}
+        {f && !f.tax_amount && (
+          <p className="text-footnote text-label-2">
+            {taxed ? `TVA (${formatNumber(quote.tax_rate ?? 0)} %)` : 'TVA à renseigner'}
+          </p>
+        )}
       </div>
-      <dl className="text-body flex flex-col gap-2">
-        {rows.slice(4).map(([label, value]) => (
-          <div key={label} className="flex flex-wrap justify-between gap-2">
-            <dt className="text-label-2">{label}</dt>
-            <dd className="font-semibold tabular-nums">{formatQuoteAr(value)}</dd>
-          </div>
-        ))}
-      </dl>
-      <p className="text-footnote text-label-2">
-        L’acompte est demandé au devis ; aucun paiement n’est enregistré ici.
-      </p>
+      {rows.length > 0 && (
+        <dl className="text-body grid gap-2">
+          {rows.map(([label, value]) => (
+            <div key={label} className="flex flex-wrap justify-between gap-2">
+              <dt className="text-label-2">{label}</dt>
+              <dd className="font-medium tabular-nums">{formatQuoteAr(value)}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {!!f?.deposit_amount && (
+        <p className="text-footnote text-label-2">L’acompte demandé ne confirme aucun paiement.</p>
+      )}
     </div>
   )
 }

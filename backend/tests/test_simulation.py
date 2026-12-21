@@ -10,6 +10,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.ai import v2_catalog as ai_catalog
 from app.audit.models import AuditLog
 from app.estimation.models import Prediction, ReferenceProject
 from tests.factories import AI_PARAMETERS, API, auth_headers
@@ -323,9 +324,15 @@ class TestTrainedPredictionPersistence:
     def test_same_details_survive_save_modify_and_refresh(
         self, client: TestClient, make_user: Any
     ) -> None:
+        year, month = ai_catalog.allowed_start_months()[0]
         params = {
             **AI_PARAMETERS,
-            "details": {**AI_PARAMETERS["details"], "nb_chambres": 4, "mois_demarrage": 7},
+            "details": {
+                **AI_PARAMETERS["details"],
+                "nb_chambres": 4,
+                "annee": year,
+                "mois_demarrage": month,
+            },
         }
         body = {**SIM, "ai_parameters": params}
         shown = client.post(

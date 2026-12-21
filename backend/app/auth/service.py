@@ -22,6 +22,7 @@ from app.auth.models import (
     UserIdentity,
     UserSession,
 )
+from app.auth.schemas import EngineerRegistrationIn
 from app.core import clock
 from app.core.config import get_settings
 from app.core.errors import AppError, bad_request, forbidden, unauthorized, validation_failed
@@ -41,7 +42,7 @@ from app.mfa import service as mfa
 from app.notifications.service import Notifier
 from app.policy.service import get_policy
 from app.users import repository as users
-from app.users.models import User
+from app.users.models import EngineerVerificationEvent, User
 
 GENERIC_LOGIN_ERROR = "Adresse email ou mot de passe incorrect."
 
@@ -150,8 +151,10 @@ def register(
     terms_version_id: uuid.UUID | None,
     client: ClientInfo,
     notifier: Notifier,
+    account_type: str = "CLIENT",
+    engineer_profile: EngineerRegistrationIn | None = None,
 ) -> None:
-    """Inscription publique : toujours le rôle CLIENT. Réponse identique si l'email existe."""
+    """Inscription publique client ou ingénieur ; réponse identique si l'email existe."""
     rate_limit.hit(db, f"register:ip:{client.ip}", limit=5, window=timedelta(hours=1))
     check_password_policy(db, password, email, "password")
     terms = legal.terms_for_registration(db, accept_terms, terms_version_id)
@@ -170,9 +173,24 @@ def register(
             first_name=first_name,
             last_name=last_name,
             phone=phone,
-            role=users.role_by_code(db, "CLIENT"),
+            role=users.role_by_code(db, account_type),
             status="pending_verification",
         )
+        if account_type == "ENGINEER" and engineer_profile is not None:
+            profile = user.engineer_profile
+            if profile is None:
+                raise RuntimeError("Profil ingénieur absent après création.")
+            for key, value in engineer_profile.model_dump().items():
+                setattr(profile, key, value)
+            profile.submitted_at = clock.utcnow()
+            db.add(
+                EngineerVerificationEvent(
+                    engineer_id=user.id,
+                    actor_id=user.id,
+                    status="pending",
+                    created_at=profile.submitted_at,
+                )
+            )
         legal.record_registration(db, user, terms)
         token = _issue_email_token(db, user, email, "verify")
         audit.record(
@@ -272,7 +290,9 @@ def login(
         _record_attempt(db, email, user, client, False, "suspended")
         db.commit()
         raise forbidden("account_suspended", "Ce compte est suspendu. Contactez l'administrateur.")
-    if user.status == "pending_verification" and get_policy(db).require_email_verification:
+    if user.status == "pending_verification" and (
+        user.role.kind == "ENGINEER" or get_policy(db).require_email_verification
+    ):
         _record_attempt(db, email, user, client, False, "email_not_verified")
         db.commit()
         raise forbidden(
@@ -286,9 +306,14 @@ def login(
 
 
 def after_first_factor(
-    db: Session, user: User, client: ClientInfo, notifier: Notifier, *, method: str
+    db: Session,
+    user: User,
+    client: ClientInfo,
+    notifier: Notifier,
+    *,
+    method: str,
 ) -> LoginResult:
-    """Premier facteur validé (mot de passe ou Google) : MFA si active ou exigée par le rôle."""
+    """Exige la MFA si elle est activée ou imposée par le rôle."""
     if mfa.is_enabled(db, user):
         return _challenge(db, user, "login", client)
     if user.role.mfa_required:

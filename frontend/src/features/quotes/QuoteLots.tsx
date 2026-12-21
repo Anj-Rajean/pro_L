@@ -1,84 +1,75 @@
-import { ChevronDown } from 'lucide-react'
-
 import { formatNumber } from '../business/labels'
 import type { Quote } from '../business/types'
 import { formatQuoteAr } from './amounts'
-import { lotsOf } from './versions'
+import { lotsOf, OTHER_LOT } from './versions'
 
-const num = 'py-2.5 pl-4 text-right whitespace-nowrap tabular-nums'
-
-/** Prestations par lot ; chaque lot se replie. */
 export function QuoteLots({ quote }: { quote: Quote }) {
+  const lots = lotsOf(quote.lines)
+  if (!lots.length) return <p className="text-label-2 py-6">Aucune prestation dans ce devis.</p>
   return (
-    <div className="flex flex-col gap-4">
-      {lotsOf(quote.lines).map((lot) => (
-        <details
-          key={lot.name}
-          open
-          className="group rounded-card border-separator bg-surface shadow-card faq border"
-        >
-          <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center justify-between gap-x-4 gap-y-1 px-5 py-3.5">
-            <span className="text-headline flex items-center gap-2 font-semibold">
-              <ChevronDown
-                className="text-label-3 size-4 -rotate-90 transition-transform duration-200 group-open:rotate-0"
-                aria-hidden="true"
-              />
-              {lot.name}
-            </span>
-            <span className="font-semibold whitespace-nowrap tabular-nums">{formatQuoteAr(lot.total)}</span>
-          </summary>
-          <div className="relative overflow-x-auto px-5 pb-4">
-            <table className="text-body w-full">
-              <caption className="sr-only">Prestations du lot {lot.name}</caption>
-              <thead>
-                <tr className="text-footnote text-label-2 text-left">
-                  <th scope="col" className="py-2 font-medium">
-                    Désignation
-                  </th>
-                  <th scope="col" className="hidden py-2 pl-4 text-right font-medium sm:table-cell">
-                    Quantité
-                  </th>
-                  <th scope="col" className="hidden py-2 pl-4 text-right font-medium sm:table-cell">
-                    Prix unitaire
-                  </th>
-                  <th scope="col" className="py-2 pl-4 text-right font-medium">
-                    Montant
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {lot.lines.map((l) => (
-                  <tr key={l.id} className="border-separator border-t">
-                    <td className="py-2.5 break-words">
-                      {l.designation}
-                      {l.description && (
-                        <p className="text-footnote text-label-2 whitespace-pre-line">{l.description}</p>
-                      )}
-                      {!!l.discount_value && (
-                        <span className="text-footnote text-label-2 block">
-                          Remise de{' '}
-                          {l.discount_kind === 'amount'
-                            ? formatQuoteAr(l.discount_value)
-                            : formatNumber(l.discount_value) + ' %'}
-                        </span>
-                      )}
-                      {/* Sur mobile, quantité et prix passent sous la désignation : le montant reste visible. */}
-                      <span className="text-footnote text-label-2 block tabular-nums sm:hidden">
-                        {`${formatNumber(l.quantity)} ${l.unit} × ${formatQuoteAr(l.unit_price)}`}
-                      </span>
-                    </td>
-                    <td className={`hidden sm:table-cell ${num}`}>
-                      {formatNumber(l.quantity)} {l.unit}
-                    </td>
-                    <td className={`hidden sm:table-cell ${num}`}>{formatQuoteAr(l.unit_price)}</td>
-                    <td className={num}>{formatQuoteAr(l.amount)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </details>
-      ))}
+    <div className="border-separator bg-surface overflow-x-auto rounded-2xl border">
+      <table className="text-body w-full text-left tabular-nums">
+        <caption className="sr-only">Prestations du devis par lot</caption>
+        <thead className="text-footnote text-label-2">
+          <tr className="[&>th]:px-3 [&>th]:py-4 [&>th]:font-medium sm:[&>th]:px-5">
+            <th scope="col">Désignation</th>
+            <th scope="col" className="hidden text-right sm:table-cell">
+              Quantité
+            </th>
+            <th scope="col" className="hidden text-right sm:table-cell">
+              Prix unitaire HT
+            </th>
+            <th scope="col" className="text-right">
+              Montant HT
+            </th>
+          </tr>
+        </thead>
+        {lots.map((lot) => (
+          <tbody key={lot.name} className="border-separator border-t">
+            {(lots.length > 1 || lot.name !== OTHER_LOT) && (
+              <tr className="bg-surface-2">
+                <th scope="rowgroup" colSpan={4} className="px-3 py-3 font-semibold sm:px-5">
+                  <div className="flex flex-wrap justify-between gap-2">
+                    <span className="wrap-anywhere">{lot.name}</span>
+                    {lots.length > 1 && <span>{formatQuoteAr(lot.total)}</span>}
+                  </div>
+                </th>
+              </tr>
+            )}
+            {lot.lines.map((line) => (
+              <tr
+                key={line.id}
+                className="border-separator border-b last:border-0 [&>td]:px-3 [&>td]:py-4 sm:[&>td]:px-5"
+              >
+                <td className="wrap-anywhere">
+                  <span className="font-medium">{line.designation}</span>
+                  {line.description && line.description !== line.designation && (
+                    <p className="text-footnote text-label-2 mt-1 whitespace-pre-line">{line.description}</p>
+                  )}
+                  <span className="text-footnote text-label-2 mt-1 block sm:hidden">
+                    {formatNumber(line.quantity)} {line.unit} × {formatQuoteAr(line.unit_price)}
+                  </span>
+                  {!!line.discount_value && (
+                    <span className="text-footnote text-accent block">
+                      Remise de{' '}
+                      {line.discount_kind === 'amount'
+                        ? formatQuoteAr(line.discount_value)
+                        : formatNumber(line.discount_value) + ' %'}
+                    </span>
+                  )}
+                </td>
+                <td className="hidden text-right sm:table-cell">
+                  {formatNumber(line.quantity)} {line.unit}
+                </td>
+                <td className="hidden text-right whitespace-nowrap sm:table-cell">
+                  {formatQuoteAr(line.unit_price)}
+                </td>
+                <td className="text-right font-semibold whitespace-nowrap">{formatQuoteAr(line.amount)}</td>
+              </tr>
+            ))}
+          </tbody>
+        ))}
+      </table>
     </div>
   )
 }

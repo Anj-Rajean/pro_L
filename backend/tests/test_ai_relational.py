@@ -31,7 +31,7 @@ CASES: dict[str, dict[str, Any]] = {
         "installation_solaire": "autonomie_lithium_complete", "autonomie_eau": "forage_chateau_eau",
     },
     "ROCK": {
-        "region": "Atsimo-Andrefana", "surface_habitable_m2": 45, "nb_niveaux": 1,
+        "region": "Atsimo-Andrefana", "surface_habitable_m2": 45, "nb_chambres": 2, "nb_sdb_wc": 1, "nb_niveaux": 1,
         "nature_sol": "rocheux", "acces_chantier": "portage_manuel", "annee": 2023,
         "mois_demarrage": 1, "distance_route_carrossable_m": 300, "distance_depot_materiaux_km": 120,
     },
@@ -101,7 +101,7 @@ def test_mur_different_du_modele_signale() -> None:
 
 
 def test_hors_domaine_sans_bloquer_l_estimation() -> None:
-    out = predict(surface_habitable_m2=42)
+    out = predict(surface_habitable_m2=42, nb_chambres=2, nb_sdb_wc=1)
     assert out["relational"] is None
     assert out["cost_mga"] > 0
     assert any("45 à 500 m²" in w for w in out["warnings"])
