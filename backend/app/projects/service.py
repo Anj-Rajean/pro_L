@@ -344,6 +344,7 @@ def _summaries(db: Session, projects: list[Project], auth: AuthContext) -> list[
                 "city": req.city,
                 "surface": req.surface,
                 "levels": req.levels,
+                "house_model": req.house_model,
                 "construction_type": req.construction_type,
                 "roof_type": req.roof_type,
                 "finish_level": req.finish_level,

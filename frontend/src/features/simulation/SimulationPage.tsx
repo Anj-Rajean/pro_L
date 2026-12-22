@@ -1,3 +1,5 @@
+import { defaultPlan, selectedPlan, singleStorey } from '../architecture/models'
+import { HousePreview } from '../architecture/HousePreview'
 import {
   ArrowLeft,
   CalendarDays,
@@ -102,6 +104,7 @@ function SimulationForm({
   const navigate = useNavigate()
   const { notify } = useToast()
   const [params] = useSearchParams()
+  const [plan, setPlan] = useState(() => selectedPlan(params.get('modele')))
   const [initial] = useState(() => classicInitial(catalog, params))
   // Garder le mode de saisie stable pendant les modifications des anciens projets.
   const [totalFields, setTotalFields] = useState(() =>
@@ -110,7 +113,9 @@ function SimulationForm({
     ),
   )
   const suggestBedrooms = useRef(initial.suggestBedrooms)
-  const [values, setValues] = useState<V2Values>(initial.values)
+  const [values, setValues] = useState<V2Values>(() =>
+    singleStorey(plan) ? { ...initial.values, nb_niveaux: '1' } : initial.values,
+  )
   const [projectName, setProjectName] = useState('Maison individuelle')
   const [projectNameError, setProjectNameError] = useState<string | null>(null)
   const [tab, setTab] = useState<'configuration' | 'estimation' | 'planning' | 'ressources'>('configuration')
@@ -219,7 +224,7 @@ function SimulationForm({
     ({ input, label: name }) => ({
       path: '/simulations',
       method: 'POST',
-      body: { ...input, label: name.trim() || null },
+      body: { ...input, house_model: plan.name, label: name.trim() || null },
     }),
     { invalidate: [keys.simulations] },
   )
@@ -284,7 +289,7 @@ function SimulationForm({
         </p>
         <div className="mt-6 grid gap-3 sm:grid-cols-3">
           {[
-            ['Surface', `${values.surface_habitable_m2 || '—'} m²`],
+            ['Surface totale', `${values.surface_habitable_m2 || '—'} m²`],
             [
               'Niveaux',
               values.nb_niveaux
@@ -336,20 +341,27 @@ function SimulationForm({
               <Alert>{error}</Alert>
             </div>
           ) : null}
-          <SimulationConfigFields
-            totalFields={totalFields}
-            catalog={catalog}
-            values={values}
-            errors={fieldErrors}
-            onChange={handleValues}
-            projectName={projectName}
-            onProjectNameChange={(name) => {
-              setProjectName(name)
-              setProjectNameError(name.trim() ? null : 'Saisissez un nom de projet.')
-              invalidate()
-            }}
-            projectNameError={projectNameError}
-          />
+          <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_24rem]">
+            <SimulationConfigFields
+              plan={plan}
+              setPlan={setPlan}
+              totalFields={totalFields}
+              catalog={catalog}
+              values={values}
+              errors={fieldErrors}
+              onChange={handleValues}
+              projectName={projectName}
+              onProjectNameChange={(name) => {
+                setProjectName(name)
+                setProjectNameError(name.trim() ? null : 'Saisissez un nom de projet.')
+                invalidate()
+              }}
+              projectNameError={projectNameError}
+            />
+            <div className="order-first xl:sticky xl:top-24 xl:order-last">
+              <HousePreview plan={plan} values={values} />
+            </div>
+          </div>
           <div className="border-separator bg-surface rounded-2xl border p-5 shadow-sm sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <Button
@@ -357,6 +369,7 @@ function SimulationForm({
                 icon={<RotateCcw className="size-4" aria-hidden="true" />}
                 onClick={() => {
                   suggestBedrooms.current = true
+                  setPlan(defaultPlan)
                   setTotalFields([])
                   handleValues(classicInitial(catalog, new URLSearchParams()).values)
                   setProjectName('Maison individuelle')
@@ -368,7 +381,7 @@ function SimulationForm({
                 Réinitialiser
               </Button>
               <Link
-                to={`/simulation/ia?${v2QueryString(values)}`}
+                to={`/simulation/ia?${v2QueryString(values, plan.name)}`}
                 className="text-accent text-footnote font-medium hover:underline"
               >
                 Voir la prédiction détaillée

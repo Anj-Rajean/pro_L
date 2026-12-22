@@ -1,3 +1,6 @@
+import { withLevels } from '../architecture/area'
+import { type Plan, singleStorey } from '../architecture/models'
+import { AreaField, HouseSelect } from '../architecture/HouseFields'
 import { Link } from 'react-router'
 
 import { Field, controlClass } from '@/components/ui/Field'
@@ -9,6 +12,8 @@ import { roomBounds, v2QueryString, type V2Values } from '../ai/aiDetails'
 import type { AiCatalog } from '../ai/types'
 
 type Props = {
+  plan: Plan
+  setPlan: (plan: Plan) => void
   totalFields: string[]
   catalog: AiCatalog
   values: V2Values
@@ -144,6 +149,8 @@ function Section({ number, title, children }: { number: string; title: string; c
 }
 
 export function SimulationConfigFields({
+  plan,
+  setPlan,
   totalFields,
   catalog,
   values,
@@ -154,9 +161,9 @@ export function SimulationConfigFields({
   projectNameError,
 }: Props) {
   const levels = Number(values.nb_niveaux)
-  const surface = Number(values.surface_habitable_m2)
+
   const change = (field: string, value: string) => {
-    const next = { ...values, [field]: value }
+    const next: V2Values = field === 'nb_niveaux' ? withLevels(values, value) : { ...values, [field]: value }
     if (field === 'nb_niveaux') {
       for (const key of ['nb_chambres', 'nb_sdb_wc']) {
         const total = values[key]
@@ -193,16 +200,22 @@ export function SimulationConfigFields({
             maxLength={120}
           />
           {v2('region', 'Région du chantier')}
-          <RangeField
-            catalog={catalog}
-            field="surface_habitable_m2"
-            label="Surface habitable"
-            unit="m²"
+          <div className="md:col-span-2">
+            <HouseSelect
+              plan={plan}
+              onChange={(p) => {
+                setPlan(p)
+                if (singleStorey(p)) change('nb_niveaux', '1')
+              }}
+            />
+          </div>
+          <AreaField
+            slider
             values={values}
-            errors={errors}
-            onChange={onChange}
+            error={errors.surface_habitable_m2}
+            onChange={(v) => change('surface_habitable_m2', v)}
           />
-          <fieldset className="min-w-0">
+          <fieldset className="min-w-0" disabled={singleStorey(plan)}>
             <legend className="text-label-2 text-footnote mb-1.5 font-medium">Nombre de niveaux</legend>
             <div className="grid grid-cols-4 gap-2">
               {['RDC', 'R+1', 'R+2', 'R+3'].map((label, index) => {
@@ -236,12 +249,6 @@ export function SimulationConfigFields({
                 )
               })}
             </div>
-            {surface > 0 && !errors.surface_habitable_m2 && (
-              <p className="text-label-2 text-footnote mt-2 tabular-nums">
-                {(surface / levels).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} m² habitables en
-                moyenne par niveau.
-              </p>
-            )}
             {errors.nb_niveaux ? (
               <p className="text-danger text-footnote mt-1" role="alert">
                 {errors.nb_niveaux}
@@ -289,7 +296,7 @@ export function SimulationConfigFields({
         {errors.mur_soutenement_m2 && (
           <Link
             className="text-accent mt-3 inline-block text-sm font-semibold underline"
-            to={`/simulation/ia?${v2QueryString(values)}`}
+            to={`/simulation/ia?${v2QueryString(values, plan.name)}`}
           >
             Préciser le soutènement dans la simulation détaillée
           </Link>

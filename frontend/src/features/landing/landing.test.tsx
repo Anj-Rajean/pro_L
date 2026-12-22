@@ -57,6 +57,15 @@ describe('Accueil', () => {
     ])
   })
 
+  it('présente les cinq maisons et relie chaque aperçu à son configurateur', async () => {
+    const { user } = open()
+    const link = await screen.findByRole('link', { name: 'Adapter cette maison' })
+    for (const name of ['Imerina', 'Sava', 'Nosy', 'Compacte', 'Fihavanana', 'Imerina']) {
+      expect(link).toHaveAttribute('href', '/simulation?modele=' + name)
+      expect(document.querySelector('#accueil [data-model]')).toHaveAttribute('data-model', name)
+      await user.click(screen.getByRole('button', { name: 'Maison suivante' }))
+    }
+  })
   it('les liens internes mènent à des sections existantes', async () => {
     const { container } = open()
     await screen.findByRole('heading', { level: 1 })
@@ -84,12 +93,11 @@ describe('Accueil', () => {
     const { user, router } = open()
     const form = within(await screen.findByRole('form', { name: 'Commencer une simulation' }))
     const surface = form.getByLabelText(/Surface/)
-    const levels = form.getByLabelText(/Niveaux/)
+    const levels = form.getByLabelText(/Nombre de niveaux/)
     const bedrooms = form.getByLabelText(/Chambres/)
     const submit = form.getByRole('button', { name: 'Simuler mon projet' })
     for (const [field, value] of [
-      [surface, '39'],
-      [levels, '5'],
+      [surface, '19'],
       [bedrooms, '21'],
     ] as const) {
       await user.clear(field)
@@ -98,11 +106,15 @@ describe('Accueil', () => {
     await user.click(submit)
     expect(surface).toHaveFocus()
     expect(surface).toHaveAccessibleDescription(/40 à 500/)
-    expect(levels).toHaveAccessibleDescription(/1 à 4/)
+    expect(
+      within(levels)
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual(['RDC', 'R+1', 'R+2', 'R+3'])
+    await user.selectOptions(levels, '4')
     expect(bedrooms).toHaveAccessibleDescription(/1 à 20/)
     for (const [field, value] of [
-      [surface, '203'],
-      [levels, '4'],
+      [surface, '50.75'],
       [bedrooms, '20'],
     ] as const) {
       await user.clear(field)
@@ -113,7 +125,7 @@ describe('Accueil', () => {
     expect(router.state.location.pathname).toBe('/')
     expect(calls).toHaveLength(0)
     await user.clear(surface)
-    await user.type(surface, '204')
+    await user.type(surface, '51')
     await user.click(submit)
     await screen.findByRole('region', { name: 'Résultat de l’estimation' })
     expect(JSON.parse(calls[0] ?? '')).toMatchObject({
@@ -127,8 +139,11 @@ describe('Accueil', () => {
   it('simulation : adapte la maison puis transmet les valeurs au vrai formulaire', async () => {
     const { user, router, container } = open()
     const form = within(await screen.findByRole('form', { name: 'Commencer une simulation' }))
-    await user.clear(form.getByLabelText(/Niveaux/))
-    await user.type(form.getByLabelText(/Niveaux/), '3')
+    await user.selectOptions(form.getByLabelText(/Nombre de niveaux/), '3')
+    const surface = form.getByLabelText(/Surface habitable/)
+    await user.clear(surface)
+    await user.type(surface, '100')
+    expect(form.getByText(/100 × 3 = 300 m²/)).toBeInTheDocument()
     expect(container.querySelector('#simulation svg[data-floors]')).toHaveAttribute('data-floors', '3')
     expect(calls).toHaveLength(0)
     await user.selectOptions(form.getByLabelText('Finition'), 'haut_standing')
@@ -139,10 +154,10 @@ describe('Accueil', () => {
     expect(screen.getByRole('button', { name: 'R+2' })).toHaveAttribute('aria-pressed', 'true')
     expect(calls).toHaveLength(1)
     expect(JSON.parse(calls[0] ?? '')).toMatchObject({
-      surface_habitable_m2: 120,
+      surface_habitable_m2: 300,
       nb_niveaux: 3,
       standing: 'haut_standing',
-      nb_chambres: 3,
+      nb_chambres: 9,
       region: 'Analamanga',
     })
   })

@@ -83,13 +83,15 @@ class TestSimulations:
         client: TestClient,
         actors: Actors,
     ) -> None:
-        sim = simulate(client, actors)
+        sim = simulate(client, actors, house_model="Sava")
         demand = submit(client, actors, simulation_id=sim["id"])
+        assert demand["house_model"] == "Sava"
         path = f"{API}/simulations/{sim['id']}"
         changed = ok(client.put(path, json={**HOUSE, "surface": 300}, headers=actors.client))
         assert changed["demands"] == [{"id": demand["id"], "reference": demand["reference"]}]
         after = ok(client.get(f"{API}/demands/{demand['id']}", headers=actors.client))
         assert after["surface"] == demand["surface"]
+        assert after["house_model"] == "Sava"
 
     def test_other_client_cannot_touch(
         self,

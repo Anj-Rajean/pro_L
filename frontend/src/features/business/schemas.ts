@@ -6,6 +6,7 @@ const num = (label: string) => z.number({ error: `${label} : saisissez un nombre
 
 /** Mêmes bornes que l'API et la base (CHECK). */
 export const characteristicsSchema = z.object({
+  house_model: z.string().optional(),
   surface: num('Surface').min(9, '9 m² au minimum.').max(2000, '2 000 m² au maximum.'),
   levels: num('Niveaux').int('Nombre entier.').min(1, '1 niveau au minimum.').max(5, '5 niveaux au maximum.'),
   rooms: num('Pièces').int('Nombre entier.').min(1, '1 pièce au minimum.').max(40, '40 pièces au maximum.'),
@@ -40,7 +41,11 @@ export const CHARACTERISTIC_FIELDS = [
 ] as const
 
 export function characteristicsPayload(values: CharacteristicsForm) {
-  return { ...values, region: values.region === '' ? null : values.region }
+  return {
+    ...values,
+    house_model: values.house_model ?? null,
+    region: values.region === '' ? null : values.region,
+  }
 }
 
 /** Valeurs transmises par l'accueil (`/simulation?surface=…`) ; null si absentes ou invalides. */

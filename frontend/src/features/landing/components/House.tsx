@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 
 import { cn } from '@/lib/cn'
@@ -296,12 +297,15 @@ const topOf = (model: HouseModel) =>
 export function House({
   model,
   stage = HOUSE.finie,
+  progress,
   className,
 }: {
   model: HouseModel
   stage?: number
+  progress?: number
   className?: string
 }) {
+  const id = useId()
   const minY = topOf(model)
   const site = box([-4.9, 4.9], [-4.1, 4.1], [-0.3, 0])
   const ground = volumesOf(model).filter((v) => v.z[0] < 1)
@@ -309,17 +313,9 @@ export function House({
   const trees = model.trees ?? []
   // Un arbre au fond passe derrière la maison.
   const behind = (tree: { y: number }) => tree.y < 0
-  return (
-    <svg
-      viewBox={`0 ${minY} 560 ${430 - minY}`}
-      preserveAspectRatio="xMidYMax meet"
-      aria-hidden="true"
-      data-stage={stage}
-      data-volumes={volumesOf(model).length}
-      className={cn('w-full', className)}
-      fill="none"
-      strokeLinejoin="round"
-    >
+  const drawing = (
+    <g>
+      {' '}
       <path d={site.left} className="fill-separator-strong" />
       <path d={site.right} className="fill-separator-strong" />
       <path d={site.top} className="fill-surface-2 stroke-separator-strong" strokeWidth={1.5} />
@@ -367,6 +363,35 @@ export function House({
             <Tree key={tree.x} {...tree} />
           ))}
       </Part>
+    </g>
+  )
+  return (
+    <svg
+      viewBox={`0 ${minY} 560 ${430 - minY}`}
+      preserveAspectRatio="xMidYMax meet"
+      aria-hidden="true"
+      data-stage={stage}
+      data-floors={model.levels}
+      data-model={model.name}
+      data-volumes={volumesOf(model).length}
+      className={cn('w-full', className)}
+      fill="none"
+      strokeLinejoin="round"
+    >
+      {progress === undefined ? (
+        drawing
+      ) : (
+        <>
+          <defs>
+            <g id={id}>{drawing}</g>
+            <clipPath id={id + '-reveal'}>
+              <rect y={430 - ((430 - minY) * progress) / 100} width={560} height={430 - minY} />
+            </clipPath>
+          </defs>
+          <use href={'#' + id} opacity=".28" style={{ filter: 'grayscale(1)' }} />
+          <use href={'#' + id} data-progress={progress} clipPath={'url(#' + id + '-reveal)'} />
+        </>
+      )}
     </svg>
   )
 }

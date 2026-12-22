@@ -36,6 +36,7 @@ export function NewDemandPage() {
   const defaults: DemandFormInput = sim
     ? {
         ...EMPTY,
+        house_model: sim.house_model ?? undefined,
         surface: sim.surface,
         levels: sim.levels,
         rooms: sim.rooms,

@@ -143,6 +143,7 @@ def _summary_fields(req: ConstructionRequest) -> dict[str, object]:
         "visit_planned_at": req.visit_planned_at.astimezone(UTC) if req.visit_planned_at else None,
         "client": _person(req.client),
         "engineer": _person(req.engineer),
+        "house_model": req.house_model,
         "surface": req.surface,
         "levels": req.levels,
         "rooms": req.rooms,
@@ -267,15 +268,18 @@ def create(
     )
     if (open_count or 0) >= 10:
         raise conflict("too_many_requests", "10 demandes en cours au maximum.")
+    fields = body.model_dump(exclude={"selected_engineer_id"})
     if body.simulation_id is not None:
         sim = db.get(Simulation, body.simulation_id)
         if sim is None or sim.user_id != user.id:
             raise bad_request("invalid_simulation", "Simulation introuvable.", "simulation_id")
+        if "house_model" not in body.model_fields_set and (
+            sim.house_model != "Compacte" or body.levels == 1
+        ):
+            fields["house_model"] = sim.house_model
     if body.desired_start is not None and body.desired_start < clock.today():
         raise bad_request("invalid_date", "La date souhaitée est déjà passée.", "desired_start")
-    req = ConstructionRequest(
-        client_id=user.id, status="soumise", **body.model_dump(exclude={"selected_engineer_id"})
-    )
+    req = ConstructionRequest(client_id=user.id, status="soumise", **fields)
     if body.matching_mode == "open":
         req.publication_status = (
             "published" if matching.settings(db).automatic_publication else "review"

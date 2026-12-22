@@ -374,6 +374,7 @@ class ProjectSummaryOut(OutputModel):
     city: str
     surface: Num
     levels: int
+    house_model: str | None = None
     construction_type: str
     roof_type: str
     finish_level: str

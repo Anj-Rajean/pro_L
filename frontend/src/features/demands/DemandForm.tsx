@@ -50,6 +50,7 @@ export function DemandForm({
     control,
     trigger,
     getValues,
+    setValue,
     getFieldState,
     setFocus,
   } = useForm<DemandFormInput, unknown, DemandFormOutput>({
@@ -58,6 +59,7 @@ export function DemandForm({
     shouldFocusError: false,
   })
   const { errors } = formState
+  const [model, levels] = useWatch({ control, name: ['house_model', 'levels'] })
   const [landArea, budget, surface] = useWatch({ control, name: ['land_area', 'budget', 'surface'] })
   const price = budget / surface
   function showFirstError() {
@@ -178,6 +180,9 @@ export function DemandForm({
         <legend className="text-headline mb-4 font-semibold">Caractéristiques de la maison</legend>
         <div className="grid gap-6 lg:grid-cols-[1fr_22rem] lg:items-start">
           <CharacteristicsFields
+            model={model}
+            levels={levels}
+            setLevels={(v) => setValue('levels', v, { shouldValidate: true })}
             legacyMixed={defaults.construction_type === 'mixte'}
             register={register}
             errors={errors}

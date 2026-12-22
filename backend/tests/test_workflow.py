@@ -120,8 +120,8 @@ def take_charge(client: TestClient, a: Actors, request_id: str) -> dict[str, Any
     return ok(client.get(f"{API}/demands/{request_id}", headers=a.client))
 
 
-def to_feasible(client: TestClient, a: Actors) -> dict[str, Any]:
-    demand = submit(client, a)
+def to_feasible(client: TestClient, a: Actors, **overrides: Any) -> dict[str, Any]:
+    demand = submit(client, a, **overrides)
     did = demand["id"]
     take_charge(client, a, did)
     visit_started(a, did)
@@ -647,8 +647,9 @@ class TestQuotes:
     def test_rg07_rg10_acceptance_creates_project(
         self, client: TestClient, actors: Actors, outbox: MemoryEmailSender
     ) -> None:
-        did = to_feasible(client, actors)["id"]
+        did = to_feasible(client, actors, house_model="Nosy")["id"]
         quote = sent_quote(client, actors, did)
+        assert quote["details"]["characteristics"]["house_model"] == "Nosy"
         accepted = ok(
             client.post(
                 f"{API}/quotes/{quote['id']}/respond",
@@ -672,6 +673,7 @@ class TestQuotes:
             "not_cancellable",
         )
         project = ok(client.get(f"{API}/projects/{accepted['project_id']}", headers=actors.client))
+        assert project["house_model"] == "Nosy"
         # RG11 : un client, un ingénieur responsable.
         assert project["client"]["id"] == str(actors.client_account.user.id)
         assert project["engineer"]["id"] == str(actors.engineer_account.user.id)

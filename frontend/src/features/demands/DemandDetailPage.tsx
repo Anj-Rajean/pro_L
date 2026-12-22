@@ -17,7 +17,7 @@ import { useToast } from '@/components/ui/Toast'
 import { useAuth } from '@/lib/auth'
 import { formatDate, formatDateTime } from '@/lib/format'
 import { errorMessage } from '@/lib/forms'
-import { HouseIllustration, specOf } from '@/components/house-illustration'
+import { RecordHouse } from '../architecture/RecordHouse'
 
 import { ConstructionStepper } from '../business/ConstructionStepper'
 import { journeyOf } from '../business/journey'
@@ -360,12 +360,7 @@ export function DemandDetailPage() {
         >
           <div className="grid gap-6 md:grid-cols-[1fr_20rem] md:items-start">
             <FactList facts={houseFacts(demand)} />
-            <HouseIllustration
-              {...specOf(demand)}
-              size="large"
-              note
-              className="bg-surface-2 h-64 rounded-xl p-2"
-            />
+            <RecordHouse record={demand} />
           </div>
         </SettingsSection>
       ) : active === 'visite' ? (

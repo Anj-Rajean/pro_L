@@ -48,7 +48,23 @@ class CharacteristicsIn(InputModel):
         return v
 
 
-class SimulationIn(CharacteristicsIn):
+HouseModel = Literal["Compacte", "Fihavanana", "Imerina", "Sava", "Nosy"]
+
+
+class HouseCharacteristicsIn(CharacteristicsIn):
+    """Le style est une information de présentation, indépendante des prédictions."""
+
+    house_model: HouseModel | None = None
+
+    @field_validator("house_model")
+    @classmethod
+    def _check_levels(cls, value: HouseModel | None, info: ValidationInfo) -> HouseModel | None:
+        if value == "Compacte" and info.data.get("levels", 1) != 1:
+            raise ValueError("La maison compacte est limitée au RDC.")
+        return value
+
+
+class SimulationIn(HouseCharacteristicsIn):
     ai_parameters: dict[str, Any] | None = None
 
     label: str | None = Field(default=None, max_length=200)
@@ -87,6 +103,7 @@ class EstimateOut(OutputModel):
 
 
 class CharacteristicsOut(OutputModel):
+    house_model: HouseModel | None = None
     surface: Num
     levels: int
     rooms: int

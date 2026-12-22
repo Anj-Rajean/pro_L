@@ -68,6 +68,7 @@ class Simulation(UUIDPrimaryKey, CreatedAt, CharacteristicsColumns, Base):
     """Simulation enregistrée d'un client (celles des visiteurs ne sont pas conservées)."""
 
     __tablename__ = "simulations"
+    house_model: Mapped[str | None] = mapped_column(String(24))
     __table_args__ = (
         *characteristics_checks(),
         Index("ix_simulations_user_created", "user_id", "created_at"),

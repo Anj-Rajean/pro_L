@@ -50,7 +50,9 @@ describe('Nouvelle demande', () => {
       '/demandes/nouvelle',
       <NewDemandPage />,
       [
-        http.get('/api/v1/simulations', () => HttpResponse.json([simulation({ surface: 140 })])),
+        http.get('/api/v1/simulations', () =>
+          HttpResponse.json([simulation({ surface: 140, house_model: 'Imerina' })]),
+        ),
         http.post('/api/v1/demands', async ({ request }) => {
           body = (await request.json()) as Record<string, unknown>
           return HttpResponse.json(demand({ id: 'dem-9' }), { status: 201 })
@@ -60,6 +62,16 @@ describe('Nouvelle demande', () => {
     )
     expect(await screen.findByLabelText(/Surface habitable/)).toHaveValue(140)
     expect(screen.getByLabelText('Titre')).toHaveValue('Maison familiale')
+    expect(screen.getByLabelText('Type de maison')).toHaveValue('Imerina')
+    expect(screen.getByTestId('apercu-maison')).toHaveAttribute('data-model', 'Imerina')
+    const type = screen.getByLabelText('Type de maison')
+    const levels = screen.getByLabelText('Nombre de niveaux')
+    await user.selectOptions(levels, '3')
+    await user.selectOptions(type, 'Compacte')
+    expect(levels).toHaveValue('1')
+    expect(levels).toBeDisabled()
+    await user.selectOptions(type, 'Imerina')
+    expect(levels).toBeEnabled()
     await user.click(screen.getByRole('button', { name: 'Continuer' }))
     expect(await screen.findByText('Décrivez votre projet en 20 caractères au minimum.')).toBeInTheDocument()
     await user.type(screen.getByLabelText('Description'), 'Une maison familiale sur un terrain plat.')
@@ -72,6 +84,7 @@ describe('Nouvelle demande', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/demandes/dem-9'))
     expect(body).toMatchObject({
       simulation_id: 'sim-1',
+      house_model: 'Imerina',
       surface: 140,
       city: 'Antsirabe',
       land_area: null,

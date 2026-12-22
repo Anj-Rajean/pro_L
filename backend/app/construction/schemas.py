@@ -12,7 +12,7 @@ from pydantic import AwareDatetime, Field, ValidationInfo, field_validator
 from app.core.schemas import InputModel, OutputModel
 from app.core.types import Num
 from app.core.validation import clean_text
-from app.estimation.schemas import CharacteristicsIn, CharacteristicsOut
+from app.estimation.schemas import CharacteristicsOut, HouseCharacteristicsIn
 
 
 def _required(v: str, max_length: int, *, multiline: bool = False) -> str:
@@ -28,7 +28,7 @@ def _optional(v: str | None, max_length: int, *, multiline: bool = False) -> str
     return clean_text(v, max_length=max_length, multiline=multiline) or None
 
 
-class RequestFields(CharacteristicsIn):
+class RequestFields(HouseCharacteristicsIn):
     title: str = Field(max_length=200)
     description: str = Field(max_length=6000)
     address: str = Field(max_length=400)

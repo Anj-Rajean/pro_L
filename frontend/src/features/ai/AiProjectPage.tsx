@@ -1,3 +1,8 @@
+import { withLevels, levelOptions } from '../architecture/area'
+import { defaultPlan, selectedPlan, singleStorey } from '../architecture/models'
+import { HousePreview } from '../architecture/HousePreview'
+import { HouseSelect, AreaField } from '../architecture/HouseFields'
+import { Select } from '@/components/ui/Select'
 import {
   ArrowLeft,
   ArrowRight,
@@ -105,7 +110,7 @@ function ProjectSummary({ catalog, values }: { catalog: AiCatalog; values: V2Val
   const choice = (field: string) => catalog.v2_choices[field]?.[values[field] ?? ''] ?? values[field] ?? '—'
 
   return (
-    <aside className="flex flex-col gap-5 xl:sticky xl:top-24">
+    <aside className="flex flex-col gap-5">
       <div className="border-separator bg-surface rounded-2xl border p-5 shadow-sm">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-headline font-bold">Résumé du projet</h2>
@@ -115,7 +120,7 @@ function ProjectSummary({ catalog, values }: { catalog: AiCatalog; values: V2Val
         <div className="mt-4">
           <SummaryRow label="Région" value={values.region || '—'} />
           <SummaryRow
-            label="Surface"
+            label="Surface totale"
             value={values.surface_habitable_m2 ? `${values.surface_habitable_m2} m²` : '—'}
           />
           <SummaryRow label="Niveaux" value={values.nb_niveaux || '—'} />
@@ -171,7 +176,11 @@ function ProjectSummary({ catalog, values }: { catalog: AiCatalog; values: V2Val
 
 function AiProjectContent({ catalog }: { catalog: AiCatalog }) {
   const [params] = useSearchParams()
-  const [values, setValues] = useState<V2Values>(() => v2ValuesFromQuery(catalog, params))
+  const [plan, setPlan] = useState(() => selectedPlan(params.get('modele')))
+  const [values, setValues] = useState<V2Values>(() => {
+    const initial = v2ValuesFromQuery(catalog, params)
+    return singleStorey(plan) ? { ...initial, nb_niveaux: '1' } : initial
+  })
   const [compare, setCompare] = useState(false)
   const [result, setResult] = useState<AiProjectResult | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -219,7 +228,7 @@ function AiProjectContent({ catalog }: { catalog: AiCatalog }) {
 
   return (
     <>
-      <AiProjectIntro to={`/simulation?${v2QueryString(values)}`} />
+      <AiProjectIntro to={`/simulation?${v2QueryString(values, plan.name)}`} />
       {!ready ? <Alert tone="warning">Les modèles ne sont pas installés sur ce serveur.</Alert> : null}
       <div className="grid min-w-0 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0">
@@ -274,9 +283,43 @@ function AiProjectContent({ catalog }: { catalog: AiCatalog }) {
                         <span className="text-footnote font-bold">0{index + 1}</span>
                       </span>
                     </div>
+                    {section.id === 'maison' && (
+                      <div className="mb-5 grid gap-4 sm:grid-cols-3">
+                        <HouseSelect
+                          plan={plan}
+                          onChange={(p) => {
+                            setPlan(p)
+                            if (singleStorey(p)) {
+                              setValues(withLevels(values, '1'))
+                              setResult(null)
+                            }
+                          }}
+                        />
+                        <AreaField
+                          values={values}
+                          error={fieldErrors.surface_habitable_m2}
+                          onChange={(value) => {
+                            setResult(null)
+                            setValues({ ...values, surface_habitable_m2: value })
+                          }}
+                        />
+                        <Select
+                          label="Nombre de niveaux"
+                          options={levelOptions}
+                          value={values.nb_niveaux}
+                          disabled={singleStorey(plan)}
+                          onChange={(e) => {
+                            setResult(null)
+                            setValues(withLevels(values, e.target.value))
+                          }}
+                        />
+                      </div>
+                    )}
                     <V2FieldSection
                       title={section.title}
-                      fields={section.fields}
+                      fields={section.fields.filter(
+                        (f) => f !== 'surface_habitable_m2' && f !== 'nb_niveaux',
+                      )}
                       catalog={catalog}
                       values={values}
                       onChange={(next) => {
@@ -322,6 +365,7 @@ function AiProjectContent({ catalog }: { catalog: AiCatalog }) {
                   setFieldErrors({})
                   setError(null)
                   setCompare(false)
+                  setPlan(defaultPlan)
                   setValues(v2Initial(catalog, V2_FIELDS))
                 }}
               >
@@ -330,7 +374,12 @@ function AiProjectContent({ catalog }: { catalog: AiCatalog }) {
             </div>
           </form>
         </div>
-        <ProjectSummary catalog={catalog} values={values} />
+        <div className="contents xl:sticky xl:top-24 xl:grid xl:gap-5">
+          <div className="order-first xl:order-none">
+            <HousePreview plan={plan} values={values} />
+          </div>
+          <ProjectSummary catalog={catalog} values={values} />
+        </div>
       </div>
       {result ? (
         <section ref={resultRef} id="prediction-resultat" className="scroll-mt-24 space-y-5">

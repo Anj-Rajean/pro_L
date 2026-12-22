@@ -1,4 +1,4 @@
-import { Highlands } from '@/components/house-illustration/Highlands'
+import { defaultPlan, preset } from '../architecture/models'
 import { ArrowRight, CalendarDays, Calculator, ClipboardList, FileText, HardHat } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
@@ -15,7 +15,7 @@ import { useNotifications } from '@/features/notifications/queries'
 import { useAuth } from '@/lib/auth'
 import { cn } from '@/lib/cn'
 import { formatDate, formatRelative, today as todayIso } from '@/lib/format'
-import { HouseIllustration, specOf } from '@/components/house-illustration'
+import { RecordHouse } from '../architecture/RecordHouse'
 
 import { ConstructionStepper } from '../business/ConstructionStepper'
 import {
@@ -44,7 +44,12 @@ const START_STEPS = [
 function Welcome() {
   return (
     <Card className="atelier-welcome flex flex-col gap-8 sm:p-10">
-      <Highlands />
+      <RecordHouse
+        card
+        interactive
+        record={{ ...preset(defaultPlan, 'Analamanga'), house_model: defaultPlan.name }}
+        className="h-64 w-full rounded-xl sm:h-80"
+      />
       <div className="max-w-2xl">
         <h2 className="text-title2 font-semibold">Votre future maison commence ici.</h2>
         <p className="text-body text-label-2 mt-2">Trois étapes, à votre rythme.</p>
@@ -110,7 +115,7 @@ function MainProject({
         </div>
       ) : null}
       <div className="grid md:grid-cols-[2fr_3fr]">
-        <ProjectCover project={project} className="h-48 w-full md:h-full md:min-h-72" />
+        <ProjectCover interactive project={project} className="h-64 w-full md:h-full md:min-h-72" />
         <div className="flex flex-col gap-4 p-5">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0">
@@ -307,8 +312,8 @@ function Dashboard({ records, access }: { records: Records; access: Record<keyof
           </SettingsSection>
           {last ? (
             <SettingsSection title="Dernière simulation" className="max-lg:hidden">
+              <RecordHouse card interactive record={last} className="bg-surface-2 h-56 w-full" />
               <Link to={`/simulations/${last.id}`} className={cn('block', cardHover)}>
-                <HouseIllustration {...specOf(last)} className="bg-surface-2 h-36 w-full" />
                 <span className="flex items-center justify-between gap-3 p-4 sm:px-5">
                   <span className="min-w-0">
                     <span className="text-body block font-semibold break-words">

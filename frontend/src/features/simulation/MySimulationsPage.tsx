@@ -1,3 +1,6 @@
+import { useState } from 'react'
+import { plans } from '../architecture/models'
+import { planFor } from '../architecture/recordPlan'
 import { Calculator, LayoutGrid, List, Scale } from 'lucide-react'
 import { Link } from 'react-router'
 
@@ -17,7 +20,7 @@ import { cn } from '@/lib/cn'
 import { formatDate } from '@/lib/format'
 import { includesAll } from '@/lib/text'
 import { useUrlParams } from '@/lib/useUrlParams'
-import { HouseIllustration, specOf } from '@/components/house-illustration'
+import { RecordHouse } from '../architecture/RecordHouse'
 
 import {
   CONSTRUCTION_TYPES,
@@ -38,16 +41,25 @@ const SORTS: Record<string, { label: string; compare: (a: Simulation, b: Simulat
   budget: { label: 'Budget croissant', compare: (a, b) => a.estimate.cost - b.estimate.cost },
   surface: { label: 'Surface croissante', compare: (a, b) => a.surface - b.surface },
 }
-const FILTERS = ['q', 'type', 'periode']
+const FILTERS = ['q', 'type', 'modele', 'periode']
+
+function houseLabel(sim: Simulation) {
+  const style = planFor(sim).style
+  return sim.house_model ? style : `${style} (aperçu indicatif)`
+}
 
 function SimulationCard({
   sim,
+  interactive,
+  activate,
   compared,
   full,
   onCompare,
   canRequest,
 }: {
   sim: Simulation
+  interactive: boolean
+  activate: () => void
   compared: boolean
   full: boolean
   onCompare: (id: string) => void
@@ -55,7 +67,19 @@ function SimulationCard({
 }) {
   return (
     <article className={cn(cardClass, cardHover, 'flex h-full flex-col', compared && 'border-accent')}>
-      <HouseIllustration {...specOf(sim)} className="bg-surface-2 h-44 w-full rounded-t-[inherit]" />
+      <div className="bg-surface-2 relative overflow-hidden rounded-t-[inherit]">
+        <RecordHouse card interactive={interactive} record={sim} className="h-56 w-full" />
+        {!interactive && typeof window.WebGL2RenderingContext !== 'undefined' && (
+          <button
+            type="button"
+            className={cn(buttonClass('secondary', 'sm'), 'absolute right-2 bottom-2')}
+            onClick={activate}
+            aria-label={`Voir en 3D — ${simulationName(sim)}`}
+          >
+            Voir en 3D
+          </button>
+        )}
+      </div>
       <div className="flex flex-1 flex-col gap-4 p-5">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
@@ -64,7 +88,9 @@ function SimulationCard({
                 {simulationName(sim)}
               </Link>
             </h2>
-            <p className="text-footnote text-label-2">Simulation du {formatDate(sim.created_at)}</p>
+            <p className="text-footnote text-label-2">
+              {houseLabel(sim)} · {formatDate(sim.created_at)}
+            </p>
           </div>
           <SimulationActions sim={sim} />
         </div>
@@ -120,6 +146,7 @@ function SimulationCard({
 }
 
 export function MySimulationsPage() {
+  const [activeId, setActiveId] = useState<string>()
   const query = useSimulations()
   const { can } = useAuth()
   const [params, update] = useUrlParams()
@@ -143,14 +170,24 @@ export function MySimulationsPage() {
   const shown = all
     .filter(
       (s) =>
-        includesAll(get('q'), simulationName(s), s.region, constructionLabel(s.construction_type)) &&
+        includesAll(
+          get('q'),
+          simulationName(s),
+          s.region,
+          planFor(s).style,
+          constructionLabel(s.construction_type),
+        ) &&
+        (!get('modele') || planFor(s).name === get('modele')) &&
         (!get('type') || s.construction_type === get('type')) &&
         s.created_at >= since,
     )
     .sort(sort?.compare)
   const list = get('vue') === 'liste'
+  const active = shown.find((s) => s.id === activeId) ?? shown[0]
   const card = (s: Simulation) => ({
     sim: s,
+    interactive: s === active,
+    activate: () => setActiveId(s.id),
     compared: compared.includes(s.id),
     full: compared.length >= MAX_COMPARED,
     onCompare: toggle,
@@ -196,6 +233,15 @@ export function MySimulationsPage() {
             <MetricCard label="À comparer" value={`${compared.length} / ${MAX_COMPARED}`} />
           </MetricGrid>
           <Toolbar search={get('q')} onSearch={(v) => set('q', v)} placeholder="Rechercher une simulation">
+            <ToolbarSelect
+              label="Type de maison"
+              value={get('modele')}
+              onChange={(v) => set('modele', v)}
+              options={[
+                { value: '', label: 'Toutes les maisons' },
+                ...plans.map((p) => ({ value: p.name, label: p.style })),
+              ]}
+            />
             <ToolbarSelect
               label="Type de construction"
               value={get('type')}
@@ -247,7 +293,9 @@ export function MySimulationsPage() {
                       >
                         {simulationName(s)}
                       </Link>
-                      <span className="text-footnote text-label-2 block">{formatDate(s.created_at)}</span>
+                      <span className="text-footnote text-label-2 block">
+                        {houseLabel(s)} · {formatDate(s.created_at)}
+                      </span>
                     </>
                   ),
                 },

@@ -94,8 +94,8 @@ describe('Simulation publique', () => {
     const { user } = renderPage(<SimulationPage />, '/simulation')
     expect(await screen.findByText('125 m²')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'R+3' })).toHaveAttribute('aria-pressed', 'true')
-    fireEvent.change(screen.getByRole('slider', { name: 'Ajuster surface habitable' }), {
-      target: { value: '180' },
+    fireEvent.change(screen.getByRole('slider', { name: 'Ajuster surface habitable par niveau' }), {
+      target: { value: '45' },
     })
     expect(screen.getByText('180 m²')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'R+2' }))
@@ -116,7 +116,7 @@ describe('Simulation publique', () => {
     expect(materials).not.toHaveTextContent('Peinture')
     expect(screen.queryByText(/Bon de commande|Matériaux par étape|Main-d’œuvre/)).toBeNull()
     await user.click(screen.getByRole('tab', { name: 'Configuration' }))
-    expect(screen.getByLabelText(/Surface habitable/)).toHaveValue(180)
+    expect(screen.getByLabelText(/Surface habitable/)).toHaveValue(45)
   })
 
   it('propose les matériaux du modèle et écarte les prix régionaux de briques pour un mur en parpaings', async () => {
@@ -177,7 +177,7 @@ describe('Simulation publique', () => {
     await user.click(screen.getByRole('button', { name: 'Simuler mon projet' }))
     expect(await screen.findByText('245 700 000 Ar', { exact: false })).toBeInTheDocument()
     expect(body).toMatchObject({
-      surface_habitable_m2: 120,
+      surface_habitable_m2: 480,
       nb_chambres: 8,
       nb_sdb_wc: 4,
       nb_niveaux: 4,
@@ -250,6 +250,7 @@ describe('Simulation publique', () => {
     expect(bedrooms).toHaveAttribute('max', '2')
     expect(bathrooms).toHaveAttribute('max', '1')
     await user.click(screen.getByRole('button', { name: 'RDC' }))
+    fireEvent.change(screen.getByLabelText(/Surface habitable/), { target: { value: '125' } })
     expect(bedrooms).toHaveAttribute('max', '5')
     expect(bathrooms).toHaveAttribute('max', '4')
     fireEvent.change(bedrooms, { target: { value: '6' } })
@@ -272,17 +273,35 @@ describe('Simulation publique', () => {
     const surface = screen.getByLabelText(/Surface habitable/)
     expect(bedrooms).toHaveValue(1)
     await user.click(screen.getByRole('button', { name: 'R+1' }))
-    expect(bedrooms).toHaveValue(2)
-    fireEvent.change(surface, { target: { value: '180' } })
+    expect(bedrooms).toHaveValue(1)
+    fireEvent.change(surface, { target: { value: '90' } })
     expect(screen.getByText('3 chambres × 2 niveaux = 6 chambres')).toBeInTheDocument()
     fireEvent.change(bedrooms, { target: { value: '2' } })
     fireEvent.change(surface, { target: { value: '240' } })
     expect(bedrooms).toHaveValue(2)
     await user.click(screen.getByRole('button', { name: 'Réinitialiser' }))
-    fireEvent.change(surface, { target: { value: '360' } })
+    fireEvent.change(surface, { target: { value: '90' } })
     expect(bedrooms).toHaveValue(3)
   })
 
+  it('réserve le RDC à la compacte et conserve la surface par niveau', async () => {
+    const { user } = renderPage(<SimulationPage />, '/simulation')
+    const field = await screen.findByLabelText(/Surface habitable/)
+    fireEvent.change(field, { target: { value: '100' } })
+    const selector = screen.getByLabelText('Type de maison')
+    await user.selectOptions(selector, 'Compacte')
+    expect(screen.getByText('RDC uniquement')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'RDC' })).toHaveAttribute('aria-pressed', 'true')
+    const third = screen.getByRole('button', { name: 'R+2' })
+    expect(third).toBeDisabled()
+    expect(field).toHaveValue(100)
+    await user.selectOptions(selector, 'Nosy')
+    expect(third).toBeEnabled()
+    await user.click(third)
+    expect(screen.getByText(/100 × 3 = 300 m²/)).toBeInTheDocument()
+    fireEvent.change(field, { target: { value: '167' } })
+    expect(field).toHaveAccessibleDescription(/40 à 500/)
+  })
   it('valide les bornes avant tout appel', async () => {
     let calls = 0
     server.use(
@@ -336,7 +355,7 @@ describe('Simulation publique', () => {
       }),
     )
     renderRoutes([{ path: '/simulation', element: <SimulationPage /> }], '/simulation?modele=Imerina')
-    expect(await screen.findByLabelText(/Surface habitable/)).toHaveValue(144)
+    expect(await screen.findByLabelText(/Surface habitable/)).toHaveValue(72)
     expect(screen.getByRole('button', { name: 'R+1' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByLabelText(/^Chambres/)).toHaveValue(2)
     expect(screen.getByLabelText(/Toiture/)).toHaveValue('tuile')
@@ -361,7 +380,7 @@ describe('Simulation publique', () => {
       '/simulation?surface=140&levels=3&rooms=4&construction_type=beton_arme&roof_type=tuiles&finish_level=haut_standing&region=Boeny',
     )
     expect(await screen.findByRole('region', { name: 'Résultat de l’estimation' })).toBeInTheDocument()
-    expect(screen.getByLabelText(/Surface habitable/)).toHaveValue(140)
+    expect(screen.getByLabelText(/Surface habitable/)).toHaveValue(46.666666666667)
     await user.click(screen.getByRole('tab', { name: 'Configuration' }))
     expect(screen.getByRole('button', { name: 'R+2' })).toHaveAttribute('aria-pressed', 'true')
     expect(body).toMatchObject({
@@ -407,6 +426,7 @@ describe('Simulation publique', () => {
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/simulations'))
     expect(saved).toMatchObject({
+      house_model: 'Fihavanana',
       label: 'Villa',
       surface: 125,
       levels: 4,
@@ -480,6 +500,36 @@ describe('Page de simulation selon la session', () => {
 })
 
 describe('Mes simulations', () => {
+  it('affiche les rendus du catalogue et filtre les modèles enregistrés et les anciens aperçus', async () => {
+    const sims = [
+      simulation({ id: 'villa', label: 'Ivato', house_model: 'Nosy' }),
+      simulation({
+        id: 'ancien',
+        label: 'Ancien',
+        house_model: null,
+        surface: 64,
+        levels: 1,
+        finish_level: 'standard',
+        roof_type: 'tole',
+      }),
+    ]
+    const { user } = renderAs(clientUser(), '/simulations', '/simulations', <MySimulationsPage />, [
+      http.get('/api/v1/simulations', () => HttpResponse.json(sims)),
+    ])
+    expect(await screen.findByRole('img', { name: 'Villa moderne' })).toHaveAttribute(
+      'src',
+      '/maisons/Nosy.webp',
+    )
+    expect(screen.getByRole('img', { name: 'Maison compacte' })).toHaveAttribute(
+      'src',
+      '/maisons/Compacte.webp',
+    )
+    await user.selectOptions(screen.getByLabelText('Type de maison'), 'Compacte')
+    expect(screen.queryByText('Ivato')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Liste' }))
+    expect(screen.getByText(/Maison compacte \(aperçu indicatif\)/)).toBeInTheDocument()
+  })
+
   it('liste, propose une demande et supprime', async () => {
     let deleted = ''
     const sims = [simulation(), simulation({ id: 'sim-2', label: null })]
@@ -490,7 +540,7 @@ describe('Mes simulations', () => {
         return new HttpResponse(null, { status: 204 })
       }),
     ])
-    expect(await screen.findByText('Maison familiale')).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'Maison familiale' })).toBeInTheDocument()
     expect(screen.getByText('Simulation sans nom')).toBeInTheDocument()
     expect(screen.getAllByRole('link', { name: 'Créer une demande' })[0]).toHaveAttribute(
       'href',
@@ -500,7 +550,9 @@ describe('Mes simulations', () => {
     await user.click(screen.getByRole('menuitem', { name: 'Supprimer' }))
     const dialog = await screen.findByRole('dialog')
     await user.click(within(dialog).getByRole('button', { name: 'Supprimer' }))
-    await waitFor(() => expect(screen.queryByText('Maison familiale')).not.toBeInTheDocument())
+    await waitFor(() =>
+      expect(screen.queryByRole('link', { name: 'Maison familiale' })).not.toBeInTheDocument(),
+    )
     expect(deleted).toBe('sim-1')
   })
 

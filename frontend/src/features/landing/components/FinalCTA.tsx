@@ -33,7 +33,7 @@ export function FinalCTA() {
             )}
           </div>
         </div>
-        <HouseOutline model={MODELS.etages} className="mx-auto max-w-sm fill-[#0a7c6e]" />
+        <HouseOutline model={MODELS.villa} className="mx-auto max-w-sm fill-[#0a7c6e]" />
       </Play>
     </section>
   )

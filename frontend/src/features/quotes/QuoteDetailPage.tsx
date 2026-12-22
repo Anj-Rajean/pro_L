@@ -15,7 +15,7 @@ import { Alert, ErrorState } from '@/components/ui/States'
 import { useToast } from '@/components/ui/Toast'
 import { formatDate } from '@/lib/format'
 import { errorMessage } from '@/lib/forms'
-import { HouseIllustration, specOf } from '@/components/house-illustration'
+import { RecordHouse } from '../architecture/RecordHouse'
 
 import { QUOTE_STATUS } from '../business/labels'
 import { keys, useApiMutation, useDemand, useQuote, useQuotes } from '../business/queries'
@@ -392,26 +392,11 @@ export function QuoteDetailPage() {
 
 /** Maison décrite par la demande : un devis reprend ses caractéristiques, quelle que soit la version. */
 function QuoteHouse({ quote }: { quote: Quote }) {
-  if (quote.details?.characteristics)
-    return (
-      <HouseIllustration
-        {...specOf(quote.details.characteristics)}
-        size="medium"
-        note
-        className="bg-surface-2 -mx-1 h-44 rounded-xl p-2"
-      />
-    )
+  if (quote.details?.characteristics) return <RecordHouse record={quote.details.characteristics} />
   return <LegacyQuoteHouse requestId={quote.request_id} />
 }
 function LegacyQuoteHouse({ requestId }: { requestId: string }) {
   const demand = useDemand(requestId)
   if (!demand.data) return null
-  return (
-    <HouseIllustration
-      {...specOf(demand.data)}
-      size="medium"
-      note
-      className="bg-surface-2 -mx-1 h-44 rounded-xl p-2"
-    />
-  )
+  return <RecordHouse record={demand.data} />
 }

@@ -39,6 +39,7 @@ _STATUSES_SQL = "(" + ", ".join(f"'{s}'" for s in REQUEST_STATUSES) + ")"
 
 class ConstructionRequest(UUIDPrimaryKey, Timestamps, CharacteristicsColumns, Base):
     __tablename__ = "construction_requests"
+    house_model: Mapped[str | None] = mapped_column(String(24))
     __table_args__ = (
         *characteristics_checks(),
         CheckConstraint(

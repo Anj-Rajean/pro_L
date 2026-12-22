@@ -108,7 +108,7 @@ export function ConstructionJourney() {
             data-testid="apercu-etape"
             className="bg-background border-separator mt-4 rounded-[1.75rem] border p-4 sm:p-6"
           >
-            <House model={MODELS.terrasses} stage={step.house} className="mx-auto h-44 sm:h-56" />
+            <House model={MODELS.family} stage={step.house} className="mx-auto h-44 sm:h-56" />
             <div className={cn(panelClass, '-mt-2 min-h-[16.5rem] p-4 sm:mx-6 sm:p-5')}>
               <div key={step.id}>
                 <JourneyPreview id={step.id} />

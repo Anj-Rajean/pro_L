@@ -13,7 +13,7 @@ import { paramTabs } from '@/components/ui/paramTabs'
 import { TabNav } from '@/components/ui/TabNav'
 import { useAuth } from '@/lib/auth'
 import { formatDate, formatDateTime } from '@/lib/format'
-import { HouseIllustration, specOf } from '@/components/house-illustration'
+import { RecordHouse } from '../architecture/RecordHouse'
 
 import {
   constructionLabel,
@@ -55,7 +55,7 @@ export function SimulationDetailPage() {
   const panels: Record<(typeof TABS)[number]['key'], ReactNode> = {
     resume: (
       <div className="grid gap-6 md:grid-cols-2">
-        <HouseIllustration {...specOf(sim)} className="bg-surface-2 h-64 w-full rounded-xl" />
+        <RecordHouse record={sim} />
         <div className="flex flex-col gap-5">
           <div>
             <p className="text-footnote text-label-2">Budget estimé</p>

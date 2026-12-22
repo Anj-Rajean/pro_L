@@ -1,3 +1,4 @@
+import { plans } from '../architecture/models'
 import {
   constructionLabel,
   finishLabel,
@@ -30,6 +31,7 @@ export function compareSimulations(sims: Simulation[]): { title: string; rows: C
     {
       title: 'Maison',
       rows: [
+        row('Type de maison', (s) => plans.find((p) => p.name === s.house_model)?.style ?? 'Non précisé'),
         row('Surface habitable', (s) => `${formatNumber(s.surface)} m²`),
         row('Niveaux', (s) => levelsLabel(s.levels)),
         row('Pièces', (s) => String(s.rooms)),

@@ -97,6 +97,24 @@ class TestClientSimulations:
         assert client.delete(f"{API}/simulations/{sim['id']}", headers=headers).status_code == 204
         assert client.get(f"{API}/simulations/{sim['id']}", headers=headers).status_code == 404
 
+    def test_visual_model(self, client: TestClient, make_user: Any) -> None:
+        headers = auth_headers(client, make_user("CLIENT"))
+        body = {**SIM, "house_model": "Imerina"}
+        created = client.post(f"{API}/simulations", json=body, headers=headers)
+        assert created.status_code == 201, created.text
+        saved = created.json()
+        assert saved["house_model"] == "Imerina"
+        assert saved["ai_parameters"] == AI_PARAMETERS
+        url = f"{API}/simulations/{saved['id']}"
+        changed = client.put(url, json={**body, "house_model": "Nosy"}, headers=headers).json()
+        assert changed["house_model"] == "Nosy"
+        assert changed["estimated_at"] == saved["estimated_at"]
+        for model in ("Compacte", "Inconnu"):
+            invalid = client.put(
+                url, json={**body, "house_model": model, "levels": 2}, headers=headers
+            )
+            assert invalid.status_code == 422
+
     def test_no_idor_between_clients(self, client: TestClient, make_user: Any) -> None:
         owner = auth_headers(client, make_user("CLIENT"))
         sim = client.post(f"{API}/simulations", json=SIM, headers=owner).json()

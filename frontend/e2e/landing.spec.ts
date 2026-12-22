@@ -32,7 +32,7 @@ test('découverte : toutes les sections, puis la simulation avec les valeurs sai
   const form = page.getByRole('form', { name: 'Commencer une simulation' })
   await form.getByLabel(/Surface/).fill('140')
   await form.getByRole('button', { name: 'Simuler mon projet' }).click()
-  await expect(page).toHaveURL(/\/simulation\?surface=140/)
+  await expect(page).toHaveURL(/\/simulation\?.*surface=280/)
   await expect(page.getByLabel(/Surface habitable/)).toHaveValue('140')
   await expect(page.getByText(/Estimation indicative/)).toBeVisible()
   expect(errors).toEqual([])
@@ -101,7 +101,12 @@ test('clavier et réduction des animations', async ({ page }) => {
   await page.keyboard.press('Tab')
   await expect(page.getByRole('link', { name: 'Aller au contenu' })).toBeFocused()
   // La maison est terminée d'emblée et aucun contenu n'attend une animation.
-  await expect(page.locator('#accueil svg[data-stage]')).toHaveAttribute('data-stage', '6')
+  await expect(page.locator('#accueil [data-model]').first()).toHaveAttribute('data-model', 'Imerina')
+  await page.getByRole('button', { name: 'Maison suivante' }).click()
+  await expect(page.getByRole('link', { name: 'Adapter cette maison' })).toHaveAttribute(
+    'href',
+    '/simulation?modele=Sava',
+  )
   expect(
     await page.evaluate<number>('document.getAnimations().filter((a) => a.playState === "paused").length'),
   ).toBe(0)
@@ -109,4 +114,28 @@ test('clavier et réduction des animations', async ({ page }) => {
   await tab.focus()
   await page.keyboard.press('ArrowRight')
   await expect(region(page, /Une plateforme/).getByRole('tabpanel')).toContainText('sur invitation')
+})
+
+test('maison compacte, niveaux et surface totale du simulateur IA', async ({ page }) => {
+  await page.goto('/simulation/ia')
+  const type = page.getByLabel('Type de maison')
+  const levels = page.getByLabel('Nombre de niveaux')
+  const surface = page.getByLabel(/Surface habitable par niveau/)
+  await surface.fill('100')
+  await type.selectOption({ label: 'Maison compacte' })
+  await expect(levels).toHaveValue('1')
+  await expect(levels).toBeDisabled()
+  await expect(page.getByText('RDC uniquement')).toBeVisible()
+  await type.selectOption({ label: 'Maison traditionnelle malgache' })
+  await expect(levels).toBeEnabled()
+  await levels.selectOption('3')
+  await expect(page.getByText(/100 × 3 = 300 m²/)).toBeVisible()
+  const preview = page.getByTestId('apercu-maison')
+  await preview.scrollIntoViewIfNeeded()
+  await expect(preview).toBeVisible()
+  const request = page.waitForRequest('**/ai/project')
+  await page.getByRole('button', { name: 'Estimer', exact: true }).click()
+  const body: unknown = (await request).postDataJSON()
+  expect(body).toMatchObject({ surface_habitable_m2: 300, nb_niveaux: 3 })
+  expect(body).not.toHaveProperty('modele')
 })

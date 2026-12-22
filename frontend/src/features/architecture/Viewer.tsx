@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Download, Maximize, Minus, Moon, Move, Plus, RotateCcw, Ruler } from 'lucide-react'
-import { HouseIllustration, specOf } from '@/components/house-illustration'
+import { RecordHouse } from './RecordHouse'
 import { onReducedMotion, prefersReducedMotion } from '@/lib/motion'
 import type { Design } from './models'
 import type { createRenderer } from './renderer'
@@ -171,12 +171,7 @@ export function Viewer({ design }: { design: Design }) {
         }}
       />
       {fallback ? (
-        <HouseIllustration
-          {...specOf({ ...design.form, land_area: design.land || null })}
-          size="large"
-          note
-          className="h-72"
-        />
+        <RecordHouse card record={{ ...design.form, house_model: design.plan.name }} className="h-72" />
       ) : !ready ? (
         <p role="status">Chargement de la perspective…</p>
       ) : null}
@@ -250,8 +245,8 @@ export function Viewer({ design }: { design: Design }) {
         )}
       </div>
       <p className="text-footnote text-label-2">
-        {fallback ? 'Schéma générique 2D.' : 'Faites glisser pour tourner. Maj + glisser pour déplacer.'}{' '}
-        Concept à valider par un ingénieur.
+        {fallback ? 'Illustration 2D.' : 'Faites glisser pour tourner. Maj + glisser pour déplacer.'} Concept
+        à valider par un ingénieur.
       </p>
     </div>
   )

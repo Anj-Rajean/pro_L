@@ -291,6 +291,7 @@ def _present(db: Session, sims: list[Simulation]) -> list[SimulationOut]:
             SimulationOut(
                 id=sim.id,
                 label=sim.label,
+                house_model=sim.house_model,
                 ai_parameters=prediction.resources.get("ai_parameters"),
                 created_at=sim.created_at,
                 estimated_at=prediction.created_at,
@@ -356,7 +357,9 @@ def update_simulation(
     sim = own_simulation(db, user, sim_id)
     values = body.model_dump(exclude={"ai_parameters"})
     # Un simple changement de nom garde l'estimation affichée.
-    changed = any(getattr(sim, k) != v for k, v in values.items() if k != "label")
+    changed = any(
+        getattr(sim, k) != v for k, v in values.items() if k not in {"label", "house_model"}
+    )
     for key, value in values.items():
         setattr(sim, key, value)
     changed = changed or (

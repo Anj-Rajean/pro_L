@@ -69,7 +69,7 @@ export function TrackingSection() {
             onChange={setValue}
           />
           {/* La maison reste montée : ses parties apparaissent en transition d'un état à l'autre. */}
-          <House model={MODELS.brique} stage={state.house} className="mx-auto my-4 h-52 sm:h-64" />
+          <House model={MODELS.traditional} stage={state.house} className="mx-auto my-4 h-52 sm:h-64" />
           <TabPanel id="chantier" value={value} className="min-h-52">
             <h3 className="text-title3 font-semibold">{state.name}</h3>
             <div className="mt-4 grid grid-cols-1 gap-6 sm:grid-cols-2">

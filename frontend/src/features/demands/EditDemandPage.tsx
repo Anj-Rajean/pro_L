@@ -31,6 +31,7 @@ export function EditDemandPage() {
     land_area: d.land_area ?? Number.NaN,
     budget: d.budget ?? Number.NaN,
     desired_start: d.desired_start ?? '',
+    house_model: d.house_model ?? undefined,
     surface: d.surface,
     levels: d.levels,
     rooms: d.rooms,

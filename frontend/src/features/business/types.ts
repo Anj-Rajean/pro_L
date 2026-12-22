@@ -1,6 +1,7 @@
 /** Types des réponses de l'API des modules métier (miroir des schémas Pydantic). */
 
 export interface Characteristics {
+  house_model?: string | null
   surface: number
   levels: number
   rooms: number
@@ -300,6 +301,7 @@ export interface Prediction {
 }
 
 export interface ProjectSummary {
+  house_model?: string | null
   progress_available?: boolean
   can_edit_dates?: boolean
   can_cancel?: boolean

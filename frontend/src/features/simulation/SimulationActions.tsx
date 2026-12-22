@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Copy, Ellipsis, Pencil, RefreshCw, Trash2 } from 'lucide-react'
 import { useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { z } from 'zod'
 
 import { Button } from '@/components/ui/Button'
@@ -27,6 +27,7 @@ type SimulationForm = z.infer<typeof schema>
 const formOf = (sim: Simulation) =>
   ({
     label: sim.label ?? '',
+    house_model: sim.house_model ?? undefined,
     surface: sim.surface,
     levels: sim.levels,
     rooms: sim.rooms,
@@ -44,10 +45,11 @@ const payload = (values: SimulationForm) => ({
 function EditDialog({ sim, onClose }: { sim: Simulation; onClose: () => void }) {
   const { notify } = useToast()
   const [general, setGeneral] = useState<string | null>(null)
-  const { register, handleSubmit, setError, formState } = useForm<SimulationForm>({
+  const { register, handleSubmit, setError, formState, control, setValue } = useForm<SimulationForm>({
     resolver: zodResolver(schema),
     defaultValues: formOf(sim),
   })
+  const [model, levels] = useWatch({ control, name: ['house_model', 'levels'] })
   const save = useApiMutation<Simulation, SimulationForm>(
     (values) => ({
       path: `/simulations/${sim.id}`,
@@ -97,6 +99,9 @@ function EditDialog({ sim, onClose }: { sim: Simulation; onClose: () => void }) 
           {...register('label')}
         />
         <CharacteristicsFields
+          model={model}
+          levels={levels}
+          setLevels={(v) => setValue('levels', v, { shouldValidate: true })}
           legacyMixed={sim.construction_type === 'mixte'}
           register={register}
           errors={formState.errors}

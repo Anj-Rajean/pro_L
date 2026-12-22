@@ -56,7 +56,7 @@ export function mesh(o: Design) {
   ]
   const size = Math.max(...wings.map((a) => Math.max(Math.abs(a.x) * 2 + a.w, Math.abs(a.z) * 2 + a.d)))
   const yard = Math.max(size + (o.garage ? 11 : 7), Math.sqrt(o.land))
-  box(lawn, 0, -0.08, 0, yard, 0.08, yard)
+  if (!o.useAsset) box(lawn, 0, -0.08, 0, yard, 0.08, yard)
   let top = 0
   wings.forEach(({ x, z, w, d, n, pitch }, i) => {
     const f = z + d / 2,
@@ -150,6 +150,10 @@ export function mesh(o: Design) {
             box(wood, l + j * 0.32, y + H - 0.03, f + reach / 2, 0.09, 0.12, reach + 0.32)
       }
     }
+    if (form.finish_level === 'haut_standing') {
+      for (let floor = 1; floor <= n; floor++)
+        box(white, x, 0.36 + floor * H - 0.14, z, w + 0.42, 0.14, d + 0.42)
+    }
     if (!i) {
       const entry =
         l +
@@ -160,12 +164,15 @@ export function mesh(o: Design) {
       for (let a = f + depth + 0.75; a < yard / 2; a += 0.74) box(paving, entry, 0, a, 1.48, 0.045, 0.67)
     }
     const flat = form.roof_type === 'dalle',
-      p = flat ? 0 : pitch || 0.34
+      p = flat ? 0 : (pitch || 0.34) * (form.roof_type === 'tuiles' ? 1 : o.galvanized ? 0.68 : 0.82)
     const rise = Math.min(3.8, (Math.abs(p) * w) / (p < 0 ? 1 : 2))
     top = Math.max(top, h + rise + 0.24)
     const over = wings.length === 1 ? 0.55 : 0.12
-    const roof = flat ? white : form.roof_type === 'tuiles' ? tile : zinc
-    if (flat) {
+    const roof = flat ? white : form.roof_type === 'tuiles' ? tile : o.galvanized ? 0xaab7be : zinc
+    if (o.useAsset && gallery && form.roof_type === 'tuiles') {
+      // Le faîtage du GLB des Hautes Terres est parallèle à la façade.
+      for (const X of [l, r]) face(wall, [X, h, b], [X, h, f], [X, h + rise, z])
+    } else if (flat) {
       box(white, x, h, z, w + over * 2, 0.24, d + 1.1)
       box(concrete, x, h + 0.24, z, w, 0.045, d)
       for (const side of [-1, 1]) {
@@ -219,6 +226,7 @@ export function mesh(o: Design) {
   if (o.garage) footprints.push([left - 1.76, 0, 1.75, 2.85])
   return {
     footprints,
+    yard,
     data: new Float32Array(vertices),
     size: Math.max(size + (o.garage ? 5 : 0), top * 1.4),
     top,

@@ -1,10 +1,18 @@
-import { HouseIllustration, specOf } from '@/components/house-illustration'
+import { RecordHouse } from '../architecture/RecordHouse'
 
 import type { ProjectSummary } from '../business/types'
 import { ProtectedImage } from './ProtectedImage'
 
 /** Dernière photo du chantier ; à défaut, une illustration annoncée comme telle. */
-export function ProjectCover({ project, className }: { project: ProjectSummary; className: string }) {
+export function ProjectCover({
+  project,
+  className,
+  interactive = false,
+}: {
+  project: ProjectSummary
+  className: string
+  interactive?: boolean
+}) {
   return (
     <div className="relative">
       {project.cover_photo_id ? (
@@ -16,8 +24,10 @@ export function ProjectCover({ project, className }: { project: ProjectSummary; 
         />
       ) : (
         <>
-          <HouseIllustration
-            {...specOf(project)}
+          <RecordHouse
+            card
+            interactive={interactive}
+            record={project}
             progress={project.progress}
             className={`atelier-cover ${className}`}
           />

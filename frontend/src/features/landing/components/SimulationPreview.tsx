@@ -1,7 +1,11 @@
+import { withLevels, levelOptions } from '../../architecture/area'
 import { useState, type SyntheticEvent } from 'react'
 import { useNavigate } from 'react-router'
 
-import { HouseIllustration, specOf } from '@/components/house-illustration'
+import { HousePreview } from '../../architecture/HousePreview'
+import { AreaField, HouseSelect } from '../../architecture/HouseFields'
+import { defaultPlan, singleStorey } from '../../architecture/models'
+import { toOptions } from '../../ai/types'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { MADAGASCAR_REGIONS } from '@/lib/regions'
@@ -9,24 +13,17 @@ import { MADAGASCAR_REGIONS } from '@/lib/regions'
 import { suggestedBedrooms, useInvalidFieldFocus, v2Errors } from '../../ai/aiDetails'
 import { useAiCatalog } from '../../ai/queries'
 import type { AiCatalog } from '../../ai/types'
-import {
-  CONSTRUCTION_TYPES,
-  FINISH_LEVELS,
-  finishLabel,
-  formatNumber,
-  ROOF_TYPES,
-  roofLabel,
-} from '../../business/labels'
+import { FINISH_LEVELS } from '../../business/labels'
 import { ctaClass, panelClass } from './styles'
 import { Arrow, Section } from './ui'
 
 const DEFAULTS = {
-  surface: '120',
-  levels: '2',
+  surface_habitable_m2: '120',
+  nb_niveaux: '2',
   nb_chambres: '',
-  construction_type: 'maconnerie_briques',
-  roof_type: 'tole',
-  finish_level: 'standard',
+  materiau_mur_principal: 'brique_cuite',
+  type_toiture: 'tole_bac_prelaquee',
+  standing: 'standard',
   region: '',
 }
 const PREVIEW_BOUNDS = {
@@ -35,11 +32,11 @@ const PREVIEW_BOUNDS = {
   nb_chambres: [1, 20],
 } satisfies AiCatalog['v2_bounds']
 const REGIONS = MADAGASCAR_REGIONS.map((r) => ({ value: r, label: r }))
-const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
 
 /** Début de la vraie simulation : les valeurs saisies sont transmises au formulaire, qui calcule. */
 export function SimulationPreview() {
   const navigate = useNavigate()
+  const [plan, setPlan] = useState(defaultPlan)
   const [draft, setValues] = useState(DEFAULTS)
   const [manualBedrooms, setManualBedrooms] = useState(false)
   const { data: catalog } = useAiCatalog()
@@ -54,14 +51,12 @@ export function SimulationPreview() {
         nb_chambres: suggestedBedrooms(
           { v2_bounds: bounds },
           {
-            surface_habitable_m2: draft.surface,
-            nb_niveaux: draft.levels,
+            surface_habitable_m2: draft.surface_habitable_m2,
+            nb_niveaux: draft.nb_niveaux,
             nb_sdb_wc: bathrooms,
           },
         ),
       }
-  const [minSurface, maxSurface] = bounds.surface_habitable_m2
-  const [minLevels, maxLevels] = bounds.nb_niveaux
   const [minBedrooms, maxBedrooms] = bounds.nb_chambres
   const field = (name: keyof typeof DEFAULTS) => ({
     name,
@@ -71,23 +66,24 @@ export function SimulationPreview() {
       setValues({ ...draft, [name]: event.target.value })
     },
   })
-  const levels = clamp(Math.round(Number(values.levels)) || minLevels, minLevels, maxLevels)
-  const surface = clamp(Number(values.surface) || minSurface, minSurface, maxSurface)
+  function changeLevels(levels: string) {
+    setValues({ ...draft, ...withLevels(draft, levels) })
+  }
   const onSubmit = (event: SyntheticEvent) => {
     event.preventDefault()
     const problems = v2Errors(
       { v2_bounds: bounds },
       {
-        surface_habitable_m2: values.surface,
-        nb_niveaux: values.levels,
+        surface_habitable_m2: values.surface_habitable_m2,
+        nb_niveaux: values.nb_niveaux,
         nb_chambres: values.nb_chambres,
         nb_sdb_wc: bathrooms,
       },
     )
     setErrors(problems)
     if (Object.keys(problems).length) return
-    const params = new URLSearchParams(values)
-    if (!manualBedrooms) params.delete('nb_chambres')
+    const { surface_habitable_m2: surface, nb_niveaux: levels, ...details } = values
+    const params = new URLSearchParams({ surface, levels, ...details, modele: plan.name })
     void navigate(`/simulation?${params.toString()}`)
   }
   return (
@@ -106,26 +102,25 @@ export function SimulationPreview() {
         <div className="p-5 sm:p-8">
           <h3 className="text-title3 mb-5 font-semibold">Votre future maison</h3>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Input
-              label="Surface (m²)"
-              type="number"
-              inputMode="decimal"
-              step="any"
-              min={minSurface}
-              max={maxSurface}
-              error={errors.surface_habitable_m2}
-              required
-              {...field('surface')}
+            <HouseSelect
+              plan={plan}
+              onChange={(p) => {
+                setPlan(p)
+                if (singleStorey(p)) changeLevels('1')
+              }}
             />
-            <Input
-              label="Niveaux"
-              type="number"
-              inputMode="numeric"
-              min={minLevels}
-              max={maxLevels}
+            <Select
+              label="Nombre de niveaux"
+              options={levelOptions}
+              disabled={singleStorey(plan)}
+              value={values.nb_niveaux}
+              onChange={(e) => changeLevels(e.target.value)}
               error={errors.nb_niveaux}
-              required
-              {...field('levels')}
+            />
+            <AreaField
+              values={values}
+              error={errors.surface_habitable_m2}
+              onChange={(value) => setValues({ ...draft, surface_habitable_m2: value })}
             />
             <Input
               label="Chambres"
@@ -139,12 +134,28 @@ export function SimulationPreview() {
               {...field('nb_chambres')}
             />
             <Select
-              label="Type de construction"
-              options={CONSTRUCTION_TYPES}
-              {...field('construction_type')}
+              label="Matériau des murs"
+              options={toOptions(
+                catalog?.v2_choices.materiau_mur_principal ?? {
+                  brique_cuite: 'Brique cuite',
+                  parpaing_creux: 'Parpaing creux',
+                },
+              )}
+              {...field('materiau_mur_principal')}
             />
-            <Select label="Toiture" options={ROOF_TYPES} {...field('roof_type')} />
-            <Select label="Finition" options={FINISH_LEVELS} {...field('finish_level')} />
+            <Select
+              label="Toiture"
+              options={toOptions(
+                catalog?.v2_choices.type_toiture ?? {
+                  tole_bac_prelaquee: 'Tôle bac prélaquée',
+                  tole_galva: 'Tôle galvanisée',
+                  tuile: 'Tuile',
+                  dalle_beton: 'Dalle béton',
+                },
+              )}
+              {...field('type_toiture')}
+            />
+            <Select label="Finition" options={FINISH_LEVELS} {...field('standing')} />
             <Select label="Localisation" options={REGIONS} placeholder="Non précisée" {...field('region')} />
           </div>
           <button type="submit" className={`${ctaClass.primary} mt-7 max-sm:w-full`}>
@@ -153,21 +164,9 @@ export function SimulationPreview() {
         </div>
         <div className="bg-background border-separator flex flex-col p-5 max-lg:border-t sm:p-8 lg:border-l">
           <h3 className="text-title3 font-semibold">Aperçu du projet</h3>
-          <div className="flex min-h-64 flex-1 items-center justify-center py-4">
-            <HouseIllustration
-              {...specOf({ ...values, surface, levels })}
-              size="large"
-              className="h-64 sm:h-80"
-            />
+          <div className="my-auto py-4">
+            <HousePreview plan={plan} values={values} />
           </div>
-          <p className="text-body text-center" aria-live="polite">
-            {formatNumber(surface)} m², {levels > 1 ? `${levels} niveaux` : '1 niveau'}, toiture{' '}
-            {roofLabel(values.roof_type).toLowerCase()}, finition{' '}
-            {finishLabel(values.finish_level).toLowerCase()}
-          </p>
-          <p className="text-footnote text-label-2 mt-2 text-center">
-            Illustration indicative. Le budget, la durée et les matériaux sont calculés à l’étape suivante.
-          </p>
         </div>
       </form>
     </Section>

@@ -8,13 +8,12 @@ import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { AI_DEFAULT_REGION, v2Initial, v2Payload } from '../ai/aiDetails'
 import type { AiCatalog, AiProjectResult } from '../ai/types'
-import { levelsLabel, formatAr } from '../business/labels'
-import { plans, preset } from './models'
+import { formatAr } from '../business/labels'
+import { plans, preset, singleStorey } from './models'
 
 const empty = { style: '', surface: '', beds: '', levels: '', budget: '' }
 export function Catalogue() {
   const [filters, set] = useState(empty)
-  const [limit, show] = useState(6)
   const [expanded, toggle] = useState(false)
   const count = Object.values(filters).filter(Boolean).length
   const [order, sort] = useState('default')
@@ -24,7 +23,6 @@ export function Catalogue() {
   const field = (key: keyof typeof filters) => ({
     value: filters[key],
     onChange: (e: { target: { value: string } }) => {
-      show(6)
       set({ ...filters, [key]: e.target.value })
     },
   })
@@ -52,7 +50,7 @@ export function Catalogue() {
       (!filters.style || p.style === filters.style) &&
       (!filters.surface || p.surface <= +filters.surface) &&
       p.beds >= +filters.beds &&
-      (!filters.levels || p.levels === +filters.levels) &&
+      (!filters.levels || !singleStorey(p) || filters.levels === '1') &&
       (!filters.budget || (prices[p.name] ?? Infinity) <= +filters.budget),
   )
   if (order === 'small') visible.sort((a, b) => a.surface - b.surface)
@@ -116,7 +114,7 @@ export function Catalogue() {
         <Select
           label="Niveaux"
           placeholder="Tous"
-          options={['1', '2'].map((value) => ({ value, label: value }))}
+          options={['RDC', 'R+1', 'R+2', 'R+3'].map((label, i) => ({ value: String(i + 1), label }))}
           {...field('levels')}
         />
         <Input type="number" min={0} label="Budget maximal (Ar)" {...field('budget')} />
@@ -131,7 +129,6 @@ export function Catalogue() {
             size="sm"
             onClick={() => {
               set(empty)
-              show(6)
             }}
           >
             Effacer les filtres
@@ -157,7 +154,7 @@ export function Catalogue() {
         </div>
       )}
       <div className="grid gap-x-6 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">
-        {visible.slice(0, limit).map((p) => (
+        {visible.map((p) => (
           <article key={p.name} className="model-plate relative flex min-w-0 flex-col">
             <div className="relative">
               <img
@@ -165,17 +162,17 @@ export function Catalogue() {
                 width="720"
                 height="480"
                 className="rounded-card w-full"
-                src={'/maisons/' + String(plans.indexOf(p)) + '.webp'}
+                src={'/maisons/' + p.name + '.webp'}
                 alt=""
               />
-              <span className="model-badge">{levelsLabel(p.levels)}</span>
+              <span className="model-badge">{singleStorey(p) ? 'RDC uniquement' : 'RDC à R+3'}</span>
             </div>
             <div className="mt-3 flex items-center gap-3">
               <Footprint plan={p} />
               <div>
                 <h3>{p.style}</h3>
                 <p className="text-label-2 mt-1 text-sm">
-                  {p.beds} chambre{p.beds > 1 ? 's' : ''}
+                  {p.surface} m² · {p.beds} chambre{p.beds > 1 ? 's' : ''}
                 </p>
               </div>
             </div>
@@ -187,9 +184,7 @@ export function Catalogue() {
                 Personnaliser <span className="sr-only">{p.style}</span>
                 <ArrowUpRight size={17} aria-hidden="true" />
               </Link>
-              {p.construction_type === 'bois' ? (
-                <span className="text-label-2 text-footnote">Murs à préciser</span>
-              ) : prices[p.name] !== undefined ? (
+              {prices[p.name] !== undefined ? (
                 <strong role="status" className="tabular-nums">
                   {formatAr(prices[p.name])}
                 </strong>
@@ -214,13 +209,6 @@ export function Catalogue() {
           </article>
         ))}
       </div>
-      {visible.length > limit && (
-        <div className="mt-8 text-center">
-          <Button variant="secondary" onClick={() => show(limit + 6)}>
-            Voir {Math.min(6, visible.length - limit)} autres maisons
-          </Button>
-        </div>
-      )}
     </section>
   )
 }

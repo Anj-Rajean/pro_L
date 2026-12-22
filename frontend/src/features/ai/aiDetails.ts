@@ -244,8 +244,8 @@ export function v2ValuesFromQuery(catalog: AiCatalog, params: URLSearchParams): 
 }
 
 /** Encode les variables v2 pour les liens entre simulation classique et avancée. */
-export function v2QueryString(values: V2Values): string {
-  return new URLSearchParams(values).toString()
+export function v2QueryString(values: V2Values, model: string): string {
+  return new URLSearchParams({ ...values, modele: model }).toString()
 }
 
 function validV2Value(catalog: AiCatalog, field: string, value: string): boolean {

@@ -1,13 +1,16 @@
 import { Link } from 'react-router'
-import { ArrowUpRight } from 'lucide-react'
-import { Highlands } from '@/components/house-illustration/Highlands'
-import { useInView, useSequence } from '../hooks/useInView'
+import { ArrowUpRight, ChevronLeft, ChevronRight } from 'lucide-react'
+import { useState } from 'react'
+import { plans, preset, selectedPlan } from '../../architecture/models'
+import { RecordHouse } from '../../architecture/RecordHouse'
 import { Cta } from './ui'
 
-const BUILD = [0, 130, 300, 510, 690, 850] as const
 export function HeroSection() {
-  const [figure, visible] = useInView<HTMLElement>('0px', 0.2)
-  const step = useSequence(visible, BUILD)
+  const [plan, setPlan] = useState(() => selectedPlan('Imerina'))
+  function step(delta: number) {
+    const next = plans[(plans.indexOf(plan) + delta + plans.length) % plans.length]
+    if (next) setPlan(next)
+  }
   return (
     <section id="accueil" data-spy="" aria-labelledby="accueil-titre" className="atelier-hero">
       <div className="atelier-spread">
@@ -30,13 +33,30 @@ export function HeroSection() {
           </div>
           <p className="text-footnote text-label-2 mt-4">Simulation accessible sans création de compte.</p>
         </div>
-        <figure ref={figure}>
-          <Highlands stage={step} />
+        <figure className="min-w-0">
+          <RecordHouse record={{ ...preset(plan, 'Analamanga'), house_model: plan.name }} />
           <figcaption>
-            <Link to="/simulation?modele=Imerina">
+            <Link to={`/simulation?modele=${plan.name}`}>
               Adapter cette maison <ArrowUpRight size={16} aria-hidden="true" />
             </Link>
-            <span className="ml-auto">Tradition malgache</span>
+            <div className="ml-auto flex gap-2">
+              <button
+                type="button"
+                className="border-separator hover:bg-surface-2 grid size-11 place-items-center rounded-full border"
+                aria-label="Maison précédente"
+                onClick={() => step(-1)}
+              >
+                <ChevronLeft size={18} />
+              </button>
+              <button
+                type="button"
+                className="border-separator hover:bg-surface-2 grid size-11 place-items-center rounded-full border"
+                aria-label="Maison suivante"
+                onClick={() => step(1)}
+              >
+                <ChevronRight size={18} />
+              </button>
+            </div>
           </figcaption>
         </figure>
       </div>

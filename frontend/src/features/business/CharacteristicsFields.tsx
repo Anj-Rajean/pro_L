@@ -1,3 +1,5 @@
+import { plans, selectedPlan, singleStorey } from '../architecture/models'
+import { levelOptions } from '../architecture/area'
 import type { FieldErrors, UseFormRegister } from 'react-hook-form'
 
 import { Input } from '@/components/ui/Input'
@@ -12,14 +14,21 @@ const REGIONS = MADAGASCAR_REGIONS.map((r) => ({ value: r, label: r }))
 /** Champs de CaracteristiqueConstruction, partagés par la simulation et la demande. */
 export function CharacteristicsFields<T extends CharacteristicsForm>({
   register,
+  model,
+  levels,
+  setLevels,
   errors,
   legacyMixed = false,
 }: {
   legacyMixed?: boolean
+  model: string | undefined
+  levels: number
+  setLevels: (levels: number) => void
   register: UseFormRegister<T>
   errors: FieldErrors<CharacteristicsForm>
 }) {
   const reg = register as unknown as UseFormRegister<CharacteristicsForm>
+  const compact = singleStorey(selectedPlan(model ?? null))
   return (
     <div className="grid gap-5 sm:grid-cols-3">
       <Input
@@ -34,12 +43,25 @@ export function CharacteristicsFields<T extends CharacteristicsForm>({
         error={errors.surface?.message}
         {...reg('surface', { valueAsNumber: true })}
       />
-      <Input
+      <Select
+        label="Type de maison"
+        placeholder="Selon les caractéristiques"
+        options={plans.map((p) => ({ label: p.style, value: p.name }))}
+        hint={compact ? 'RDC uniquement' : undefined}
+        error={errors.house_model?.message}
+        {...reg('house_model', {
+          setValueAs: (value: string) => value || undefined,
+          onChange: (event: { target: { value: string } }) => {
+            if (singleStorey(selectedPlan(event.target.value))) setLevels(1)
+          },
+        })}
+      />
+      <Select
         label="Nombre de niveaux"
-        type="number"
-        inputMode="numeric"
-        min={1}
-        max={5}
+        options={
+          levels === 5 ? [...levelOptions, { value: '5', label: 'R+4 (ancien dossier)' }] : levelOptions
+        }
+        disabled={compact}
         required
         error={errors.levels?.message}
         {...reg('levels', { valueAsNumber: true })}
