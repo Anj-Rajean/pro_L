@@ -2,8 +2,8 @@ import { Link } from 'react-router'
 
 import { RecordHouse } from '../architecture/RecordHouse'
 import { Avatar } from '@/components/ui/Avatar'
-import { MetricCard, MetricGrid } from '@/components/ui/MetricCard'
-import { SettingsSection } from '@/components/ui/Settings'
+import type { ReactNode } from 'react'
+import { cn } from '@/lib/cn'
 import { Alert } from '@/components/ui/States'
 import { formatDate, formatRelative, today as todayIso } from '@/lib/format'
 
@@ -15,7 +15,56 @@ import { ProtectedImage } from './ProtectedImage'
 import { StageTimeline } from './StageTimeline'
 import { useProjectContext } from './useProjectContext'
 
-const more = 'text-accent text-body inline-flex items-center font-semibold hover:underline max-md:min-h-11'
+const more = 'text-accent text-footnote inline-flex items-center font-medium hover:underline max-md:min-h-11'
+
+function OverviewSection({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="bg-surface border-separator rounded-card min-w-0 border p-5 sm:p-6">
+      <h2 className="text-headline mb-4 font-semibold tracking-tight">{title}</h2>
+      {children}
+    </section>
+  )
+}
+
+function ProjectMetric({
+  label,
+  value,
+  to,
+  danger,
+}: {
+  label: string
+  value: ReactNode
+  to?: string
+  danger?: boolean
+}) {
+  const content = (
+    <>
+      <span className="text-footnote text-label-2 wrap-anywhere">{label}</span>
+      <span
+        className={cn(
+          'text-headline sm:text-title3 font-semibold tracking-tight wrap-anywhere tabular-nums',
+          danger && 'text-danger',
+        )}
+      >
+        {value}
+      </span>
+    </>
+  )
+  const style = 'flex min-w-0 flex-col justify-between gap-1 px-3 py-4 sm:px-5'
+  return to ? (
+    <Link
+      to={to}
+      className={cn(
+        style,
+        'hover:bg-surface-2 hover:text-accent transition-colors focus-visible:-outline-offset-4',
+      )}
+    >
+      {content}
+    </Link>
+  ) : (
+    <div className={style}>{content}</div>
+  )
+}
 
 export function ProjectOverviewPage() {
   const project = useProjectContext()
@@ -25,44 +74,56 @@ export function ProjectOverviewPage() {
   const base = `/projets/${project.id}`
   const { engineer } = project
   return (
-    <div className="flex flex-col gap-8">
-      <MetricGrid label="Chiffres clés du projet">
-        <MetricCard
-          label="Budget du devis"
-          value={formatAr(project.budget)}
-          to={`/devis/${project.quote_id}`}
-        />
-        <MetricCard
-          label={project.actual_start_date ? 'Début des travaux' : 'Début prévu'}
-          value={formatDate(project.actual_start_date ?? project.start_date)}
-        />
-        <MetricCard
-          label={project.actual_end_date ? 'Fin réelle' : 'Fin prévue'}
-          value={formatDate(project.actual_end_date ?? project.planned_end_date)}
-        />
-        <MetricCard
-          label="Tâches en retard"
-          value={project.late_tasks}
-          danger={project.late_tasks > 0}
-          to={`${base}/planning`}
-        />
-        <MetricCard
-          label="Tâches terminées"
-          value={
-            project.tasks.filter((t) => !t.archive_reason && !t.has_children && t.status === 'terminee')
-              .length
-          }
-          to={base + '/planning'}
-        />
-        {project.can_manage && (
-          <MetricCard label="Affectations" value={project.labor?.length ?? 0} to={base + '/ouvriers'} />
-        )}
-        <MetricCard
-          label="Réserves à vérifier"
-          value={project.handover?.reserves.filter((r) => r.status !== 'verified').length ?? '—'}
-          to={base + '/reception'}
-        />
-      </MetricGrid>
+    <div className="flex flex-col gap-5">
+      <section
+        aria-label="Chiffres clés du projet"
+        className="bg-surface rounded-card border-separator overflow-hidden border"
+      >
+        <div className="grid grid-cols-2 sm:grid-cols-3 max-sm:[&>a]:col-span-full">
+          <ProjectMetric
+            label="Budget du devis"
+            value={formatAr(project.budget)}
+            to={`/devis/${project.quote_id}`}
+          />
+          <ProjectMetric
+            label={project.actual_start_date ? 'Début des travaux' : 'Début prévu'}
+            value={formatDate(project.actual_start_date ?? project.start_date)}
+          />
+          <ProjectMetric
+            label={project.actual_end_date ? 'Fin réelle' : 'Fin prévue'}
+            value={formatDate(project.actual_end_date ?? project.planned_end_date)}
+          />
+        </div>
+        <div
+          className={cn(
+            'border-separator grid border-t',
+            project.can_manage ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3',
+          )}
+        >
+          <ProjectMetric
+            label="Tâches en retard"
+            value={project.late_tasks}
+            danger={project.late_tasks > 0}
+            to={`${base}/planning`}
+          />
+          <ProjectMetric
+            label="Tâches terminées"
+            value={
+              project.tasks.filter((t) => !t.archive_reason && !t.has_children && t.status === 'terminee')
+                .length
+            }
+            to={base + '/planning'}
+          />
+          {project.can_manage && (
+            <ProjectMetric label="Affectations" value={project.labor?.length ?? 0} to={base + '/ouvriers'} />
+          )}
+          <ProjectMetric
+            label="Réserves à vérifier"
+            value={project.handover?.reserves.filter((r) => r.status !== 'verified').length ?? '—'}
+            to={base + '/reception'}
+          />
+        </div>
+      </section>
       {project.warnings.length ? (
         <Alert tone="warning" title="Points d’attention">
           <ul className="list-disc pl-5">
@@ -72,15 +133,15 @@ export function ProjectOverviewPage() {
           </ul>
         </Alert>
       ) : null}
-      <div className="grid items-start gap-8 lg:grid-cols-3">
-        <div className="flex min-w-0 flex-col gap-8 lg:col-span-2">
-          <SettingsSection padded title="Avancement">
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.65fr)_minmax(18rem,1fr)]">
+        <div className="flex min-w-0 flex-col gap-5">
+          <OverviewSection title="Avancement">
             <div className="flex flex-col gap-6">
-              <div className="flex items-center gap-3">
-                <ProgressBar value={project.progress} label="Avancement global du projet" />
-                <span className="text-title3 shrink-0 font-semibold tabular-nums">
+              <div className="flex items-center gap-5">
+                <span className="text-title1 shrink-0 font-semibold tracking-tight tabular-nums">
                   {project.progress_available === false ? 'À planifier' : formatPercent(project.progress)}
                 </span>
+                <ProgressBar value={project.progress} label="Avancement global du projet" />
               </div>
               {project.stages.length ? (
                 <StageTimeline project={project} />
@@ -91,8 +152,8 @@ export function ProjectOverviewPage() {
                 Voir le planning complet
               </Link>
             </div>
-          </SettingsSection>
-          <SettingsSection padded title="Dernières photos">
+          </OverviewSection>
+          <OverviewSection title="Dernières photos">
             {photos.isError ? (
               <p className="text-body text-label-2">Les photos n’ont pas pu être chargées.</p>
             ) : latest.length ? (
@@ -117,27 +178,27 @@ export function ProjectOverviewPage() {
                 {photos.isPending ? 'Chargement des photos…' : 'Aucune photo pour le moment.'}
               </p>
             )}
-          </SettingsSection>
+          </OverviewSection>
         </div>
-        <div className="flex min-w-0 flex-col gap-8">
-          <SettingsSection padded title="La maison">
+        <div className="flex min-w-0 flex-col gap-5">
+          <OverviewSection title="La maison">
             <RecordHouse record={project} />
-          </SettingsSection>
-          <SettingsSection title="Prochains jalons">
+          </OverviewSection>
+          <OverviewSection title="Prochains jalons">
             {milestones.length ? (
               <ul className="divide-separator divide-y">
                 {milestones.map((m) => (
-                  <li key={m.id} className="px-4 py-3 sm:px-5">
+                  <li key={m.id} className="py-3 first:pt-0 last:pb-0">
                     <span className="text-body block font-semibold break-words">{m.name}</span>
                     <span className="text-footnote text-label-2">{formatDate(m.start_date)}</span>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="text-body text-label-2 p-4 sm:px-5">Aucun jalon à venir.</p>
+              <p className="text-body text-label-2">Aucun jalon à venir.</p>
             )}
-          </SettingsSection>
-          <SettingsSection padded title="Ingénieur responsable">
+          </OverviewSection>
+          <OverviewSection title="Ingénieur responsable">
             <div className="flex items-center gap-3">
               <Avatar firstName={engineer.first_name} lastName={engineer.last_name} />
               <div className="min-w-0">
@@ -152,8 +213,8 @@ export function ProjectOverviewPage() {
                 </a>
               </div>
             </div>
-          </SettingsSection>
-          <SettingsSection padded title="Dossier">
+          </OverviewSection>
+          <OverviewSection title="Dossier">
             <ul className="flex flex-col gap-2">
               <li>
                 <Link to={`/demandes/${project.request_id}`} className={more}>
@@ -169,7 +230,7 @@ export function ProjectOverviewPage() {
                 Dernière mise à jour {formatRelative(project.last_activity_at)}
               </li>
             </ul>
-          </SettingsSection>
+          </OverviewSection>
         </div>
       </div>
     </div>

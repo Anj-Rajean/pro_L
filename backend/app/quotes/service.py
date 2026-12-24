@@ -645,7 +645,7 @@ def update_quote_settings(
         insert(QuoteSettings)
         .values(id=1, default_tax_rate=body.default_tax_rate)
         .on_conflict_do_update(
-            index_elements=["id"], set_={"default_tax_rate": body.default_tax_rate}
+            index_elements=["id"], set_={QuoteSettings.default_tax_rate: body.default_tax_rate}
         )
     )
     audit.record(

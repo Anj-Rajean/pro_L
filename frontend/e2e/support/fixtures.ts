@@ -99,4 +99,8 @@ export async function loginAdmin(page: Page) {
 export async function logout(page: Page) {
   await page.getByRole('button', { name: 'Menu du profil' }).click()
   await page.getByRole('menuitem', { name: 'Se déconnecter' }).click()
+  await page
+    .getByRole('dialog', { name: 'Se déconnecter ?' })
+    .getByRole('button', { name: 'Se déconnecter' })
+    .click()
 }

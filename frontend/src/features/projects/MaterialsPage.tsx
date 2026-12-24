@@ -63,6 +63,7 @@ export function MaterialDialog({
       ? { path: `/projects/${project.id}/materials/${material.id}`, method: 'PUT', body }
       : { path: `/projects/${project.id}/materials`, method: 'POST', body },
   )
+  const recorded = !!material?.used_quantity
   const e = formState.errors
   const submit = handleSubmit(async (v) => {
     setGeneral(null)
@@ -93,10 +94,11 @@ export function MaterialDialog({
     >
       <form id="material-form" onSubmit={(ev) => void submit(ev)} noValidate className="flex flex-col gap-4">
         {general ? <Alert>{general}</Alert> : null}
+        {recorded && <p className="text-footnote text-label-2">Consommation enregistrée · {material?.used_quantity} {material?.unit}. Le tarif reste fixe. Ajoutez une ligne en cas de changement de prix.</p>}
         <div className="grid gap-4 sm:grid-cols-2">
-          <Input label="Matériau" required error={e.name?.message} {...register('name')} />
+          <Input readOnly={recorded} label="Matériau" required error={e.name?.message} {...register('name')} />
           <Input
-            label="Unité"
+            readOnly={recorded} label="Unité"
             required
             placeholder="sac, m³, kg…"
             error={e.unit?.message}
@@ -110,21 +112,21 @@ export function MaterialDialog({
             {...register('planned_quantity', { valueAsNumber: true })}
           />
           <Input
-            label="Quantité utilisée"
+            label="Quantité utilisée" min={material?.used_quantity??0}
             type="number"
             step="0.001"
             error={e.used_quantity?.message}
             {...register('used_quantity', { valueAsNumber: true })}
           />
           <Input
-            label="Prix unitaire (Ar)"
+            readOnly={recorded} label="Prix unitaire (Ar)"
             type="number"
             step="0.01"
             error={e.unit_price?.message}
             {...register('unit_price', { valueAsNumber: true })}
           />
           <Select
-            label="Tâche concernée"
+            disabled={recorded} label="Tâche concernée"
             options={project.tasks.map((t) => ({ value: t.id, label: t.name }))}
             placeholder="Tout le projet"
             error={e.task_id?.message}

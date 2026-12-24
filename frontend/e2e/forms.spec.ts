@@ -37,9 +37,7 @@ for (const [route, count] of [
   })
 }
 
-test('demande : un débutant peut corriger les dix erreurs sans quitter la première étape', async ({
-  page,
-}) => {
+test('demande : un débutant peut corriger ses erreurs sans quitter la première étape', async ({ page }) => {
   const email = uniqueEmail('client.form')
   await registerClient(page, email)
   await fillLogin(page, email, PASSWORD)
@@ -53,16 +51,28 @@ test('demande : un débutant peut corriger les dix erreurs sans quitter la premi
     title: ['   ', 'Maison test'],
     description: ['court', 'Maison familiale de plain-pied avec trois chambres.'],
     address: [' ', 'Lot test'],
-    city: [' ', 'Antananarivo'],
+
     land_area: ['-1', '250'],
     budget: ['-1', '150000000'],
-    desired_start: ['2001-01-01', ''],
-    surface: ['-12', '110'],
-    levels: ['1.5', '1'],
+
     rooms: ['0', '5'],
   } as const
+  const city = form.getByLabel('Ville', { exact: true })
+  await expect(city).toHaveAttribute('aria-invalid', 'true')
+  await city.selectOption('other')
+  await form.getByLabel('Autre ville').fill(' ')
+  await expect(form.getByLabel('Année de démarrage').locator('option[value="2001"]')).toHaveCount(0)
+  const levels = form.getByLabel('Nombre de niveaux')
+  await expect(levels.locator('option[value="1.5"]')).toHaveCount(0)
+  await levels.selectOption('1')
+  const area = form.getByLabel(/Surface habitable par niveau/)
+  await area.fill('-12')
   for (const [key, [value]] of Object.entries(values)) await form.locator(`[name="${key}"]`).fill(value)
   await next.click()
+  await expect(form.getByLabel('Autre ville')).toHaveAttribute('aria-invalid', 'true')
+  await city.selectOption('Antananarivo')
+  await expect(area).toHaveAttribute('aria-invalid', 'true')
+  await area.fill('110')
   for (const [key, [, correction]] of Object.entries(values)) {
     const input = form.locator(`[name="${key}"]`)
     await expect(input).toHaveAttribute('aria-invalid', 'true')

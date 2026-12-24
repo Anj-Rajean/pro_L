@@ -1,5 +1,5 @@
 import { ChevronDown } from 'lucide-react'
-import { forwardRef, type SelectHTMLAttributes } from 'react'
+import { forwardRef, type ReactNode, type SelectHTMLAttributes } from 'react'
 
 import { cn } from '@/lib/cn'
 
@@ -17,10 +17,12 @@ export interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
   hint?: React.ReactNode
   placeholder?: string
   hideLabel?: boolean
+  action?: ReactNode
+  below?: ReactNode
 }
 
 export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select(
-  { label, options, error, hint, placeholder, required, className, hideLabel, ...rest },
+  { label, options, error, hint, placeholder, required, className, hideLabel, action, below, ...rest },
   ref,
 ) {
   return (
@@ -31,6 +33,8 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
       required={required}
       className={className}
       hideLabel={hideLabel}
+      action={action}
+      below={below}
     >
       {(field) => (
         <div className="relative">

@@ -5,7 +5,7 @@ import { PageSkeleton } from '@/components/ui/Skeleton'
 import { ErrorState } from '@/components/ui/States'
 import { useToast } from '@/components/ui/Toast'
 
-import { keys, useApiMutation, useDemand } from '../business/queries'
+import { keys, useApiMutation, useDemand, useSimulation } from '../business/queries'
 import type { DemandDetail } from '../business/types'
 import type { DemandFormInput } from './demandSchema'
 import { DemandForm } from './DemandForm'
@@ -13,13 +13,14 @@ import { DemandForm } from './DemandForm'
 export function EditDemandPage() {
   const { id = '' } = useParams()
   const query = useDemand(id)
+  const simulation = useSimulation(query.data?.simulation_id ?? '')
   const navigate = useNavigate()
   const { notify } = useToast()
   const update = useApiMutation<DemandDetail, Record<string, unknown>>(
     (body) => ({ path: `/demands/${id}`, method: 'PUT', body }),
     { setData: (d) => keys.demand(d.id), invalidate: [keys.demandLists] },
   )
-  if (query.isPending) return <PageSkeleton />
+  if (query.isPending || simulation.isLoading) return <PageSkeleton />
   if (query.isError) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />
   const d = query.data
   if (!d.can_edit) return <Navigate to={`/demandes/${d.id}`} replace />
@@ -48,6 +49,7 @@ export function EditDemandPage() {
       />
       <Card>
         <DemandForm
+          linkedSimulation={simulation.data}
           defaults={defaults}
           submitLabel="Enregistrer"
           onSubmit={async (payload) => {

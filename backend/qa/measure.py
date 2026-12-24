@@ -173,9 +173,9 @@ def concurrency(base: str) -> dict[str, Any]:
             ]
         )
     )
-    pid = db.scalar(text("SELECT id FROM projects WHERE request_id = :r"), {"r": first})
+    pid = db.scalar(text("SELECT id FROM projets WHERE id_demande = :r"), {"r": first})
     out["projets créés"] = db.scalar(
-        text("SELECT count(*) FROM projects WHERE request_id = :r"), {"r": first}
+        text("SELECT count(*) FROM projets WHERE id_demande = :r"), {"r": first}
     )
     post(f"/projects/{pid}", eng, {"name": "QA", "start_date": clock.today().isoformat()}, "PUT")
     stage = post(f"/projects/{pid}/stages", eng, {"name": "S"}).json()["stages"][0]["id"]
@@ -202,7 +202,9 @@ def concurrency(base: str) -> dict[str, Any]:
         )
     )
     rows = db.execute(
-        text("SELECT previous_progress, progress FROM progress_updates WHERE task_id = :t"),
+        text(
+            "SELECT avancement_precedent, avancement FROM mises_a_jour_avancement WHERE id_tache = :t"
+        ),
         {"t": a},
     ).all()
     # Chaque valeur enregistrée sert de départ à une seule autre : sinon une saisie est périmée.
@@ -271,8 +273,8 @@ def main() -> int:
         print("Refusé : base QA exigée.", file=sys.stderr)
         return 2
     with get_sessionmaker()() as db:
-        pid = db.scalar(text("SELECT id FROM projects ORDER BY number LIMIT 1"))
-        did = db.scalar(text("SELECT id FROM construction_requests ORDER BY number LIMIT 1"))
+        pid = db.scalar(text("SELECT id FROM projets ORDER BY numero LIMIT 1"))
+        did = db.scalar(text("SELECT id FROM demandes_construction ORDER BY numero LIMIT 1"))
     report: dict[str, Any] = {}
     if args.only in (None, "sql"):
         report["sql"] = sql_counts(

@@ -1,5 +1,6 @@
 import {
   AI_DEFAULT_REGION,
+  COMMON_ROOMS,
   V2_FIELDS,
   applyV2Query,
   suggestedBedrooms,
@@ -87,7 +88,7 @@ export function classicSimulationInput(catalog: AiCatalog, values: V2Values) {
     surface,
     levels: Number(payload.nb_niveaux),
     // Ne compter les deux pièces supplémentaires que dans la limite classique de 4 m² par pièce.
-    rooms: Math.min(Math.floor(surface / 4), Number(payload.nb_chambres) + 2),
+    rooms: Math.min(Math.floor(surface / 4), Number(payload.nb_chambres) + COMMON_ROOMS),
     construction_type: V2_WALL_TO_CLASSIC[wall] ?? 'maconnerie_briques',
     roof_type: V2_ROOF_TO_CLASSIC[roof] ?? 'tole',
     finish_level: typeof payload.standing === 'string' ? payload.standing : 'standard',

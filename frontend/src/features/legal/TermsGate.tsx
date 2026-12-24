@@ -2,11 +2,11 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router'
 
+import { LogoutDialog } from '@/components/layout/LogoutDialog'
 import { Button } from '@/components/ui/Button'
 import { Dialog } from '@/components/ui/Dialog'
 import { Alert } from '@/components/ui/States'
 import { api } from '@/lib/api'
-import { useAuth } from '@/lib/auth'
 import { formatDate } from '@/lib/format'
 import { errorMessage } from '@/lib/forms'
 
@@ -16,7 +16,7 @@ import { legalKeys, useLegalStatus } from './queries'
 import type { Acceptance, PendingDocument } from './types'
 
 function UpdateDialog({ document, onReadOnly }: { document: PendingDocument; onReadOnly: () => void }) {
-  const { logout } = useAuth()
+  const [confirming, setConfirming] = useState(false)
   const queryClient = useQueryClient()
   const accept = useMutation({
     mutationFn: () =>
@@ -44,9 +44,10 @@ function UpdateDialog({ document, onReadOnly }: { document: PendingDocument; onR
       description={`Version ${document.version}, en vigueur depuis le ${formatDate(document.effective_at)}`}
       footer={
         <>
-          <Button variant="secondary" disabled={accept.isPending} onClick={() => void logout()}>
+          <Button variant="secondary" disabled={accept.isPending} onClick={() => setConfirming(true)}>
             Refuser et se déconnecter
           </Button>
+          {confirming && <LogoutDialog onClose={() => setConfirming(false)} />}
           <Button loading={accept.isPending} onClick={() => accept.mutate()}>
             Accepter et continuer
           </Button>

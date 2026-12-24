@@ -155,9 +155,9 @@ class TestLifecycle:
         )
         err(desk.try_publish(edited), 409, "already_published")
         for sql in (
-            "UPDATE legal_document_versions SET content = 'x' WHERE id = :id",
-            "UPDATE legal_document_versions SET status = 'DRAFT' WHERE id = :id",
-            "DELETE FROM legal_document_versions WHERE id = :id",
+            "UPDATE versions_documents_juridiques SET contenu = 'x' WHERE id = :id",
+            "UPDATE versions_documents_juridiques SET statut = 'DRAFT' WHERE id = :id",
+            "DELETE FROM versions_documents_juridiques WHERE id = :id",
         ):
             with pytest.raises(DBAPIError, match="publiée"), db.begin_nested():
                 db.execute(text(sql), {"id": first["id"]})
@@ -465,8 +465,8 @@ class TestAcceptance:
         body = {"version_id": version["id"]}
         ok(client.post(f"{ME}/legal/acceptances", json=body, headers=actors.client))
         for sql in (
-            "UPDATE user_legal_acceptances SET accepted_at = now()",
-            "DELETE FROM user_legal_acceptances",
+            "UPDATE acceptations_juridiques_utilisateurs SET date_acceptation = now()",
+            "DELETE FROM acceptations_juridiques_utilisateurs",
         ):
             with pytest.raises(DBAPIError, match="ajout seul"), db.begin_nested():
                 db.execute(text(sql))
@@ -587,12 +587,13 @@ def shared_document(engine: Engine) -> Iterator[uuid.UUID]:
         document_id = document.id
     yield document_id
     with engine.begin() as conn:
-        conn.execute(text("ALTER TABLE legal_document_versions DISABLE TRIGGER USER"))
+        conn.execute(text("ALTER TABLE versions_documents_juridiques DISABLE TRIGGER USER"))
         conn.execute(
-            text("DELETE FROM legal_document_versions WHERE document_id = :d"), {"d": document_id}
+            text("DELETE FROM versions_documents_juridiques WHERE id_document = :d"),
+            {"d": document_id},
         )
-        conn.execute(text("ALTER TABLE legal_document_versions ENABLE TRIGGER USER"))
-        conn.execute(text("DELETE FROM legal_documents WHERE id = :d"), {"d": document_id})
+        conn.execute(text("ALTER TABLE versions_documents_juridiques ENABLE TRIGGER USER"))
+        conn.execute(text("DELETE FROM documents_juridiques WHERE id = :d"), {"d": document_id})
 
 
 def test_concurrent_publications(engine: Engine, shared_document: uuid.UUID) -> None:

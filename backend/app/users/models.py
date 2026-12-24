@@ -26,45 +26,53 @@ AVAILABILITIES = ("available", "busy", "unavailable")
 
 
 class User(UUIDPrimaryKey, Timestamps, Base):
-    __tablename__ = "users"
+    __tablename__ = "utilisateurs"
     __table_args__ = (
         CheckConstraint(
-            "status IN ('pending_verification', 'active', 'suspended', 'deactivated')",
+            "statut IN ('pending_verification', 'active', 'suspended', 'deactivated')",
             name="status_valid",
         ),
-        CheckConstraint("email = lower(email) AND email = btrim(email)", name="email_normalized"),
-        CheckConstraint("char_length(first_name) BETWEEN 1 AND 80", name="first_name_length"),
-        CheckConstraint("char_length(last_name) BETWEEN 1 AND 80", name="last_name_length"),
-        CheckConstraint(r"phone IS NULL OR phone ~ '^\+[1-9][0-9]{6,14}$'", name="phone_e164"),
         CheckConstraint(
-            "(status = 'deactivated') = (deleted_at IS NOT NULL)", name="deleted_consistent"
+            "courriel = lower(courriel) AND courriel = btrim(courriel)", name="email_normalized"
+        ),
+        CheckConstraint("char_length(prenom) BETWEEN 1 AND 80", name="first_name_length"),
+        CheckConstraint("char_length(nom) BETWEEN 1 AND 80", name="last_name_length"),
+        CheckConstraint(
+            r"telephone IS NULL OR telephone ~ '^\+[1-9][0-9]{6,14}$'", name="phone_e164"
         ),
         CheckConstraint(
-            "anonymized_at IS NULL OR status = 'deactivated'", name="anonymized_deactivated"
+            "(statut = 'deactivated') = (date_suppression IS NOT NULL)", name="deleted_consistent"
         ),
-        Index("ix_users_role_status", "role_id", "status"),
-        Index("ix_users_created_at", "created_at"),
+        CheckConstraint(
+            "date_anonymisation IS NULL OR statut = 'deactivated'", name="anonymized_deactivated"
+        ),
+        Index("ix_users_role_status", "id_role", "statut"),
+        Index("ix_users_created_at", "date_creation"),
     )
 
-    email: Mapped[str] = mapped_column(String(254), unique=True, nullable=False)
-    email_verified_at: Mapped[datetime | None]
-    password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
-    first_name: Mapped[str] = mapped_column(String(80), nullable=False)
-    last_name: Mapped[str] = mapped_column(String(80), nullable=False)
-    phone: Mapped[str | None] = mapped_column(String(16))
-    avatar_key: Mapped[str | None] = mapped_column(String(80))
+    email: Mapped[str] = mapped_column("courriel", String(254), unique=True, nullable=False)
+    email_verified_at: Mapped[datetime | None] = mapped_column("date_verification_courriel")
+    password_hash: Mapped[str] = mapped_column(
+        "empreinte_mot_de_passe", String(255), nullable=False
+    )
+    first_name: Mapped[str] = mapped_column("prenom", String(80), nullable=False)
+    last_name: Mapped[str] = mapped_column("nom", String(80), nullable=False)
+    phone: Mapped[str | None] = mapped_column("telephone", String(16))
+    avatar_key: Mapped[str | None] = mapped_column("cle_avatar", String(80))
     role_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("roles.id", ondelete="RESTRICT"), nullable=False
+        "id_role", ForeignKey("roles.id", ondelete="RESTRICT"), nullable=False
     )
     status: Mapped[str] = mapped_column(
-        String(24), nullable=False, server_default="pending_verification"
+        "statut", String(24), nullable=False, server_default="pending_verification"
     )
-    terms_accepted_at: Mapped[datetime | None]
-    last_login_at: Mapped[datetime | None]
-    password_changed_at: Mapped[datetime] = mapped_column(server_default=func.now())
-    deleted_at: Mapped[datetime | None]
+    terms_accepted_at: Mapped[datetime | None] = mapped_column("date_acceptation_conditions")
+    last_login_at: Mapped[datetime | None] = mapped_column("date_derniere_connexion")
+    password_changed_at: Mapped[datetime] = mapped_column(
+        "date_modification_mot_de_passe", server_default=func.now()
+    )
+    deleted_at: Mapped[datetime | None] = mapped_column("date_suppression")
     # Données personnelles effacées (suppression du compte) : irréversible.
-    anonymized_at: Mapped[datetime | None]
+    anonymized_at: Mapped[datetime | None] = mapped_column("date_anonymisation")
 
     role: Mapped[Role] = relationship(lazy="joined")
     client_profile: Mapped[ClientProfile | None] = relationship(
@@ -102,73 +110,77 @@ class User(UUIDPrimaryKey, Timestamps, Base):
 
 
 class ClientProfile(Base):
-    __tablename__ = "client_profiles"
+    __tablename__ = "profils_clients"
     __table_args__ = (
-        CheckConstraint(r"postal_code IS NULL OR postal_code ~ '^[0-9]{3}$'", name="postal_code"),
+        CheckConstraint(r"code_postal IS NULL OR code_postal ~ '^[0-9]{3}$'", name="postal_code"),
     )
 
     user_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+        "id_utilisateur", ForeignKey("utilisateurs.id", ondelete="CASCADE"), primary_key=True
     )
-    address: Mapped[str | None] = mapped_column(String(255))
-    city: Mapped[str | None] = mapped_column(String(100))
+    address: Mapped[str | None] = mapped_column("adresse", String(255))
+    city: Mapped[str | None] = mapped_column("ville", String(100))
     region: Mapped[str | None] = mapped_column(String(60))
-    postal_code: Mapped[str | None] = mapped_column(String(3))
+    postal_code: Mapped[str | None] = mapped_column("code_postal", String(3))
 
     user: Mapped[User] = relationship(back_populates="client_profile")
 
 
 class EngineerProfile(Base):
-    __tablename__ = "engineer_profiles"
+    __tablename__ = "profils_ingenieurs"
     __table_args__ = (
-        CheckConstraint("years_experience BETWEEN 0 AND 60", name="years_experience_range"),
+        CheckConstraint("annees_experience BETWEEN 0 AND 60", name="years_experience_range"),
         CheckConstraint(
-            "verification_status IN ('pending', 'verified', 'rejected', 'suspended')",
+            "statut_verification IN ('pending', 'verified', 'rejected', 'suspended')",
             name="verification_valid",
         ),
-        CheckConstraint("capacity BETWEEN 1 AND 100", name="capacity_valid"),
+        CheckConstraint("capacite BETWEEN 1 AND 100", name="capacity_valid"),
         CheckConstraint(
-            "availability IN ('available', 'busy', 'unavailable')", name="availability_valid"
+            "disponibilite IN ('available', 'busy', 'unavailable')", name="availability_valid"
         ),
     )
 
     user_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+        "id_utilisateur", ForeignKey("utilisateurs.id", ondelete="CASCADE"), primary_key=True
     )
-    specialization: Mapped[str | None] = mapped_column(String(120))
+    specialization: Mapped[str | None] = mapped_column("specialisation", String(120))
     qualification: Mapped[str | None] = mapped_column(String(120))
-    years_experience: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
-    registration_number: Mapped[str | None] = mapped_column(String(50))
-    professional_address: Mapped[str | None] = mapped_column(String(255))
-    bio: Mapped[str | None] = mapped_column(Text)
+    years_experience: Mapped[int] = mapped_column(
+        "annees_experience", Integer, nullable=False, server_default="0"
+    )
+    registration_number: Mapped[str | None] = mapped_column("numero_inscription", String(50))
+    professional_address: Mapped[str | None] = mapped_column("adresse_professionnelle", String(255))
+    bio: Mapped[str | None] = mapped_column("biographie", Text)
     availability: Mapped[str] = mapped_column(
-        String(16), nullable=False, server_default="available"
+        "disponibilite", String(16), nullable=False, server_default="available"
     )
     verification_status: Mapped[str] = mapped_column(
-        String(16), nullable=False, server_default="pending"
+        "statut_verification", String(16), nullable=False, server_default="pending"
     )
-    verification_reason: Mapped[str | None] = mapped_column(Text)
-    submitted_at: Mapped[datetime | None]
-    verified_at: Mapped[datetime | None]
+    verification_reason: Mapped[str | None] = mapped_column("motif_verification", Text)
+    submitted_at: Mapped[datetime | None] = mapped_column("date_soumission")
+    verified_at: Mapped[datetime | None] = mapped_column("date_verification")
     verified_by: Mapped[uuid.UUID | None] = mapped_column(
-        ForeignKey("users.id", ondelete="SET NULL")
+        "verifie_par", ForeignKey("utilisateurs.id", ondelete="SET NULL")
     )
-    intervention_region: Mapped[str | None] = mapped_column(String(60))
-    capacity: Mapped[int] = mapped_column(Integer, nullable=False, server_default="5")
-    availability_note: Mapped[str | None] = mapped_column(String(500))
+    intervention_region: Mapped[str | None] = mapped_column("region_intervention", String(60))
+    capacity: Mapped[int] = mapped_column("capacite", Integer, nullable=False, server_default="5")
+    availability_note: Mapped[str | None] = mapped_column("note_disponibilite", String(500))
     user: Mapped[User] = relationship(back_populates="engineer_profile", foreign_keys=[user_id])
 
 
 class EngineerVerificationEvent(UUIDPrimaryKey, Base):
-    __tablename__ = "engineer_verification_events"
+    __tablename__ = "evenements_verification_ingenieurs"
 
     engineer_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+        "id_ingenieur", ForeignKey("utilisateurs.id", ondelete="CASCADE"), nullable=False
     )
-    actor_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
-    status: Mapped[str] = mapped_column(String(16), nullable=False)
-    reason: Mapped[str | None] = mapped_column(Text)
-    created_at: Mapped[datetime] = mapped_column(nullable=False)
+    actor_id: Mapped[uuid.UUID | None] = mapped_column(
+        "id_acteur", ForeignKey("utilisateurs.id", ondelete="SET NULL")
+    )
+    status: Mapped[str] = mapped_column("statut", String(16), nullable=False)
+    reason: Mapped[str | None] = mapped_column("motif", Text)
+    created_at: Mapped[datetime] = mapped_column("date_creation", nullable=False)
 
 
 class NotificationPreference(Base):
@@ -177,22 +189,22 @@ class NotificationPreference(Base):
     Les notifications de sécurité ne sont pas représentées ici : elles sont toujours envoyées.
     """
 
-    __tablename__ = "notification_preferences"
+    __tablename__ = "preferences_notifications"
 
     user_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+        "id_utilisateur", ForeignKey("utilisateurs.id", ondelete="CASCADE"), primary_key=True
     )
     demand_updates: Mapped[bool] = mapped_column(
-        Boolean, nullable=False, server_default=text("true")
+        "mises_a_jour_demandes", Boolean, nullable=False, server_default=text("true")
     )
     quote_updates: Mapped[bool] = mapped_column(
-        Boolean, nullable=False, server_default=text("true")
+        "mises_a_jour_devis", Boolean, nullable=False, server_default=text("true")
     )
     project_updates: Mapped[bool] = mapped_column(
-        Boolean, nullable=False, server_default=text("true")
+        "mises_a_jour_projets", Boolean, nullable=False, server_default=text("true")
     )
     product_news: Mapped[bool] = mapped_column(
-        Boolean, nullable=False, server_default=text("false")
+        "actualites_produit", Boolean, nullable=False, server_default=text("false")
     )
 
     user: Mapped[User] = relationship(back_populates="notification_preferences")

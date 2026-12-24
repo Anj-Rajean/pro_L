@@ -24,7 +24,7 @@ export function Segmented<T extends string>({
           onClick={() => onChange(option.value)}
           className={cn(
             'text-footnote flex min-h-8 items-center gap-1.5 rounded-full px-3.5 font-semibold max-md:min-h-10',
-            option.value === value ? 'bg-accent text-on-accent' : 'text-label-2 hover:text-label',
+            option.value === value ? 'bg-surface text-label shadow-sm' : 'text-label-2 hover:text-label',
           )}
         >
           {option.icon}

@@ -24,7 +24,7 @@ function Flyout({ id, entry, onClose }: { id: string; entry: NavEntry; onClose: 
               className={({ isActive: active }) =>
                 cn(
                   'text-body block rounded-2xl px-4 py-2.5 font-medium whitespace-nowrap',
-                  active ? 'bg-fill text-label font-semibold' : 'hover:bg-fill',
+                  active ? 'bg-accent-soft text-accent font-semibold' : 'hover:bg-fill',
                 )
               }
             >

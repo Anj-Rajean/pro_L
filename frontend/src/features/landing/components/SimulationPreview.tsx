@@ -90,7 +90,7 @@ export function SimulationPreview() {
     <Section
       id="simulation"
       title="Votre projet commence ici."
-      text="Explorez les possibilités de votre future maison grâce à une simulation adaptée à ses caractéristiques."
+      text="Indiquez les dimensions de votre maison pour estimer son coût et la durée des travaux."
     >
       <form
         ref={formRef}

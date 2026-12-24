@@ -23,7 +23,7 @@ import { includesAll } from '@/lib/text'
 import { useUrlParams } from '@/lib/useUrlParams'
 
 import { formatAr, formatPercent, PROJECT_STATUS } from '../business/labels'
-import { useProjects } from '../business/queries'
+import { useDemands, useProjects } from '../business/queries'
 import { ProgressBar, StatusBadge } from '../business/StatusBadge'
 import type { ProjectSummary } from '../business/types'
 import { ProjectCover } from './ProjectCover'
@@ -133,6 +133,9 @@ export function ProjectsPage() {
   )
   const [params, update] = useUrlParams()
   const isClient = user?.role_kind === 'CLIENT'
+  const canReadDemands = isClient && can('demands.read_own')
+  const demands = useDemands('', canReadDemands)
+  const hasDemands = canReadDemands && Boolean(demands.data?.length)
   const get = (key: string) => params.get(key) ?? ''
   const set = (key: string, value: string) =>
     update((next) => {
@@ -167,9 +170,9 @@ export function ProjectsPage() {
         title={isClient ? 'Mes projets' : 'Projets'}
         description="Suivez l’évolution de vos constructions, de la planification à la réception."
         actions={
-          can('demands.create') ? (
-            <Link to="/demandes/nouvelle" className={buttonClass('secondary')}>
-              Soumettre une nouvelle demande
+          can('demands.create') && !(canReadDemands && demands.isPending) ? (
+            <Link to={hasDemands ? '/demandes' : '/demandes/nouvelle'} className={buttonClass('secondary')}>
+              {hasDemands ? 'Voir mes demandes' : 'Soumettre une nouvelle demande'}
             </Link>
           ) : null
         }

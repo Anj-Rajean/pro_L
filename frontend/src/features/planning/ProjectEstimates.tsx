@@ -1,19 +1,16 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, History, Sparkles } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Checkbox } from '@/components/ui/Checkbox'
 import { Dialog } from '@/components/ui/Dialog'
 import { Input } from '@/components/ui/Input'
-import { Select } from '@/components/ui/Select'
-import { SettingsSection } from '@/components/ui/Settings'
+import { MetricCard, MetricGrid } from '@/components/ui/MetricCard'
 import { Alert, ErrorState } from '@/components/ui/States'
 import { PageSkeleton } from '@/components/ui/Skeleton'
 import { useToast } from '@/components/ui/Toast'
 import { api } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
-import { fold } from '@/lib/text'
 import { errorMessage } from '@/lib/forms'
 import { formatDate, formatDateTime } from '@/lib/format'
 import { formatNumber } from '../business/labels'
@@ -23,7 +20,9 @@ import { useAiCatalog } from '../ai/queries'
 import { AiMaterialsTable, AiNotices } from '../ai/AiResultParts'
 import type { AiTaskResult, AiStageResult } from '../ai/types'
 import { useProjectAction } from '../projects/useProjectAction'
-import { TaskTool, StageTool } from './EstimateForms'
+import { useEstimateEligibility, type EstimateTarget } from './estimateEligibility'
+import { buildStageParameters, buildTaskParameters } from './estimateInputs'
+import { taskActions } from './taskActions'
 import { estimateKey, useEstimateAccess, useEstimates } from './useEstimates'
 
 export interface ProjectEstimate {
@@ -44,80 +43,26 @@ export interface ProjectEstimate {
     materials?: { code: string; quantity: number }[]
   } | null
 }
-export type EstimateTarget = { kind: 'task' | 'stage'; id: string }
 /** Les résultats préparatoires restent dans le dossier de l’ingénieur ; le client voit les valeurs validées. */
-export function ProjectEstimatesSection({
-  project,
-  onOpen,
-}: {
-  project: ProjectDetail
-  onOpen: (target: EstimateTarget) => void
-}) {
-  if (!useEstimateAccess(project).readable) return null
-  return <EstimateHistory project={project} onOpen={onOpen} />
-}
-function EstimateHistory({
-  project,
-  onOpen,
-}: {
-  project: ProjectDetail
-  onOpen: (target: EstimateTarget) => void
-}) {
-  const q = useEstimates(project.id)
-  const { writable } = useEstimateAccess(project)
+export function ProjectEstimatesSection({ project }: { project: ProjectDetail }) {
+  const { readable } = useEstimateAccess(project)
+  const q = useEstimates(project.id, readable)
   const [review, setReview] = useState<ProjectEstimate | null>(null)
-  const [target, setTarget] = useState('')
-  const options = [
-    ...project.tasks
-      .filter((t) => !t.has_children && !t.archive_reason)
-      .map((t) => ({ value: `task:${t.id}`, label: `Tâche · ${t.name}` })),
-    ...project.stages.map((s) => ({ value: `stage:${s.id}`, label: `Étape · ${s.name}` })),
-  ]
+  if (!readable) return null
   return (
-    <SettingsSection
-      padded
-      title="Estimations des tâches et étapes"
-      description="Estimez la durée d’une étape ou les besoins en main-d’œuvre et en matériaux d’une tâche."
-    >
-      <div className="flex flex-col gap-4">
-        {writable && !options.length && (
-          <Alert tone="info">Ajoutez une étape ou une tâche pour préparer votre première estimation.</Alert>
-        )}
-        {writable && options.length > 0 ? (
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-            <Select
-              className="min-w-0 flex-1"
-              label="Tâche ou étape à estimer"
-              placeholder="Choisir dans ce projet"
-              options={options}
-              value={target}
-              onChange={(e) => setTarget(e.target.value)}
-            />
-            <Button
-              className="h-auto! min-h-11 py-2 whitespace-normal!"
-              icon={<Sparkles size={16} aria-hidden="true" />}
-              disabled={!target}
-              onClick={() => {
-                const [kind, id] = target.split(':')
-                if (id && (kind === 'task' || kind === 'stage')) onOpen({ kind, id })
-              }}
-            >
-              Estimer avec les modèles
-            </Button>
-          </div>
-        ) : null}
-        {q.isError ? <ErrorState error={q.error} onRetry={() => void q.refetch()} /> : null}
-        {q.isPending && <PageSkeleton />}
-        {q.data?.length === 0 && (
-          <p className="text-footnote text-label-2">Aucune estimation enregistrée pour ce projet.</p>
-        )}
-        {q.data?.length ? (
-          <div className="border-separator border-t pt-4">
-            <h3 className="text-body flex items-center gap-2 font-semibold">
-              <History className="text-accent size-4" aria-hidden="true" />
-              Historique des estimations ({q.data.length})
-            </h3>
-            <ul className="divide-separator mt-2 divide-y">
+    <>
+      <details className="bg-surface rounded-card border-separator shadow-card border px-5">
+        <summary className="text-body hover:text-accent cursor-pointer py-4 font-semibold tracking-tight transition-colors">
+          Historique des estimations{q.data ? ` (${q.data.length})` : ''}
+        </summary>
+        <div className="border-separator border-t py-3">
+          {q.isError ? <ErrorState error={q.error} onRetry={() => void q.refetch()} /> : null}
+          {q.isPending && <PageSkeleton />}
+          {q.data?.length === 0 && (
+            <p className="text-footnote text-label-2">Aucune estimation enregistrée pour ce projet.</p>
+          )}
+          {q.data?.length ? (
+            <ul className="divide-separator divide-y">
               {q.data.map((e) => (
                 <li
                   key={e.id}
@@ -144,13 +89,13 @@ function EstimateHistory({
                 </li>
               ))}
             </ul>
-          </div>
-        ) : null}
-      </div>
+          ) : null}
+        </div>
+      </details>
       {review ? (
         <ProjectEstimateDialog project={project} initial={review} onClose={() => setReview(null)} />
       ) : null}
-    </SettingsSection>
+    </>
   )
 }
 
@@ -172,177 +117,280 @@ function EstimateStatus({ estimate }: { estimate: ProjectEstimate }) {
   )
 }
 
+export type Draft = {
+  kind: 'task' | 'stage'
+  id?: string
+  name: string
+  stageId?: string
+  startDate?: string
+  workers?: number | null
+  target_quantity?: number | null
+  unit?: string | null
+}
+export type Calculation = { kind: Draft['kind']; parameters: Record<string, unknown> }
+
 export function ProjectEstimateDialog({
   project,
-  target,
   initial,
+  target,
   onClose,
 }: {
   project: ProjectDetail
-  target?: EstimateTarget
   initial?: ProjectEstimate
+  target?: EstimateTarget
   onClose: () => void
+}) {
+  const targetName =
+    initial?.target_name ??
+    (target
+      ? target.kind === 'task'
+        ? project.tasks.find((task) => task.id === target.id)?.name
+        : project.stages.find((stage) => stage.id === target.id)?.name
+      : undefined)
+  return (
+    <Dialog open onClose={onClose} title={`Estimation · ${targetName ?? 'Élément supprimé'}`} size="side">
+      <EstimateContent project={project} initial={initial} target={target} onClose={onClose} />
+    </Dialog>
+  )
+}
+
+export function EstimateContent({
+  project,
+  initial,
+  target,
+  onClose,
+  draft,
+  onPreview,
+  onBusy,
+}: {
+  project: ProjectDetail
+  initial?: ProjectEstimate | undefined
+  target?: EstimateTarget | undefined
+  onClose: () => void
+  draft?: Draft
+  onBusy?: (busy: boolean) => void
+  onPreview?: (body: Calculation | null, duration?: number) => void
 }) {
   const catalog = useAiCatalog()
   const demand = useDemand(project.request_id)
   const history = useEstimates(project.id)
   const qc = useQueryClient()
-  const access = useEstimateAccess(project)
+  const eligibility = useEstimateEligibility(project)
   const [record, setRecord] = useState<ProjectEstimate | null>(initial ?? null)
-  const [editing, setEditing] = useState(false)
-  const selected =
-    target ??
-    (initial
-      ? {
-          kind: initial.kind,
-          id: initial.kind === 'task' ? (initial.task_id ?? '') : (initial.stage_id ?? ''),
-        }
-      : undefined)
+  const [result, setResult] = useState<AiTaskResult | AiStageResult | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [attempt, setAttempt] = useState(0)
+  const selected: EstimateTarget | undefined =
+    (draft ? { kind: draft.kind, id: draft.id ?? '' } : undefined) ??
+    (target
+      ? { kind: target.kind, id: target.id }
+      : initial
+        ? {
+            kind: initial.kind,
+            id: initial.kind === 'task' ? (initial.task_id ?? '') : (initial.stage_id ?? ''),
+          }
+        : undefined)
   const task = project.tasks.find((t) => t.id === selected?.id)
-  const stage = project.stages.find((s) => s.id === (task?.stage_id ?? selected?.id))
+  const stage = project.stages.find((s) => s.id === (draft?.stageId ?? task?.stage_id ?? selected?.id))
   const selectedKind = selected?.kind
   const selectedId = selected?.id
   const latest = history.data?.find(
     (e) => e.kind === selectedKind && (selectedKind === 'task' ? e.task_id : e.stage_id) === selectedId,
   )
-  const remembered = record ?? latest
-  const defaults: Record<string, string> = {}
-  for (const [key, value] of Object.entries(remembered?.parameters ?? {}))
-    if (value !== null) defaults[key] = String(value)
-  const match = (options: Record<string, string> = {}, name = '') => {
-    const matches = Object.entries(options).filter(([, label]) =>
-      [label, label.split(/[(/]/)[0] ?? ''].some((part) => fold(part.trim()) === fold(name.trim())),
-    )
-    return matches.length === 1 ? matches[0]?.[0] : undefined
-  }
-  const stageCode = match(catalog.data?.stages, stage?.name)
-  if (selected?.kind === 'task') {
-    const type = match(catalog.data?.tasks, task?.name)
-    if (type && type !== defaults.task_type) {
-      defaults.task_type = type
-      delete defaults.material_type
-      delete defaults.work_quantity
-      delete defaults.stage_code
+  const remembered = (record ?? latest)?.parameters
+  const request = useRef<AbortController | null>(null)
+  useEffect(() => () => request.current?.abort(), [])
+  const direct = !!target && !draft && !initial
+  const directEligibility = !direct
+    ? null
+    : selected?.kind === 'task'
+      ? task
+        ? eligibility.task(task)
+        : { enabled: false, reason: 'Tâche introuvable.' }
+      : stage
+        ? eligibility.stage(stage, demand.data?.region)
+        : { enabled: false, reason: 'Étape introuvable.' }
+  const blocked =
+    directEligibility && !directEligibility.enabled
+      ? (directEligibility.reason ?? 'Estimation indisponible.')
+      : null
+  const taskInput =
+    selected?.kind === 'task'
+      ? draft
+        ? {
+            id: draft.id,
+            name: draft.name,
+            stage_id: draft.stageId ?? task?.stage_id ?? null,
+            target_quantity:
+              draft.target_quantity !== undefined ? draft.target_quantity : (task?.target_quantity ?? null),
+            unit: draft.unit !== undefined ? draft.unit : (task?.unit ?? null),
+            planned_workers: draft.workers !== undefined ? draft.workers : (task?.planned_workers ?? null),
+          }
+        : task
+          ? {
+              id: task.id,
+              name: task.name,
+              stage_id: task.stage_id,
+              target_quantity: task.target_quantity,
+              unit: task.unit,
+              planned_workers: task.planned_workers,
+            }
+          : null
+      : null
+  const stageId = draft ? (draft.id ?? null) : (stage?.id ?? selected?.id ?? null)
+  const stageName = draft ? draft.name : (stage?.name ?? '')
+  const data = catalog.data
+  const auto = data
+    ? selected?.kind === 'task'
+      ? taskInput
+        ? buildTaskParameters({
+            catalog: data,
+            project,
+            task: taskInput,
+            remembered,
+          })
+        : { reason: 'Estimation indisponible.' }
+      : selected?.kind === 'stage'
+        ? buildStageParameters({
+            catalog: data,
+            project,
+            stageId,
+            stageName,
+            startDate: draft?.startDate,
+            region: demand.data?.region,
+            remembered,
+          })
+        : { reason: 'Estimation indisponible.' }
+    : { reason: 'Catalogue des modèles indisponible.' }
+  const loading = catalog.isPending || demand.isPending || history.isPending
+  const calculationKey =
+    selected && auto.parameters && !blocked
+      ? JSON.stringify({ kind: selected.kind, id: selected.id, parameters: auto.parameters })
+      : null
+  useEffect(() => {
+    if (record || loading || blocked || !calculationKey) return
+    const parsed = JSON.parse(calculationKey) as {
+      kind: Draft['kind']
+      id: string
+      parameters: Record<string, unknown>
     }
-    if (task?.planned_workers) defaults.workers = String(task.planned_workers)
-  } else {
-    if (stageCode) defaults.stage_code = stageCode
-    defaults.surface_m2 = String(project.surface)
-    defaults.num_floors = String(project.levels)
-    defaults.region = demand.data?.region ?? defaults.region ?? ''
-    const leaves = project.tasks.filter(
-      (t) => t.stage_id === stage?.id && !t.has_children && !t.archive_reason,
-    )
-    defaults.tasks = String(leaves.length)
-    const units: Record<string, string> = {
-      'm³': 'quantity_m3',
-      m3: 'quantity_m3',
-      'm²': 'quantity_m2',
-      m2: 'quantity_m2',
-      m: 'quantity_m',
-      kg: 'quantity_kg',
-      points: 'quantity_point',
-      point: 'quantity_point',
-    }
-    const totals: Record<string, number> = {}
-    for (const leaf of leaves) {
-      const field = units[leaf.unit?.trim() ?? '']
-      if (field && leaf.target_quantity) totals[field] = (totals[field] ?? 0) + leaf.target_quantity
-    }
-    for (const field of Object.values(units)) {
-      defaults[field] = String(Number((totals[field] ?? 0).toFixed(3)))
-    }
-    const start = leaves.flatMap((t) => (t.start_date ? [t.start_date] : [])).sort()[0] ?? project.start_date
-    if (start) {
-      defaults.start_year = start.slice(0, 4)
-      defaults.start_month = String(Number(start.slice(5, 7)))
-    }
-  }
-  const generate = async (body: { kind: 'task' | 'stage'; parameters: Record<string, unknown> }) => {
-    const e = await api<ProjectEstimate>(`/projects/${project.id}/estimates`, {
-      method: 'POST',
-      body: { ...body, target_id: selected?.id },
-    })
-    setRecord(e)
-    setEditing(false)
-    void qc.invalidateQueries({ queryKey: estimateKey(project.id) })
-    return e.result
-  }
-  const name = task?.name ?? stage?.name ?? initial?.target_name ?? 'Élément supprimé'
-  const writable =
-    !!(selected?.kind === 'task' ? task : stage) &&
-    access.writable &&
-    !task?.archive_reason &&
-    !task?.has_children
-  return (
-    <Dialog
-      open
-      onClose={onClose}
-      title={`Estimation · ${name}`}
-      description={
-        record && !editing
-          ? undefined
-          : 'Vérifiez les paramètres du modèle. Le calcul conserve le planning actuel.'
+    request.current?.abort()
+    const controller = new AbortController()
+    request.current = controller
+    const isAborted = () => controller.signal.aborted
+    const execute = async () => {
+      await Promise.resolve()
+      if (isAborted()) return
+      setError(null)
+      setResult(null)
+      if (onPreview) {
+        onPreview(null)
+        onBusy?.(true)
       }
-      size="side"
-    >
-      <div className="flex flex-col gap-5">
-        {record && (
-          <div hidden={editing}>
-            {writable && (
-              <Button
-                variant="plain"
-                size="sm"
-                className="mb-3"
-                icon={<ArrowLeft size={15} aria-hidden="true" />}
-                onClick={() => setEditing(true)}
-              >
-                Revoir les paramètres
-              </Button>
-            )}
-            <EstimateReview key={record.id} project={project} estimate={record} onClose={onClose} />
-          </div>
-        )}
-        {record && !editing ? null : catalog.isPending || demand.isPending || history.isPending ? (
-          <PageSkeleton />
-        ) : catalog.isError ? (
-          <ErrorState error={catalog.error} />
-        ) : writable && selected?.id ? (
-          <>
-            {remembered && (
-              <Button
-                variant="secondary"
-                className="h-auto! min-h-11 py-2 whitespace-normal!"
-                onClick={() => {
-                  setRecord(remembered)
-                  setEditing(false)
-                }}
-              >
-                {editing ? 'Revenir au résultat' : 'Examiner la dernière prédiction'} ·{' '}
-                {formatNumber(remembered.result.duration_days)} j
-              </Button>
-            )}
-            {selected.kind === 'task' ? (
-              <TaskTool
-                stageCode={stageCode}
-                planned={task}
-                key={`${selected.id}:${remembered?.id ?? 'new'}`}
-                catalog={catalog.data}
-                defaults={defaults}
-                predict={generate}
+      try {
+        const body: Calculation = { kind: parsed.kind, parameters: parsed.parameters }
+        if (onPreview) {
+          const value = await api<AiTaskResult | AiStageResult>(`/ai/${body.kind}`, {
+            method: 'POST',
+            body: body.parameters,
+            signal: controller.signal,
+          })
+          controller.signal.throwIfAborted()
+          if (isAborted()) return
+          setResult(value)
+          onPreview(body, value.duration_days)
+        } else {
+          const estimate = await api<ProjectEstimate>(`/projects/${project.id}/estimates`, {
+            method: 'POST',
+            body: { ...body, target_id: parsed.id },
+            signal: controller.signal,
+          })
+          controller.signal.throwIfAborted()
+          if (isAborted()) return
+          setRecord(estimate)
+          void qc.invalidateQueries({ queryKey: estimateKey(project.id) })
+        }
+      } catch (err) {
+        if (isAborted()) return
+        if (onPreview) onPreview(null)
+        setError(errorMessage(err))
+      } finally {
+        if (!isAborted() && onPreview) onBusy?.(false)
+      }
+    }
+    void execute()
+    return () => {
+      controller.abort()
+    }
+  }, [attempt, blocked, calculationKey, loading, onBusy, onPreview, project.id, qc, record])
+  const pendingResult = !!calculationKey && !result && !error
+  return (
+    <div className="flex flex-col gap-5">
+      {record ? (
+        <EstimateReview key={record.id} project={project} estimate={record} onClose={onClose} />
+      ) : catalog.isError ? (
+        <ErrorState error={catalog.error} />
+      ) : loading || pendingResult ? (
+        <PageSkeleton />
+      ) : blocked ? (
+        <Alert tone="info">{blocked}</Alert>
+      ) : error ? (
+        <>
+          <Alert>{error}</Alert>
+          <Button
+            variant="secondary"
+            className="rounded-full!"
+            onClick={() => {
+              setError(null)
+              setResult(null)
+              setAttempt((n) => n + 1)
+            }}
+          >
+            Relancer l’estimation
+          </Button>
+        </>
+      ) : result && selected ? (
+        <div className="flex flex-col gap-4">
+          {selected.kind === 'task' ? (
+            <MetricGrid label="Résultat pour la tâche">
+              <MetricCard
+                label="Main-d’œuvre"
+                value={`${formatNumber((result as AiTaskResult).labour_hours)} h`}
               />
+              <MetricCard
+                label="Durée avec cette équipe"
+                value={`${formatNumber(result.duration_days)} jours`}
+              />
+            </MetricGrid>
+          ) : (
+            <dl aria-label="Résultat pour l’étape" aria-live="polite" className="text-body grid gap-3">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <dt>Durée estimée de l’étape</dt>
+                <dd className="text-accent text-headline font-semibold tabular-nums">
+                  {formatNumber(result.duration_days)} {result.duration_days === 1 ? 'jour' : 'jours'}
+                </dd>
+              </div>
+              <div className="text-label-2 text-footnote flex flex-wrap justify-between gap-2">
+                <dt>Planning actuel</dt>
+                <dd>{stageDays(project, selected.id)}</dd>
+              </div>
+            </dl>
+          )}
+          {'materials' in result ? (
+            result.materials ? (
+              <AiMaterialsTable materials={result.materials} caption="Matériaux consommés" />
             ) : (
-              <StageTool
-                key={`${selected.id}:${remembered?.id ?? 'new'}`}
-                catalog={catalog.data}
-                defaults={defaults}
-                predict={generate}
-              />
-            )}
-          </>
-        ) : null}
-      </div>
-    </Dialog>
+              <p className="text-body text-label-2">
+                Pas d’estimation de matériaux pour cette tâche (non couverte par ML06).
+              </p>
+            )
+          ) : null}
+          <AiNotices warnings={result.warnings} notice={result.notice} />
+        </div>
+      ) : auto.reason && !direct ? (
+        <Alert tone="info">{auto.reason}</Alert>
+      ) : null}
+    </div>
   )
 }
 
@@ -383,10 +431,7 @@ function EstimateReview({
     e.status === 'proposed' &&
     project.can_manage &&
     task &&
-    task.progress === 0 &&
-    !task.actual_start_date &&
-    !task.archive_reason &&
-    !task.has_children &&
+    taskActions(project, task).estimate &&
     project.engineer.id === user?.id &&
     can('predictions.validate') &&
     can('tasks.update')

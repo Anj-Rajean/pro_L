@@ -314,6 +314,8 @@ def after_first_factor(
     method: str,
 ) -> LoginResult:
     """Exige la MFA si elle est activée ou imposée par le rôle."""
+    if get_settings().skip_login_mfa(user.role.kind):
+        return complete_login(db, user, client, notifier, method=method)
     if mfa.is_enabled(db, user):
         return _challenge(db, user, "login", client)
     if user.role.mfa_required:

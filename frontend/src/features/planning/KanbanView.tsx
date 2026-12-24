@@ -36,7 +36,16 @@ export function KanbanView({ project, rows, onOpen, onAction }: ViewProps) {
     const task = leaves.find((r) => r.task.id === dragging)?.task
     setDragging(null)
     setOver(null)
-    if (!task || task.status === column) return
+    if (
+      !canMove ||
+      !task ||
+      task.has_children ||
+      task.archive_reason ||
+      task.validated_at ||
+      task.status === column
+    )
+      return
+    if (task.status === 'bloquee') return onAction({ kind: 'block', task })
     if (task.status === 'terminee' && column === 'bloquee')
       return notify('Une tâche terminée ne peut pas être bloquée.', 'error')
     onAction(dropAction(task, column))
@@ -85,7 +94,7 @@ export function KanbanView({ project, rows, onOpen, onAction }: ViewProps) {
                   <li key={task.id}>
                     <button
                       type="button"
-                      draggable={canMove && !task.has_children}
+                      draggable={canMove && !task.has_children && !task.archive_reason && !task.validated_at}
                       onDragStart={(e) => {
                         e.dataTransfer.setData('text/plain', task.name)
                         e.dataTransfer.effectAllowed = 'move'
@@ -98,7 +107,11 @@ export function KanbanView({ project, rows, onOpen, onAction }: ViewProps) {
                       onClick={() => onOpen(task)}
                       className={cn(
                         'bg-surface border-separator rounded-control shadow-card flex w-full flex-col gap-2 border p-3 text-left',
-                        canMove && !task.has_children && 'cursor-grab',
+                        canMove &&
+                          !task.has_children &&
+                          !task.archive_reason &&
+                          !task.validated_at &&
+                          'cursor-grab',
                         dragging === task.id && 'opacity-50',
                       )}
                     >

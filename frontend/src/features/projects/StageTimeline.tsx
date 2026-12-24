@@ -23,11 +23,16 @@ export function StageTimeline({ project }: { project: ProjectDetail }) {
   const at = (day: number) => `${((day - origin) / span) * 100}%`
   const today = dayOf(todayIso())
   return (
-    <ul className="flex flex-col gap-4">
+    <ul className="border-separator flex flex-col gap-5 border-t pt-5">
       {stages.map(({ stage, start, end }) => (
-        <li key={stage.id} className="flex flex-col gap-1.5">
+        <li key={stage.id} className="flex flex-col gap-2">
           <div className="text-body flex flex-wrap justify-between gap-x-3">
-            <span className={cn(stage.name === project.current_stage && 'font-semibold')}>
+            <span
+              className={cn(
+                'min-w-0 font-medium wrap-anywhere',
+                stage.name === project.current_stage && 'text-accent',
+              )}
+            >
               {stage.name}
               {stage.name === project.current_stage ? (
                 <span className="text-accent text-footnote"> · étape actuelle</span>
@@ -38,7 +43,7 @@ export function StageTimeline({ project }: { project: ProjectDetail }) {
               {formatPercent(stage.progress)}
             </span>
           </div>
-          <div aria-hidden="true" className="bg-fill relative h-2.5 overflow-hidden rounded-full">
+          <div aria-hidden="true" className="bg-fill relative h-1.5 overflow-hidden rounded-full">
             {start && end ? (
               <div
                 className="bg-accent/25 absolute inset-y-0 min-w-1.5 overflow-hidden rounded-full"

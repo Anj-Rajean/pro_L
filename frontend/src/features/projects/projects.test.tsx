@@ -4,7 +4,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { Prediction, ProjectDetail } from '@/features/business/types'
 import type { SessionUser } from '@/lib/types'
-import { clientUser, engineerUser, project, quote, renderAs, renderRoutesAs, task } from '@/test/business'
+import {
+  clientUser,
+  demand,
+  engineerUser,
+  project,
+  quote,
+  renderAs,
+  renderRoutesAs,
+  task,
+} from '@/test/business'
 
 import { PlanningPage } from '../planning/PlanningPage'
 import { BudgetPage } from './BudgetPage'
@@ -76,19 +85,36 @@ describe('Arbre des tâches', () => {
 })
 
 describe('Liste des projets', () => {
-  it('affiche l’avancement', async () => {
+  it('propose la première demande quand la liste est vide', async () => {
     renderAs(clientUser(), '/projets', '/projets', <ProjectsPage />, [
+      http.get('/api/v1/projects', () => HttpResponse.json([])),
+      http.get('/api/v1/demands', () => HttpResponse.json([])),
+    ])
+    expect(await screen.findByRole('link', { name: 'Soumettre une nouvelle demande' })).toHaveAttribute(
+      'href',
+      '/demandes/nouvelle',
+    )
+  })
+
+  it('affiche l’avancement et un lien vers les demandes existantes', async () => {
+    renderAs(clientUser(), '/projets', '/projets', <ProjectsPage />, [
+      http.get('/api/v1/demands', () => HttpResponse.json([demand()])),
       http.get('/api/v1/projects', () => HttpResponse.json([project({ progress: 42 })])),
     ])
     expect(await screen.findByRole('progressbar', { name: 'Avancement de Maison à Ivato' })).toHaveAttribute(
       'aria-valuenow',
       '42',
     )
+    expect(await screen.findByRole('link', { name: 'Voir mes demandes' })).toHaveAttribute(
+      'href',
+      '/demandes',
+    )
     expect(screen.getByText('Hery Rabe')).toBeInTheDocument()
   })
 
   it('filtre par statut et signale les retards', async () => {
     const { user } = renderAs(clientUser(), '/projets', '/projets', <ProjectsPage />, [
+      http.get('/api/v1/demands', () => HttpResponse.json([])),
       http.get('/api/v1/projects', () =>
         HttpResponse.json([
           project({ status: 'en_cours', late_tasks: 2 }),
@@ -393,6 +419,8 @@ describe('Projet — ingénieur', () => {
     await user.type(within(dialog).getByLabelText('Nom'), 'Semelles')
     expect(within(dialog).queryByLabelText('Étape')).toBeNull()
     expect(within(dialog).queryByLabelText('Tâche parente')).toBeNull()
+    expect(within(dialog).getByLabelText('Début')).toHaveValue('2027-01-04')
+    await user.clear(within(dialog).getByLabelText('Début'))
     await user.type(within(dialog).getByLabelText('Début'), '2027-02-04')
     expect(within(dialog).getByText('Fin prévue · À planifier')).toBeVisible()
     const duration = within(dialog).getByLabelText('Durée (jours ouvrés)')

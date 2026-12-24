@@ -36,7 +36,9 @@ type Data = dict[str, Any]
 type Text = Annotated[
     str,
     StringConstraints(min_length=1, max_length=1000),
-    BeforeValidator(lambda v: clean_text(v, max_length=1000, multiline=True) if isinstance(v, str) else v),
+    BeforeValidator(
+        lambda v: clean_text(v, max_length=1000, multiline=True) if isinstance(v, str) else v
+    ),
 ]
 
 
@@ -439,9 +441,7 @@ def appointment(db: Session, p: Project, state: Data, body: Action) -> None:
     status = slot.get("status")
     if isinstance(body, Propose):
         if status in ("confirmed", "missed") and not body.note:
-            raise bad_request(
-                "reason_required", "Justifiez la replanification du rendez-vous."
-            )
+            raise bad_request("reason_required", "Justifiez la replanification du rendez-vous.")
         slot = {
             "at": body.at.astimezone(UTC).isoformat(),
             "minutes": body.minutes,

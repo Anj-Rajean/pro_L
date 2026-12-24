@@ -15,7 +15,8 @@ import { TabNav } from '@/components/ui/TabNav'
 import { Timeline } from '@/components/ui/Timeline'
 import { useToast } from '@/components/ui/Toast'
 import { useAuth } from '@/lib/auth'
-import { formatDate, formatDateTime } from '@/lib/format'
+import { monthLabel } from './demandMonth'
+import { formatDateTime } from '@/lib/format'
 import { errorMessage } from '@/lib/forms'
 import { RecordHouse } from '../architecture/RecordHouse'
 
@@ -80,7 +81,7 @@ function Summary({ demand, isClient }: { demand: DemandDetail; isClient: boolean
         ]
       : []),
     ['Budget envisagé', formatAr(demand.budget)],
-    ['Début souhaité', demand.desired_start ? formatDate(demand.desired_start) : 'Non précisé'],
+    ['Début souhaité', demand.desired_start ? monthLabel(demand.desired_start) : 'Non précisé'],
     ['Dernière mise à jour', formatDateTime(demand.updated_at)],
   ]
   if (demand.simulation_id)
@@ -343,6 +344,8 @@ export function DemandDetailPage() {
         <>
           {isClient && demand.status === 'soumise' ? (
             <MatchingSection
+              key={demand.id + (demand.matching_mode ?? 'direct')}
+              publicationStatus={demand.publication_status}
               requestId={demand.id}
               mode={(demand.matching_mode ?? 'direct') as MatchingMode}
             />

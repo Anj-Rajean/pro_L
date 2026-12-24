@@ -32,10 +32,12 @@ class UUIDPrimaryKey:
 
 
 class CreatedAt:
-    created_at: Mapped[datetime] = mapped_column(server_default=func.now(), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        "date_creation", server_default=func.now(), nullable=False
+    )
 
 
 class Timestamps(CreatedAt):
     updated_at: Mapped[datetime] = mapped_column(
-        server_default=func.now(), onupdate=func.now(), nullable=False
+        "date_modification", server_default=func.now(), onupdate=func.now(), nullable=False
     )

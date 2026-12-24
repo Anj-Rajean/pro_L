@@ -8,6 +8,7 @@ export interface DialogProps {
   open: boolean
   onClose: () => void
   title: string
+  className?: string
   description?: ReactNode
   children?: ReactNode
   footer?: ReactNode
@@ -24,6 +25,7 @@ export function Dialog({
   open,
   onClose,
   title,
+  className,
   description,
   children,
   footer,
@@ -56,24 +58,30 @@ export function Dialog({
         if (dismissible && event.target === ref.current) onClose()
       }}
       className={cn(
-        'rounded-card bg-surface text-label shadow-overlay m-auto w-[calc(100%-2rem)] p-0 backdrop:bg-black/30',
+        'rounded-sheet bg-surface text-label shadow-overlay m-auto w-[calc(100%-2rem)] p-0 backdrop:bg-black/25',
         'open:animate-sheet-in backdrop:animate-fade-in',
         {
           sm: 'max-w-sm',
           md: 'max-w-lg',
           lg: 'max-w-2xl',
           xl: 'max-w-6xl',
-          side: 'm-0 ml-auto h-dvh max-h-dvh w-full max-w-full rounded-none md:w-[44vw] md:min-w-[30rem]',
+          side: 'md:rounded-sheet m-0 ml-auto h-dvh max-h-dvh w-full max-w-full rounded-none md:m-3 md:ml-auto md:h-[calc(100dvh-1.5rem)] md:max-h-[calc(100dvh-1.5rem)] md:w-[44vw] md:min-w-[30rem]',
         }[size],
+        className,
       )}
     >
       {open ? (
-        <div className={cn('flex max-h-[85dvh] flex-col', size === 'side' && 'max-h-dvh')}>
+        <div className={cn('flex max-h-[85dvh] flex-col', size === 'side' && 'h-full max-h-full')}>
           {dismissible ? (
-            <CloseButton label="Fermer la fenêtre" onClick={onClose} className="mt-1 ml-2.5 shrink-0" />
+            <CloseButton
+              label="Fermer la fenêtre"
+              onClick={onClose}
+              variant="glass"
+              className="absolute top-3 right-4 z-10"
+            />
           ) : null}
-          <header className={cn('px-6', !dismissible && 'pt-6')}>
-            <h2 id={titleId} className="text-title3 font-semibold">
+          <header className={cn('px-6', dismissible ? 'pt-5 pr-[4.25rem]' : 'pt-6')}>
+            <h2 id={titleId} className="text-title3 font-semibold tracking-tight">
               {title}
             </h2>
             {description ? (

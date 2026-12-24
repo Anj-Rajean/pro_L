@@ -1,4 +1,4 @@
-import { forwardRef, type InputHTMLAttributes, type TextareaHTMLAttributes } from 'react'
+import { forwardRef, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react'
 
 import { cn } from '@/lib/cn'
 
@@ -9,10 +9,12 @@ export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   error?: string | undefined
   hint?: React.ReactNode
   hideLabel?: boolean
+  action?: ReactNode
+  below?: ReactNode
 }
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
-  { label, error, hint, required, className, hideLabel, ...rest },
+  { label, error, hint, required, className, hideLabel, action, below, ...rest },
   ref,
 ) {
   return (
@@ -22,6 +24,8 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
       hint={hint}
       required={required}
       hideLabel={hideLabel}
+      action={action}
+      below={below}
       className={className}
     >
       {(field) => <input ref={ref} className={controlClass} required={required} {...field} {...rest} />}

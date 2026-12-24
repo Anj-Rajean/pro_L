@@ -95,18 +95,24 @@ SMTP est intégré : vérification d'adresse, invitations, réinitialisation, s�
 
 | Table | Contenu |
 |---|---|
-| `cost_references` | Référentiel d'estimation (clé = code) |
+| `references_couts` | Référentiel d'estimation (clé = code) |
 | `simulations` | Simulations enregistrées par un client |
-| `reference_projects` | Chantiers de référence (`saisie`, `import`, `projet`) |
-| `prediction_models` | Modèles entraînés : paramètres et métriques (JSONB), un seul actif |
+| `projets_reference` | Chantiers de référence (`saisie`, `import`, `projet`) |
+| `modeles_prediction` | Modèles entraînés : paramètres et métriques (JSONB), un seul actif |
 | `predictions` | Estimations de simulation et propositions de planning, avec leur statut de revue |
-| `construction_requests`, `request_events`, `technical_studies` | Demandes (référence `DEM-00001`), historique, étude (une par demande) |
+| `demandes_construction`, `evenements_demandes`, `etudes_techniques` | Demandes (référence `DEM-00001`), historique, étude (une par demande) |
 | `services` | Catalogue des prestations (prix indicatifs) |
-| `quotes`, `quote_lines` | Devis versionnés (`DEV-00001-V2`) et lignes |
-| `projects`, `stages`, `tasks`, `task_dependencies` | Projet (`PRJ-00001`), étapes, tâches et sous-tâches, dépendances |
-| `progress_updates`, `task_photos`, `materials` | Historique d'avancement, photos, matériaux |
+| `devis`, `lignes_devis` | Devis versionnés (`DEV-00001-V2`) et lignes |
+| `projets`, `etapes_projet`, `taches`, `dependances_taches` | Projet (`PRJ-00001`), étapes, tâches et sous-tâches, dépendances |
+| `mises_a_jour_avancement`, `photos_taches`, `materiaux` | Historique d'avancement, photos, matériaux |
 
-Migration : `backend/alembic/versions/20261206_c7fe9407ce72_modules_metier.py` (création de tables et d'index uniquement).
+| `affectations_main_oeuvre`, `estimations_projet`, `scenarios_planification` | Ressources, estimations et variantes du planning |
+| `evenements_reception` | Historique de réception du chantier |
+| `parametres_devis`, `predictions_devis`, `avenants_devis` | Paramètres, estimations et avenants des devis |
+| `candidatures_demandes`, `affectations_demandes`, `scenarios_affectation` | Candidatures et affectations des ingénieurs |
+| `parametres_mise_en_relation`, `messages_mise_en_relation`, `opportunites_favorites`, `signalements_opportunites` | Mise en relation et suivi des opportunités |
+
+La [migration du schéma en français](base-de-donnees.md) conserve les données et les champs de l’API.
 
 Photos de chantier : JPEG, PNG ou WebP de 8 Mo au plus. Le contenu est vérifié, l'image est ré-encodée en WebP (1 600 px au plus, métadonnées EXIF retirées) puis servie uniquement par une route authentifiée qui contrôle l'accès au projet. L'interface la télécharge avec le jeton et l'affiche via une URL `blob:`.
 
@@ -245,7 +251,69 @@ Le formulaire transmet `start_date` et `duration_days` pour prévisualiser le d�
 - **Statut** : il découle de l'avancement. Déposer une carte du Kanban ouvre la saisie correspondante.
 - **Dates réelles** : première saisie au-dessus de 0 % et passage à 100 %, d'après l'historique.
 - **Marge libre** : retard possible sans décaler la tâche suivante. **Marge totale** : sans décaler la fin du projet.
-- **Priorité** : faible, normale, élevée ou urgente. Elle sert à filtrer et à repérer ; elle ne change pas le calcul des dates.
+- **Priorité** : faible, normale, élevée ou urgente. Elle départage les solutions de durée et de pic identiques dans le mode durée.
+
+### Optimiser le planning sous contraintes
+
+Dans **Projet → Planning → Optimiser le planning**, l’ingénieur responsable doté de
+`tasks.update` peut simuler plusieurs hypothèses. Le bouton **Reprendre les paramètres**
+permet de réexaminer un scénario après une absence ou une saisie d’avancement.
+Les anciennes dates apparaissent sous les propositions du Gantt. La comparaison reste
+consultable sur un dossier verrouillé.
+
+| Action | Route | Effet |
+| --- | --- | --- |
+| Historique | `GET /projects/{id}/planning/scenarios` | Consulte les instantanés, objectifs, contraintes et décisions du chantier. |
+| Simuler | `POST /projects/{id}/planning/scenarios` | Enregistre une solution réalisable sans déplacer les tâches. |
+| Confirmer | `POST /projects/{id}/planning/scenarios/{scenario_id}/apply` | Vérifie le dossier sous verrou et met à jour les dates et la fin prévue en une transaction. |
+
+Un scénario déjà appliqué, un changement du planning, des affectations, du coût des
+matériaux ou du jour local impose une nouvelle simulation. La référence des tâches et
+les modèles ML restent intacts. Les contraintes choisies appartiennent au scénario.
+Le recalcul CPM classique reste indépendant.
+
+- **Durées**. CP-SAT travaille sur les jours ouvrés du calendrier malgache existant.
+  Les tâches élémentaires utilisent la durée validée, y compris une estimation ML05
+  appliquée. Le reste à faire est arrondi au jour supérieur. Une tâche en cours garde
+  son début et sa reprise peut attendre le retour de l’équipe. Le travail restant se
+  déroule sans interruption en jours ouvrés. Un jalon ne consomme aucun effectif.
+- **Précédences**. Les parents couvrent leurs sous-tâches. Un délai technique exprimé
+  en jours ouvrés s’applique à tous les successeurs directs. Le chemin critique CPM
+  inclut ces délais. Les contraintes de capacité peuvent encore allonger le chantier.
+- **Équipe**. Seuls les besoins numériques validés des tâches élémentaires consomment la
+  capacité du projet. Le planning appliqué fournit la capacité initiale. À défaut,
+  l’ingénieur la saisit. Les coûts des affectations restent inclus dans les indicateurs.
+  Une simulation peut comparer jusqu’à cinq effectifs sans changer les durées ML.
+- **Incidents**. Une date de reprise, un motif et éventuellement un matériau du chantier
+  bornent le début ou la reprise d’une tâche. Les réductions temporaires d’effectif se
+  cumulent sur les jours concernés. Le scénario conserve ces contraintes et les périodes
+  de mobilisation. L’interface reprend celles du dernier scénario appliqué.
+  Si la capacité bloque le planning, un second calcul de cinq secondes recherche un
+  effectif suffisant en conservant toutes les autres contraintes.
+- **Objectifs**. Par défaut, la durée minimale prime puis le pic d’effectif restant.
+  Le mode ressources inverse cet ordre. Le coût additionne matériaux et main-d’œuvre
+  chiffrés, frais par jour ouvré et mobilisation par personne au pic. Les quantités et
+  tarifs enregistrés restent fixes. Sans frais variables, le mode coût est indisponible.
+  Le retard est exprimé en jours calendaires par rapport à la fin prévue initiale.
+- **Limites**. Le calcul accepte 500 tâches actives sur vingt ans et cinq secondes de
+  recherche CP-SAT. Une solution réalisable sans preuve d’optimalité est signalée.
+  Les erreurs `planning_infeasible` et `planning_timeout` distinguent une incompatibilité
+  prouvée d’une recherche sans résultat dans le délai.
+
+### Affectations groupées
+
+Dans **Administration → Mise en relation**, sélectionner les demandes soumises en recherche
+assistée. Les critères de qualification et de spécialité sont facultatifs et filtrent les
+libellés déclarés par les ingénieurs. Le moteur réutilise les profils actifs et vérifiés,
+les régions et les pondérations du matching. Les invitations en attente non expirées
+réduisent la capacité disponible pour la simulation. Une affectation supplémentaire
+prime sur le cumul de tous les scores du lot.
+
+Les routes GET et POST `/admin/matching/scenarios` consultent et créent les simulations.
+POST `/admin/matching/scenarios/{scenario_id}/apply` revérifie les données sous verrou,
+clôt le scénario et transmet les recommandations sélectionnées aux clients.
+Une recommandation ne réserve aucune place. L’invitation par le client et la confirmation
+par l’ingénieur restent nécessaires.
 
 ### Devis détaillé et cycle du projet (décembre 2026)
 

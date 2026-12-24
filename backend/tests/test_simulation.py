@@ -50,7 +50,12 @@ class TestVisitorSimulation:
         assert db.scalar(select(Prediction.id).limit(1)) == before
 
     def test_warnings_returned(self, client: TestClient) -> None:
-        response = _estimate(client, surface=30, rooms=12)
+        # Distinguer la densité de pièces invalide du domaine de prédiction.
+        assert _estimate(client, surface=30, rooms=12).status_code == 422
+        assert (
+            _estimate(client, surface=45, rooms=3).json()["error"]["code"] == "invalid_ai_details"
+        )
+        response = _estimate(client, surface=30, rooms=3)
         assert response.status_code == 400
         assert response.json()["error"]["code"] == "out_of_domain"
 

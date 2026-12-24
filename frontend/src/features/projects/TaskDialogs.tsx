@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQuery } from '@tanstack/react-query'
-import { CalendarCheck } from 'lucide-react'
+import { CalendarCheck2, ChevronDown } from 'lucide-react'
 import { useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { z } from 'zod'
@@ -13,13 +13,20 @@ import { Select } from '@/components/ui/Select'
 import { Alert } from '@/components/ui/States'
 import { useToast } from '@/components/ui/Toast'
 import { api } from '@/lib/api'
-import { formatDate, formatDateTime } from '@/lib/format'
+import { formatDate, formatDateTime, today } from '@/lib/format'
 import { applyApiErrors, errorMessage } from '@/lib/forms'
 
 import { formatPercent, PRIORITY_OPTIONS, statusOf, TASK_STATUS } from '../business/labels'
 import { useTaskHistory, useQuote, useServices } from '../business/queries'
 import type { ProjectDetail, Stage, Task } from '../business/types'
+import { useEstimateEligibility, type TaskEligibilityInput } from '../planning/estimateEligibility'
+import { useTaskSuggestions } from '../planning/useTaskSuggestions'
+import { useDraftEstimate } from '../planning/useDraftEstimate'
+import { taskActions } from '../planning/taskActions'
+import { PlanningFields } from '../planning/PlanningFields'
+import { TaskLinks, earliestStart } from './TaskLinks'
 import { useProjectAction } from './useProjectAction'
+import './PlanningForm.css'
 
 const taskSchema = z.object({
   stage_id: z.string().min(1, 'Choisissez une étape.'),
@@ -44,6 +51,16 @@ const taskSchema = z.object({
     z.nan(),
     z.number().int('Nombre entier.').min(1, '1 au minimum.').max(500, '500 au maximum.'),
   ]),
+  responsible_name: z.string().trim().max(120, '120 caractères au maximum.'),
+  target_quantity: z.union([
+    z.nan(),
+    z
+      .number()
+      .positive('Quantité positive attendue.')
+      .max(1e10, 'Quantité trop élevée.')
+      .multipleOf(0.001, 'Trois décimales au maximum.'),
+  ]),
+  unit: z.string().trim().max(20, '20 caractères au maximum.'),
   priority: z.string(),
   quote_line_id: z.string(),
 })
@@ -56,6 +73,9 @@ const TASK_FIELDS = [
   'start_date',
   'duration_days',
   'planned_workers',
+  'responsible_name',
+  'target_quantity',
+  'unit',
   'priority',
 ] as const
 
@@ -64,7 +84,7 @@ export type TaskDialogState =
 
 type TaskDates = { start_date: string; end_date: string }
 
-function EndDatePreview({
+export function EndDatePreview({
   projectId,
   start,
   duration,
@@ -94,13 +114,10 @@ function EndDatePreview({
   })
   const dates = existing ?? preview.data
   return (
-    <div
-      role="status"
-      className="bg-accent-soft text-footnote flex items-start gap-2 rounded-xl p-3 sm:col-span-2"
-    >
-      <CalendarCheck aria-hidden="true" className="text-accent mt-0.5 size-4 shrink-0" />
-      <div>
-        <p className="font-semibold">
+    <div role="status" className="text-footnote text-label-2 col-span-full flex gap-2">
+      <CalendarCheck2 aria-hidden="true" className="text-accent mt-px size-4 shrink-0" />
+      <div className="grid gap-1">
+        <p className="text-label font-medium">
           Fin prévue ·{' '}
           {dates?.end_date
             ? formatDate(dates.end_date)
@@ -113,7 +130,7 @@ function EndDatePreview({
         ) : dates?.start_date && dates.start_date !== start ? (
           <p>Début reporté au premier jour ouvré, le {formatDate(dates.start_date)}.</p>
         ) : (
-          !existing && <p>Le calcul exclut les week-ends et les jours fériés du calendrier du projet.</p>
+          !existing && dates?.end_date && <p>Hors week-ends et jours fériés.</p>
         )}
       </div>
     </div>
@@ -132,6 +149,12 @@ export function TaskFormDialog({
   const { notify } = useToast()
   const [general, setGeneral] = useState<string | null>(null)
   const task = state.mode === 'edit' ? state.task : null
+  const [selected, setSelected] = useState(() => new Set(task?.depends_on))
+  const [mode, setMode] = useState('duration')
+  const [finish, setFinish] = useState(task?.end_date ?? '')
+  const [remaining, setRemaining] = useState('')
+  const parent = state.mode === 'create' ? (state.parent?.id ?? null) : state.task.parent_id
+  const initialStart = earliestStart(project.tasks, selected, parent) ?? project.start_date ?? ''
   const [importing, setImporting] = useState(false)
   const { register, control, handleSubmit, setError, setValue, formState } = useForm<TaskForm>({
     resolver: zodResolver(taskSchema),
@@ -140,7 +163,10 @@ export function TaskFormDialog({
       parent_id: task?.parent_id ?? (state.mode === 'create' ? (state.parent?.id ?? '') : ''),
       name: task?.name ?? '',
       description: task?.description ?? '',
-      start_date: task?.start_date ?? '',
+      start_date: task ? (task.start_date ?? '') : initialStart,
+      responsible_name: task?.responsible_name ?? '',
+      target_quantity: task?.target_quantity ?? Number.NaN,
+      unit: task?.unit ?? '',
       duration_days: task?.duration_days ?? Number.NaN,
       planned_workers: task?.planned_workers ?? Number.NaN,
       priority: task?.priority ?? 'normale',
@@ -153,33 +179,131 @@ export function TaskFormDialog({
       : { path: `/projects/${project.id}/tasks`, method: 'POST', body },
   )
   const errors = formState.errors
-  const [start, duration, stageId] = useWatch({ control, name: ['start_date', 'duration_days', 'stage_id'] })
+  const [start, duration, stageId, targetQuantity, unit, name, workers] = useWatch({
+    control,
+    name: ['start_date', 'duration_days', 'stage_id', 'target_quantity', 'unit', 'name', 'planned_workers'],
+  })
+  const availability = useEstimateEligibility(project)
+  const stageKind = project.stages.find((item) => item.id === stageId)?.work_kind ?? 'work'
+  const quantity = Number.isNaN(targetQuantity) ? null : targetQuantity
+  const workerCount = Number.isNaN(workers) ? null : workers
+  const taskInput: TaskEligibilityInput = {
+    ...(task ?? {
+      has_children: false,
+      archive_reason: null,
+      validated_at: null,
+      progress: 0,
+      status: 'a_faire',
+      actual_start_date: null,
+    }),
+    work_kind: task && task.stage_id === stageId ? task.work_kind : stageKind,
+    name,
+    stage_id: stageId,
+    target_quantity: quantity,
+    unit,
+    planned_workers: workerCount,
+    duration_days: mode === 'duration' && Number.isFinite(duration) ? duration : null,
+  }
+  const taskCheck = availability.task(taskInput)
+  const suggestion = useTaskSuggestions({
+    projectId: project.id,
+    name,
+    stageId,
+    workerCount,
+    available: availability.canCreate,
+    base: taskCheck.base,
+    reason: taskCheck.base ? undefined : taskCheck.reason,
+    duration: taskInput.duration_days,
+    start,
+    mode,
+    finish: mode === 'finish' ? finish : '',
+    measuredQuantity: task?.measured_quantity ?? null,
+    accept: (field, value) => {
+      if (field === 'finish_date') setFinish(String(value))
+      else setValue(field, value, { shouldDirty: true, shouldValidate: true })
+    },
+  })
+  const estimate = useDraftEstimate(
+    project,
+    {
+      kind: 'task',
+      name,
+      stageId,
+      workers: workerCount,
+      target_quantity: quantity,
+      unit,
+      ...(task && { id: task.id }),
+    },
+    onClose,
+    taskCheck.enabled ? undefined : taskCheck.reason,
+  )
+  const parentId = useWatch({ control, name: 'parent_id' }) || null
+  const minimum = earliestStart(project.tasks, selected, parentId)
+  const linksChanged =
+    selected.size !== (task?.depends_on.length ?? 0) ||
+    [...selected].some((id) => !task?.depends_on.includes(id))
+  const dirty = formState.isDirty || linksChanged || mode !== 'duration'
   const changedDates =
     !task ||
     (task.start_date ?? '') !== start ||
     task.duration_days !== (Number.isNaN(duration) ? null : duration)
   const parentOptions = project.tasks
-    .filter((t) => t.stage_id === stageId && t.id !== task?.id && !t.archive_reason)
+    .filter(
+      (t) =>
+        t.stage_id === stageId &&
+        t.id !== task?.id &&
+        (t.id === task?.parent_id || taskActions(project, t).split),
+    )
     .map((t) => ({ value: t.id, label: t.name }))
   const submit = handleSubmit(async (v) => {
+    if (estimate.calculating || formState.isSubmitting) return
     setGeneral(null)
+    const quantity = Number.isNaN(v.target_quantity) ? null : v.target_quantity
+    if ((quantity != null) !== !!v.unit) {
+      setError(quantity == null ? 'target_quantity' : 'unit', {
+        message: 'Précisez la quantité et son unité.',
+      })
+      return
+    }
+    if (mode !== 'duration' && !v.start_date)
+      return setError('start_date', { message: 'Indiquez un début prévu.' })
+    if (mode === 'finish' && (!finish || finish < v.start_date))
+      return setGeneral('Choisissez une fin prévue à partir du début.')
+    if (
+      mode === 'remaining' &&
+      (!Number.isInteger(Number(remaining)) || Number(remaining) < 1 || Number(remaining) > 1000)
+    )
+      return setGeneral('Indiquez de 1 à 1 000 jours ouvrés restants.')
     try {
-      await action.mutateAsync({
+      if (estimate.ready && task && !dirty) return await estimate.finish(project)
+      const updated = await action.mutateAsync({
         stage_id: v.stage_id,
         parent_id: v.parent_id || null,
         name: v.name,
         description: v.description.trim() || null,
+        ...(linksChanged && { depends_on: [...selected] }),
+        ...(v.responsible_name !== (task?.responsible_name ?? '') && {
+          responsible_name: v.responsible_name || null,
+        }),
+        ...((quantity !== (task?.target_quantity ?? null) || v.unit !== (task?.unit ?? '')) && {
+          target_quantity: quantity,
+          unit: v.unit || null,
+        }),
         ...(!task?.has_children &&
-          changedDates && {
+          (changedDates || mode !== 'duration') && {
             start_date: v.start_date || null,
-            duration_days: Number.isNaN(v.duration_days) ? null : v.duration_days,
+            ...(mode === 'finish'
+              ? { finish_by: finish }
+              : mode === 'remaining'
+                ? { remaining_days: Number(remaining) }
+                : { duration_days: Number.isNaN(v.duration_days) ? null : v.duration_days }),
           }),
         planned_workers: Number.isNaN(v.planned_workers) ? null : v.planned_workers,
         priority: v.priority,
         quote_line_id: v.quote_line_id || null,
       })
       notify(task ? 'Tâche modifiée.' : 'Tâche ajoutée.')
-      onClose()
+      await estimate.finish(updated)
     } catch (error) {
       setGeneral(
         applyApiErrors(
@@ -190,6 +314,7 @@ export function TaskFormDialog({
       )
     }
   })
+  if (estimate.review) return estimate.review
   const title =
     state.mode === 'edit'
       ? `Modifier « ${state.task.name} »`
@@ -202,14 +327,20 @@ export function TaskFormDialog({
       onClose={onClose}
       title={title}
       description={state.mode === 'create' && state.parent ? `Étape · ${state.stage.name}` : undefined}
-      size="side"
+      size="lg"
+      className="planning-dialog"
       footer={
         <>
-          <Button variant="secondary" onClick={onClose}>
+          <Button variant="plain" className="text-label-2!" onClick={onClose}>
             Annuler
           </Button>
-          <Button type="submit" form="task-form" loading={formState.isSubmitting}>
-            Enregistrer
+          <Button
+            type="submit"
+            form="task-form"
+            className="px-6!"
+            loading={formState.isSubmitting || estimate.calculating}
+          >
+            {estimate.ready ? 'Enregistrer et examiner' : 'Enregistrer'}
           </Button>
         </>
       }
@@ -219,94 +350,239 @@ export function TaskFormDialog({
         data-planning-form
         onSubmit={(e) => void submit(e)}
         noValidate
-        className="flex flex-col gap-4"
+        className="planning-form @container flex flex-col gap-6"
       >
         {general ? <Alert>{general}</Alert> : null}
-        <Button variant="secondary" type="button" onClick={() => setImporting(!importing)}>
-          Choisir une prestation
-        </Button>
-        {importing ? (
-          <ServicePicker
-            quoteId={project.quote_id}
-            choose={(name, lineId) => {
-              if (name) setValue('name', name)
-              setValue('quote_line_id', lineId)
-            }}
-          />
-        ) : null}
-        <input type="hidden" {...register('quote_line_id')} />
-        <Input label="Nom" required error={errors.name?.message} {...register('name')} />
-        <div className="grid gap-4 sm:grid-cols-2">
-          {task?.has_children ? (
-            <p className="text-footnote text-label-2 sm:col-span-2">
-              Les dates de cette tâche dépendent de ses sous-tâches.
-            </p>
-          ) : (
-            <>
-              <Input
-                label="Début"
-                type="date"
-                min="2000-01-01"
-                max="2100-12-31"
-                error={errors.start_date?.message}
-                {...register('start_date')}
-              />
-              <Input
-                label="Durée (jours ouvrés)"
-                type="number"
-                min={0}
-                max={1000}
-                step="0.01"
-                hint="Saisissez 0 pour un jalon."
-                error={errors.duration_days?.message}
-                {...register('duration_days', { valueAsNumber: true })}
-              />
-              <EndDatePreview
-                projectId={project.id}
-                start={start}
-                duration={duration}
-                existing={changedDates ? undefined : task}
-              />
-            </>
-          )}
+        <PlanningFields variant="plain" title="Informations">
           <Input
-            label="Effectif prévu"
-            type="number"
-            min={1}
-            max={500}
-            error={errors.planned_workers?.message}
-            {...register('planned_workers', { valueAsNumber: true })}
+            label="Nom"
+            required
+            error={errors.name?.message}
+            {...register('name')}
+            action={
+              <button
+                type="button"
+                className="text-accent text-footnote hover:text-accent-hover py-1.5 font-medium"
+                aria-expanded={importing}
+                onClick={() => setImporting(!importing)}
+              >
+                Choisir une prestation
+              </button>
+            }
           />
-          <Select label="Priorité" options={PRIORITY_OPTIONS} {...register('priority')} />
-        </div>
-        <Textarea
-          label="Description"
-          rows={3}
-          error={errors.description?.message}
-          {...register('description')}
-        />
-        {task && (
-          <details className="border-separator border-t pt-3">
-            <summary className="text-accent text-body cursor-pointer font-medium">Déplacer la tâche</summary>
-            <div className="mt-3 grid gap-4 sm:grid-cols-2">
-              <Select
-                label="Étape"
-                disabled={task.has_children}
-                options={project.stages.map((s) => ({ value: s.id, label: s.name }))}
-                error={errors.stage_id?.message}
-                {...register('stage_id', { onChange: () => setValue('parent_id', '') })}
-              />
-              <Select
-                label="Tâche parente"
-                options={parentOptions}
-                placeholder="Aucune (tâche principale)"
-                error={errors.parent_id?.message}
-                {...register('parent_id')}
+          {importing ? (
+            <ServicePicker
+              quoteId={project.quote_id}
+              choose={(name, lineId) => {
+                if (name) setValue('name', name, { shouldDirty: true })
+                setValue('quote_line_id', lineId, { shouldDirty: true })
+              }}
+            />
+          ) : null}
+          <input type="hidden" {...register('quote_line_id')} />
+          <Textarea
+            label="Description"
+            rows={2}
+            error={errors.description?.message}
+            {...register('description')}
+          />
+          {task && taskActions(project, task).pending && (
+            <details className="group">
+              <summary>
+                Déplacer la tâche
+                <ChevronDown aria-hidden="true" className="size-4 group-open:rotate-180" />
+              </summary>
+              <div className="mt-3 grid gap-x-4 gap-y-5 @min-[25rem]:grid-cols-2">
+                <Select
+                  label="Étape"
+                  disabled={task.has_children}
+                  options={project.stages.map((s) => ({ value: s.id, label: s.name }))}
+                  error={errors.stage_id?.message}
+                  {...register('stage_id', { onChange: () => setValue('parent_id', '') })}
+                />
+                <Select
+                  label="Tâche parente"
+                  options={parentOptions}
+                  placeholder="Aucune (tâche principale)"
+                  error={errors.parent_id?.message}
+                  {...register('parent_id')}
+                />
+              </div>
+            </details>
+          )}
+        </PlanningFields>
+        <hr className="border-separator my-1" />
+        <PlanningFields variant="plain" title="Calendrier">
+          <details className="group">
+            <summary>
+              Tâches préalables ({selected.size})
+              <ChevronDown aria-hidden="true" className="size-4 group-open:rotate-180" />
+            </summary>
+            <div className="mt-3">
+              <TaskLinks
+                task={task}
+                tasks={project.tasks}
+                parent={parentId}
+                selected={selected}
+                onChange={(next) => {
+                  setSelected(next)
+                  const limit = earliestStart(project.tasks, next, parentId)
+                  if (!task?.has_children && (!task?.actual_start_date || (limit && start < limit))) {
+                    const first = limit ?? project.start_date ?? ''
+                    if (!start || start === (minimum ?? initialStart) || (limit && start < limit))
+                      setValue('start_date', first, { shouldDirty: true })
+                  }
+                }}
               />
             </div>
           </details>
-        )}
+          {!task?.has_children && (
+            <Select
+              label="Calcul du calendrier"
+              value={mode}
+              onChange={(e) => {
+                setMode(e.target.value)
+                setValue('duration_days', task?.duration_days ?? Number.NaN)
+              }}
+              options={[
+                { value: 'duration', label: 'Début et durée totale' },
+                { value: 'finish', label: 'Début et fin prévue' },
+                ...(task && task.progress > 0 && task.progress < 100
+                  ? [{ value: 'remaining', label: 'Jours restants à partir d’aujourd’hui' }]
+                  : []),
+              ]}
+            />
+          )}
+          {minimum && (
+            <p className="text-footnote text-label-2">Début possible dès le {formatDate(minimum)}.</p>
+          )}
+          <div className="grid gap-x-4 gap-y-5 @min-[25rem]:grid-cols-2">
+            {task?.has_children ? (
+              <p className="text-footnote text-label-2 col-span-full">
+                Les dates de cette tâche dépendent de ses sous-tâches.
+              </p>
+            ) : (
+              <>
+                <Input
+                  label="Début"
+                  type="date"
+                  min={minimum ?? '2000-01-01'}
+                  max="2100-12-31"
+                  error={errors.start_date?.message}
+                  {...register('start_date')}
+                />
+                {mode === 'finish' ? (
+                  <Input
+                    key="finish"
+                    label="Fin prévue"
+                    {...suggestion('finish_date')}
+                    type="date"
+                    min={start || '2000-01-01'}
+                    max="2100-12-31"
+                    value={finish}
+                    onChange={(e) => setFinish(e.target.value)}
+                    hint="Jour ouvré uniquement. Durée recalculée automatiquement."
+                  />
+                ) : mode === 'remaining' ? (
+                  <Input
+                    key="remaining"
+                    label="Jours ouvrés restants"
+                    type="number"
+                    min={1}
+                    max={1000}
+                    value={remaining}
+                    onChange={(e) => setRemaining(e.target.value)}
+                  />
+                ) : (
+                  <Input
+                    key="duration"
+                    label="Durée (jours ouvrés)"
+                    {...suggestion('duration_days')}
+                    type="number"
+                    min={0}
+                    max={1000}
+                    step="0.01"
+                    hint="0 pour un jalon."
+                    error={errors.duration_days?.message}
+                    {...register('duration_days', { valueAsNumber: true })}
+                  />
+                )}
+                {mode !== 'finish' && (
+                  <EndDatePreview
+                    projectId={project.id}
+                    start={mode === 'remaining' && start < today() ? today() : start}
+                    duration={mode === 'remaining' ? (remaining ? Number(remaining) : Number.NaN) : duration}
+                    existing={mode === 'duration' && !changedDates ? task : undefined}
+                  />
+                )}
+              </>
+            )}
+          </div>
+          {(task || selected.size > 0) && (
+            <p className="text-footnote text-label-2">
+              Seuls les travaux liés non démarrés pourront être décalés à l’enregistrement.
+            </p>
+          )}
+          {task?.actual_start_date && (
+            <p className="text-footnote text-label-2">
+              Début réel le {formatDate(task.actual_start_date)} · Avancement constaté{' '}
+              {formatPercent(task.progress)}. Ces valeurs seront conservées.
+            </p>
+          )}
+        </PlanningFields>
+        <hr className="border-separator my-1" />
+        <PlanningFields variant="plain" title="Ressources et quantités">
+          <Input
+            label="Responsable sur le chantier"
+            placeholder={project.engineer.first_name + ' ' + project.engineer.last_name}
+            hint="Par défaut, l’ingénieur du projet."
+            error={errors.responsible_name?.message}
+            {...register('responsible_name')}
+          />
+          <div className="grid gap-x-4 gap-y-5 @min-[25rem]:grid-cols-2">
+            <Input
+              label="Effectif prévu"
+              {...suggestion('planned_workers')}
+              type="number"
+              min={1}
+              max={500}
+              error={errors.planned_workers?.message}
+              {...register('planned_workers', { valueAsNumber: true })}
+            />
+            <Select label="Priorité" options={PRIORITY_OPTIONS} {...register('priority')} />
+          </div>
+          {!task?.has_children && (
+            <>
+              <div className="grid gap-x-4 gap-y-5 @min-[25rem]:grid-cols-2">
+                <Input
+                  label="Quantité prévue"
+                  {...suggestion('target_quantity')}
+                  type="number"
+                  min={task?.measured_quantity ?? 0.001}
+                  step="0.001"
+                  error={errors.target_quantity?.message}
+                  {...register('target_quantity', { valueAsNumber: true })}
+                />
+                <Input
+                  label="Unité de mesure"
+                  {...suggestion('unit')}
+                  placeholder="m², m³, kg…"
+                  readOnly={task?.measured_quantity != null}
+                  error={errors.unit?.message}
+                  {...register('unit')}
+                />
+              </div>
+              {task?.measured_quantity != null && (
+                <p className="text-footnote text-label-2">
+                  Déjà réalisé · {task.measured_quantity} {task.unit}. La modification de l’objectif conserve
+                  ce relevé.
+                </p>
+              )}
+            </>
+          )}
+        </PlanningFields>
       </form>
+      {estimate.panel}
     </Dialog>
   )
 }
@@ -370,6 +646,14 @@ export function ProgressDialog({
       setError('L’avancement doit être compris entre 0 et 100 %.')
       return
     }
+    if (!measured && progress === task.progress && !observation.trim() && !(validated && finished)) {
+      setError(
+        finished
+          ? 'Confirmez le contrôle des travaux ou corrigez l’avancement.'
+          : 'Modifiez l’avancement ou saisissez une observation.',
+      )
+      return
+    }
     try {
       await action.mutateAsync({
         ...(measured
@@ -410,37 +694,45 @@ export function ProgressDialog({
       <div className="flex flex-col gap-5">
         {editable ? (
           <>
-            <div className="grid gap-4 sm:grid-cols-[1fr_8rem] sm:items-end">
-              <div className="flex flex-col gap-2">
-                <label htmlFor="progress-range" className="text-footnote font-semibold">
-                  Avancement
-                </label>
-                <input
+            {task.progress === 100 && !task.validated_at && (
+              <Alert tone="info">
+                Vérifiez les travaux à 100 % avant de les valider. Si des travaux restent à faire, corrigez
+                l’avancement.
+              </Alert>
+            )}
+            <PlanningFields title="Suivi des travaux">
+              <div className="grid gap-4 sm:grid-cols-[1fr_8rem] sm:items-end">
+                <div className="flex flex-col gap-2">
+                  <label htmlFor="progress-range" className="text-footnote font-semibold">
+                    Avancement
+                  </label>
+                  <input
+                    disabled={measured}
+                    id="progress-range"
+                    type="range"
+                    min={0}
+                    max={100}
+                    step={5}
+                    value={Number(value) || 0}
+                    onChange={(e) => setValue(e.target.value)}
+                    className="accent-accent w-full"
+                  />
+                </div>
+                <Input
                   disabled={measured}
-                  id="progress-range"
-                  type="range"
+                  label="En %"
+                  type="number"
                   min={0}
                   max={100}
-                  step={5}
-                  value={Number(value) || 0}
+                  step="0.01"
+                  value={value}
+                  error={error ?? undefined}
                   onChange={(e) => setValue(e.target.value)}
-                  className="accent-accent w-full"
                 />
               </div>
-              <Input
-                disabled={measured}
-                label="En %"
-                type="number"
-                min={0}
-                max={100}
-                step="0.01"
-                value={value}
-                error={error ?? undefined}
-                onChange={(e) => setValue(e.target.value)}
-              />
-            </div>
+            </PlanningFields>
             {task.target_quantity ? (
-              <>
+              <PlanningFields title="Relevé du chantier">
                 <Input
                   label={`Relevé cumulé sur ${task.target_quantity} ${task.unit}`}
                   value={quantity}
@@ -464,7 +756,7 @@ export function ProgressDialog({
                     />
                   </>
                 ) : null}
-              </>
+              </PlanningFields>
             ) : null}
             {finished ? (
               <Checkbox
@@ -540,7 +832,6 @@ export function DependenciesDialog({
     method: 'PUT',
     body: { depends_on: ids },
   }))
-  const candidates = project.tasks.filter((t) => t.id !== task.id)
   return (
     <Dialog
       open
@@ -572,26 +863,16 @@ export function DependenciesDialog({
     >
       <div className="flex flex-col gap-3">
         {error ? <Alert>{error}</Alert> : null}
-        {candidates.length === 0 ? (
-          <p className="text-body text-label-2">Aucune autre tâche dans ce projet.</p>
-        ) : (
-          <fieldset className="flex max-h-80 flex-col gap-2 overflow-y-auto">
-            <legend className="sr-only">Tâches préalables</legend>
-            {candidates.map((t) => (
-              <Checkbox
-                key={t.id}
-                label={t.name}
-                checked={selected.has(t.id)}
-                onChange={(e) => {
-                  const next = new Set(selected)
-                  if (e.target.checked) next.add(t.id)
-                  else next.delete(t.id)
-                  setSelected(next)
-                }}
-              />
-            ))}
-          </fieldset>
-        )}
+        <TaskLinks
+          task={task}
+          parent={task.parent_id}
+          tasks={project.tasks}
+          selected={selected}
+          onChange={setSelected}
+        />
+        <p className="text-footnote text-label-2">
+          Les dates incompatibles des tâches non commencées seront décalées à l’enregistrement.
+        </p>
       </div>
     </Dialog>
   )

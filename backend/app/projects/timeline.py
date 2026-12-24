@@ -54,22 +54,26 @@ def project_history(db: Session, auth: AuthContext, project_id: uuid.UUID) -> li
             created_at=project.created_at,
         )
     ]
-    # Du journal d'audit, seuls les changements d'état et leur message au client sont repris.
+    internal = project.engineer_id == auth.user.id or auth.can("projects.read_all")
+    actions = [*_TRANSITIONS]
+    if internal:
+        actions.append("project.forecast_changed")
     for log, user in db.execute(
         select(AuditLog, User)
         .outerjoin(User, User.id == AuditLog.actor_id)
         .where(
             AuditLog.target_type == "project",
             AuditLog.target_id == project.id,
-            AuditLog.action.in_(_TRANSITIONS),
+            AuditLog.action.in_(actions),
         )
     ):
+        revision = log.action == "project.forecast_changed"
         events.append(
             ProjectEventOut(
                 id=str(log.id),
-                kind="projet",
-                title=_TRANSITIONS[log.action],
-                detail=log.details.get("note"),
+                kind="planning" if revision else "projet",
+                title=log.details["title"] if revision else _TRANSITIONS[log.action],
+                detail=log.details.get("changes" if revision else "note"),
                 author_name=user.full_name if user else None,
                 created_at=log.created_at,
             )

@@ -2,6 +2,7 @@ import { X } from 'lucide-react'
 import type { Ref } from 'react'
 
 import { cn } from '@/lib/cn'
+import './CloseButton.css'
 
 /** Pastille rouge de fermeture des fenêtres macOS (croix toujours visible : pas de survol au doigt). */
 export function CloseDot() {
@@ -15,16 +16,18 @@ export function CloseDot() {
   )
 }
 
-/** Bouton rouge « fermer », en haut à gauche comme sur macOS. La zone cliquable dépasse la pastille. */
+/** La cible tactile reste de 44 px indépendamment de la taille de la croix. */
 export function CloseButton({
   label,
   onClick,
   className,
+  variant = 'dot',
   ref,
 }: {
   label: string
   onClick: () => void
   className?: string
+  variant?: 'dot' | 'glass'
   ref?: Ref<HTMLButtonElement>
 }) {
   return (
@@ -36,7 +39,13 @@ export function CloseButton({
       title={label}
       className={cn('group flex size-11 items-center justify-center rounded-full', className)}
     >
-      <CloseDot />
+      {variant === 'glass' ? (
+        <span className="close-glass" aria-hidden="true">
+          <X className="size-5" strokeWidth={1.8} />
+        </span>
+      ) : (
+        <CloseDot />
+      )}
     </button>
   )
 }

@@ -12,9 +12,11 @@ const valid = (n: unknown, fallback: number) =>
 export function LiveHouse<T extends FieldValues, R>({
   control,
   landArea,
+  bathrooms,
   className,
 }: {
   control: Control<T, unknown, R>
+  bathrooms?: number
   landArea?: number | null
   className?: string
 }) {
@@ -22,6 +24,7 @@ export function LiveHouse<T extends FieldValues, R>({
   const record = {
     house_model: values.house_model,
     rooms: values.rooms,
+    ai_parameters: bathrooms ? { details: { nb_sdb_wc: bathrooms } } : null,
     surface: valid(values.surface, CHARACTERISTICS_DEFAULTS.surface),
     levels: Math.min(5, valid(values.levels, CHARACTERISTICS_DEFAULTS.levels)),
     roof_type: values.roof_type ?? CHARACTERISTICS_DEFAULTS.roof_type,

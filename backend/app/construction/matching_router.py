@@ -6,7 +6,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, Query, Response
 
 from app.auth.deps import Auth, AuthContext, DbSession, NotifierDep, require_permission
-from app.construction import matching
+from app.construction import assignment_scenarios, matching
 from app.construction.matching_schemas import (
     ApplicationIn,
     ApplicationOut,
@@ -24,6 +24,7 @@ from app.construction.matching_schemas import (
     ReportOut,
     VerificationIn,
 )
+from app.optimization import assignment as opt
 
 router = APIRouter(tags=["Mise en relation"])
 Admin = Annotated[AuthContext, Depends(require_permission("demands.assign"))]
@@ -204,3 +205,20 @@ def report(request_id: uuid.UUID, body: ApplicationIn, auth: Auth, db: DbSession
 @router.get("/admin/matching/reports", response_model=list[ReportOut])
 def reports(auth: Admin, db: DbSession) -> list[ReportOut]:
     return matching.reports(db, auth)
+
+
+@router.get("/admin/matching/scenarios")
+def scenario_history(db: DbSession, auth: Admin) -> list[opt.Scenario]:
+    return assignment_scenarios.history(db, auth)
+
+
+@router.post("/admin/matching/scenarios", status_code=201)
+def simulate_assignments(body: opt.Batch, db: DbSession, auth: Admin) -> opt.Scenario:
+    return assignment_scenarios.simulate(db, auth, body)
+
+
+@router.post("/admin/matching/scenarios/{scenario_id}/apply")
+def apply_assignments(
+    scenario_id: uuid.UUID, body: opt.Selection, db: DbSession, auth: Admin
+) -> opt.Scenario:
+    return assignment_scenarios.apply(db, auth, scenario_id, body)

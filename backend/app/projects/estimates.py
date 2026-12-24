@@ -30,31 +30,35 @@ from app.projects.schemas import ProjectDetailOut
 
 
 class ProjectEstimate(UUIDPrimaryKey, Timestamps, Base):
-    __tablename__ = "project_estimates"
+    __tablename__ = "estimations_projet"
     __table_args__ = (
-        CheckConstraint("kind IN ('task', 'stage')", name="kind_valid"),
-        CheckConstraint("status IN ('proposed', 'applied')", name="status_valid"),
+        CheckConstraint("type IN ('task', 'stage')", name="kind_valid"),
+        CheckConstraint("statut IN ('proposed', 'applied')", name="status_valid"),
     )
     project_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("projects.id", ondelete="CASCADE"), index=True
+        "id_projet", ForeignKey("projets.id", ondelete="CASCADE"), index=True
     )
-    task_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("tasks.id", ondelete="SET NULL"))
+    task_id: Mapped[uuid.UUID | None] = mapped_column(
+        "id_tache", ForeignKey("taches.id", ondelete="SET NULL")
+    )
     stage_id: Mapped[uuid.UUID | None] = mapped_column(
-        ForeignKey("project_stages.id", ondelete="SET NULL")
+        "id_etape", ForeignKey("etapes_projet.id", ondelete="SET NULL")
     )
-    kind: Mapped[str] = mapped_column(String(5))
-    target_name: Mapped[str] = mapped_column(String(160))
-    parameters: Mapped[dict[str, Any]] = mapped_column(JSONB)
-    result: Mapped[dict[str, Any]] = mapped_column(JSONB)
-    context: Mapped[dict[str, Any]] = mapped_column(JSONB)
-    model_version: Mapped[str] = mapped_column(String(255))
-    status: Mapped[str] = mapped_column(String(8), default="proposed")
-    author_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    kind: Mapped[str] = mapped_column("type", String(5))
+    target_name: Mapped[str] = mapped_column("nom_cible", String(160))
+    parameters: Mapped[dict[str, Any]] = mapped_column("parametres", JSONB)
+    result: Mapped[dict[str, Any]] = mapped_column("resultat", JSONB)
+    context: Mapped[dict[str, Any]] = mapped_column("contexte", JSONB)
+    model_version: Mapped[str] = mapped_column("version_modele", String(255))
+    status: Mapped[str] = mapped_column("statut", String(8), default="proposed")
+    author_id: Mapped[uuid.UUID | None] = mapped_column(
+        "id_auteur", ForeignKey("utilisateurs.id", ondelete="SET NULL")
+    )
     applied_by_id: Mapped[uuid.UUID | None] = mapped_column(
-        ForeignKey("users.id", ondelete="SET NULL")
+        "id_applicateur", ForeignKey("utilisateurs.id", ondelete="SET NULL")
     )
-    applied_at: Mapped[datetime | None]
-    retained: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    applied_at: Mapped[datetime | None] = mapped_column("date_application")
+    retained: Mapped[dict[str, Any] | None] = mapped_column("valeurs_retenues", JSONB)
 
     @property
     def comparison(self) -> dict[str, Any] | None:

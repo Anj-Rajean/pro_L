@@ -65,7 +65,7 @@ async function fillDemand(page: Page) {
   await page.getByLabel(/Surface habitable/).fill('90')
   await page.getByLabel('Description').fill('Maison familiale de plain-pied, trois chambres.')
   await page.getByLabel('Adresse du terrain').fill('Lot II A 45 Ivato')
-  await page.getByLabel('Ville').fill('Antananarivo')
+  await page.getByLabel('Ville').selectOption('Antananarivo')
   await submitDemandStepper(page)
 }
 
@@ -180,6 +180,10 @@ test('6. refus : actions bloquées, données et droits conservés', async ({ pag
   })
   await fillLogin(page, client.email, PASSWORD)
   await updateDialog(page).getByRole('button', { name: 'Refuser et se déconnecter' }).click()
+  await page
+    .getByRole('dialog', { name: 'Se déconnecter ?' })
+    .getByRole('button', { name: 'Se déconnecter' })
+    .click()
   await expect(page).toHaveURL(/\/connexion$/)
 
   // Le compte existe toujours : consultation, export et historique restent possibles.

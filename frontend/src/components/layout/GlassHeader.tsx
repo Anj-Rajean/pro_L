@@ -121,7 +121,7 @@ export function NavPill({ active }: { active: string | null }) {
     <span
       ref={ref}
       aria-hidden="true"
-      className="bg-fill invisible absolute inset-y-0 left-0 rounded-full shadow-sm"
+      className="bg-accent-soft invisible absolute inset-y-0 left-0 rounded-full"
     />
   )
 }

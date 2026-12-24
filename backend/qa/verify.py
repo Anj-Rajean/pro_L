@@ -20,40 +20,40 @@ from app.db.session import get_sessionmaker
 from qa.measure import API, headers
 
 ADMIN = {
-    "total_users": "SELECT count(*) FROM users",
-    "mfa_enabled": "SELECT count(*) FROM user_mfa WHERE enabled_at IS NOT NULL",
-    "active_sessions": "SELECT count(*) FROM user_sessions"
-    " WHERE revoked_at IS NULL AND expires_at > now()",
-    "pending_invitations": "SELECT count(*) FROM user_invitations"
-    " WHERE accepted_at IS NULL AND revoked_at IS NULL AND expires_at > now()",
+    "total_users": "SELECT count(*) FROM utilisateurs",
+    "mfa_enabled": "SELECT count(*) FROM mfa_utilisateurs WHERE date_activation IS NOT NULL",
+    "active_sessions": "SELECT count(*) FROM sessions_utilisateurs"
+    " WHERE date_revocation IS NULL AND date_expiration > now()",
+    "pending_invitations": "SELECT count(*) FROM invitations_utilisateurs"
+    " WHERE date_acceptation IS NULL AND date_revocation IS NULL AND date_expiration > now()",
 }
 ROWS = {
     "CLIENT": {
-        "/simulations": "SELECT id FROM simulations WHERE user_id = :u",
-        "/demands": "SELECT id FROM construction_requests WHERE client_id = :u",
-        "/quotes": "SELECT q.id FROM quotes q JOIN construction_requests r ON r.id = q.request_id"
-        " WHERE r.client_id = :u AND q.status <> 'brouillon'",
-        "/projects": "SELECT id FROM projects WHERE client_id = :u",
+        "/simulations": "SELECT id FROM simulations WHERE id_utilisateur = :u",
+        "/demands": "SELECT id FROM demandes_construction WHERE id_client = :u",
+        "/quotes": "SELECT q.id FROM devis q JOIN demandes_construction r ON r.id = q.id_demande"
+        " WHERE r.id_client = :u AND q.statut <> 'brouillon'",
+        "/projects": "SELECT id FROM projets WHERE id_client = :u",
     },
     "ENGINEER": {
-        "/demands": "SELECT id FROM construction_requests WHERE engineer_id = :u",
-        "/quotes": "SELECT q.id FROM quotes q JOIN construction_requests r ON r.id = q.request_id"
-        " WHERE r.engineer_id = :u",
-        "/projects": "SELECT id FROM projects WHERE engineer_id = :u",
+        "/demands": "SELECT id FROM demandes_construction WHERE id_ingenieur = :u",
+        "/quotes": "SELECT q.id FROM devis q JOIN demandes_construction r ON r.id = q.id_demande"
+        " WHERE r.id_ingenieur = :u",
+        "/projects": "SELECT id FROM projets WHERE id_ingenieur = :u",
     },
 }
 PLANS = {
-    "projets d'un client": "SELECT * FROM projects WHERE client_id ="
-    " (SELECT client_id FROM projects LIMIT 1)",
-    "tâches d'un projet": "SELECT * FROM tasks WHERE project_id = (SELECT id FROM projects LIMIT 1)",
-    "dépendances d'un projet": "SELECT d.* FROM task_dependencies d JOIN tasks t ON t.id = d.task_id"
-    " WHERE t.project_id = (SELECT id FROM projects LIMIT 1)",
-    "matériaux d'un projet": "SELECT * FROM materials"
-    " WHERE project_id = (SELECT id FROM projects LIMIT 1)",
-    "historique d'une tâche": "SELECT * FROM progress_updates"
-    " WHERE task_id = (SELECT task_id FROM progress_updates LIMIT 1) ORDER BY created_at",
-    "lignes d'un devis": "SELECT * FROM quote_lines WHERE quote_id = (SELECT id FROM quotes LIMIT 1)",
-    "journal d'audit, première page": "SELECT * FROM audit_logs ORDER BY created_at DESC LIMIT 20",
+    "projets d'un client": "SELECT * FROM projets WHERE id_client ="
+    " (SELECT id_client FROM projets LIMIT 1)",
+    "tâches d'un projet": "SELECT * FROM taches WHERE id_projet = (SELECT id FROM projets LIMIT 1)",
+    "dépendances d'un projet": "SELECT d.* FROM dependances_taches d JOIN taches t ON t.id = d.id_tache"
+    " WHERE t.id_projet = (SELECT id FROM projets LIMIT 1)",
+    "matériaux d'un projet": "SELECT * FROM materiaux"
+    " WHERE id_projet = (SELECT id FROM projets LIMIT 1)",
+    "historique d'une tâche": "SELECT * FROM mises_a_jour_avancement"
+    " WHERE id_tache = (SELECT id_tache FROM mises_a_jour_avancement LIMIT 1) ORDER BY date_creation",
+    "lignes d'un devis": "SELECT * FROM lignes_devis WHERE id_devis = (SELECT id FROM devis LIMIT 1)",
+    "journal d'audit, première page": "SELECT * FROM journaux_audit ORDER BY date_creation DESC LIMIT 20",
 }
 
 
@@ -74,8 +74,8 @@ def main() -> int:
     with httpx.Client(base_url=args.base, timeout=60) as http, get_sessionmaker()() as db:
         people = db.execute(
             text(
-                "SELECT u.id, u.email, r.code FROM users u JOIN roles r ON r.id = u.role_id"
-                " WHERE u.status = 'active' AND u.email LIKE '%qa%' ORDER BY r.code, u.email"
+                "SELECT u.id, u.courriel AS email, r.code FROM utilisateurs u JOIN roles r ON r.id = u.id_role"
+                " WHERE u.statut = 'active' AND u.courriel LIKE '%qa%' ORDER BY r.code, u.courriel"
             )
         ).all()
         db.commit()
@@ -91,9 +91,9 @@ def main() -> int:
             (
                 "by_role",
                 "SELECT r.code, count(u.id) FROM roles r"
-                " LEFT JOIN users u ON u.role_id = r.id GROUP BY 1",
+                " LEFT JOIN utilisateurs u ON u.id_role = r.id GROUP BY 1",
             ),
-            ("by_status", "SELECT status, count(*) FROM users GROUP BY 1"),
+            ("by_status", "SELECT statut, count(*) FROM utilisateurs GROUP BY 1"),
         ):
             expected_map = {k: n for k, n in db.execute(text(sql)).all() if n}
             actual = {c["key"]: c["count"] for c in stats[label] if c["count"]}

@@ -3,11 +3,11 @@ import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { MetricCard, MetricGrid } from '@/components/ui/MetricCard'
 import { Select } from '@/components/ui/Select'
-import { Card } from '@/components/ui/Settings'
 import { Alert } from '@/components/ui/States'
 import { errorMessage } from '@/lib/forms'
 import { formatNumber } from '../business/labels'
 import { AiMaterialsTable, AiNotices } from '../ai/AiResultParts'
+import { modelAvailable } from './estimateEligibility'
 import {
   MONTHS,
   optionalNumber,
@@ -93,6 +93,14 @@ export function TaskTool({ catalog, defaults, predict, onEdit, planned, stageCod
     values.stage_code === 'E03' &&
     !!values.material_type &&
     values.material_type !== 'béton armé M25'
+  const missingModel =
+    values.engine !== 'v03'
+      ? !modelAvailable(catalog, 'ML05')
+        ? 'ML05'
+        : catalog.ml06_tasks.includes(task) && !modelAvailable(catalog, 'ML06')
+          ? 'ML06'
+          : null
+      : null
   const suggested = optionsFor(task)
   const onTask = (e: { target: { value: string } }) => {
     const t = e.target.value
@@ -132,7 +140,7 @@ export function TaskTool({ catalog, defaults, predict, onEdit, planned, stageCod
   }
 
   return (
-    <Card>
+    <div className="min-w-0">
       <form
         onInvalidCapture={() => setExpanded(true)}
         onChange={() => {
@@ -156,7 +164,8 @@ export function TaskTool({ catalog, defaults, predict, onEdit, planned, stageCod
             pour ce modèle.
           </Alert>
         ) : null}
-        <div className="bg-accent-soft text-footnote flex flex-col gap-1 rounded-xl p-3 wrap-anywhere">
+        <div className="bg-surface-2 text-footnote flex flex-col gap-1 rounded-2xl p-4 wrap-anywhere">
+          <h3 className="text-body mb-1 font-semibold tracking-tight">Données de la tâche</h3>
           {task && (
             <p>
               {[catalog.tasks[task], values.material_type, catalog.stages[values.stage_code ?? '']]
@@ -268,7 +277,16 @@ export function TaskTool({ catalog, defaults, predict, onEdit, planned, stageCod
               la référence.
             </Alert>
           )}
-          <Button type="submit" disabled={unsupported} fullWidth loading={busy}>
+          {missingModel && (
+            <Alert tone="warning">Modèle {missingModel} indisponible : estimation impossible.</Alert>
+          )}
+          <Button
+            className="rounded-full!"
+            type="submit"
+            disabled={unsupported || !!missingModel}
+            fullWidth
+            loading={busy}
+          >
             Estimer la tâche
           </Button>
         </div>
@@ -293,7 +311,7 @@ export function TaskTool({ catalog, defaults, predict, onEdit, planned, stageCod
           <AiNotices warnings={result.warnings} notice={result.notice} />
         </div>
       ) : null}
-    </Card>
+    </div>
   )
 }
 
@@ -326,6 +344,7 @@ export function StageTool({ catalog, defaults, predict, onEdit }: ToolProps) {
   const [result, setResult] = useState<AiStageResult | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const missingModel = values.engine !== 'v03' && !modelAvailable(catalog, 'ML04') ? 'ML04' : null
 
   const onSubmit = async (e: SyntheticEvent) => {
     e.preventDefault()
@@ -354,7 +373,7 @@ export function StageTool({ catalog, defaults, predict, onEdit }: ToolProps) {
   }
 
   return (
-    <Card>
+    <div className="min-w-0">
       <form
         onInvalidCapture={() => setExpanded(true)}
         onChange={() => {
@@ -372,7 +391,8 @@ export function StageTool({ catalog, defaults, predict, onEdit }: ToolProps) {
           </p>
         </div>
         {error ? <Alert>{error}</Alert> : null}
-        <div className="bg-accent-soft text-footnote flex flex-col gap-1 rounded-xl p-3 wrap-anywhere">
+        <div className="bg-surface-2 text-footnote flex flex-col gap-1 rounded-2xl p-4 wrap-anywhere">
+          <h3 className="text-body mb-1 font-semibold tracking-tight">Données de l’étape</h3>
           <p>
             {[
               catalog.stages[values.stage_code ?? ''],
@@ -512,7 +532,10 @@ export function StageTool({ catalog, defaults, predict, onEdit }: ToolProps) {
           disabled={busy}
         />
         <div>
-          <Button type="submit" fullWidth loading={busy}>
+          {missingModel && (
+            <Alert tone="warning">Modèle {missingModel} indisponible : estimation impossible.</Alert>
+          )}
+          <Button className="rounded-full!" type="submit" disabled={!!missingModel} fullWidth loading={busy}>
             Estimer l’étape
           </Button>
         </div>
@@ -528,6 +551,6 @@ export function StageTool({ catalog, defaults, predict, onEdit }: ToolProps) {
           <AiNotices warnings={result.warnings} notice={result.notice} />
         </div>
       ) : null}
-    </Card>
+    </div>
   )
 }

@@ -28,6 +28,7 @@ export function TaskLabor({ project, task }: { project: ProjectDetail; task: Tas
     }
   }
   const row = editing === 'new' ? null : editing
+  const recorded=!!(row?.actual || row?.receipt)
   const editable = project.can_manage && !task.archive_reason
   return (
     <section className="grid gap-3" aria-label="Ouvriers">
@@ -71,16 +72,17 @@ export function TaskLabor({ project, task }: { project: ProjectDetail; task: Tas
             const data = new FormData(e.currentTarget)
             void save({
               ...Object.fromEntries(data),
+              ...(recorded && {unit:row?.unit}),
               id: row?.id,
               actual: data.get('actual') || null,
               receipt: data.get('receipt') || null,
             })
           }}
         >
-          <Input label="Ouvrier" name="worker" defaultValue={row?.worker} required />
+          <Input readOnly={recorded} label="Ouvrier" name="worker" defaultValue={row?.worker} required />
           <Input label="Qualification" name="qualification" defaultValue={row?.qualification} required />
           <Select
-            label="Unité de temps"
+            disabled={recorded} label="Unité de temps"
             name="unit"
             defaultValue={row?.unit ?? 'jour'}
             options={[
@@ -89,7 +91,7 @@ export function TaskLabor({ project, task }: { project: ProjectDetail; task: Tas
             ]}
           />
           <Input
-            label="Tarif unitaire (Ar)"
+            readOnly={recorded} label="Tarif unitaire (Ar)"
             name="rate"
             type="number"
             min={0}
@@ -110,11 +112,11 @@ export function TaskLabor({ project, task }: { project: ProjectDetail; task: Tas
             label="Temps réel cumulé"
             name="actual"
             type="number"
-            min={0}
+            min={row?.actual??0}
             step=".01"
             defaultValue={row?.actual ?? ''}
           />
-          <Input label="Référence du justificatif" name="receipt" defaultValue={row?.receipt ?? ''} />
+          <Input readOnly={!!row?.receipt} label="Référence du justificatif" name="receipt" defaultValue={row?.receipt ?? ''} />
           <div className="flex flex-wrap items-end gap-2">
             <Button type="button" variant="secondary" onClick={() => setEditing(null)}>
               Annuler

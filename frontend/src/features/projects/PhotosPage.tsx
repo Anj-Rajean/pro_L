@@ -114,6 +114,7 @@ export function PhotosPage() {
       invalidate: [keys.photos(project.id), keys.project(project.id), keys.projectHistory(project.id)],
     },
   )
+  const tracked = new Set(project.tasks.filter(t=>t.actual_start_date || t.status !== 'a_faire').map(t=>t.id))
   const taskNames = new Map(project.tasks.map((t) => [t.id, t.name]))
   const [stageFilter, setStageFilter] = useState('')
   const [taskFilter, setTaskFilter] = useState('')
@@ -260,7 +261,7 @@ export function PhotosPage() {
                             ) : null}
                             <p className="text-footnote text-label-2">{taskNames.get(photo.task_id)}</p>
                           </div>
-                          {project.can_manage ? (
+                          {project.can_manage && !tracked.has(photo.task_id) ? (
                             <Button
                               size="sm"
                               variant="destructive-plain"

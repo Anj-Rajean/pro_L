@@ -43,7 +43,7 @@ export function MobileMenu({ onClose }: { onClose: () => void }) {
                       className={({ isActive }) =>
                         cn(
                           'text-body block rounded-2xl px-4 py-3 font-medium',
-                          isActive ? 'bg-fill text-label font-semibold' : 'hover:bg-fill',
+                          isActive ? 'bg-accent-soft text-accent font-semibold' : 'hover:bg-fill',
                         )
                       }
                     >

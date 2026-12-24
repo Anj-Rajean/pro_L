@@ -238,6 +238,12 @@ describe('Routeur de l’application', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Paramètres' })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Menu du profil' }))
     await user.click(screen.getByRole('menuitem', { name: 'Se déconnecter' }))
+    const confirmation = screen.getByRole('dialog', { name: 'Se déconnecter ?' })
+    await user.click(within(confirmation).getByRole('button', { name: 'Annuler' }))
+    expect(confirmation).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Menu du profil' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Se déconnecter' }))
+    await user.click(screen.getByRole('button', { name: 'Se déconnecter' }))
     expect(await screen.findByRole('heading', { name: 'Connexion' })).toBeInTheDocument()
   })
 

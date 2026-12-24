@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 
@@ -62,6 +62,8 @@ describe('Nouvelle demande', () => {
     )
     expect(await screen.findByLabelText(/Surface habitable/)).toHaveValue(140)
     expect(screen.getByLabelText('Titre')).toHaveValue('Maison familiale')
+    expect(screen.getByLabelText(/Budget envisagé/)).toHaveValue(null)
+    await user.click(screen.getByRole('button', { name: /Reprendre l’estimation/ }))
     expect(screen.getByLabelText('Type de maison')).toHaveValue('Imerina')
     expect(screen.getByTestId('apercu-maison')).toHaveAttribute('data-model', 'Imerina')
     const type = screen.getByLabelText('Type de maison')
@@ -76,9 +78,10 @@ describe('Nouvelle demande', () => {
     expect(await screen.findByText('Décrivez votre projet en 20 caractères au minimum.')).toBeInTheDocument()
     await user.type(screen.getByLabelText('Description'), 'Une maison familiale sur un terrain plat.')
     await user.type(screen.getByLabelText('Adresse du terrain'), 'Lot 12')
-    await user.type(screen.getByLabelText('Ville'), 'Antsirabe')
+    await user.selectOptions(screen.getByLabelText('Ville'), 'Antananarivo')
     await user.click(screen.getByRole('button', { name: 'Continuer' }))
-    await user.click(screen.getByRole('button', { name: 'Continuer' }))
+    expect(screen.getByRole('heading', { name: 'Étapes suivantes' })).toBeVisible()
+    expect(screen.getByRole('group', { name: 'Mode de mise en relation' })).toBeVisible()
     await user.click(screen.getByRole('button', { name: 'Continuer' }))
     await user.click(screen.getByRole('button', { name: 'Soumettre la demande' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/demandes/dem-9'))
@@ -86,7 +89,7 @@ describe('Nouvelle demande', () => {
       simulation_id: 'sim-1',
       house_model: 'Imerina',
       surface: 140,
-      city: 'Antsirabe',
+      city: 'Antananarivo',
       land_area: null,
       budget: 108000000,
       desired_start: null,
@@ -94,8 +97,202 @@ describe('Nouvelle demande', () => {
     })
   })
 
+  it('retrouve le projet manuel après avoir consulté une simulation enregistrée', async () => {
+    const { user } = renderAs(clientUser(), '/demandes/nouvelle', '/demandes/nouvelle', <NewDemandPage />, [
+      http.get('/api/v1/simulations', () =>
+        HttpResponse.json([simulation({ house_model: 'Imerina', levels: 2, surface: 142 })]),
+      ),
+    ])
+    const source = await screen.findByLabelText('Reprendre une simulation')
+    const area = screen.getByLabelText(/Surface habitable par niveau/)
+    const budget = screen.getByLabelText(/Budget envisagé/)
+    const house = screen.getByLabelText('Type de maison')
+    await user.clear(area)
+    await user.type(area, '65')
+    expect(budget).toHaveValue(null)
+    expect(budget).toHaveAttribute('placeholder', '150 000 000 Ar')
+    expect(budget).toHaveAttribute('min', '5000000')
+    expect(budget).toHaveAttribute('max', '10000000000')
+    await user.type(budget, '35000000')
+    await user.selectOptions(source, 'sim-1')
+    expect(area).toHaveValue(71)
+    expect(budget).toHaveValue(null)
+    await user.click(screen.getByRole('button', { name: /Reprendre l’estimation/ }))
+    expect(budget).toHaveValue(108000000)
+    expect(house).toHaveValue('Imerina')
+    await user.selectOptions(screen.getByLabelText('Ville'), 'Ivato')
+    await user.selectOptions(source, '')
+    expect(screen.getByLabelText('Autre ville')).toHaveValue('Ivato')
+    expect(screen.getByLabelText('Titre')).toHaveValue('')
+    expect(area).toHaveValue(65)
+    expect(budget).toHaveValue(35000000)
+    expect(house).toHaveValue('')
+    expect(screen.getByLabelText('Région')).toHaveValue('')
+  })
+
+  it('filtre les villes au changement de simulation et de région et vérifie les bornes du terrain', async () => {
+    const { user } = renderAs(clientUser(), '/demandes/nouvelle', '/demandes/nouvelle', <NewDemandPage />, [
+      http.get('/api/v1/simulations', () =>
+        HttpResponse.json([
+          simulation({ surface: 140, levels: 2 }),
+          simulation({ id: 'sim-2', region: 'Boeny' }),
+        ]),
+      ),
+    ])
+    const source = await screen.findByLabelText('Reprendre une simulation')
+    const city = () => screen.getByLabelText('Ville')
+    await user.selectOptions(source, 'sim-1')
+    expect(within(city()).queryByRole('option', { name: 'Mahajanga' })).toBeNull()
+    await user.selectOptions(city(), 'Ivato')
+    const land = screen.getByLabelText(/Surface du terrain/)
+    expect(land).toHaveAttribute('min', '70')
+    expect(land).toHaveAttribute('max', '5000')
+    await user.type(land, '69')
+    expect(land).toHaveAttribute('aria-invalid', 'true')
+    await user.clear(land)
+    await user.type(land, '70')
+    expect(land).not.toHaveAttribute('aria-invalid', 'true')
+    await user.clear(land)
+    await user.type(land, '5001')
+    expect(land).toHaveAttribute('aria-invalid', 'true')
+    await user.click(screen.getByRole('button', { name: 'Continuer' }))
+    await user.clear(land)
+    await user.type(land, '5000')
+    await waitFor(() => expect(land).not.toHaveAttribute('aria-invalid', 'true'))
+    await user.selectOptions(source, 'sim-2')
+    expect(city()).toHaveValue('')
+    await user.selectOptions(city(), 'Mahajanga')
+    await user.selectOptions(screen.getByLabelText('Région'), 'Vakinankaratra')
+    expect(city()).toHaveValue('')
+    expect(within(city()).getByRole('option', { name: 'Antsirabe' })).toBeInTheDocument()
+  })
+
+  it('reprend la surface par niveau et conserve le terrain lors du changement de simulation', async () => {
+    const { user } = renderAs(clientUser(), '/demandes/nouvelle', '/demandes/nouvelle', <NewDemandPage />, [
+      http.get('/api/v1/simulations', () =>
+        HttpResponse.json([
+          simulation({ surface: 140, levels: 2 }),
+          simulation({ id: 'sim-2', surface: 240, levels: 3 }),
+        ]),
+      ),
+    ])
+    const source = await screen.findByLabelText('Reprendre une simulation')
+    expect(
+      within(source).getByRole('option', { name: /70 m² par niveau · 2 niveaux · 140 m² au total/ }),
+    ).toBeInTheDocument()
+    await user.selectOptions(source, 'sim-1')
+    const floor = screen.getByLabelText(/Surface habitable par niveau/)
+    const land = screen.getByLabelText(/Surface du terrain/)
+    expect(floor).toHaveValue(70)
+    await user.click(screen.getByRole('button', { name: 'Utiliser le minimum de 70 m²' }))
+    expect(land).toHaveValue(70)
+    expect(land).not.toHaveAttribute('aria-invalid', 'true')
+    await user.selectOptions(source, 'sim-2')
+    expect(floor).toHaveValue(80)
+    expect(land).toHaveValue(70)
+    expect(land).toHaveAttribute('min', '80')
+    expect(land).toHaveAttribute('aria-invalid', 'true')
+    fireEvent.change(land, { target: { value: '80' } })
+    expect(land).not.toHaveAttribute('aria-invalid', 'true')
+    fireEvent.change(floor, { target: { value: '80.01' } })
+    expect(land).toHaveAttribute('aria-invalid', 'true')
+    fireEvent.change(land, { target: { value: '80.01' } })
+    expect(land).not.toHaveAttribute('aria-invalid', 'true')
+  })
+
+  it('conserve les totaux non divisibles et recalcule les pièces saisies par niveau', async () => {
+    const { user } = renderAs(
+      clientUser(),
+      '/demandes/nouvelle?simulation=sim-1',
+      '/demandes/nouvelle',
+      <NewDemandPage />,
+      [
+        http.get('/api/v1/simulations', () =>
+          HttpResponse.json([simulation({ surface: 100, levels: 2, rooms: 7 })]),
+        ),
+      ],
+    )
+    expect(await screen.findByLabelText('Chambres au total')).toHaveValue(5)
+    await user.click(screen.getByRole('button', { name: 'Saisir par niveau' }))
+    const rooms = screen.getByLabelText('Chambres par niveau')
+    expect(rooms).toHaveValue(null)
+    await user.type(rooms, '3')
+    expect(screen.getByText('3 chambres × 2 niveaux = 6 chambres')).toBeVisible()
+    const slider = screen.getByRole('slider', { name: 'Ajuster chambres' })
+    expect(slider).toHaveAttribute('max', '4')
+    fireEvent.change(slider, { target: { value: '4' } })
+    expect(rooms).toHaveValue(4)
+    await user.selectOptions(screen.getByLabelText('Nombre de niveaux'), '4')
+    expect(screen.getByText('4 chambres × 4 niveaux = 16 chambres')).toBeVisible()
+    expect(slider).toHaveAttribute('max', '4')
+    await user.selectOptions(screen.getByLabelText('Type de maison'), 'Compacte')
+    expect(rooms).toHaveAttribute('aria-invalid', 'true')
+    fireEvent.change(rooms, { target: { value: '3' } })
+    expect(await screen.findByText('3 chambres × 1 niveau = 3 chambres')).toBeVisible()
+  })
+
+  it('actualise le maximum par niveau et bloque une saisie excessive après réduction de surface', async () => {
+    const { user } = renderAs(clientUser(), '/demandes/nouvelle', '/demandes/nouvelle', <NewDemandPage />, [
+      http.get('/api/v1/simulations', () => HttpResponse.json([])),
+    ])
+    const floor = await screen.findByLabelText(/Surface habitable par niveau/)
+    const rooms = screen.getByLabelText('Chambres par niveau')
+    const slider = screen.getByRole('slider', { name: 'Ajuster chambres' })
+    await user.selectOptions(screen.getByLabelText('Nombre de niveaux'), '2')
+    fireEvent.change(floor, { target: { value: '37.5' } })
+    expect(rooms).toHaveAttribute('min', '1')
+    expect(rooms).toHaveAttribute('max', '3')
+    expect(slider).toHaveAttribute('max', '3')
+    expect(slider).toHaveAttribute('min', '1')
+    expect(rooms).toHaveValue(1)
+    fireEvent.change(rooms, { target: { value: '0' } })
+    expect(rooms).toHaveAttribute('aria-invalid', 'true')
+    fireEvent.change(rooms, { target: { value: '3' } })
+    await waitFor(() => expect(screen.getByText('3 chambres × 2 niveaux = 6 chambres')).toBeVisible())
+    fireEvent.change(floor, { target: { value: '37.495' } })
+    expect(rooms).toHaveAttribute('max', '2')
+    expect(slider).toHaveAttribute('max', '2')
+    expect(rooms).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.queryByText('3 chambres × 2 niveaux = 6 chambres')).toBeNull()
+    fireEvent.change(rooms, { target: { value: '2' } })
+    await waitFor(() => expect(screen.getByText('2 chambres × 2 niveaux = 4 chambres')).toBeVisible())
+    fireEvent.change(rooms, { target: { value: '3' } })
+    expect(rooms).toHaveAttribute('aria-invalid', 'true')
+    fireEvent.change(floor, { target: { value: '37.5' } })
+    await waitFor(() => expect(rooms).not.toHaveAttribute('aria-invalid', 'true'))
+    fireEvent.change(floor, { target: { value: '120' } })
+    expect(rooms).toHaveAttribute('max', '5')
+    fireEvent.change(floor, { target: { value: '19' } })
+    expect(rooms).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.queryByRole('slider', { name: 'Ajuster chambres' })).toBeNull()
+  })
+
+  it('reprend le minimum du simulateur pour un projet à répartition libre', async () => {
+    const { user } = renderAs(
+      clientUser(),
+      '/demandes/nouvelle?simulation=sim-1',
+      '/demandes/nouvelle',
+      <NewDemandPage />,
+      [
+        http.get('/api/v1/simulations', () =>
+          HttpResponse.json([simulation({ surface: 160, levels: 4, rooms: 7 })]),
+        ),
+      ],
+    )
+    const rooms = await screen.findByLabelText('Chambres au total')
+    const slider = screen.getByRole('slider', { name: 'Ajuster chambres' })
+    expect(rooms).toHaveAttribute('min', '3')
+    expect(slider).toHaveAttribute('min', '3')
+    fireEvent.change(rooms, { target: { value: '2' } })
+    expect(rooms).toHaveAttribute('aria-invalid', 'true')
+    await user.selectOptions(screen.getByLabelText('Nombre de niveaux'), '3')
+    await waitFor(() => expect(rooms).not.toHaveAttribute('aria-invalid', 'true'))
+    expect(slider).toHaveAttribute('min', '2')
+  })
+
   it('affiche les erreurs du serveur', async () => {
     const { user } = renderAs(clientUser(), '/demandes/nouvelle', '/demandes/nouvelle', <NewDemandPage />, [
+      http.get('/api/v1/simulations', () => HttpResponse.json([])),
       http.post('/api/v1/demands', () =>
         HttpResponse.json(
           { error: { code: 'too_many_requests', message: '10 demandes en cours au maximum.', fields: [] } },
@@ -106,13 +303,14 @@ describe('Nouvelle demande', () => {
     await user.type(await screen.findByLabelText('Titre'), 'Maison')
     await user.type(screen.getByLabelText('Description'), 'Une maison familiale sur un terrain plat.')
     await user.type(screen.getByLabelText('Adresse du terrain'), 'Lot 12')
-    await user.type(screen.getByLabelText('Ville'), 'Antsirabe')
+    await user.selectOptions(screen.getByLabelText('Ville'), 'Antsirabe')
     await user.type(screen.getByLabelText(/Surface du terrain/), '10')
     await user.click(screen.getByRole('button', { name: 'Continuer' }))
-    expect(await screen.findByText('20 m² au minimum.')).toBeInTheDocument()
+    expect(await screen.findByText('Prévoyez au moins 100 m² pour ce projet.')).toBeInTheDocument()
     await user.clear(screen.getByLabelText(/Surface du terrain/))
     await user.click(screen.getByRole('button', { name: 'Continuer' }))
-    await user.click(screen.getByRole('button', { name: 'Continuer' }))
+    expect(screen.getByRole('heading', { name: 'Étapes suivantes' })).toBeVisible()
+    expect(screen.getByRole('group', { name: 'Mode de mise en relation' })).toBeVisible()
     await user.click(screen.getByRole('button', { name: 'Continuer' }))
     await user.click(screen.getByRole('button', { name: 'Soumettre la demande' }))
     expect(await screen.findByText('10 demandes en cours au maximum.')).toBeInTheDocument()
@@ -506,10 +704,10 @@ describe('Modification d’une demande', () => {
       ],
       detailRoute,
     )
-    const rooms = await screen.findByLabelText(/Nombre de pièces/)
+    const rooms = await screen.findByLabelText('Chambres par niveau')
     expect(screen.getByLabelText(/Surface du terrain/)).toHaveValue(400)
     await user.clear(rooms)
-    await user.type(rooms, '7')
+    await user.type(rooms, '5')
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/demandes/dem-1'))
     expect(body).toMatchObject({ rooms: 7, land_area: 400 })

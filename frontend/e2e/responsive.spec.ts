@@ -40,6 +40,8 @@ test.describe('Affichage adaptatif', () => {
       for (const path of ['/espace', '/compte', '/compte/informations', '/compte/securite']) {
         await page.goto(path)
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+        if (path === '/espace')
+          await expect(page.getByRole('heading', { name: 'Votre future maison commence ici.' })).toBeVisible()
         await assertNoHorizontalScroll(page)
         if (SHOTS)
           await page.screenshot({ path: `${SHOTS}/${width}${path.replace(/\//g, '_')}.png`, fullPage: true })

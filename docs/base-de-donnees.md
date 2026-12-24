@@ -2,196 +2,200 @@
 
 PostgreSQL 16, schéma géré par **Alembic** (`backend/alembic/versions`). Identifiants `UUID`, dates `timestamptz` en UTC, adresses IP au format `inet`, détails d'audit en `jsonb`.
 
-## Modèle relationnel
+La [migration e101abcd0009](../backend/alembic/versions/20261223_e101abcd0009_schema_francais.py) utilise des noms français sans accents pour les tables et colonnes. Les attributs Python, les clés JSON et les valeurs de statut restent inchangés. Par exemple, `User.first_name` correspond à `utilisateurs.prenom`. La table technique `alembic_version` reste gérée par Alembic.
+
+Pour déployer cette révision sur une autre base, arrêter les instances de l’API, lancer `make migrate`, puis démarrer la version correspondante du backend. Les requêtes SQL externes doivent utiliser les nouveaux noms.
+
+## Modèle relationnel des comptes et des accès
 
 ```mermaid
 erDiagram
-    roles ||--o{ users : "attribué à"
-    roles ||--o{ role_permissions : ""
-    permissions ||--o{ role_permissions : ""
-    roles ||--o{ user_invitations : "proposé par"
-    users ||--o| client_profiles : ""
-    users ||--o| engineer_profiles : ""
-    users ||--o| user_mfa : ""
-    users ||--o{ mfa_recovery_codes : ""
-    users ||--o{ mfa_challenges : ""
-    users ||--o{ user_sessions : ""
-    user_sessions ||--o{ refresh_tokens : "rotation"
-    users ||--o{ login_attempts : ""
-    users ||--o{ known_devices : ""
-    users ||--o{ email_verification_tokens : ""
-    users ||--o{ password_reset_tokens : ""
-    users ||--o| notification_preferences : ""
-    users ||--o{ audit_logs : "acteur"
-    users ||--o{ user_invitations : "invite"
+    roles ||--o{ utilisateurs : "attribué à"
+    roles ||--o{ permissions_roles : ""
+    permissions ||--o{ permissions_roles : ""
+    roles ||--o{ invitations_utilisateurs : "proposé par"
+    utilisateurs ||--o| profils_clients : ""
+    utilisateurs ||--o| profils_ingenieurs : ""
+    utilisateurs ||--o| mfa_utilisateurs : ""
+    utilisateurs ||--o{ codes_recuperation_mfa : ""
+    utilisateurs ||--o{ defis_mfa : ""
+    utilisateurs ||--o{ sessions_utilisateurs : ""
+    sessions_utilisateurs ||--o{ jetons_renouvellement : "rotation"
+    utilisateurs ||--o{ tentatives_connexion : ""
+    utilisateurs ||--o{ appareils_connus : ""
+    utilisateurs ||--o{ jetons_verification_courriel : ""
+    utilisateurs ||--o{ jetons_reinitialisation_mot_de_passe : ""
+    utilisateurs ||--o| preferences_notifications : ""
+    utilisateurs ||--o{ journaux_audit : "acteur"
+    utilisateurs ||--o{ invitations_utilisateurs : "invite"
 
-    users {
+    utilisateurs {
         uuid id PK
-        varchar email UK "normalisée en minuscules"
-        timestamptz email_verified_at
-        varchar password_hash "Argon2id"
-        varchar first_name
-        varchar last_name
-        varchar phone "E.164"
-        varchar avatar_key
-        uuid role_id FK
-        varchar status "pending_verification | active | suspended | deactivated"
-        timestamptz terms_accepted_at
-        timestamptz last_login_at
-        timestamptz password_changed_at
-        timestamptz deleted_at "suppression logique"
+        varchar courriel UK "normalisé en minuscules"
+        timestamptz date_verification_courriel
+        varchar empreinte_mot_de_passe "Argon2id"
+        varchar prenom
+        varchar nom
+        varchar telephone "E.164"
+        varchar cle_avatar
+        uuid id_role FK
+        varchar statut "pending_verification | active | suspended | deactivated"
+        timestamptz date_acceptation_conditions
+        timestamptz date_derniere_connexion
+        timestamptz date_modification_mot_de_passe
+        timestamptz date_suppression "suppression logique"
     }
     roles {
         uuid id PK
         varchar code UK
-        varchar name UK
-        varchar kind "CLIENT | ENGINEER | ADMIN"
-        bool is_system
-        bool mfa_required
+        varchar nom UK
+        varchar type "CLIENT | ENGINEER | ADMIN"
+        bool est_systeme
+        bool mfa_obligatoire
     }
     permissions {
         uuid id PK
         varchar code UK
-        varchar category
+        varchar categorie
         varchar description
     }
-    role_permissions {
-        uuid role_id PK,FK
-        uuid permission_id PK,FK
+    permissions_roles {
+        uuid id_role PK,FK
+        uuid id_permission PK,FK
     }
-    client_profiles {
-        uuid user_id PK,FK
-        varchar address
-        varchar city
+    profils_clients {
+        uuid id_utilisateur PK,FK
+        varchar adresse
+        varchar ville
         varchar region "22 régions de Madagascar"
-        varchar postal_code "3 chiffres"
+        varchar code_postal "3 chiffres"
     }
-    engineer_profiles {
-        uuid user_id PK,FK
-        varchar specialization
+    profils_ingenieurs {
+        uuid id_utilisateur PK,FK
+        varchar specialisation
         varchar qualification
-        int years_experience "0 à 60"
-        varchar registration_number
-        varchar professional_address
-        text bio
-        varchar availability "available | busy | unavailable"
-        varchar availability_note
+        int annees_experience "0 à 60"
+        varchar numero_inscription
+        varchar adresse_professionnelle
+        text biographie
+        varchar disponibilite "available | busy | unavailable"
+        varchar note_disponibilite
     }
-    user_mfa {
-        uuid user_id PK,FK
-        bytea secret_encrypted "AES-256-GCM"
-        timestamptz enabled_at
-        bytea pending_secret_encrypted
-        bigint last_used_step "anti-rejeu"
+    mfa_utilisateurs {
+        uuid id_utilisateur PK,FK
+        bytea secret_chiffre "AES-256-GCM"
+        timestamptz date_activation
+        bytea secret_en_attente_chiffre
+        bigint dernier_pas_utilise "anti-rejeu"
     }
-    mfa_recovery_codes {
+    codes_recuperation_mfa {
         uuid id PK
-        uuid user_id FK
-        varchar code_hash UK
-        timestamptz used_at
+        uuid id_utilisateur FK
+        varchar empreinte_code UK
+        timestamptz date_utilisation
     }
-    mfa_challenges {
+    defis_mfa {
         uuid id PK
-        uuid user_id FK
-        varchar token_hash UK
-        varchar purpose "login | enroll"
-        int attempts
-        timestamptz expires_at
-        timestamptz consumed_at
+        uuid id_utilisateur FK
+        varchar empreinte_jeton UK
+        varchar finalite "login | enroll"
+        int tentatives
+        timestamptz date_expiration
+        timestamptz date_consommation
     }
-    user_sessions {
+    sessions_utilisateurs {
         uuid id PK
-        uuid user_id FK
-        varchar device
-        varchar browser
-        inet ip_address
-        timestamptz last_activity_at
-        timestamptz expires_at
-        timestamptz revoked_at
-        varchar revoked_reason
+        uuid id_utilisateur FK
+        varchar appareil
+        varchar navigateur
+        inet adresse_ip
+        timestamptz date_derniere_activite
+        timestamptz date_expiration
+        timestamptz date_revocation
+        varchar motif_revocation
     }
-    refresh_tokens {
+    jetons_renouvellement {
         uuid id PK
-        uuid session_id FK
-        varchar token_hash UK
-        timestamptz used_at "rejeu = révocation"
+        uuid id_session FK
+        varchar empreinte_jeton UK
+        timestamptz date_utilisation "rejeu = révocation"
     }
-    login_attempts {
+    tentatives_connexion {
         uuid id PK
-        varchar email
-        uuid user_id FK
-        inet ip_address
-        bool success
-        varchar reason
+        varchar courriel
+        uuid id_utilisateur FK
+        inet adresse_ip
+        bool succes
+        varchar motif
     }
-    known_devices {
+    appareils_connus {
         uuid id PK
-        uuid user_id FK
-        varchar fingerprint "unique par utilisateur"
-        bool trusted
+        uuid id_utilisateur FK
+        varchar empreinte "unique par utilisateur"
+        bool de_confiance
     }
-    email_verification_tokens {
+    jetons_verification_courriel {
         uuid id PK
-        uuid user_id FK
-        varchar email
-        varchar purpose "verify | change"
-        varchar token_hash UK
-        timestamptz expires_at
-        timestamptz used_at
+        uuid id_utilisateur FK
+        varchar courriel
+        varchar finalite "verify | change"
+        varchar empreinte_jeton UK
+        timestamptz date_expiration
+        timestamptz date_utilisation
     }
-    password_reset_tokens {
+    jetons_reinitialisation_mot_de_passe {
         uuid id PK
-        uuid user_id FK
-        varchar token_hash UK
-        timestamptz expires_at
-        timestamptz used_at
-        inet requested_ip
+        uuid id_utilisateur FK
+        varchar empreinte_jeton UK
+        timestamptz date_expiration
+        timestamptz date_utilisation
+        inet adresse_ip_demande
     }
-    user_invitations {
+    invitations_utilisateurs {
         uuid id PK
-        varchar email "unique tant qu'ouverte"
-        uuid role_id FK
-        varchar token_hash UK
-        uuid invited_by_id FK
-        timestamptz expires_at
-        timestamptz accepted_at
-        timestamptz revoked_at
-        uuid accepted_user_id FK
+        varchar courriel "unique tant qu'ouverte"
+        uuid id_role FK
+        varchar empreinte_jeton UK
+        uuid id_auteur_invitation FK
+        timestamptz date_expiration
+        timestamptz date_acceptation
+        timestamptz date_revocation
+        uuid id_utilisateur_accepteur FK
     }
-    notification_preferences {
-        uuid user_id PK,FK
-        bool demand_updates
-        bool quote_updates
-        bool project_updates
-        bool product_news
+    preferences_notifications {
+        uuid id_utilisateur PK,FK
+        bool mises_a_jour_demandes
+        bool mises_a_jour_devis
+        bool mises_a_jour_projets
+        bool actualites_produit
     }
-    audit_logs {
+    journaux_audit {
         uuid id PK
-        uuid actor_id FK
+        uuid id_acteur FK
         varchar action
-        varchar target_type
-        uuid target_id
-        inet ip_address
+        varchar type_cible
+        uuid id_cible
+        inet adresse_ip
         jsonb details "jamais de secret"
     }
-    security_policy {
+    politique_securite {
         int id PK "ligne unique (1)"
-        int password_min_length "10 à 64"
-        int lockout_threshold "3 à 20"
-        int lockout_minutes "1 à 1440"
-        bool require_email_verification
-        bool notify_new_device
+        int longueur_minimale_mot_de_passe "10 à 64"
+        int seuil_blocage "3 à 20"
+        int duree_blocage_minutes "1 à 1440"
+        bool exiger_verification_courriel
+        bool notifier_nouvel_appareil
     }
-    rate_limit_events {
+    evenements_limitation_debit {
         uuid id PK
-        varchar key
-        timestamptz created_at
+        varchar cle
+        timestamptz date_creation
     }
 ```
 
 ## Tables des modules métier
 
-Les 18 tables des modules métier (demandes, études, devis, projets, tâches, prédictions…) et leurs contraintes sont décrites dans [modules-metier.md](modules-metier.md#données). Les règles de gestion y sont garanties par la base autant que possible :
+Les tables des modules métier (demandes, études, devis, projets, tâches, prédictions…) et leurs contraintes sont décrites dans [modules-metier.md](modules-metier.md#données). Les règles de gestion y sont garanties par la base autant que possible :
 
 - RG05 : `CHECK` ingénieur obligatoire hors `soumise` ;
 - RG07 : index unique partiel, un seul devis accepté par demande ;
@@ -201,22 +205,22 @@ Les 18 tables des modules métier (demandes, études, devis, projets, tâches, p
 
 ## Connexion Google et données personnelles
 
-- `user_identities` : compte externe associé (`provider = 'google'`, `subject` = identifiant Google stable). Unicité `(provider, subject)` et `(user_id, provider)`.
-- `oauth_login_tickets` : ticket à usage unique (empreinte SHA-256, 2 minutes) remis au frontend au retour de Google.
-- `users.anonymized_at` : date d'effacement des données personnelles. `CHECK` : un compte anonymisé est forcément désactivé, et il ne peut plus être réactivé ni modifié.
+- `identites_utilisateurs` : compte externe associé (`fournisseur = 'google'`, `sujet` = identifiant Google stable). Unicité `(fournisseur, sujet)` et `(id_utilisateur, fournisseur)`.
+- `tickets_connexion_oauth` : ticket à usage unique (empreinte SHA-256, 2 minutes) remis au frontend au retour de Google.
+- `utilisateurs.date_anonymisation` : date d'effacement des données personnelles. `CHECK` : un compte anonymisé est forcément désactivé, et il ne peut plus être réactivé ni modifié.
 
 ## Documents juridiques
 
-`legal_documents`, `legal_document_versions`, `user_legal_acceptances`, `user_privacy_preferences` et `user_privacy_preference_history` (migration `39d4aecf7c29`). Des déclencheurs PostgreSQL rendent immuables les versions publiées, les acceptations et l'historique des choix. Détail : [legal/IMPLEMENTATION.md](legal/IMPLEMENTATION.md#base-de-données).
+`documents_juridiques`, `versions_documents_juridiques`, `acceptations_juridiques_utilisateurs`, `preferences_confidentialite` et `historique_preferences_confidentialite` (migration `39d4aecf7c29`). Des déclencheurs PostgreSQL rendent immuables les versions publiées, les acceptations et l'historique des choix. Détail : [legal/IMPLEMENTATION.md](legal/IMPLEMENTATION.md#base-de-données).
 
-`users.terms_accepted_at` garde la date de la dernière acceptation des conditions ; la preuve est dans `user_legal_acceptances`.
+`utilisateurs.date_acceptation_conditions` garde la date de la dernière acceptation des conditions ; la preuve est dans `acceptations_juridiques_utilisateurs`.
 
 ## Règles d'intégrité
 
-- **Contraintes en base**, en plus de la validation applicative : statuts et familles de rôle (`CHECK`), bornes de la politique, unicité de l'email, unicité d'une invitation **ouverte** par adresse (index unique partiel), unicité d'un appareil par utilisateur.
+- **Contraintes en base**, en plus de la validation applicative : statuts et familles de rôle (`CHECK`), bornes de la politique, unicité du courriel, unicité d'une invitation **ouverte** par adresse (index unique partiel), unicité d'un appareil par utilisateur.
 - **Aucun secret en clair** : les mots de passe sont hachés avec Argon2id. Les jetons (renouvellement, vérification, réinitialisation, invitation, défi MFA) et les codes de récupération sont stockés sous forme d'empreinte SHA-256. Le secret TOTP est chiffré.
-- **Suppression logique** des comptes (`status = deactivated`, `deleted_at`), pour conserver les données métier qui leur sont liées. Les suppressions physiques en cascade concernent uniquement les données techniques propres à un utilisateur : sessions, jetons, codes.
-- **Suppression du compte (anonymisation)** : à la demande de l'utilisateur (*Mon compte › Mes données*) ou par un administrateur sur un compte déjà désactivé. Sont effacés : nom, email (remplacé par `anonyme-<id>@anonyme.invalid`), téléphone, photo, adresses, profil professionnel, sessions, appareils, tentatives de connexion, MFA, jetons, liens Google et simulations ; l'adresse IP et le navigateur sont retirés des entrées d'audit de la personne. Les demandes, devis et projets restent, rattachés au compte anonyme. Refusée tant qu'une demande ou un projet de la personne est en cours, ou s'il s'agit du dernier administrateur actif.
+- **Suppression logique** des comptes (`statut = deactivated`, `date_suppression`), pour conserver les données métier qui leur sont liées. Les suppressions physiques en cascade concernent uniquement les données techniques propres à un utilisateur : sessions, jetons, codes.
+- **Suppression du compte (anonymisation)** : à la demande de l'utilisateur (*Mon compte › Mes données*) ou par un administrateur sur un compte déjà désactivé. Sont effacés : nom, courriel (remplacé par `anonyme-<id>@anonyme.invalid`), téléphone, photo, adresses, profil professionnel, sessions, appareils, tentatives de connexion, MFA, jetons, liens Google et simulations ; l'adresse IP et le navigateur sont retirés des entrées d'audit de la personne. Les demandes, devis et projets restent, rattachés au compte anonyme. Refusée tant qu'une demande ou un projet de la personne est en cours, ou s'il s'agit du dernier administrateur actif.
 - **Concurrence** : les opérations sensibles (consommation d'un jeton, acceptation d'invitation, rotation du jeton de renouvellement) verrouillent la ligne (`SELECT … FOR UPDATE`). Dans `tests/test_database.py`, deux tests le vérifient avec de vraies transactions concurrentes. Quand deux renouvellements utilisent le même jeton, un seul réussit. Quand deux inscriptions visent la même adresse, un seul compte est créé.
 
 ## Seed et comptes

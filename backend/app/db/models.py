@@ -13,6 +13,7 @@ from app.auth.models import (
     UserSession,
 )
 from app.construction.models import (
+    AssignmentScenario,
     ConstructionRequest,
     MatchingMessage,
     MatchingSettings,
@@ -47,6 +48,7 @@ from app.projects.models import (
     HandoverEvent,
     LaborAssignment,
     Material,
+    PlanningScenario,
     ProgressUpdate,
     Project,
     Stage,
@@ -72,6 +74,7 @@ from app.users.models import (
 )
 
 __all__ = [
+    "AssignmentScenario",
     "AuditLog",
     "Base",
     "ClientProfile",
@@ -98,6 +101,7 @@ __all__ = [
     "OpportunityReport",
     "PasswordResetToken",
     "Permission",
+    "PlanningScenario",
     "Prediction",
     "PredictionModel",
     "ProgressUpdate",

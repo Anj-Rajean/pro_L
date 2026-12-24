@@ -1,4 +1,4 @@
-import { ArrowRight, Calculator, ClipboardList, FileText, HardHat } from 'lucide-react'
+import { ArrowRight, Calculator, ClipboardList, FileText, HardHat, ShieldCheck } from 'lucide-react'
 import { Link } from 'react-router'
 
 import { PageHeader } from '@/components/ui/Settings'
@@ -56,20 +56,17 @@ export function SpacePage() {
   const notice = !user.mfa_enabled ? (
     <Link
       to="/compte/securite"
-      className="rounded-card border-separator bg-accent-soft text-body text-accent-hover border p-4 hover:underline"
+      className="text-footnote text-label-2 hover:text-accent-hover inline-flex items-center gap-2 self-start py-2 hover:underline"
     >
-      Protégez votre compte : activez la double authentification.
+      <ShieldCheck aria-hidden className="size-4 shrink-0" />
+      Protégez votre compte avec la double authentification.
     </Link>
   ) : null
   return (
     <div className="atelier-dashboard flex flex-col gap-8">
       {client ? null : (
         <>
-          <PageHeader
-            eyebrow="Bureau d’études"
-            title={`Bonjour, ${user.first_name}`}
-            description="Votre activité d’ingénieur."
-          />
+          <PageHeader title={`Bonjour, ${user.first_name}`} />
           {notice}
         </>
       )}
@@ -96,16 +93,13 @@ export function SpacePage() {
         <ul className="office-index">
           {tiles.map(({ icon: Icon, title, text, to }) => (
             <li key={title}>
-              <Link to={to} className="office-link">
+              <Link to={to} className="office-link group">
                 <div className="flex items-center justify-between">
-                  <Icon
-                    className="text-accent bg-accent-soft rounded-control mb-3 size-11 p-2.5"
-                    aria-hidden="true"
-                  />
+                  <Icon className="text-accent size-6" aria-hidden="true" />
                   <ArrowRight className="text-label-3 group-hover:text-accent size-5" aria-hidden="true" />
                 </div>
                 <h2 className="text-headline font-semibold">{title}</h2>
-                <p className="text-body text-label-2">{text}</p>
+                <p className="text-label-2 text-sm">{text}</p>
               </Link>
             </li>
           ))}

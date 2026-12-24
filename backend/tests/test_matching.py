@@ -87,6 +87,19 @@ def test_opportunities_privacy_and_provisional_selection(
     did = submit(client, actors, matching_mode="open")["id"]
     [opportunity] = ok(client.get(f"{API}/matching/opportunities", headers=actors.engineer))
     assert opportunity["id"] == did
+    features = {
+        "surface": 110,
+        "levels": 1,
+        "rooms": 6,
+        "construction_type": "maconnerie_briques",
+        "roof_type": "tole",
+        "finish_level": "standard",
+        "region": "Analamanga",
+        "land_area": 400,
+        "desired_start": None,
+        "house_model": None,
+    }
+    assert features.items() <= opportunity.items()
     assert not {"client", "email", "phone", "address", "description", "budget"} & opportunity.keys()
     err(client.get(f"{API}/demands/{did}", headers=actors.engineer), 404, "not_found")
     body = {"message": "Je suis disponible pour une visite et une étude du terrain."}
@@ -109,7 +122,26 @@ def test_opportunities_privacy_and_provisional_selection(
     )
     db.refresh(application)
     assert application.status == "selected"
+    [invitation] = ok(client.get(f"{API}/matching/invitations", headers=actors.engineer))
+    assert invitation["features"] == features
     assert ok(client.get(f"{API}/matching/opportunities", headers=actors.engineer)) == []
+    url = f"{API}/matching/opportunities"
+    rows = ok(
+        client.get(
+            url, params={"view": "applications", "q": opportunity["title"]}, headers=actors.engineer
+        )
+    )
+    assert [row["id"] for row in rows] == [did]
+    assert (
+        ok(
+            client.get(
+                url,
+                params={"view": "applications", "q": "sans résultat 98765"},
+                headers=actors.engineer,
+            )
+        )
+        == []
+    )
     respond(client, actors, proposal, "decline")
     db.refresh(application)
     assert application.status == "pending"

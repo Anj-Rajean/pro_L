@@ -21,6 +21,7 @@ dependencies = [
   "user-agents>=2.2",
   "phonenumbers>=9",
   "reportlab>=5.1",
+  "ortools==9.15.6755",
   # Modèles du dossier models/ (v2 LightGBM, ML04 à ML06) : mêmes versions qu'à l'entraînement.
   "scikit-learn==1.10.0",
   "pandas>=2.2",

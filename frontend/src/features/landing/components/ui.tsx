@@ -39,19 +39,19 @@ export function Section({
       id={id}
       data-spy={spy}
       aria-labelledby={`${id}-titre`}
-      className={cn('scroll-mt-16 py-20 lg:py-32', className)}
+      className={cn('scroll-mt-16 py-16 lg:py-24', className)}
     >
       <div className="mx-auto max-w-7xl px-5 sm:px-10">
         <Play className="max-w-3xl">
           <h2
             id={`${id}-titre`}
-            className="a-rise text-[clamp(2rem,4.2vw,3.25rem)] leading-[1.08] font-bold tracking-tight text-balance"
+            className="a-rise text-[clamp(1.875rem,3.6vw,3rem)] leading-[1.12] font-semibold tracking-tight text-balance"
           >
             {title}
           </h2>
           {text ? (
             <p
-              className="a-rise text-label-2 mt-5 max-w-2xl text-[1.0625rem] leading-relaxed"
+              className="a-rise text-label-2 mt-4 max-w-2xl text-[1.0625rem] leading-relaxed"
               style={order(1)}
             >
               {text}

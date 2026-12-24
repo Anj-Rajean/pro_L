@@ -1,5 +1,6 @@
 # Dépendances d'exécution figées (sans outils de développement).
 # Régénérer : pip install -c requirements.lock . && pip freeze --exclude iolty-api
+absl-py==2.5.1
 alembic==1.20.1
 annotated-doc==0.0.7
 annotated-types==0.8.0
@@ -16,6 +17,7 @@ fastapi==0.165.2
 h11==0.16.0
 httptools==0.9.0
 idna==3.21
+immutabledict==4.3.1
 joblib==1.6.0
 lightgbm==4.7.0
 Mako==1.4.3
@@ -24,9 +26,11 @@ narwhals==2.31.0
 numpy==2.5.5
 nvidia-nccl-cu13==2.32.7 ; platform_system == "Linux" and platform_machine == "aarch64"
 opentelemetry-api==1.46.1
+ortools==9.15.6755
 pandas==3.1.2
 phonenumbers==9.0.45
 pillow==13.0.0
+protobuf==6.33.6
 psycopg==3.3.9
 psycopg-binary==3.3.9
 pycparser==3.12

@@ -18,6 +18,7 @@ from app.construction.matching_schemas import (
     MatchingSettingsIn,
     OpportunityOut,
     ProfessionalIn,
+    ProjectFeaturesOut,
     PublicEngineerOut,
     ReportOut,
     VerificationIn,
@@ -151,8 +152,9 @@ def compatibility(criteria: dict[str, float], weights: dict[str, float]) -> floa
     )
 
 
-def directory(db: Session, req: ConstructionRequest | None = None) -> list[PublicEngineerOut]:
-    config = settings(db)
+def score_profile(
+    item: PublicEngineerOut, req: ConstructionRequest, config: MatchingSettings
+) -> None:
     weights = {
         key: getattr(config, key)
         for key in (
@@ -164,6 +166,21 @@ def directory(db: Session, req: ConstructionRequest | None = None) -> list[Publi
             "workload",
         )
     }
+    criteria = {
+        "experience": min(item.years_experience / 15, 1) * 100,
+        "availability": 100.0,
+        "workload": max(0, 1 - item.open_requests / item.capacity) * 100,
+    }
+    if item.region and req.region:
+        criteria["proximity"] = 100.0
+    # La spécialité libre ne permet pas de déduire une qualification technique.
+    item.missing = [key for key in weights if key not in criteria]
+    item.criteria = criteria
+    item.score = compatibility(criteria, weights)
+
+
+def directory(db: Session, req: ConstructionRequest | None = None) -> list[PublicEngineerOut]:
+    config = settings(db)
     result = []
     candidates = (
         select(User)
@@ -182,17 +199,7 @@ def directory(db: Session, req: ConstructionRequest | None = None) -> list[Publi
             continue
         item = public_profile(db, user)
         if req:
-            criteria = {
-                "experience": min(item.years_experience / 15, 1) * 100,
-                "availability": 100.0,
-                "workload": max(0, 1 - item.open_requests / item.capacity) * 100,
-            }
-            if item.region and req.region:
-                criteria["proximity"] = 100.0
-            # La spécialité libre ne permet pas de déduire une qualification technique.
-            item.missing = [key for key in weights if key not in criteria]
-            item.criteria = criteria
-            item.score = compatibility(criteria, weights)
+            score_profile(item, req, config)
         result.append(item)
     if req:
         result.sort(key=lambda item: (-(item.score or 0), str(item.id)))
@@ -343,6 +350,7 @@ def invite(
 
 def assignment_out(row: RequestAssignment, req: ConstructionRequest) -> AssignmentOut:
     return AssignmentOut(
+        features=ProjectFeaturesOut.model_validate(req) if row.status == "pending" else None,
         id=row.id,
         request_id=req.id,
         engineer_id=row.engineer_id,
@@ -548,10 +556,6 @@ def opportunities(
     require_engineer(auth)
     sweep_expired(db)
     query = opportunity_query()
-    if q:
-        query = query.where(
-            ConstructionRequest.title.ilike("%" + q.replace("%", "").replace("_", "") + "%")
-        )
     if region:
         query = query.where(ConstructionRequest.region == region)
     profile = auth.user.engineer_profile
@@ -573,6 +577,10 @@ def opportunities(
                 )
             )
         )
+    if q:
+        query = query.where(
+            ConstructionRequest.title.ilike("%" + q.replace("%", "").replace("_", "") + "%")
+        )
     result = []
     for req in db.scalars(
         query.order_by(ConstructionRequest.created_at.desc(), ConstructionRequest.id)
@@ -585,22 +593,12 @@ def opportunities(
                 RequestApplication.engineer_id == auth.user.id,
             )
         )
-        result.append(
-            OpportunityOut(
-                id=req.id,
-                reference=req.reference,
-                title=req.title,
-                city=req.city,
-                region=req.region,
-                construction_type=req.construction_type,
-                surface=float(req.surface),
-                levels=req.levels,
-                created_at=req.created_at,
-                favorite=db.get(OpportunityFavorite, (req.id, auth.user.id)) is not None,
-                application_status=application.status if application else None,
-                application_id=application.id if application else None,
-            )
-        )
+        item = OpportunityOut.model_validate(req)
+        item.favorite = db.get(OpportunityFavorite, (req.id, auth.user.id)) is not None
+        if application:
+            item.application_status = application.status
+            item.application_id = application.id
+        result.append(item)
     return result
 
 

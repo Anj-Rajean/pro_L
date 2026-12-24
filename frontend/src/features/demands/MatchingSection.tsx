@@ -1,5 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { BadgeCheck, BriefcaseBusiness, MapPin } from 'lucide-react'
+import {
+  BadgeCheck,
+  BriefcaseBusiness,
+  MapPin,
+  Check,
+  Inbox,
+  UserRoundSearch,
+  Compass,
+  RefreshCw,
+} from 'lucide-react'
 import { useState } from 'react'
 
 import { MatchingConversation } from './MatchingConversation'
@@ -21,32 +30,61 @@ import {
   type Application,
 } from './matchingTypes'
 
+const modeIcons = { direct: UserRoundSearch, open: Inbox, assisted: Compass }
+
 export function ModeCards({
   value,
   onChange,
+  disabled = false,
 }: {
   value: MatchingMode
   onChange: (mode: MatchingMode) => void
+  disabled?: boolean
 }) {
   return (
-    <div className="grid gap-4 md:grid-cols-3" role="group" aria-label="Mode de mise en relation">
-      {MODES.map((mode) => (
-        <button
-          key={mode.value}
-          type="button"
-          aria-pressed={value === mode.value}
-          onClick={() => onChange(mode.value)}
-          className={`rounded-xl border p-5 text-left ${value === mode.value ? 'border-accent bg-accent/5' : 'border-border'}`}
-        >
-          <span aria-hidden="true">{mode.icon} </span>
-          <strong>{mode.title}</strong>
-          <p className="mt-3">{mode.description}</p>
-          <p className="mt-3 text-sm">{mode.next}</p>
-          {value === mode.value ? <span className="font-semibold">Sélectionné</span> : null}
-        </button>
-      ))}
+    <div className="@container">
+      <div className="grid gap-3 @2xl:grid-cols-3" role="group" aria-label="Mode de mise en relation">
+        {MODES.map((mode) => {
+          const Icon = modeIcons[mode.value]
+          const selected = value === mode.value
+          return (
+            <button
+              key={mode.value}
+              type="button"
+              disabled={disabled}
+              aria-pressed={selected}
+              onClick={() => onChange(mode.value)}
+              className={`focus-visible:outline-accent relative flex items-start gap-3 rounded-2xl border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 @2xl:flex-col ${selected ? 'border-accent bg-accent-soft' : 'border-separator hover:bg-fill'}`}
+            >
+              <span
+                className={`grid size-9 shrink-0 place-items-center rounded-xl ${selected ? 'bg-accent text-on-accent' : 'bg-fill text-label-2'}`}
+              >
+                <Icon className="size-5" aria-hidden="true" />
+              </span>
+              <span className="grid gap-1.5 pr-7 @2xl:pr-0">
+                <span className="leading-snug font-semibold text-pretty">{mode.title}</span>
+                <span className="text-label-2 text-sm leading-5">{mode.description}</span>
+              </span>
+              <span
+                aria-hidden="true"
+                className={`absolute top-4 right-4 grid size-5 place-items-center rounded-full border ${selected ? 'bg-accent border-accent text-on-accent' : 'border-label-3'}`}
+              >
+                {selected && <Check className="size-3.5" strokeWidth={3} />}
+              </span>
+            </button>
+          )
+        })}
+      </div>
     </div>
   )
+}
+
+const publicationLabels: Record<string, string> = {
+  published: 'Annonce publiée',
+  review: 'En attente de modération',
+  rejected: 'Annonce retirée par la modération',
+  paused: 'Candidatures suspendues',
+  private: 'Annonce privée',
 }
 
 export function EngineerCard({
@@ -125,7 +163,15 @@ export function EngineerCard({
   )
 }
 
-export function MatchingSection({ requestId, mode }: { requestId: string; mode: MatchingMode }) {
+export function MatchingSection({
+  requestId,
+  mode,
+  publicationStatus,
+}: {
+  requestId: string
+  mode: MatchingMode
+  publicationStatus?: string
+}) {
   const client = useQueryClient()
   const [search, setSearch] = useState('')
   const [selectedMode, setSelectedMode] = useState(mode)
@@ -146,6 +192,7 @@ export function MatchingSection({ requestId, mode }: { requestId: string; mode: 
   const applications = useQuery({
     queryKey: ['matching', requestId, 'applications'],
     enabled: mode === 'open',
+    refetchInterval: publicationStatus === 'published' ? 30000 : false,
     queryFn: () => api<Application[]>(`/demands/${requestId}/applications`),
   })
   const action = useMutation({
@@ -159,120 +206,189 @@ export function MatchingSection({ requestId, mode }: { requestId: string; mode: 
     <SettingsSection
       padded
       title="Mise en relation"
-      description="Vous choisissez votre ingénieur. Il confirme ensuite sa prise en charge avant toute visite."
+      description="Choisissez comment trouver votre ingénieur. Il devra confirmer votre invitation avant la visite."
     >
       {action.error || history.error || engineers.error || applications.error ? (
         <Alert>{errorMessage(action.error ?? history.error ?? engineers.error ?? applications.error)}</Alert>
       ) : null}
-      <ModeCards value={selectedMode} onChange={setSelectedMode} />
+      <ModeCards value={selectedMode} onChange={setSelectedMode} disabled={action.isPending} />
       {selectedMode !== mode ? (
-        <Button
-          loading={action.isPending}
-          onClick={() =>
-            action.mutate({ path: `/demands/${requestId}/change-mode`, body: { mode: selectedMode } })
-          }
-        >
-          Confirmer le changement de mode
-        </Button>
-      ) : null}
-      {pending ? (
-        <div className="my-4">
-          <MatchingConversation requestId={requestId} engineerId={pending.engineer_id} />
-          <p>
-            Une invitation attend la réponse de l’ingénieur. Les candidatures sont suspendues pendant cette
-            attente.
+        <div className="mt-5 grid gap-4" role="status">
+          <p className="text-label-2 text-sm">
+            {selectedMode === 'open'
+              ? 'Votre demande sera publiée après validation si une modération est requise.'
+              : 'Confirmez pour afficher les ingénieurs disponibles.'}
+            {mode === 'open' && ' Votre annonce sera retirée et les candidatures en cours seront refusées.'}
+            {pending && ' Votre invitation en attente sera annulée.'}
           </p>
-          <Button
-            variant="secondary"
-            loading={action.isPending}
-            onClick={() =>
-              action.mutate({
-                path: `/matching/invitations/${pending.id}/respond`,
-                body: { decision: 'cancel' },
-              })
-            }
-          >
-            Annuler l’invitation
-          </Button>
-        </div>
-      ) : null}
-      {mode === 'direct' ? (
-        <Input
-          label="Rechercher un ingénieur"
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-        />
-      ) : null}
-      <div className="my-4 grid gap-4 md:grid-cols-2">
-        {engineers.data?.map((engineer) => (
-          <EngineerCard key={engineer.id} engineer={engineer}>
+          <div className="flex flex-wrap justify-end gap-2">
             <Button
-              disabled={!!pending || action.isPending}
+              variant="secondary"
+              disabled={action.isPending}
+              onClick={() => {
+                action.reset()
+                setSelectedMode(mode)
+              }}
+            >
+              Annuler
+            </Button>
+            <Button
+              loading={action.isPending}
               onClick={() =>
-                action.mutate({
-                  path: `/demands/${requestId}/invitations`,
-                  body: { engineer_id: engineer.id },
-                })
+                action.mutate({ path: `/demands/${requestId}/change-mode`, body: { mode: selectedMode } })
               }
             >
-              Inviter cet ingénieur
+              {selectedMode === 'open' ? 'Confirmer la publication' : 'Confirmer le changement'}
             </Button>
-          </EngineerCard>
-        ))}
-        {applications.data?.map((application) => (
-          <EngineerCard key={application.id} engineer={application.engineer}>
-            <p>{application.message}</p>
-            <MatchingConversation requestId={requestId} engineerId={application.engineer.id} />
-            <p>
-              {application.status === 'pending'
-                ? 'Candidature en attente'
-                : application.status === 'selected'
-                  ? 'Sélection provisoire'
-                  : 'Candidature clôturée'}
-            </p>
-            {application.status === 'pending' ? (
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  disabled={!!pending || action.isPending}
-                  onClick={() =>
-                    action.mutate({
-                      path: `/demands/${requestId}/invitations`,
-                      body: { engineer_id: application.engineer.id },
-                    })
-                  }
-                >
-                  Sélectionner et inviter
-                </Button>
-                <Button
-                  variant="secondary"
-                  disabled={action.isPending}
-                  onClick={() =>
-                    action.mutate({ path: `/matching/applications/${application.id}/reject`, body: {} })
-                  }
-                >
-                  Refuser
-                </Button>
+          </div>
+        </div>
+      ) : (
+        <div className="border-separator mt-5 border-t pt-5">
+          {mode === 'open' && (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-3" aria-live="polite">
+                <h3 className="font-semibold">
+                  Candidatures reçues{applications.data && ` (${applications.data.length})`}
+                </h3>
+                {publicationStatus && (
+                  <span
+                    className={`text-footnote rounded-full px-3 py-1 font-medium ${publicationStatus === 'published' ? 'bg-success-soft text-success' : 'bg-fill text-label-2'}`}
+                  >
+                    {publicationLabels[publicationStatus] ?? 'Publication à vérifier'}
+                  </span>
+                )}
               </div>
-            ) : null}
-          </EngineerCard>
-        ))}
-      </div>
-      {!engineers.isPending && engineers.data?.length === 0 ? (
-        <p>
-          Aucun ingénieur disponible. Vous pouvez réessayer ultérieurement, publier votre demande ou contacter
-          l’administration.
-        </p>
-      ) : null}
-      {mode === 'open' && applications.data?.length === 0 ? (
-        <p>Vous n’avez pas encore reçu de candidature.</p>
-      ) : null}
-      {history.data?.length ? (
-        <ul>
-          {history.data.map((row) => (
-            <li key={row.id}>{INVITATION_LABELS[row.status] ?? row.status}</li>
-          ))}
-        </ul>
-      ) : null}
+              <Button
+                size="sm"
+                variant="plain"
+                loading={applications.isFetching}
+                icon={<RefreshCw className="size-4" aria-hidden="true" />}
+                onClick={() => void applications.refetch()}
+              >
+                Actualiser
+              </Button>
+            </div>
+          )}
+          {pending ? (
+            <div className="my-4">
+              <MatchingConversation requestId={requestId} engineerId={pending.engineer_id} />
+              <p>
+                Une invitation attend la réponse de l’ingénieur. Les candidatures sont suspendues pendant
+                cette attente.
+              </p>
+              <Button
+                variant="secondary"
+                loading={action.isPending}
+                onClick={() =>
+                  action.mutate({
+                    path: `/matching/invitations/${pending.id}/respond`,
+                    body: { decision: 'cancel' },
+                  })
+                }
+              >
+                Annuler l’invitation
+              </Button>
+            </div>
+          ) : null}
+          {mode === 'direct' ? (
+            <Input
+              label="Rechercher un ingénieur"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+            />
+          ) : null}
+          <div className="my-4 grid gap-4 empty:hidden md:grid-cols-2">
+            {mode !== 'open' &&
+              engineers.data?.map((engineer) => (
+                <EngineerCard key={engineer.id} engineer={engineer}>
+                  <Button
+                    disabled={!!pending || action.isPending}
+                    onClick={() =>
+                      action.mutate({
+                        path: `/demands/${requestId}/invitations`,
+                        body: { engineer_id: engineer.id },
+                      })
+                    }
+                  >
+                    Inviter cet ingénieur
+                  </Button>
+                </EngineerCard>
+              ))}
+            {mode === 'open' &&
+              applications.data?.map((application) => (
+                <EngineerCard key={application.id} engineer={application.engineer}>
+                  <p>{application.message}</p>
+                  <MatchingConversation requestId={requestId} engineerId={application.engineer.id} />
+                  <p>
+                    {application.status === 'pending'
+                      ? 'Candidature en attente'
+                      : application.status === 'selected'
+                        ? 'Sélection provisoire'
+                        : 'Candidature clôturée'}
+                  </p>
+                  {application.status === 'pending' ? (
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        disabled={!!pending || action.isPending}
+                        onClick={() =>
+                          action.mutate({
+                            path: `/demands/${requestId}/invitations`,
+                            body: { engineer_id: application.engineer.id },
+                          })
+                        }
+                      >
+                        Sélectionner et inviter
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        disabled={action.isPending}
+                        onClick={() =>
+                          action.mutate({ path: `/matching/applications/${application.id}/reject`, body: {} })
+                        }
+                      >
+                        Refuser
+                      </Button>
+                    </div>
+                  ) : null}
+                </EngineerCard>
+              ))}
+          </div>
+          {!engineers.isPending && engineers.data?.length === 0 ? (
+            <p>
+              Aucun ingénieur disponible. Vous pouvez réessayer ultérieurement, publier votre demande ou
+              contacter l’administration.
+            </p>
+          ) : null}
+          {mode === 'open' && applications.data?.length === 0 ? (
+            <div className="bg-fill mt-4 flex flex-col items-center rounded-2xl px-4 py-7 text-center">
+              <Inbox aria-hidden="true" className="text-label-2 mb-3 size-7" />
+              <p className="font-medium">Vous n’avez pas encore reçu de candidature.</p>
+              {publicationStatus === 'published' && (
+                <p className="text-label-2 mt-1 text-sm">
+                  Les ingénieurs peuvent postuler. La liste se met à jour toutes les 30 secondes.
+                </p>
+              )}
+              {publicationStatus === 'review' && (
+                <p className="text-label-2 mt-1 text-sm">
+                  Les ingénieurs pourront postuler dès la validation de votre annonce.
+                </p>
+              )}
+            </div>
+          ) : null}
+          {history.data?.length ? (
+            <details className="text-label-2 mt-4 text-sm">
+              <summary className="cursor-pointer font-medium">
+                Historique des invitations ({history.data.length})
+              </summary>
+              <ul className="mt-2">
+                {history.data.map((row) => (
+                  <li key={row.id}>{INVITATION_LABELS[row.status] ?? row.status}</li>
+                ))}
+              </ul>
+            </details>
+          ) : null}
+        </div>
+      )}
     </SettingsSection>
   )
 }

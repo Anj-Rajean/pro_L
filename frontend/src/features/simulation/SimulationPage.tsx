@@ -1,3 +1,4 @@
+import { ConstructionHeader } from '../business/ConstructionForm'
 import { defaultPlan, selectedPlan, singleStorey } from '../architecture/models'
 import { HousePreview } from '../architecture/HousePreview'
 import {
@@ -281,32 +282,23 @@ function SimulationForm({
   return (
     <>
       {!ready ? <Alert tone="warning">Les modèles ne sont pas installés sur ce serveur.</Alert> : null}
-      <div className="rounded-2xl bg-[#142c29] p-6 text-white shadow-md sm:p-8">
-        <p className="text-xs font-bold tracking-[0.18em] text-[#79ddca] uppercase">IOLTY · Simulation</p>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Simulation de construction</h1>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-white/75">
-          Estimez le budget, la durée des travaux et les matériaux nécessaires pour votre maison.
-        </p>
-        <div className="mt-6 grid gap-3 sm:grid-cols-3">
-          {[
-            ['Surface totale', `${values.surface_habitable_m2 || '—'} m²`],
-            [
-              'Niveaux',
-              values.nb_niveaux
-                ? values.nb_niveaux === '1'
-                  ? 'RDC'
-                  : `R+${Number(values.nb_niveaux) - 1}`
-                : '—',
-            ],
-            ['Standing', standing],
-          ].map(([name, value]) => (
-            <div key={name} className="rounded-xl border border-white/15 bg-white/10 px-4 py-3">
-              <p className="text-xs text-white/65">{name}</p>
-              <p className="mt-1 text-lg font-bold tabular-nums">{value}</p>
-            </div>
-          ))}
-        </div>
-      </div>
+      <ConstructionHeader
+        category="Simulation"
+        title="Simulation de construction"
+        description="Estimez le budget, la durée des travaux et les matériaux nécessaires pour votre maison."
+        metrics={[
+          ['Surface totale', `${values.surface_habitable_m2 || '—'} m²`],
+          [
+            'Niveaux',
+            values.nb_niveaux
+              ? values.nb_niveaux === '1'
+                ? 'RDC'
+                : `R+${Number(values.nb_niveaux) - 1}`
+              : '—',
+          ],
+          ['Standing', standing],
+        ]}
+      />
       <div
         role="tablist"
         aria-label="Résultats de la simulation"

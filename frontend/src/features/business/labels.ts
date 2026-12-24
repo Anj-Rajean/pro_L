@@ -135,3 +135,13 @@ export const QUOTE_UNITS = [
   'sac',
   'l',
 ] as const
+
+export type RoomUnit = 'chambre' | 'salle d’eau' | 'pièce'
+export function roomCalculation(total: number, levels: number, unit: RoomUnit) {
+  const perLevel = total / levels
+  const plural = unit === 'salle d’eau' ? 'salles d’eau' : unit + 's'
+  const count = (n: number) => String(n) + ' ' + (n === 1 ? unit : plural)
+  return (
+    count(perLevel) + ' × ' + String(levels) + (levels === 1 ? ' niveau' : ' niveaux') + ' = ' + count(total)
+  )
+}

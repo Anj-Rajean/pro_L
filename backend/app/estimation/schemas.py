@@ -18,6 +18,33 @@ RoofType = Literal["tole", "tuiles", "dalle"]
 FinishLevel = Literal["economique", "standard", "haut_standing"]
 
 
+def minimum_room_count(levels: int) -> int:
+    """Le rez-de-chaussée peut être réservé aux espaces communs."""
+    return max(1, levels - 1)
+
+
+def check_layout(surface: float, levels: int, bedrooms: int, bathrooms: int) -> None:
+    # Hypothèses du simulateur : RDC disponible pour le séjour, un sanitaire
+    # pour deux niveaux, 15 m² réservés aux espaces communs. Pas une norme.
+    if bedrooms < minimum_room_count(levels):
+        raise ValueError(
+            f"Pour {levels} niveaux, prévoyez au moins {minimum_room_count(levels)} chambres."
+        )
+    if bathrooms < (levels + 1) // 2:
+        raise ValueError(
+            f"Pour {levels} niveaux, prévoyez au moins {(levels + 1) // 2} salles d’eau."
+        )
+    if bedrooms > 5 * levels:
+        raise ValueError(
+            f"Le simulateur accepte au maximum {5 * levels} chambres pour cette maison."
+        )
+    if bathrooms > 4 * levels:
+        raise ValueError("Le simulateur accepte au maximum 4 salles d’eau de plain-pied.")
+    minimum = max(20 * levels, 15 + 9 * bedrooms + 3 * bathrooms)
+    if surface < minimum:
+        raise ValueError(f"Cette configuration demande au moins {minimum} m² habitables.")
+
+
 class CharacteristicsIn(InputModel):
     """CaracteristiqueConstruction : bornes identiques aux contraintes de la base."""
 

@@ -225,6 +225,10 @@ export interface Quote {
 
 export type WorkKind = 'work' | 'prior_study' | 'reception'
 export interface Stage {
+  start_override?: string | null
+  start_date?: string | null
+  end_date?: string | null
+  duration_days?: number | null
   work_kind?: WorkKind
   description?: string | null
   id: string
@@ -240,6 +244,9 @@ export interface Task {
   target_quantity?: number | null
   measured_quantity?: number | null
   unit?: string | null
+  responsible_name?: string | null
+  initial_quantity?: number | null
+  initial_unit?: string | null
   baseline_days?: number | null
   baseline_start?: string | null
   baseline_end?: string | null
@@ -313,6 +320,8 @@ export interface ProjectSummary {
   budget: number
   start_date: string | null
   planned_end_date: string | null
+  workforce_capacity?: number | null
+  baseline_end_date?: string | null
   client: Person
   engineer: Person
   created_at: string

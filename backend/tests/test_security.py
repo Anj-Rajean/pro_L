@@ -169,8 +169,8 @@ def test_sql_injection_attempts(client, make_user, db: Session) -> None:
     headers = auth_headers(client, admin)
     for q in (
         "' OR '1'='1",
-        "'; DROP TABLE users; --",
-        "\\' UNION SELECT password_hash FROM users --",
+        "'; DROP TABLE utilisateurs; --",
+        "\\' UNION SELECT empreinte_mot_de_passe FROM utilisateurs --",
     ):
         response = client.get(f"{API}/admin/users", headers=headers, params={"q": q})
         assert response.status_code == 200
@@ -179,7 +179,7 @@ def test_sql_injection_attempts(client, make_user, db: Session) -> None:
         f"{API}/auth/login", json={"email": "' OR 1=1 --@x.mg", "password": "' OR '1'='1"}
     )
     assert login_attempt.status_code == 401
-    assert db.scalar(text("SELECT count(*) FROM users")) >= 1
+    assert db.scalar(text("SELECT count(*) FROM utilisateurs")) >= 1
 
 
 def test_xss_payloads_are_rejected_or_inert(client, make_user, outbox) -> None:

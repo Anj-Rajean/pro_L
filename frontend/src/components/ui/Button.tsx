@@ -8,7 +8,7 @@ export type ButtonVariant = 'primary' | 'secondary' | 'plain' | 'destructive' | 
 export type ButtonSize = 'sm' | 'md' | 'lg'
 
 const variants: Record<ButtonVariant, string> = {
-  primary: 'bg-accent text-on-accent hover:bg-accent-hover shadow-card',
+  primary: 'bg-accent text-on-accent hover:bg-accent-hover shadow-sm',
   secondary: 'bg-fill text-label hover:bg-fill-strong',
   plain: 'text-accent hover:bg-accent-soft hover:text-accent-hover',
   destructive: 'bg-danger text-on-danger hover:opacity-90 shadow-card',
@@ -28,7 +28,7 @@ export function buttonClass(
   className?: string,
 ): string {
   return cn(
-    'inline-flex items-center justify-center rounded-control font-semibold whitespace-nowrap select-none',
+    'inline-flex items-center justify-center rounded-full font-semibold whitespace-nowrap select-none',
     'transition-[background-color,opacity,transform] duration-150 active:scale-[0.98]',
     'disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100',
     variants[variant],

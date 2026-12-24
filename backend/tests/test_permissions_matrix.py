@@ -109,6 +109,9 @@ RESOURCES: dict[str, tuple[str, Any]] = {
         {"start_date": "2027-02-04", "duration_days": 3},
     ),
     "POST /projects/{project_id}/planning/recalculate": ("I", None),
+    "GET /projects/{project_id}/planning/scenarios": ("I", None),
+    "POST /projects/{project_id}/planning/scenarios": ("I", {}),
+    "POST /projects/{project_id}/planning/scenarios/{scenario_id}/apply": ("I", None),
     "GET /tasks/{task_id}/history": (READ, None),
     "POST /tasks/{task_id}/photos": ("I", "photo"),
     "POST /tasks/{task_id}/progress": ("I", {"progress": 10}),
@@ -187,6 +190,7 @@ def ids(site: Site) -> dict[str, str]:  # noqa: F811
         headers=site.a.client,
     )
     return {
+        "scenario_id": str(uuid.uuid4()),
         "estimate_id": str(uuid.uuid4()),
         "project_id": site.pid,
         "request_id": view["request_id"],

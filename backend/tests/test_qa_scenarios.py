@@ -41,13 +41,17 @@ KEYS = ("surface", "levels", "rooms", "construction_type", "roof_type", "finish_
 
 @pytest.mark.parametrize("house", HOUSES)
 def test_scenario_06_house_profiles(client: TestClient, house: tuple[Any, ...]) -> None:
+    # Les deux petites maisons ne peuvent pas contenir les cinq chambres par défaut.
+    parameters = {**AI_PARAMETERS}
+    if house[0] <= 60:
+        parameters["details"] = {**AI_PARAMETERS["details"], "nb_chambres": 2, "nb_sdb_wc": 1}
     body = ok(
         client.post(
             f"{API}/simulations/estimate",
             json={
                 **dict(zip(KEYS, house, strict=True)),
                 "region": "Analamanga",
-                "ai_parameters": AI_PARAMETERS,
+                "ai_parameters": parameters,
             },
         )
     )

@@ -9,7 +9,7 @@ from pydantic import Field, ValidationInfo, field_validator, model_validator
 from app.ai import catalog
 from app.ai import v2_catalog as v2
 from app.core.schemas import InputModel, OutputModel
-from app.estimation.schemas import CharacteristicsIn
+from app.estimation.schemas import CharacteristicsIn, check_layout
 
 BuildingType = Literal[
     "maison_individuelle",
@@ -81,26 +81,6 @@ class V2DetailsIn(InputModel):
         return v
 
 
-def _check_layout(surface: float, levels: int, bedrooms: int, bathrooms: int) -> None:
-    # Hypothèses du simulateur : RDC disponible pour le séjour, un sanitaire
-    # pour deux niveaux, 15 m² réservés aux espaces communs. Pas une norme.
-    if bedrooms < max(1, levels - 1):
-        raise ValueError(f"Pour {levels} niveaux, prévoyez au moins {levels - 1} chambres.")
-    if bathrooms < (levels + 1) // 2:
-        raise ValueError(
-            f"Pour {levels} niveaux, prévoyez au moins {(levels + 1) // 2} salles d’eau."
-        )
-    if bedrooms > 5 * levels:
-        raise ValueError(
-            f"Le simulateur accepte au maximum {5 * levels} chambres pour cette maison."
-        )
-    if bathrooms > 4 * levels:
-        raise ValueError("Le simulateur accepte au maximum 4 salles d’eau de plain-pied.")
-    minimum = max(20 * levels, 15 + 9 * bedrooms + 3 * bathrooms)
-    if surface < minimum:
-        raise ValueError(f"Cette configuration demande au moins {minimum} m² habitables.")
-
-
 class ProjectV2In(V2DetailsIn):
     """Les 18 variables de ml_complet (page « Estimation par IA »)."""
 
@@ -116,7 +96,7 @@ class ProjectV2In(V2DetailsIn):
     def _density(cls, surface: float, info: ValidationInfo) -> float:
         data = info.data
         if {"nb_niveaux", "nb_chambres", "nb_sdb_wc"} <= data.keys():
-            _check_layout(surface, data["nb_niveaux"], data["nb_chambres"], data["nb_sdb_wc"])
+            check_layout(surface, data["nb_niveaux"], data["nb_chambres"], data["nb_sdb_wc"])
         return surface
 
     @field_validator("materiau_mur_principal", "type_toiture", "standing")
@@ -146,7 +126,7 @@ class AiSimulationIn(CharacteristicsIn):
         levels = info.data.get("levels", 0)
         # Les projets hors domaine sont signalés par from_characteristics.
         if 40 <= surface <= 500 and 1 <= levels <= 4:
-            _check_layout(surface, levels, details.nb_chambres, details.nb_sdb_wc)
+            check_layout(surface, levels, details.nb_chambres, details.nb_sdb_wc)
         return details
 
     @field_validator("materiau_mur_principal", "type_toiture")

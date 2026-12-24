@@ -107,7 +107,7 @@ test('espace client : de la première simulation à la clôture', async ({ page:
   await client.getByLabel('Titre').fill('Maison à Ivato')
   await client.getByLabel('Description').fill('Maison familiale de plain-pied, trois chambres.')
   await client.getByLabel('Adresse du terrain').fill('Lot II A 45 Ivato')
-  await client.getByLabel('Ville').fill('Antananarivo')
+  await client.getByLabel('Ville').selectOption('Antananarivo')
   await submitDemandStepper(client)
   await expect(client.getByRole('heading', { level: 1, name: /Maison à Ivato/ })).toBeVisible()
   const demandPath = new URL(client.url()).pathname

@@ -1,4 +1,3 @@
-import { Sparkles } from 'lucide-react'
 import { useState } from 'react'
 
 import { Button } from '@/components/ui/Button'
@@ -258,11 +257,7 @@ export function PredictionsSection({ project }: { project: ProjectDetail }) {
         ))}
         {project.can_manage && can('tasks.create') ? (
           <div>
-            <Button
-              variant="secondary"
-              icon={<Sparkles className="size-4" aria-hidden="true" />}
-              onClick={() => setPlanning(true)}
-            >
+            <Button variant="secondary" onClick={() => setPlanning(true)}>
               Proposer un planning
             </Button>
           </div>

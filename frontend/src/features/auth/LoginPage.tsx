@@ -65,7 +65,7 @@ export function LoginPage() {
       subtitle="Accédez à votre espace IOLTY."
       switchAccount={
         <>
-          Pas encore de compte ?{' '}
+          <span className="hidden sm:inline">Pas encore de compte ?</span>
           <Link to="/inscription" className="text-accent font-semibold hover:underline">
             Créer un compte
           </Link>
@@ -93,6 +93,7 @@ export function LoginPage() {
         ) : null}
         <Input
           label="Adresse email"
+          placeholder="vous@exemple.com"
           type="email"
           autoComplete="username"
           inputMode="email"
@@ -107,7 +108,7 @@ export function LoginPage() {
           error={errors.password?.message}
           {...register('password')}
         />
-        <div className="-mt-2 text-right">
+        <div className="-mt-3 text-right">
           <Link
             to="/mot-de-passe-oublie"
             className="text-footnote text-accent inline-flex items-center font-medium hover:underline max-md:min-h-11"

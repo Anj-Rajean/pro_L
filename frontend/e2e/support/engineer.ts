@@ -69,7 +69,7 @@ export async function verifyEngineer(admin: Page, engineer: Page): Promise<strin
 }
 
 export async function submitDemandStepper(page: Page) {
-  for (let index = 0; index < 3; index += 1)
+  for (let index = 0; index < 2; index += 1)
     await page.getByRole('button', { name: 'Continuer', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Vérifiez votre demande' })).toBeVisible()
   await expect(page).toHaveURL(/\/demandes\/nouvelle/)

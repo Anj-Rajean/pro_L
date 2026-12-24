@@ -175,6 +175,7 @@ export function ReceptionPage() {
       }
       await action.mutateAsync(body)
       setForm(null)
+      setNoKeys(false)
       setFile(null)
       setError(null)
       notify('Dossier de réception actualisé.')
@@ -534,7 +535,21 @@ export function ReceptionPage() {
                   Aucune clé physique applicable
                 </label>
                 {noKeys ? (
-                  <Input label="Justification de l’absence de clés" name="no_keys_reason" required />
+                  <Input
+                    key="no_keys_reason"
+                    label="Justification de l’absence de clés"
+                    name="no_keys_reason"
+                    required
+                    maxLength={1000}
+                    onInput={(event) => {
+                      const input = event.currentTarget
+                      input.setCustomValidity(
+                        /\p{L}/u.test(input.value)
+                          ? ''
+                          : 'La justification doit contenir au moins une lettre.',
+                      )
+                    }}
+                  />
                 ) : (
                   <Input
                     label="Nombre de clés remises"
@@ -560,13 +575,32 @@ export function ReceptionPage() {
               </>
             )}
             {form.kind !== 'prepare' && (
-              <Textarea label={noteLabel} name="note" required={noteRequired} maxLength={1000} />
+              <Textarea
+                label={noteLabel}
+                name="note"
+                required={noteRequired}
+                maxLength={1000}
+                onInput={(event) => {
+                  const input = event.currentTarget
+                  input.setCustomValidity(
+                    /\p{Cf}/u.test(input.value) || (noteRequired && !input.value.trim())
+                      ? 'Saisissez un texte visible sans caractères de formatage invisibles.'
+                      : '',
+                  )
+                }}
+              />
             )}
             <div className="flex gap-2">
               <Button type="submit" loading={action.isPending}>
                 Enregistrer
               </Button>
-              <Button variant="secondary" onClick={() => setForm(null)}>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setForm(null)
+                  setNoKeys(false)
+                }}
+              >
                 Annuler
               </Button>
             </div>

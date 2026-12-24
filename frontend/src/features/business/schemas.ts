@@ -2,6 +2,8 @@ import { z } from 'zod'
 
 import { MADAGASCAR_REGIONS } from '@/lib/validation'
 
+export const MAX_ROOMS = 40
+
 const num = (label: string) => z.number({ error: `${label} : saisissez un nombre.` })
 
 /** Mêmes bornes que l'API et la base (CHECK). */
@@ -9,7 +11,10 @@ export const characteristicsSchema = z.object({
   house_model: z.string().optional(),
   surface: num('Surface').min(9, '9 m² au minimum.').max(2000, '2 000 m² au maximum.'),
   levels: num('Niveaux').int('Nombre entier.').min(1, '1 niveau au minimum.').max(5, '5 niveaux au maximum.'),
-  rooms: num('Pièces').int('Nombre entier.').min(1, '1 pièce au minimum.').max(40, '40 pièces au maximum.'),
+  rooms: num('Pièces')
+    .int('Nombre entier.')
+    .min(1, '1 pièce au minimum.')
+    .max(MAX_ROOMS, '40 pièces au maximum.'),
   construction_type: z.enum(['maconnerie_briques', 'beton_arme', 'bois', 'mixte'], {
     error: 'Choisissez un type de construction.',
   }),

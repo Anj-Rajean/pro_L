@@ -1,31 +1,25 @@
+import type { Characteristics } from '../business/types'
+
 export type MatchingMode = 'direct' | 'open' | 'assisted'
 export const MODES: {
   value: MatchingMode
   title: string
   description: string
-  next: string
-  icon: string
 }[] = [
   {
     value: 'direct',
     title: 'Je connais déjà un ingénieur',
-    description: 'Choisissez un professionnel vérifié et disponible.',
-    next: 'Invitation puis confirmation de l’ingénieur.',
-    icon: '◎',
+    description: 'Recherchez son profil et envoyez-lui une invitation.',
   },
   {
     value: 'open',
     title: 'Je souhaite recevoir des candidatures',
-    description: 'Publiez votre besoin et comparez les professionnels intéressés.',
-    next: 'Candidatures, sélection puis confirmation.',
-    icon: '☷',
+    description: 'Publiez votre demande et comparez les profils reçus.',
   },
   {
     value: 'assisted',
     title: 'Aidez-moi à trouver un ingénieur',
-    description: 'Comparez des recommandations fondées sur les profils disponibles.',
-    next: 'Recommandations, choix puis invitation.',
-    icon: '◇',
+    description: 'Découvrez les profils recommandés pour votre projet.',
   },
 ]
 export interface PublicEngineer {
@@ -44,7 +38,13 @@ export interface PublicEngineer {
   criteria: Record<string, number>
   missing: string[]
 }
+export interface ProjectFeatures extends Characteristics {
+  land_area: number | null
+  desired_start: string | null
+}
+
 export interface Invitation {
+  features: ProjectFeatures | null
   id: string
   request_id: string
   engineer_id: string

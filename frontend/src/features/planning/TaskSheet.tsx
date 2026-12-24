@@ -1,4 +1,6 @@
-import { useState, type ReactNode } from 'react'
+import { Sparkles } from 'lucide-react'
+import { taskActions } from './taskActions'
+import { useId, useState, type ReactNode } from 'react'
 
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
@@ -16,6 +18,7 @@ import { Input } from '@/components/ui/Input'
 import { errorMessage } from '@/lib/forms'
 import { TaskLabor } from './TaskLabor'
 import type { AiTaskResult, AiStageResult } from '../ai/types'
+import { useEstimateEligibility } from './estimateEligibility'
 import { useEstimates } from './useEstimates'
 import { isoOf, type Row } from './model'
 
@@ -49,6 +52,9 @@ export function TaskSheet({
 }) {
   const { task, stage, critical } = row
   const manage = project.can_manage && !task.archive_reason
+  const availability = useEstimateEligibility(project)
+  const taskEstimate = availability.task(task)
+  const estimateReasonId = useId()
   const [material, setMaterial] = useState<Material | 'new' | null>(null)
   const [reason, setReason] = useState('')
   const [error, setError] = useState('')
@@ -83,7 +89,8 @@ export function TaskSheet({
   )
   const run = (mode: 'copy' | 'archive') =>
     action.mutate(mode, { onSuccess: () => onClose(), onError: (e) => setError(errorMessage(e)) })
-  const track = manage && project.status === 'en_cours' && !task.has_children
+  const actions = taskActions(project, task)
+  const track = actions.progress
   const names = new Map(project.tasks.map((t) => [t.id, t.name]))
   const materials = project.materials.filter((m) => m.task_id === task.id)
   return (
@@ -112,8 +119,13 @@ export function TaskSheet({
           <Item label="Durée de référence">{days(task.baseline_days)}</Item>
 
           <Item label="Responsable">
-            {project.engineer.first_name} {project.engineer.last_name}
+            {task.responsible_name || project.engineer.first_name + ' ' + project.engineer.last_name}
           </Item>
+          {task.initial_quantity != null && (
+            <Item label="Quantité initiale">
+              {task.initial_quantity} {task.initial_unit}
+            </Item>
+          )}
           <Item label="Quantité constatée">
             {task.measured_quantity ?? 'À renseigner'} / {task.target_quantity ?? '—'} {task.unit}
           </Item>
@@ -136,8 +148,8 @@ export function TaskSheet({
           </p>
         ) : null}
         {prediction && (
-          <section className="text-body rounded-lg border border-violet-300 p-3">
-            <h3 className="font-semibold text-violet-600">Prédictions IA</h3>
+          <section className="text-body bg-surface-2 rounded-2xl p-4">
+            <h3 className="font-semibold tracking-tight">Prédictions IA</h3>
             <p>Durée estimée · {days(prediction.duration_days)}</p>
             <p className="text-accent">Durée retenue · {days(task.duration_days)}</p>
             {isTaskPrediction(prediction) && <p>Main-d’œuvre · {formatNumber(prediction.labour_hours)} h</p>}
@@ -182,47 +194,81 @@ export function TaskSheet({
         ) : null}
         {manage || project.labor?.length ? <TaskLabor project={project} task={task} /> : null}
         <h3 className="font-semibold">Suivi et actions</h3>
-        <div className="flex flex-wrap gap-2">
-          {manage && !task.has_children ? (
+        {manage && (
+          <p className="text-footnote text-label-2">
+            {task.validated_at
+              ? 'Travaux vérifiés. L’historique reste disponible.'
+              : task.progress >= 100
+                ? 'Travaux terminés. Vérifiez le résultat avant de le valider.'
+                : task.status === 'bloquee'
+                  ? 'Levez le blocage pour reprendre la saisie de l’avancement.'
+                  : task.has_children
+                    ? 'Les dates et l’avancement dépendent des sous-tâches.'
+                    : !actions.pending
+                      ? 'Travaux commencés. La durée prévue reste ajustable.'
+                      : null}
+          </p>
+        )}
+        {availability.canCreate ? (
+          <div className="flex flex-col gap-1.5">
             <Button
               variant="secondary"
+              className="h-auto min-h-11 rounded-full py-2"
+              icon={<Sparkles className="size-4" aria-hidden="true" />}
+              disabled={!taskEstimate.enabled}
+              aria-describedby={taskEstimate.enabled ? undefined : estimateReasonId}
+              title={taskEstimate.enabled ? undefined : taskEstimate.reason}
               onClick={() => onAction({ kind: 'estimate', target: { kind: 'task', id: task.id } })}
             >
               Estimer cette tâche
             </Button>
-          ) : null}
+            {!taskEstimate.enabled ? (
+              <p id={estimateReasonId} className="text-footnote text-label-2">
+                {taskEstimate.reason}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+        <div className="grid grid-cols-2 gap-2 [&>button]:h-auto [&>button]:min-h-11 [&>button]:rounded-full [&>button]:py-2 [&>button]:whitespace-normal">
           <Button
             variant={track ? 'primary' : 'secondary'}
+            className={!manage && !actions.block ? 'col-span-2' : undefined}
             onClick={() => onAction({ kind: 'progress', task })}
           >
-            {track ? 'Saisir l’avancement' : 'Historique'}
+            {track ? (task.progress >= 100 ? 'Vérifier les travaux' : 'Saisir l’avancement') : 'Historique'}
           </Button>
-          {track && task.progress < 100 ? (
+          {actions.block ? (
             <Button variant="secondary" onClick={() => onAction({ kind: 'block', task })}>
               {task.status === 'bloquee' ? 'Débloquer' : 'Signaler un blocage'}
             </Button>
           ) : null}
           {manage ? (
             <>
-              <Button
-                variant="secondary"
-                onClick={() => onAction({ kind: 'task', state: { mode: 'edit', task } })}
-              >
-                Modifier
-              </Button>
-              <Button variant="secondary" onClick={() => onAction({ kind: 'deps', task })}>
-                Dépendances
-              </Button>
+              {actions.editable && (
+                <Button
+                  variant="secondary"
+                  onClick={() => onAction({ kind: 'task', state: { mode: 'edit', task } })}
+                >
+                  Modifier
+                </Button>
+              )}
+              {actions.editable && (
+                <Button variant="secondary" onClick={() => onAction({ kind: 'deps', task })}>
+                  Dépendances
+                </Button>
+              )}
               <Button variant="secondary" loading={action.isPending} onClick={() => run('copy')}>
                 Dupliquer la tâche
               </Button>
-              <Button variant="destructive-plain" onClick={() => onAction({ kind: 'delete-task', task })}>
-                Supprimer
-              </Button>
+              {actions.remove && (
+                <Button variant="destructive-plain" onClick={() => onAction({ kind: 'delete-task', task })}>
+                  Supprimer
+                </Button>
+              )}
             </>
           ) : null}
         </div>
-        {manage && !task.has_children ? (
+        {actions.editable && !task.has_children ? (
           <details>
             <summary className="cursor-pointer">Retirer du périmètre</summary>
             <p className="text-footnote">

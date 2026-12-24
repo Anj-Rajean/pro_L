@@ -29,7 +29,7 @@ export function Toolbar({
           value={search}
           placeholder={placeholder}
           onChange={(e) => onSearch(e.target.value)}
-          className="rounded-control border-control bg-surface text-body h-10 w-full border pr-3 pl-9 max-md:h-11"
+          className="border-control bg-surface text-body hover:border-label-3 focus:border-accent focus:ring-accent-soft h-10 w-full rounded-full border pr-4 pl-9 transition-[border-color,box-shadow] duration-150 focus:ring-2 focus:outline-none max-md:h-11"
         />
       </label>
       {children}
@@ -54,7 +54,7 @@ export function ToolbarSelect({
       aria-label={label}
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      className="rounded-control border-control bg-surface text-body h-10 max-w-full border px-3 max-md:h-11 max-sm:flex-1"
+      className="border-control bg-surface text-body hover:border-label-3 focus:border-accent focus:ring-accent-soft h-10 max-w-full rounded-full border px-3.5 transition-[border-color,box-shadow] duration-150 focus:ring-2 focus:outline-none max-md:h-11 max-sm:flex-1"
     >
       {options.map((o) => (
         <option key={o.value} value={o.value}>

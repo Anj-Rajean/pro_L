@@ -50,7 +50,11 @@ export const useSimulations = (enabled = true) =>
   useQuery({ queryKey: keys.simulations, queryFn: () => api<Simulation[]>('/simulations'), enabled })
 
 export const useSimulation = (id: string) =>
-  useQuery({ queryKey: keys.simulation(id), queryFn: () => api<Simulation>(`/simulations/${id}`) })
+  useQuery({
+    enabled: !!id,
+    queryKey: keys.simulation(id),
+    queryFn: () => api<Simulation>(`/simulations/${id}`),
+  })
 
 export const useDemands = (status: string, enabled = true) =>
   useQuery({

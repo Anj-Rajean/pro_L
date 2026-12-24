@@ -13,6 +13,7 @@ from app.auth.deps import AuthContext
 from app.construction import visits
 from app.construction.models import ConstructionRequest, RequestEvent, TechnicalStudy
 from app.construction.schemas import (
+    MAX_LAND_AREA,
     AssignIn,
     CancelIn,
     EngineerChoiceOut,
@@ -37,6 +38,7 @@ from app.core import clock
 from app.core.errors import bad_request, conflict, forbidden, not_found
 from app.core.request_meta import ClientInfo
 from app.estimation.models import Simulation
+from app.estimation.schemas import check_layout
 from app.notifications import business
 from app.notifications.service import Notifier
 from app.rbac.models import Role
@@ -235,6 +237,30 @@ def detail(db: Session, auth: AuthContext, request_id: uuid.UUID) -> RequestDeta
 # --- Client -----------------------------------------------------------------------------
 
 
+def _validate_layout(
+    db: Session, body: RequestCreateIn | RequestUpdateIn, simulation_id: uuid.UUID | None
+) -> None:
+    from app.estimation.service import simulation_parameters
+
+    levels = body.levels
+    bathrooms = levels
+    if simulation_id:
+        simulation = db.get(Simulation, simulation_id)
+        parameters = simulation_parameters(db, simulation_id) or {}
+        details = parameters.get("details")
+        count = details.get("nb_sdb_wc") if isinstance(details, dict) else None
+        if simulation and isinstance(count, int) and count > 0:
+            bathrooms = (
+                count // simulation.levels * levels
+                if count % simulation.levels == 0
+                else max(count, (levels + 1) // 2)
+            )
+    try:
+        check_layout(float(body.surface), levels, body.rooms - 2, bathrooms)
+    except ValueError as error:
+        raise bad_request("invalid_layout", str(error), "rooms") from error
+
+
 def create(
     db: Session,
     auth: AuthContext,
@@ -277,6 +303,7 @@ def create(
             sim.house_model != "Compacte" or body.levels == 1
         ):
             fields["house_model"] = sim.house_model
+    _validate_layout(db, body, body.simulation_id)
     if body.desired_start is not None and body.desired_start < clock.today():
         raise bad_request("invalid_date", "La date souhaitée est déjà passée.", "desired_start")
     req = ConstructionRequest(client_id=user.id, status="soumise", **fields)
@@ -335,6 +362,12 @@ def update(
         )
     ):
         raise conflict("invitation_pending", "Annulez l’invitation avant de modifier la demande.")
+    # Préserver les anciennes superficies sans permettre de les augmenter.
+    if body.land_area is not None and body.land_area > max(MAX_LAND_AREA, req.land_area or 0):
+        raise bad_request(
+            "invalid_land_area", "La surface du terrain dépasse le maximum autorisé.", "land_area"
+        )
+    _validate_layout(db, body, req.simulation_id)
     if body.desired_start is not None and body.desired_start < clock.today():
         raise bad_request("invalid_date", "La date souhaitée est déjà passée.", "desired_start")
     for key, value in body.model_dump().items():
@@ -454,6 +487,15 @@ def assign(
         raise bad_request(
             "invalid_engineer", "Ingénieur non disponible ou non vérifié.", "engineer_id"
         )
+    recommend(db, auth, req, engineer)
+    db.commit()
+    return detail(db, auth, req.id)
+
+
+def recommend(db: Session, auth: AuthContext, req: ConstructionRequest, engineer: User) -> None:
+    from app.construction import matching
+
+    req.updated_at = clock.utcnow()
     matching.event(
         db,
         req,
@@ -468,8 +510,6 @@ def assign(
         "Consultez son profil avant de l’inviter.",
         req,
     )
-    db.commit()
-    return detail(db, auth, req.id)
 
 
 VISIT_LENGTH = timedelta(hours=2)

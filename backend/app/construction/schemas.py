@@ -9,10 +9,11 @@ from typing import Literal
 
 from pydantic import AwareDatetime, Field, ValidationInfo, field_validator
 
+from app.core import clock
 from app.core.schemas import InputModel, OutputModel
 from app.core.types import Num
 from app.core.validation import clean_text
-from app.estimation.schemas import CharacteristicsOut, HouseCharacteristicsIn
+from app.estimation.schemas import CharacteristicsOut, HouseCharacteristicsIn, check_layout
 
 
 def _required(v: str, max_length: int, *, multiline: bool = False) -> str:
@@ -28,6 +29,9 @@ def _optional(v: str | None, max_length: int, *, multiline: bool = False) -> str
     return clean_text(v, max_length=max_length, multiline=multiline) or None
 
 
+MAX_LAND_AREA = 5_000
+
+
 class RequestFields(HouseCharacteristicsIn):
     title: str = Field(max_length=200)
     description: str = Field(max_length=6000)
@@ -37,9 +41,22 @@ class RequestFields(HouseCharacteristicsIn):
         default=None, ge=20, le=1_000_000, max_digits=12, decimal_places=2
     )
     budget: Decimal | None = Field(
-        default=None, gt=0, le=Decimal("9999999999999.99"), max_digits=15, decimal_places=2
+        default=None, ge=5_000_000, le=10_000_000_000, max_digits=15, decimal_places=2
     )
     desired_start: date | None = None
+
+    @field_validator("rooms")
+    @classmethod
+    def _room_layout(cls, rooms: int, info: ValidationInfo) -> int:
+        levels = info.data.get("levels")
+        surface = info.data.get("surface")
+        if levels and surface is not None:
+            if surface < 40:
+                raise ValueError("Prévoyez au moins 40 m² habitables au total.")
+            # La simulation ajoute deux pièces communes au nombre de chambres.
+            # Le service vérifie ensuite les salles d’eau de la simulation choisie.
+            check_layout(float(surface), levels, rooms - 2, (levels + 1) // 2)
+        return rooms
 
     @field_validator("land_area")
     @classmethod
@@ -48,16 +65,17 @@ class RequestFields(HouseCharacteristicsIn):
         levels = info.data.get("levels")
         if v is not None and surface is not None and levels is not None and surface > v * levels:
             raise ValueError(
-                "La surface habitable dépasse la surface du terrain "
-                "multipliée par le nombre de niveaux."
+                "La surface du terrain doit être supérieure ou égale à la surface "
+                "habitable par niveau."
             )
         return v
 
     @field_validator("desired_start")
     @classmethod
     def _desired_start(cls, v: date | None) -> date | None:
-        if v is not None and v > date(2100, 12, 31):
-            raise ValueError("Choisissez une date au plus tard le 31 décembre 2100.")
+        today = clock.today()
+        if v is not None and (v.year, v.month) > (today.year + 3, today.month):
+            raise ValueError("Le démarrage souhaité dépasse la limite de 3 ans (36 mois).")
         return v
 
     @field_validator("title")
@@ -88,6 +106,9 @@ class RequestFields(HouseCharacteristicsIn):
 
 
 class RequestCreateIn(RequestFields):
+    land_area: Decimal | None = Field(
+        default=None, ge=20, le=MAX_LAND_AREA, max_digits=12, decimal_places=2
+    )
     matching_mode: Literal["direct", "open", "assisted"] = "direct"
     selected_engineer_id: uuid.UUID | None = None
     simulation_id: uuid.UUID | None = None

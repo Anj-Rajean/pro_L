@@ -1,25 +1,16 @@
-import { useNavigate, useSearchParams } from 'react-router'
+import { ArrowLeft } from 'lucide-react'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 
-import { Card, PageHeader } from '@/components/ui/Settings'
+import { Alert } from '@/components/ui/States'
+import { Button } from '@/components/ui/Button'
 import { PageSkeleton } from '@/components/ui/Skeleton'
 import { useToast } from '@/components/ui/Toast'
 
 import { keys, useApiMutation, useSimulations } from '../business/queries'
-import { CHARACTERISTICS_DEFAULTS } from '../business/schemas'
+import { demandDefaults } from './demandDefaults'
 import type { DemandDetail } from '../business/types'
-import type { DemandFormInput } from './demandSchema'
-import { DemandForm } from './DemandForm'
 
-const EMPTY: DemandFormInput = {
-  ...CHARACTERISTICS_DEFAULTS,
-  title: '',
-  description: '',
-  address: '',
-  city: '',
-  land_area: Number.NaN,
-  budget: Number.NaN,
-  desired_start: '',
-}
+import { DemandForm } from './DemandForm'
 
 export function NewDemandPage() {
   const [params] = useSearchParams()
@@ -29,48 +20,49 @@ export function NewDemandPage() {
   const { notify } = useToast()
   const create = useApiMutation<DemandDetail, Record<string, unknown>>(
     (body) => ({ path: '/demands', method: 'POST', body }),
-    { invalidate: [keys.demandLists], setData: (d) => keys.demand(d.id) },
+    {
+      invalidate: [keys.demandLists, keys.simulations, ['matching', 'directory']],
+      setData: (d) => keys.demand(d.id),
+    },
   )
-  if (simulationId && simulations.isPending) return <PageSkeleton />
+  if (simulations.isPending) return <PageSkeleton />
   const sim = simulations.data?.find((s) => s.id === simulationId)
-  const defaults: DemandFormInput = sim
-    ? {
-        ...EMPTY,
-        house_model: sim.house_model ?? undefined,
-        surface: sim.surface,
-        levels: sim.levels,
-        rooms: sim.rooms,
-        construction_type: sim.construction_type as DemandFormInput['construction_type'],
-        roof_type: sim.roof_type as DemandFormInput['roof_type'],
-        finish_level: sim.finish_level as DemandFormInput['finish_level'],
-        region: (sim.region ?? '') as DemandFormInput['region'],
-        budget: sim.estimate.cost,
-        title: sim.label ?? '',
-      }
-    : EMPTY
+  const defaults = demandDefaults(sim)
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader
-        title="Nouvelle demande de construction"
-        description={
-          sim
-            ? 'Les caractéristiques de votre simulation sont reprises : complétez les informations du terrain.'
-            : 'Un ingénieur étudiera votre projet et vous proposera un devis.'
-        }
+    <div className="flex flex-col gap-5 pb-8">
+      <Link
+        to="/demandes"
+        className="text-accent text-body flex items-center gap-1 hover:underline max-md:min-h-11"
+      >
+        <ArrowLeft className="size-4" aria-hidden />
+        Demandes
+      </Link>
+      {simulations.isError ? (
+        <Alert>
+          Impossible de charger les simulations. Vous pouvez saisir votre projet manuellement.{' '}
+          <Button variant="plain" onClick={() => void simulations.refetch()}>
+            Réessayer
+          </Button>
+        </Alert>
+      ) : simulationId && !sim ? (
+        <Alert tone="warning">
+          Simulation introuvable. Sélectionnez une autre simulation ou saisissez votre projet.
+        </Alert>
+      ) : null}
+      <DemandForm
+        key={simulationId}
+        initialSimulationId={sim?.id}
+        simulations={simulations.data ?? []}
+        initialEngineer={params.get('engineer') ?? undefined}
+        progressive
+        defaults={defaults}
+        submitLabel="Soumettre la demande"
+        onSubmit={async (payload) => {
+          const created = await create.mutateAsync(payload)
+          notify(`Demande ${created.reference} soumise.`)
+          void navigate(`/demandes/${created.id}`, { replace: true })
+        }}
       />
-      <Card>
-        <DemandForm
-          initialEngineer={params.get('engineer') ?? undefined}
-          progressive
-          defaults={defaults}
-          submitLabel="Soumettre la demande"
-          onSubmit={async (payload) => {
-            const created = await create.mutateAsync({ ...payload, simulation_id: sim?.id ?? null })
-            notify(`Demande ${created.reference} soumise.`)
-            void navigate(`/demandes/${created.id}`, { replace: true })
-          }}
-        />
-      </Card>
     </div>
   )
 }

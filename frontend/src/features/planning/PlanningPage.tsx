@@ -1,24 +1,3 @@
-import {
-  CalendarDays,
-  CalendarCheck,
-  ChartGantt,
-  ChartNoAxesCombined,
-  CircleCheck,
-  Clock3,
-  Download,
-  FileJson,
-  FileSpreadsheet,
-  GitFork,
-  Kanban,
-  Layers,
-  LayoutDashboard,
-  ListTree,
-  Plus,
-  RefreshCw,
-  Sparkles,
-  TimerOff,
-  type LucideIcon,
-} from 'lucide-react'
 import { useState, type ComponentType } from 'react'
 import { Navigate, useParams } from 'react-router'
 
@@ -30,6 +9,8 @@ import { Alert, EmptyState, ErrorState } from '@/components/ui/States'
 import { paramTabs } from '@/components/ui/paramTabs'
 import { TabNav } from '@/components/ui/TabNav'
 import { useToast } from '@/components/ui/Toast'
+import { useAuth } from '@/lib/auth'
+import { OptimizationDialog } from './OptimizationDialog'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/cn'
 import { saveBlob } from '@/lib/download'
@@ -43,7 +24,6 @@ import { PredictionsSection } from '../projects/PredictionsSection'
 import { PlanningDialogs, type PlanningAction } from '../projects/PlanningDialogs'
 import { useProjectAction } from '../projects/useProjectAction'
 import { ProjectEstimatesSection } from './ProjectEstimates'
-import { useEstimateAccess } from './useEstimates'
 import { CalendarView } from './CalendarView'
 import { GanttView } from './GanttView'
 import { KanbanView } from './KanbanView'
@@ -57,52 +37,40 @@ import { TaskSheet } from './TaskSheet'
 const VIEWS: {
   key: string
   label: string
-  icon: LucideIcon
   view?: ComponentType<ViewProps>
   tree?: boolean
 }[] = [
-  { key: 'tableau', icon: ListTree, label: 'Tableau', view: TableView, tree: true },
-  { key: 'estimations', label: 'Estimations IA', icon: Sparkles },
-  { key: 'synthese', icon: LayoutDashboard, label: 'Vue d’ensemble', view: OverviewView },
-  { key: 'gantt', icon: ChartGantt, label: 'Gantt', view: GanttView, tree: true },
-  { key: 'calendrier', icon: CalendarDays, label: 'Calendrier', view: CalendarView },
-  { key: 'kanban', icon: Kanban, label: 'Kanban', view: KanbanView },
-  { key: 'pert', icon: GitFork, label: 'PERT', view: PertView },
+  { key: 'tableau', label: 'Tableau', view: TableView, tree: true },
+  { key: 'synthese', label: 'Vue d’ensemble', view: OverviewView },
+  { key: 'gantt', label: 'Gantt', view: GanttView, tree: true },
+  { key: 'calendrier', label: 'Calendrier', view: CalendarView },
+  { key: 'kanban', label: 'Kanban', view: KanbanView },
+  { key: 'pert', label: 'PERT', view: PertView },
 ]
 
 function Figure({
   label,
   value,
-  icon: Icon,
   danger,
   progress,
 }: {
   label: string
   value: string
-  icon: LucideIcon
   danger?: boolean
   progress?: number
 }) {
   return (
-    <div
-      className={cn(
-        'bg-surface flex min-w-0 flex-col gap-1 px-3 py-2 sm:px-4 sm:py-3',
-        danger && 'bg-danger-soft',
-      )}
-    >
-      <dt
+    <div className="min-w-0 px-3 sm:px-4">
+      <dt className={cn('text-footnote', danger ? 'text-danger' : 'text-label-2')}>{label}</dt>
+      <dd
         className={cn(
-          'text-caption sm:text-footnote text-label-2 flex items-center gap-1.5',
+          'text-headline sm:text-title3 mt-1 font-semibold tracking-tight tabular-nums',
           danger && 'text-danger',
         )}
       >
-        <Icon className={cn('size-4 shrink-0', !danger && 'text-accent')} aria-hidden="true" />
-        {label}
-      </dt>
-      <dd className={cn('text-body sm:text-headline font-semibold tabular-nums', danger && 'text-danger')}>
         {value}
         {progress != null && (
-          <div className="bg-fill mt-1.5 h-1.5 overflow-hidden rounded-full" aria-hidden="true">
+          <div className="bg-fill mt-2 h-1 overflow-hidden rounded-full" aria-hidden="true">
             <div className="bg-accent h-full rounded-full" style={{ width: `${progress}%` }} />
           </div>
         )}
@@ -117,7 +85,8 @@ export function PlanningPage() {
   const { notify } = useToast()
   const [params, update] = useUrlParams()
   const query = useProject(id)
-  const { readable } = useEstimateAccess(query.data)
+  const { can, user } = useAuth()
+  const [optimizing, setOptimizing] = useState<'plan' | 'delay' | null>(null)
   const path = useCriticalPath(id, (query.data?.tasks.length ?? 0) > 0)
   const [pending, setPending] = useState<PlanningAction | null>(null)
   const sheet = params.get('task')
@@ -133,11 +102,11 @@ export function PlanningPage() {
 
   const project = query.data
   const manage = project.can_manage
+  const optimizer = can('tasks.update') && project.engineer.id === user?.id
   const today = dayOf(todayIso())
   const all = buildRows(project, path.data?.tasks ?? [], params.get('sous') === '0')
   const kept = all.filter((row) => matches(row, params))
-  const navigation = VIEWS.filter((view) => view.key !== 'estimations' || readable)
-  const { active, items } = paramTabs(params, 'vue', navigation)
+  const { active, items } = paramTabs(params, 'vue', VIEWS)
   const current = VIEWS.find((v) => v.key === active)
   const View = current?.view ?? OverviewView
   const rows = current?.tree ? withAncestors(all, kept) : kept
@@ -169,7 +138,6 @@ export function PlanningPage() {
   if (kept.length)
     exports.push({
       label: kept.length === all.length ? 'Planning (CSV)' : 'Planning filtré (CSV)',
-      icon: <FileSpreadsheet size={16} aria-hidden="true" />,
       onSelect: () =>
         saveBlob(
           new Blob([toCsv(project, kept)], { type: 'text/csv;charset=utf-8' }),
@@ -179,7 +147,6 @@ export function PlanningPage() {
   if (manage)
     exports.push({
       label: 'Relevés vérifiés (JSON)',
-      icon: <FileJson size={16} aria-hidden="true" />,
       onSelect: () => void exportObservations(),
     })
 
@@ -192,15 +159,15 @@ export function PlanningPage() {
   const reset = () => update((next) => FILTER_KEYS.forEach((key) => next.delete(key)))
 
   return (
-    <div className="flex min-w-0 flex-col gap-3 sm:gap-4">
+    <div className="flex min-w-0 flex-col gap-4 sm:gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-title3 font-semibold">Planning des travaux</h2>
-        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap print:hidden max-sm:[&>*:last-child:nth-child(odd)]:col-span-full">
+        <h2 className="text-title3 sm:text-title2 font-semibold tracking-tight">Planning des travaux</h2>
+        <div className="flex flex-wrap items-center gap-2 print:hidden">
           {manage ? (
             <>
               <Button
                 size="sm"
-                icon={<Plus className="size-4" aria-hidden="true" />}
+                className="rounded-full! max-sm:grow"
                 onClick={() => setPending({ kind: 'stage', stage: null })}
               >
                 Nouvelle étape
@@ -208,8 +175,8 @@ export function PlanningPage() {
               {all.length ? (
                 <Button
                   size="sm"
+                  className="rounded-full! max-sm:grow"
                   variant="secondary"
-                  icon={<RefreshCw className="size-4" aria-hidden="true" />}
                   onClick={() => setConfirming(true)}
                 >
                   Recalculer
@@ -217,47 +184,55 @@ export function PlanningPage() {
               ) : null}
             </>
           ) : null}
+          {optimizer && manage && all.length > 0 && (
+            <Button
+              size="sm"
+              className="rounded-full! max-sm:grow"
+              variant="secondary"
+              onClick={() => setOptimizing('delay')}
+            >
+              Signaler un retard
+            </Button>
+          )}
+          {optimizer && (all.length > 0 || !manage) && (
+            <Button
+              size="sm"
+              className="rounded-full! max-sm:grow"
+              variant="secondary"
+              onClick={() => setOptimizing('plan')}
+            >
+              {manage ? 'Optimiser le planning' : 'Historique des scénarios'}
+            </Button>
+          )}
           {exports.length > 0 && (
             <Dropdown
               label="Exporter"
-              trigger={
-                <>
-                  <Download className="size-4" aria-hidden="true" />
-                  Exporter
-                </>
-              }
-              triggerClassName={buttonClass('secondary', 'sm', 'w-full')}
+              trigger="Exporter"
+              triggerClassName={buttonClass('secondary', 'sm', 'rounded-full!')}
               items={exports}
             />
           )}
         </div>
       </div>
-      <dl className="bg-separator border-separator rounded-card shadow-card grid grid-cols-2 gap-px overflow-hidden border sm:grid-cols-3 lg:grid-cols-6">
+      <dl className="bg-surface rounded-card border-separator shadow-card grid grid-cols-2 gap-y-5 border py-5 sm:grid-cols-3 xl:grid-cols-6">
         <Figure
           label="Avancement"
-          icon={ChartNoAxesCombined}
           progress={project.progress_available === false ? undefined : project.progress}
           value={project.progress_available === false ? 'À planifier' : formatPercent(project.progress)}
         />
         <Figure
-          icon={CircleCheck}
           label="Tâches terminées"
           value={`${leaves.filter((t) => t.status === 'terminee').length} / ${leaves.length}`}
         />
+        <Figure label="Étapes vérifiées" value={`${completedStages.length} / ${project.stages.length}`} />
+        <Figure label="Fin prévue" value={formatDate(project.planned_end_date)} />
         <Figure
-          icon={Layers}
-          label="Étapes vérifiées"
-          value={`${completedStages.length} / ${project.stages.length}`}
-        />
-        <Figure icon={CalendarCheck} label="Fin prévue" value={formatDate(project.planned_end_date)} />
-        <Figure
-          icon={Clock3}
           label="Durée minimale"
           value={
             typeof path.data?.total_days === 'number' ? `${formatNumber(path.data.total_days)} j ouvrés` : '—'
           }
         />
-        <Figure icon={TimerOff} label="Tâches en retard" value={String(late)} danger={late > 0} />
+        <Figure label="Tâches en retard" value={String(late)} danger={late > 0} />
       </dl>
       {project.progress_available === false ? (
         <Alert tone="info">
@@ -265,13 +240,8 @@ export function PlanningPage() {
           les durées de référence.
         </Alert>
       ) : null}
-      <TabNav label="Vues du planning" items={items} />
-      {active === 'estimations' ? (
-        <ProjectEstimatesSection
-          project={project}
-          onOpen={(target) => setPending({ kind: 'estimate', target })}
-        />
-      ) : all.length === 0 && (active !== 'tableau' || !firstStage) ? (
+      <TabNav variant="segmented" label="Vues du planning" items={items} />
+      {all.length === 0 && (active !== 'tableau' || !firstStage) ? (
         <EmptyState
           title="Aucune tâche"
           description={
@@ -316,9 +286,8 @@ export function PlanningPage() {
           )}
         </>
       )}
-      {active !== 'estimations' &&
-      project.status !== 'annule' &&
-      (manage || project.predictions.length > 0) ? (
+      {active === 'tableau' && <ProjectEstimatesSection project={project} />}
+      {project.status !== 'annule' && (manage || project.predictions.length > 0) ? (
         <PredictionsSection project={project} />
       ) : null}
       {opened ? (
@@ -332,6 +301,14 @@ export function PlanningPage() {
           }}
         />
       ) : null}
+      {optimizer && optimizing && (
+        <OptimizationDialog
+          delay={optimizing === 'delay'}
+          key={id}
+          project={project}
+          onClose={() => setOptimizing(null)}
+        />
+      )}
       <PlanningDialogs project={project} pending={pending} onClose={() => setPending(null)} />
       <ConfirmDialog
         open={confirming}

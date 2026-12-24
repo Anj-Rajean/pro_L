@@ -1,13 +1,15 @@
 """Contrats publics et privés de la mise en relation."""
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal
 from uuid import UUID
 
 from pydantic import Field, field_validator, model_validator
 
 from app.core.schemas import InputModel, OutputModel
+from app.core.types import Num
 from app.core.validation import clean_text
+from app.estimation.schemas import CharacteristicsOut
 
 Mode = Literal["direct", "open", "assisted"]
 
@@ -101,15 +103,18 @@ class PublicEngineerOut(OutputModel):
     missing: list[str] = Field(default_factory=list)
 
 
-class OpportunityOut(OutputModel):
+class ProjectFeaturesOut(CharacteristicsOut):
+    """Caractéristiques visibles par l’ingénieur avant la prise en charge."""
+
+    land_area: Num | None
+    desired_start: date | None
+
+
+class OpportunityOut(ProjectFeaturesOut):
     id: UUID
     reference: str
     title: str
     city: str
-    region: str | None
-    construction_type: str
-    surface: float
-    levels: int
     created_at: datetime
     favorite: bool = False
     application_status: str | None = None
@@ -117,6 +122,7 @@ class OpportunityOut(OutputModel):
 
 
 class AssignmentOut(OutputModel):
+    features: ProjectFeaturesOut | None
     id: UUID
     request_id: UUID
     engineer_id: UUID

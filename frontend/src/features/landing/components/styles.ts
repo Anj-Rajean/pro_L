@@ -15,4 +15,4 @@ export const ctaClass = {
 }
 
 /** Surface des aperçus de l'application. */
-export const panelClass = 'border-separator bg-surface rounded-[1.5rem] border shadow-raised'
+export const panelClass = 'border-separator bg-surface rounded-card border shadow-card'

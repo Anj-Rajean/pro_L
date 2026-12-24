@@ -267,6 +267,11 @@ describe('Mise à jour des conditions', () => {
   it('le refus déconnecte', async () => {
     const { user } = open()
     await user.click(within(await dialog()).getByRole('button', { name: 'Refuser et se déconnecter' }))
+    const confirmation = screen.getByRole('dialog', { name: 'Se déconnecter ?' })
+    await user.click(within(confirmation).getByRole('button', { name: 'Annuler' }))
+    expect(confirmation).not.toBeInTheDocument()
+    await user.click(within(await dialog()).getByRole('button', { name: 'Refuser et se déconnecter' }))
+    await user.click(screen.getByRole('button', { name: 'Se déconnecter' }))
     expect(await screen.findByRole('heading', { name: 'Connexion' })).toBeInTheDocument()
   })
 

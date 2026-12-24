@@ -1,4 +1,4 @@
-import { Search, SlidersHorizontal } from 'lucide-react'
+import { Search } from 'lucide-react'
 import { useId, useState } from 'react'
 
 import { Button } from '@/components/ui/Button'
@@ -44,18 +44,18 @@ export function PlanningToolbar({
             hideLabel
             type="search"
             data-task-search
-            placeholder="Rechercher"
+            placeholder="Rechercher une tâche"
             maxLength={100}
             value={value('q')}
             onChange={(e) => onChange('q', e.target.value)}
-            className="[&_input]:pl-9"
+            className="[&_input]:rounded-full! [&_input]:pl-9"
           />
         </div>
         <Button
           variant="secondary"
           aria-expanded={open}
           aria-controls={open ? panelId : undefined}
-          icon={<SlidersHorizontal className="size-4" aria-hidden="true" />}
+          className="rounded-full!"
           onClick={() => setOpen(!open)}
         >
           {active ? `Filtres (${active})` : 'Filtres'}

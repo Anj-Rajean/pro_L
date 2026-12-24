@@ -117,11 +117,11 @@ export function RegisterPage() {
       subtitle={
         accountType === 'ENGINEER'
           ? 'Votre profil sera examiné avant l’accès aux missions.'
-          : 'Créez votre espace pour suivre votre projet de construction.'
+          : 'Suivez votre projet de construction avec votre ingénieur.'
       }
       switchAccount={
         <>
-          Déjà inscrit ?{' '}
+          <span className="hidden sm:inline">Déjà inscrit ?</span>
           <Link to="/connexion" className="text-accent font-semibold hover:underline">
             Se connecter
           </Link>
@@ -133,7 +133,7 @@ export function RegisterPage() {
         {googleNotice ? <Alert tone="warning">{googleNotice}</Alert> : null}
         <fieldset>
           <legend className="sr-only">Type de compte</legend>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="bg-fill grid grid-cols-2 gap-1 rounded-2xl p-1">
             {(
               [
                 ['CLIENT', 'Client', House],
@@ -142,7 +142,7 @@ export function RegisterPage() {
             ).map(([value, label, Icon]) => (
               <label
                 key={value}
-                className="border-control has-checked:border-accent has-checked:bg-accent-soft has-checked:text-accent-hover has-focus-visible:ring-accent rounded-control flex cursor-pointer items-center gap-2 border px-3 py-3 text-sm font-semibold has-focus-visible:ring-2 sm:px-4"
+                className="text-label-2 has-checked:bg-surface has-checked:text-accent has-checked:shadow-card has-focus-visible:ring-accent relative flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl text-sm font-semibold transition-colors has-focus-visible:ring-2"
               >
                 <Icon className="size-5" aria-hidden="true" />
                 {label}
@@ -150,7 +150,7 @@ export function RegisterPage() {
                   type="radio"
                   value={value}
                   {...register('account_type')}
-                  className="accent-accent ml-auto size-4"
+                  className="absolute inset-0 size-full cursor-pointer opacity-0"
                 />
               </label>
             ))}
@@ -192,7 +192,7 @@ export function RegisterPage() {
           />
         </div>
         {accountType === 'ENGINEER' ? (
-          <div className="border-separator grid gap-4 border-y py-5 sm:grid-cols-2">
+          <div className="bg-fill grid gap-4 rounded-2xl p-4 sm:grid-cols-2 sm:p-5">
             <h2 className="text-headline font-semibold sm:col-span-2">Profil professionnel</h2>
             <Input
               label="Qualification ou diplôme"
@@ -225,6 +225,7 @@ export function RegisterPage() {
             />
             <Input
               label="Numéro professionnel"
+              className="sm:col-span-2"
               hint="Facultatif"
               error={errors.engineer_profile?.registration_number?.message}
               {...register('engineer_profile.registration_number')}

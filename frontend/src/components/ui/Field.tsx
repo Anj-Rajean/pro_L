@@ -16,27 +16,43 @@ export interface FieldProps {
   required?: boolean
   className?: string
   hideLabel?: boolean
+  action?: ReactNode
+  below?: ReactNode
   children: (props: FieldRenderProps) => ReactNode
 }
 
 /** Associe libellé, aide et erreur au contrôle (lecteurs d'écran compris). */
-export function Field({ label, error, hint, required, className, hideLabel, children }: FieldProps) {
+export function Field({
+  label,
+  error,
+  hint,
+  required,
+  className,
+  hideLabel,
+  action,
+  below,
+  children,
+}: FieldProps) {
   const id = useId()
   const hintId = hint ? `${id}-hint` : undefined
   const errorId = error ? `${id}-error` : undefined
-  const describedBy = [errorId, hintId].filter(Boolean).join(' ') || undefined
+  const belowId = below ? `${id}-below` : undefined
+  const describedBy = [errorId, hintId, belowId].filter(Boolean).join(' ') || undefined
   return (
-    <div className={cn('flex flex-col gap-1.5', className)}>
-      <label
-        htmlFor={id}
-        className={cn(
-          'text-footnote text-label-2 font-medium',
-          required && "after:text-label-3 after:ml-0.5 after:content-['*']",
-          hideLabel && 'sr-only',
-        )}
-      >
-        {label}
-      </label>
+    <div className={cn('flex min-w-0 flex-col gap-1.5', className)}>
+      <div className="flex min-w-0 items-center justify-between gap-2">
+        <label
+          htmlFor={id}
+          className={cn(
+            'text-footnote text-label-2 min-w-0 font-medium',
+            required && "after:text-label-3 after:ml-0.5 after:content-['*']",
+            hideLabel && 'sr-only',
+          )}
+        >
+          {label}
+        </label>
+        {action ? <div className="-my-1 shrink-0">{action}</div> : null}
+      </div>
       {children({
         id,
         'aria-invalid': error ? true : undefined,
@@ -53,6 +69,7 @@ export function Field({ label, error, hint, required, className, hideLabel, chil
           {hint}
         </div>
       ) : null}
+      {below ? <div id={belowId}>{below}</div> : null}
     </div>
   )
 }

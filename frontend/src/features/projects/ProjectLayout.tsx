@@ -274,29 +274,33 @@ export function ProjectLayout() {
                     : 'Consulter les prochaines actions du dossier'
   const summary = (
     <>
-      <div className="bg-fill/50 text-body flex flex-wrap gap-x-8 gap-y-2 rounded-xl px-4 py-3">
-        <p>
-          <span className="text-label-2">{project.actual_start_date ? 'Début réel' : 'Début prévu'} : </span>
-          <strong>{formatDate(project.actual_start_date ?? project.start_date)}</strong>
-        </p>
-        <p>
-          <span className="text-label-2">{project.actual_end_date ? 'Fin réelle' : 'Fin prévue'} : </span>
-          <strong>{formatDate(project.actual_end_date ?? project.planned_end_date)}</strong>
-        </p>
-        <p>
-          Avancement ·{' '}
-          <strong>
-            {project.progress_available === false ? 'À planifier' : formatPercent(project.progress)}
-          </strong>
-        </p>
-        <p>
-          Client · {project.client.first_name} {project.client.last_name}
-        </p>
-      </div>
-      <div className="border-accent/30 bg-accent-soft text-body flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3">
+      {current && (
+        <div className="bg-fill/50 text-body flex flex-wrap gap-x-8 gap-y-2 rounded-xl px-4 py-3">
+          <p>
+            <span className="text-label-2">
+              {project.actual_start_date ? 'Début réel' : 'Début prévu'} :{' '}
+            </span>
+            <strong>{formatDate(project.actual_start_date ?? project.start_date)}</strong>
+          </p>
+          <p>
+            <span className="text-label-2">{project.actual_end_date ? 'Fin réelle' : 'Fin prévue'} : </span>
+            <strong>{formatDate(project.actual_end_date ?? project.planned_end_date)}</strong>
+          </p>
+          <p>
+            Avancement ·{' '}
+            <strong>
+              {project.progress_available === false ? 'À planifier' : formatPercent(project.progress)}
+            </strong>
+          </p>
+          <p>
+            Client · {project.client.first_name} {project.client.last_name}
+          </p>
+        </div>
+      )}
+      <div className="bg-surface rounded-card border-separator text-body flex flex-wrap items-center justify-between gap-3 border px-5 py-4">
         <div>
-          <p className="text-footnote text-accent font-semibold tracking-wide uppercase">Prochaine action</p>
-          <p className="font-semibold">{nextAction}</p>
+          <p className="text-footnote text-accent mb-1 font-medium">Prochaine action</p>
+          <p className="text-headline font-semibold tracking-tight">{nextAction}</p>
         </div>
         {primary ? (
           <span className="text-footnote text-label-2">
@@ -309,7 +313,7 @@ export function ProjectLayout() {
     </>
   )
   const shortcuts = (
-    <div className="text-footnote flex flex-wrap items-center gap-3">
+    <div className="text-footnote flex flex-wrap items-center gap-x-5 gap-y-2 font-medium">
       <Link className="text-accent" to={base + '/documents'}>
         Documents
       </Link>
@@ -325,7 +329,7 @@ export function ProjectLayout() {
         <PersonDetailsButton requestId={project.request_id} person={project.engineer} kind="engineer" />
       )}
       <details className="ml-auto">
-        <summary>Aide aux raccourcis</summary>
+        <summary className="text-label-2 cursor-pointer">Aide aux raccourcis</summary>
         {groups.map(([key, label, k]) => (
           <p key={key}>
             G puis {k.toUpperCase()} · {label}
@@ -352,27 +356,26 @@ export function ProjectLayout() {
             <StatusBadge map={PROJECT_STATUS} status={project.status} />
             <span>
               {project.reference} · {project.city}
+              {!current && ` · Client · ${project.client.first_name} ${project.client.last_name}`}
             </span>
           </span>
         }
         actions={
-          <div className="flex flex-wrap items-center gap-2 print:hidden">
+          <div className="flex max-w-full flex-wrap items-center gap-2 max-lg:max-w-80 print:hidden [&>a]:rounded-full [&>button]:rounded-full">
             {primary}
             {project.can_manage && !(project.status === 'planifie' && !project.start_date) ? (
-              <Button variant="secondary" size={planning ? 'sm' : 'md'} onClick={() => setEditing(true)}>
+              <Button variant="secondary" size="md" onClick={() => setEditing(true)}>
                 {project.status === 'planifie' ? 'Modifier les dates' : 'Paramètres'}
               </Button>
             ) : null}
-            <Link
-              to={`/devis/${project.quote_id}`}
-              className={buttonClass('secondary', planning ? 'sm' : 'md')}
-            >
+            <Link to={`/devis/${project.quote_id}`} className={buttonClass('secondary')}>
               Devis accepté
             </Link>
             {secondary.length ? (
               <Dropdown
                 label="Autres actions du projet"
                 trigger={<Ellipsis className="size-5" />}
+                triggerClassName={buttonClass('secondary', 'md', 'rounded-full! px-3!')}
                 items={secondary}
               />
             ) : null}
@@ -400,7 +403,7 @@ export function ProjectLayout() {
           </p>
         </Alert>
       ) : null}
-      <div className="bg-surface sticky top-20 z-10 min-w-0">
+      <div className="bg-background sticky top-20 z-10 min-w-0">
         <TabNav
           label="Rubriques du projet"
           items={groups.map(([key, label]) => ({

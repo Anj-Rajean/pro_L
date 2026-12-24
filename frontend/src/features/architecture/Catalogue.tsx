@@ -61,11 +61,10 @@ export function Catalogue() {
       id="modeles"
       data-spy="modeles"
       aria-labelledby="catalogue-title"
-      className="mx-auto max-w-7xl scroll-mt-24 px-5 py-12 sm:py-16"
+      className="mx-auto max-w-7xl scroll-mt-24 px-5 py-16 sm:px-10 lg:py-24"
     >
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="atelier-index mb-3">Collection · Madagascar</p>
           <h2 id="catalogue-title" className="atelier-heading">
             Maisons à personnaliser
           </h2>

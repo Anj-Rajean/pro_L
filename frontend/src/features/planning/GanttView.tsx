@@ -35,7 +35,14 @@ type Line =
 /** `--i` : rang de la ligne, pour les présentations qui animent le diagramme (accueil). */
 const lineStyle = (y: number) => ({ height: ROW, '--i': y }) as CSSProperties
 
-export function GanttView({ project, rows, today, onOpen, fromStart }: ViewProps) {
+export function GanttView({
+  project,
+  rows,
+  today,
+  onOpen,
+  fromStart,
+  initial,
+}: ViewProps & { initial?: Row[] }) {
   const [zoom, setZoom] = useState<Zoom>('semaine')
   const [drag, setDrag] = useState<Drag | null>(null)
   const dragged = useRef(false)
@@ -49,8 +56,10 @@ export function GanttView({ project, rows, today, onOpen, fromStart }: ViewProps
     lines.push({ key: stage.id, y: lines.length, stage, rows: own })
     for (const row of own) lines.push({ key: row.task.id, y: lines.length, row })
   }
-  const starts = rows.flatMap((r) => r.start ?? [])
-  const ends = rows.flatMap((r) => r.end ?? [])
+  const range = initial ? [...initial, ...rows] : rows
+  const baseline = new Map(initial?.map((r) => [r.task.id, r]))
+  const starts = range.flatMap((r) => r.start ?? [])
+  const ends = range.flatMap((r) => r.end ?? [])
   const planned = starts.length > 0
   const running = project.status === 'en_cours' || project.status === 'suspendu'
   const first = (planned ? Math.min(...starts, running ? today : Infinity) : today) - 3
@@ -73,7 +82,13 @@ export function GanttView({ project, rows, today, onOpen, fromStart }: ViewProps
   const ticks = px >= 24 ? days : px >= 8 ? days.filter((d) => weekday(d) === 0) : []
 
   const movable = (row: Row) =>
-    project.can_manage && !row.task.has_children && row.task.progress < 100 && row.start !== null
+    !initial &&
+    project.can_manage &&
+    !row.task.archive_reason &&
+    !row.task.validated_at &&
+    !row.task.has_children &&
+    row.task.progress < 100 &&
+    row.start !== null
 
   const onPointerDown = (event: PointerEvent<HTMLElement>, row: Row, mode: Drag['mode']) => {
     dragged.current = false
@@ -141,8 +156,15 @@ export function GanttView({ project, rows, today, onOpen, fromStart }: ViewProps
           ]}
         />
         <ul className="text-footnote text-label-2 flex flex-wrap gap-x-4 gap-y-1">
+          {initial && (
+            <li className="flex items-center gap-1.5">
+              <span className="bg-label-2 h-1 w-5 rounded-full" />
+              Initial
+            </li>
+          )}
           <li className="flex items-center gap-1.5">
-            <span aria-hidden="true" className="bg-accent h-2.5 w-5 rounded-full" /> Tâche
+            <span aria-hidden="true" className="bg-accent h-2.5 w-5 rounded-full" />{' '}
+            {initial ? 'Proposé' : 'Tâche'}
           </li>
           <li className="flex items-center gap-1.5">
             <span aria-hidden="true" className="bg-danger h-2.5 w-5 rounded-full" /> Critique
@@ -282,6 +304,7 @@ export function GanttView({ project, rows, today, onOpen, fromStart }: ViewProps
               }
               const { row } = line
               const { task } = row
+              const old = baseline.get(task.id)
               const active = drag?.id === task.id ? drag : null
               const move = active?.mode === 'move' ? active.days : 0
               const grow = active?.mode === 'resize' ? active.days : 0
@@ -311,6 +334,13 @@ export function GanttView({ project, rows, today, onOpen, fromStart }: ViewProps
                     </span>
                   </div>
                   <div className="relative flex-1">
+                    {old && old.start !== null && old.end !== null && (
+                      <span
+                        data-gantt="initial"
+                        className="bg-label-2 absolute bottom-0.5 h-1 rounded-full"
+                        style={{ left: x(old.start), width: Math.max(6, (old.end - old.start + 1) * px) }}
+                      />
+                    )}
                     {row.start === null ? (
                       <button
                         type="button"

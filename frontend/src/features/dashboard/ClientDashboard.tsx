@@ -43,38 +43,47 @@ const START_STEPS = [
 
 function Welcome() {
   return (
-    <Card className="atelier-welcome flex flex-col gap-8 sm:p-10">
-      <RecordHouse
-        card
-        interactive
-        record={{ ...preset(defaultPlan, 'Analamanga'), house_model: defaultPlan.name }}
-        className="h-64 w-full rounded-xl sm:h-80"
-      />
-      <div className="max-w-2xl">
-        <h2 className="text-title2 font-semibold">Votre future maison commence ici.</h2>
-        <p className="text-body text-label-2 mt-2">Trois étapes, à votre rythme.</p>
+    <Card className="atelier-welcome">
+      <div className="grid items-center gap-5 lg:grid-cols-2">
+        <div className="sm:p-4">
+          <h2 className="text-[clamp(1.875rem,3.3vw,3rem)] leading-[1.12] font-semibold tracking-tight">
+            Votre future maison commence ici.
+          </h2>
+          <p className="text-body text-label-2 mt-4 max-w-md leading-relaxed">
+            Choisissez une maison ou partez de vos dimensions pour estimer le coût des travaux.
+          </p>
+          <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-1">
+            <Link to="/simulation" className={buttonClass('primary', 'md')}>
+              Commencer une simulation
+            </Link>
+            <Link
+              to="/#modeles"
+              className="text-accent-hover inline-flex min-h-11 items-center gap-1 text-sm font-medium hover:underline"
+            >
+              Voir les modèles <ArrowRight aria-hidden className="size-4" />
+            </Link>
+          </div>
+        </div>
+        <RecordHouse
+          card
+          interactive
+          record={{ ...preset(defaultPlan, 'Analamanga'), house_model: defaultPlan.name }}
+          className="bg-surface-2 h-56 w-full rounded-2xl sm:h-80"
+        />
       </div>
-      <ol className="grid gap-6 md:grid-cols-3">
+      <ol className="border-separator mt-6 grid gap-6 border-t pt-6 sm:mx-4 sm:mb-4 md:grid-cols-3">
         {START_STEPS.map(([title, text], index) => (
           <li key={title} className="flex gap-3">
-            <span className="bg-accent-soft text-accent-hover flex size-8 shrink-0 items-center justify-center rounded-full font-semibold">
-              {index + 1}
+            <span className="text-accent text-footnote mt-0.5 font-medium tabular-nums" aria-hidden>
+              0{index + 1}
             </span>
             <div>
               <h3 className="text-headline font-semibold">{title}</h3>
-              <p className="text-body text-label-2 mt-1">{text}</p>
+              <p className="text-label-2 mt-1 text-sm leading-relaxed">{text}</p>
             </div>
           </li>
         ))}
       </ol>
-      <div>
-        <Link to="/simulation" className={buttonClass('primary', 'lg')}>
-          Commencer une simulation
-        </Link>
-        <Link to="/#modeles" className={buttonClass('plain', 'lg')}>
-          Voir les modèles
-        </Link>
-      </div>
     </Card>
   )
 }
@@ -97,6 +106,9 @@ function MainProject({
       project.current_stage ?? (project.progress >= 100 ? 'Travaux achevés' : 'Non planifiée'),
     ],
     ['Fin prévue', formatDate(project.planned_end_date)],
+    ...(project.baseline_end_date
+      ? [['Livraison initiale', formatDate(project.baseline_end_date)] as [string, string]]
+      : []),
     ['Budget du devis', formatAr(project.budget)],
     ['Ingénieur', `${project.engineer.first_name} ${project.engineer.last_name}`],
     ['Prochain jalon', milestone ? `${milestone.name}, ${formatDate(milestone.start_date)}` : 'Aucun'],
@@ -116,7 +128,7 @@ function MainProject({
       ) : null}
       <div className="grid md:grid-cols-[2fr_3fr]">
         <ProjectCover interactive project={project} className="h-64 w-full md:h-full md:min-h-72" />
-        <div className="flex flex-col gap-4 p-5">
+        <div className="flex min-w-0 flex-col gap-5 p-5 sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0">
               <h3 className="text-title3 font-semibold break-words">{project.name}</h3>
@@ -132,11 +144,11 @@ function MainProject({
               {formatPercent(project.progress)}
             </span>
           </div>
-          <dl className="grid gap-3 sm:grid-cols-2">
+          <dl className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
             {facts.map(([label, value]) => (
               <div key={label} className="min-w-0">
                 <dt className="text-footnote text-label-2">{label}</dt>
-                <dd className="text-body break-words">{value}</dd>
+                <dd className="text-body mt-0.5 font-medium break-words tabular-nums">{value}</dd>
               </div>
             ))}
           </dl>
@@ -359,9 +371,7 @@ export function ClientDashboard({ firstName, notice }: { firstName: string; noti
   return (
     <>
       <PageHeader
-        eyebrow="Carnet de chantier"
         title={`Bonjour, ${firstName}`}
-        description="Retrouvez vos projets et suivez chaque étape de votre construction."
         actions={
           empty ? null : (
             <>
@@ -379,7 +389,6 @@ export function ClientDashboard({ firstName, notice }: { firstName: string; noti
           )
         }
       />
-      {notice}
       {failed ? (
         <ErrorState
           error={failed.error}
@@ -400,6 +409,7 @@ export function ClientDashboard({ firstName, notice }: { firstName: string; noti
           }}
         />
       )}
+      {notice}
     </>
   )
 }

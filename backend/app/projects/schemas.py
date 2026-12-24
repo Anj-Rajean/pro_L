@@ -76,6 +76,8 @@ class ReceptionIn(InputModel):
 
 
 class StageIn(InputModel):
+    start_date: date | None = Field(default=None, ge=date(2000, 1, 1), le=date(2100, 12, 31))
+    duration_days: Decimal | None = Field(default=None, gt=0, le=1000, decimal_places=2)
     description: str | None = Field(default=None, max_length=2000)
     work_kind: Literal["work", "prior_study", "reception"] = "work"
     duplicate_of: uuid.UUID | None = None
@@ -92,6 +94,16 @@ TaskPriority = Literal["faible", "normale", "elevee", "urgente"]
 
 
 class TaskIn(InputModel):
+    responsible_name: str | None = Field(default=None, max_length=120)
+    depends_on: list[uuid.UUID] | None = Field(default=None, max_length=50)
+    remaining_days: int | None = Field(default=None, gt=0, le=1000)
+    finish_by: date | None = Field(default=None, ge=date(2000, 1, 1), le=date(2100, 12, 31))
+
+    @field_validator("responsible_name")
+    @classmethod
+    def _responsible(cls, value: str | None) -> str | None:
+        return _opt(value, 120, multiline=False)
+
     position: int | None = Field(default=None, ge=1, le=500)
     work_kind: Literal["work", "prior_study", "reception"] | None = None
     quote_line_id: uuid.UUID | None = None
@@ -127,6 +139,12 @@ class TaskIn(InputModel):
 
     @model_validator(mode="after")
     def _dates(self) -> TaskIn:
+        if (self.remaining_days is not None or self.finish_by) and (
+            (self.remaining_days is not None and self.finish_by)
+            or self.end_date
+            or self.duration_days is not None
+        ):
+            raise ValueError("Choisissez la durée, la fin prévue ou le reste à faire.")
         if (self.target_quantity is not None) != bool(self.unit and self.unit.strip()):
             raise ValueError("Indiquez une quantité positive et son unité.")
         if self.start_date and self.end_date and self.end_date < self.start_date:
@@ -288,6 +306,9 @@ class PhotoOut(OutputModel):
 
 
 class TaskOut(OutputModel):
+    responsible_name: str | None = None
+    initial_quantity: Num | None = None
+    initial_unit: str | None = None
     work_kind: str
     archive_reason: str | None
     quote_line_id: uuid.UUID | None
@@ -320,6 +341,10 @@ class TaskOut(OutputModel):
 
 
 class StageOut(OutputModel):
+    start_override: date | None
+    start_date: date | None = None
+    end_date: date | None = None
+    duration_days: Num | None
     description: str | None
     work_kind: str
     id: uuid.UUID
@@ -355,6 +380,8 @@ class PredictionOut(OutputModel):
 
 
 class ProjectSummaryOut(OutputModel):
+    workforce_capacity: int | None = None
+    baseline_end_date: date | None = None
     progress_available: bool = False
     can_edit_dates: bool = False
     can_cancel: bool = False

@@ -35,7 +35,7 @@ def _insert_user(db: Session, **overrides: object) -> None:
     values.update(overrides)
     db.execute(
         text(
-            "INSERT INTO users (id, email, password_hash, first_name, last_name, role_id, status, phone, deleted_at) "
+            "INSERT INTO utilisateurs (id, courriel, empreinte_mot_de_passe, prenom, nom, id_role, statut, telephone, date_suppression) "
             "VALUES (:id, :email, :password_hash, :first_name, :last_name, :role_id, :status, :phone, :deleted_at)"
         ),
         values,
@@ -73,7 +73,7 @@ def test_role_cannot_be_deleted_while_used(db: Session) -> None:
 def test_one_open_invitation_per_email(db: Session) -> None:
     role = _role_id(db, "ENGINEER")
     sql = text(
-        "INSERT INTO user_invitations (id, email, first_name, last_name, role_id, token_hash, expires_at) "
+        "INSERT INTO invitations_utilisateurs (id, courriel, prenom, nom, id_role, empreinte_jeton, date_expiration) "
         "VALUES (:id, 'inv@exemple.mg', 'A', 'B', :role, :hash, now() + interval '1 day')"
     )
     db.execute(sql, {"id": uuid.uuid4(), "role": role, "hash": uuid.uuid4().hex})
@@ -88,7 +88,7 @@ def test_engineer_profile_constraints(db: Session) -> None:
         with db.begin_nested():
             db.execute(
                 text(
-                    "INSERT INTO engineer_profiles (user_id, years_experience, availability) VALUES (:u, 99, 'available')"
+                    "INSERT INTO profils_ingenieurs (id_utilisateur, annees_experience, disponibilite) VALUES (:u, 99, 'available')"
                 ),
                 {"u": user_id},
             )
@@ -96,7 +96,7 @@ def test_engineer_profile_constraints(db: Session) -> None:
         with db.begin_nested():
             db.execute(
                 text(
-                    "INSERT INTO engineer_profiles (user_id, years_experience, availability) VALUES (:u, 3, 'vacances')"
+                    "INSERT INTO profils_ingenieurs (id_utilisateur, annees_experience, disponibilite) VALUES (:u, 3, 'vacances')"
                 ),
                 {"u": user_id},
             )
@@ -104,7 +104,7 @@ def test_engineer_profile_constraints(db: Session) -> None:
 
 def test_security_policy_singleton(db: Session) -> None:
     with pytest.raises(IntegrityError), db.begin_nested():
-        db.execute(text("INSERT INTO security_policy (id) VALUES (2)"))
+        db.execute(text("INSERT INTO politique_securite (id) VALUES (2)"))
 
 
 def test_alembic_upgrade_downgrade_roundtrip() -> None:
@@ -127,8 +127,36 @@ def test_alembic_upgrade_downgrade_roundtrip() -> None:
         cfg = Config(str(root / "alembic.ini"))
         cfg.set_main_option("script_location", str(root / "alembic"))
         cfg.attributes["database_url"] = url
+        command.upgrade(cfg, "e101abcd0008")
+        document_id = uuid.uuid4()
+        with engine.begin() as conn:
+            conn.execute(
+                text(
+                    "INSERT INTO legal_documents (id, code, title, document_type) "
+                    "VALUES (:id, 'TEST_FR', 'Essai', 'LEGAL_NOTICE')"
+                ),
+                {"id": document_id},
+            )
         command.upgrade(cfg, "head")
-        assert "users" in inspect(engine).get_table_names()
+        tables = inspect(engine).get_table_names()
+        assert "utilisateurs" in tables and "users" not in tables
+        with engine.connect() as conn:
+            assert (
+                conn.scalar(
+                    text("SELECT titre FROM documents_juridiques WHERE id = :id"),
+                    {"id": document_id},
+                )
+                == "Essai"
+            )
+        command.downgrade(cfg, "e101abcd0008")
+        with engine.connect() as conn:
+            assert (
+                conn.scalar(
+                    text("SELECT title FROM legal_documents WHERE id = :id"),
+                    {"id": document_id},
+                )
+                == "Essai"
+            )
         command.downgrade(cfg, "base")
         assert set(inspect(engine).get_table_names()) <= {"alembic_version"}
         command.upgrade(cfg, "head")
@@ -151,8 +179,8 @@ def committed(engine: Engine):  # type: ignore[no-untyped-def]
     yield created
     with engine.begin() as conn:
         for email in created:
-            conn.execute(text("DELETE FROM users WHERE email = :e"), {"e": email})
-        conn.execute(text("DELETE FROM rate_limit_events"))
+            conn.execute(text("DELETE FROM utilisateurs WHERE courriel = :e"), {"e": email})
+        conn.execute(text("DELETE FROM evenements_limitation_debit"))
 
 
 def test_concurrent_refresh_only_one_wins(engine: Engine, committed: list[str]) -> None:
@@ -236,6 +264,8 @@ def test_concurrent_registration_same_email(engine: Engine, committed: list[str]
     assert errors == []
     with engine.connect() as conn:
         assert (
-            conn.execute(text("SELECT count(*) FROM users WHERE email = :e"), {"e": email}).scalar()
+            conn.execute(
+                text("SELECT count(*) FROM utilisateurs WHERE courriel = :e"), {"e": email}
+            ).scalar()
             == 1
         )

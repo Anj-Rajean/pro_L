@@ -1,9 +1,10 @@
+import { ConstructionSection as Section } from '../business/ConstructionForm'
 import { withLevels } from '../architecture/area'
 import { type Plan, singleStorey } from '../architecture/models'
 import { AreaField, HouseSelect } from '../architecture/HouseFields'
 import { Link } from 'react-router'
 
-import { Field, controlClass } from '@/components/ui/Field'
+import { RoomCountField } from '../business/RoomCountField'
 import { Input } from '@/components/ui/Input'
 
 import { V2Field } from '../ai/AiDetailsFields'
@@ -28,123 +29,26 @@ function RangeField({
   catalog,
   field,
   label,
-  unit,
   values,
   errors,
   onChange,
-  uniform = false,
-  step = 1,
+  uniform,
 }: Pick<Props, 'catalog' | 'values' | 'errors' | 'onChange'> & {
-  field: string
+  field: 'nb_chambres' | 'nb_sdb_wc'
   label: string
-  unit?: string
-  uniform?: boolean
-  step?: number
+  uniform: boolean
 }) {
-  const [lower, upper] = catalog.v2_bounds[field] ?? [0, 100]
-  const levels = Number(values.nb_niveaux)
-  const rooms = field === 'nb_chambres' || field === 'nb_sdb_wc'
-  const bounds = rooms ? roomBounds(catalog, values, field) : { min: lower, max: upper, unavailable: false }
-  const total = values[field] ?? ''
-  const factor = uniform ? levels : 1
-  const min = Math.ceil(bounds.min / factor)
-  const max = Math.max(min, Math.floor(bounds.max / factor))
-  const unavailable = bounds.unavailable || bounds.max < min * factor
-  const raw = total && uniform ? String(Number(total) / levels) : total
-  const parsed = Number(raw)
-  const update = (value: string) => {
-    if (uniform && !Number.isInteger(Number(value))) return
-    const next = value && uniform ? String(Number(value) * levels) : value
-    onChange({ ...values, [field]: next }, field)
-  }
-  const unitName = (count: number) =>
-    field === 'nb_chambres'
-      ? count === 1
-        ? 'chambre'
-        : 'chambres'
-      : count === 1
-        ? 'salle d’eau'
-        : 'salles d’eau'
-  const sliderValue = Number.isFinite(parsed) ? Math.min(max, Math.max(min, parsed)) : min
   return (
-    <div className="min-w-0">
-      <Field
-        label={rooms ? label + (uniform ? ' par niveau' : ' au total') : label}
-        error={errors[field]}
-        required
-      >
-        {(props) => (
-          <div className="relative">
-            <input
-              {...props}
-              className={`${controlClass} pr-14 font-semibold tabular-nums`}
-              type="number"
-              min={min}
-              max={max}
-              step={step}
-              value={raw}
-              onChange={(e) => update(e.target.value)}
-            />
-            {unit ? (
-              <span className="text-label-3 pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-sm">
-                {unit}
-              </span>
-            ) : null}
-          </div>
-        )}
-      </Field>
-      {uniform && raw && (
-        <p
-          className="bg-accent-soft text-accent text-footnote mt-3 rounded-xl px-3 py-2 font-semibold tabular-nums"
-          aria-live="polite"
-        >
-          {parsed} {unitName(parsed)} × {levels} {levels === 1 ? 'niveau' : 'niveaux'} = {total}{' '}
-          {unitName(Number(total))}
-        </p>
-      )}
-      {unavailable ? (
-        <p className="text-footnote text-label-2 mt-2">
-          Ajustez la surface ou la composition pour réactiver le curseur.
-        </p>
-      ) : (
-        <>
-          <input
-            aria-label={`Ajuster ${label.toLowerCase()}`}
-            className="mt-3 w-full cursor-pointer accent-[var(--c-accent)]"
-            type="range"
-            min={min}
-            max={max}
-            step={step}
-            value={sliderValue}
-            onChange={(e) => update(e.target.value)}
-          />
-          <div className="text-label-3 flex justify-between text-xs tabular-nums">
-            <span>
-              {min}
-              {unit ? ` ${unit}` : ''}
-            </span>
-            <span>
-              {max}
-              {unit ? ` ${unit}` : ''}
-            </span>
-          </div>
-        </>
-      )}
-    </div>
-  )
-}
-
-function Section({ number, title, children }: { number: string; title: string; children: React.ReactNode }) {
-  return (
-    <section className="border-separator bg-surface rounded-2xl border p-5 shadow-sm sm:p-6">
-      <div className="border-separator mb-5 flex items-center gap-3 border-b pb-4">
-        <span className="bg-accent-soft text-accent flex size-8 shrink-0 items-center justify-center rounded-lg text-xs font-bold">
-          {number}
-        </span>
-        <h2 className="text-headline font-bold">{title}</h2>
-      </div>
-      {children}
-    </section>
+    <RoomCountField
+      label={label}
+      unit={field === 'nb_chambres' ? 'chambre' : 'salle d’eau'}
+      levels={Number(values.nb_niveaux)}
+      uniform={uniform}
+      bounds={roomBounds(catalog, values, field)}
+      total={values[field] ?? ''}
+      error={errors[field]}
+      onChange={(total) => onChange({ ...values, [field]: total }, field)}
+    />
   )
 }
 

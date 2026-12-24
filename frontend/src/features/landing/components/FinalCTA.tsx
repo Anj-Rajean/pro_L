@@ -9,7 +9,7 @@ import { Cta, Play } from './ui'
 export function FinalCTA() {
   const { user } = useAuth()
   return (
-    <section data-spy="" aria-labelledby="commencer-titre" className="bg-[#0a7c6e] text-white">
+    <section data-spy="" aria-labelledby="commencer-titre" className="bg-[#104d47] text-white">
       <Play className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-12 px-5 py-20 sm:px-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:py-28">
         <div>
           <h2
@@ -19,8 +19,7 @@ export function FinalCTA() {
             Votre future maison commence aujourd’hui.
           </h2>
           <p className="a-rise mt-6 max-w-xl text-[1.0625rem] leading-relaxed" style={order(1)}>
-            Transformez votre idée en un projet structuré. Découvrez une nouvelle manière d’estimer, de
-            planifier et de suivre votre construction.
+            Lancez une simulation, puis enregistrez votre projet pour le présenter à un ingénieur.
           </p>
           <div className="a-rise mt-9 flex flex-wrap gap-3" style={order(2)}>
             <Cta to="/simulation" variant="onGreen" arrow>
@@ -33,7 +32,7 @@ export function FinalCTA() {
             )}
           </div>
         </div>
-        <HouseOutline model={MODELS.villa} className="mx-auto max-w-sm fill-[#0a7c6e]" />
+        <HouseOutline model={MODELS.villa} className="mx-auto max-w-sm fill-[#104d47]" />
       </Play>
     </section>
   )

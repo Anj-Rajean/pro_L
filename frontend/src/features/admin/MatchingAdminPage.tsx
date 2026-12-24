@@ -1,3 +1,4 @@
+import { AssignmentOptimizer } from './AssignmentOptimizer'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router'
@@ -81,6 +82,7 @@ export function MatchingAdminPage() {
       {settings.error || stats.error || demands.error || action.error ? (
         <Alert>{errorMessage(settings.error ?? stats.error ?? demands.error ?? action.error)}</Alert>
       ) : null}
+      <AssignmentOptimizer demands={demands.data ?? []} />
       {stats.data ? (
         <Card>
           <h2 className="font-semibold">Activité réelle</h2>

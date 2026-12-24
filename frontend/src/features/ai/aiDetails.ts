@@ -125,7 +125,9 @@ function levelCaps(levels: number) {
   }
 }
 
-const roomArea = (bedrooms: number, bathrooms: number) => 15 + 9 * bedrooms + 3 * bathrooms
+export const roomArea = (bedrooms: number, bathrooms: number) => 15 + 9 * bedrooms + 3 * bathrooms
+
+export const COMMON_ROOMS = 2
 
 export function roomBounds(
   catalog: Pick<AiCatalog, 'v2_bounds'>,

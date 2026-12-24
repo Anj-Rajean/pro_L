@@ -12,7 +12,8 @@ from fastapi.responses import FileResponse
 from app.auth import rate_limit
 from app.auth.deps import Auth, AuthContext, Client, DbSession, NotifierDep, require_permission
 from app.core.validation import clean_text
-from app.projects import estimates, handover, service, timeline
+from app.optimization import scheduling as rcpsp
+from app.projects import estimates, handover, scenarios, service, timeline
 from app.projects.schemas import (
     BlockIn,
     CriticalPathOut,
@@ -496,3 +497,35 @@ def delete_labor(
 )
 def observations(project_id: uuid.UUID, auth: ManageAuth, db: DbSession) -> list[dict[str, Any]]:
     return service.observations(db, auth, project_id)
+
+
+@router.get("/projects/{project_id}/planning/scenarios", summary="Historique des optimisations")
+def planning_scenarios(
+    project_id: uuid.UUID, auth: TaskUpdateAuth, db: DbSession
+) -> list[scenarios.ScenarioOut]:
+    return scenarios.history(db, auth, project_id)
+
+
+@router.post(
+    "/projects/{project_id}/planning/scenarios",
+    status_code=201,
+    summary="Simuler un planning sous contraintes",
+)
+def simulate_planning(
+    project_id: uuid.UUID, body: rcpsp.Options, auth: TaskUpdateAuth, db: DbSession
+) -> scenarios.ScenarioOut:
+    return scenarios.simulate(db, auth, project_id, body)
+
+
+@router.post(
+    "/projects/{project_id}/planning/scenarios/{scenario_id}/apply",
+    summary="Valider les dates d’un scénario",
+)
+def apply_scenario(
+    project_id: uuid.UUID,
+    scenario_id: uuid.UUID,
+    auth: TaskUpdateAuth,
+    db: DbSession,
+    client: Client,
+) -> ProjectDetailOut:
+    return scenarios.apply(db, auth, project_id, scenario_id, client)

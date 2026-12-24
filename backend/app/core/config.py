@@ -9,6 +9,7 @@ from typing import Literal
 
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy.engine import make_url
 
 
 class Settings(BaseSettings):
@@ -27,6 +28,7 @@ class Settings(BaseSettings):
     access_token_minutes: int = Field(default=15, ge=1, le=60)
     refresh_token_days: int = Field(default=7, ge=1, le=30)
     session_idle_hours: int = Field(default=72, ge=1, le=24 * 30)
+    dev_skip_staff_mfa_database: str = ""
     mfa_challenge_minutes: int = Field(default=5, ge=1, le=15)
     password_reset_minutes: int = Field(default=30, ge=5, le=120)
     email_verification_hours: int = Field(default=24, ge=1, le=72)
@@ -93,6 +95,17 @@ class Settings(BaseSettings):
             if self.email_backend != "smtp":
                 raise ValueError("EMAIL_BACKEND doit être 'smtp' en production")
         return self
+
+    def skip_login_mfa(self, role_kind: str) -> bool:
+        """Suspension temporaire limitée à une base locale de développement."""
+        if self.environment != "development" or not self.dev_skip_staff_mfa_database:
+            return False
+        url = make_url(self.database_url)
+        return (
+            role_kind in {"ADMIN", "ENGINEER"}
+            and url.host in {"localhost", "127.0.0.1", "::1"}
+            and url.database == self.dev_skip_staff_mfa_database
+        )
 
     # Cela permet de faire : settings.google_enabled
     @property

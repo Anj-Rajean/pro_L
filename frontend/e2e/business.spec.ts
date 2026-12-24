@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
 
-import { expect, test } from '@playwright/test'
+import { expect, test, type Browser, type Page } from '@playwright/test'
 
 import { confirmDialog, inDays, invitedEngineer, submitDemandStepper } from './support/engineer'
 import { fillLogin, loginAdmin, PASSWORD, registerClient, uniqueEmail } from './support/fixtures'
@@ -11,20 +11,17 @@ test('simulation publique sans compte', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('main').getByRole('link', { name: 'Simuler mon projet' }).first().click()
   await expect(page).toHaveURL(/\/simulation$/)
+  await page.waitForLoadState('networkidle')
   await page.getByLabel(/Surface habitable/).fill('5')
-  await page.getByRole('button', { name: 'Estimer' }).click()
+  await page.getByRole('button', { name: 'Simuler mon projet' }).click()
   await expect(page.getByText('Le modèle accepte de 40 à 500.')).toBeVisible()
   await page.getByLabel(/Surface habitable/).fill('120')
-  await page.getByRole('button', { name: 'Estimer' }).click()
+  await page.getByRole('button', { name: 'Simuler mon projet' }).click()
   await expect(page.getByText(/Estimation indicative/)).toBeVisible()
   await expect(page.getByText(/\d[\d\s ]* Ar/).first()).toBeVisible()
 })
 
-test('parcours complet : simulation, demande, étude, devis, projet, réception, clôture', async ({
-  page,
-  browser,
-}) => {
-  test.setTimeout(180_000)
+async function createProject(client: Page, browser: Browser) {
   const title = `Maison E2E ${Date.now()}`
   // Nom unique fait de lettres seulement (la validation refuse les chiffres).
   const engineerLastName = `Metier${Date.now()
@@ -32,14 +29,13 @@ test('parcours complet : simulation, demande, étude, devis, projet, réception,
     .replace(/\d/g, (d) => 'abcdefghij'[Number(d)] ?? '')}`
 
   // 1. Le client s'inscrit, simule et enregistre sa simulation.
-  const client = page
   const clientEmail = uniqueEmail('client.metier')
   await registerClient(client, clientEmail)
   await fillLogin(client, clientEmail, PASSWORD)
   await expect(client).toHaveURL(/\/espace$/)
   await client.goto('/simulation')
   await client.getByLabel(/Surface habitable/).fill('110')
-  await client.getByRole('button', { name: 'Estimer' }).click()
+  await client.getByRole('button', { name: 'Simuler mon projet' }).click()
   await client.getByLabel(/Nom de la simulation/).fill(title)
   await client.getByRole('button', { name: 'Enregistrer', exact: true }).click()
   await expect(client).toHaveURL(/\/simulations(#.*)?$/)
@@ -49,8 +45,10 @@ test('parcours complet : simulation, demande, étude, devis, projet, réception,
   await expect(client.getByLabel('Titre')).toHaveValue(title)
   await client.getByLabel('Description').fill('Maison familiale de plain-pied, trois chambres.')
   await client.getByLabel('Adresse du terrain').fill('Lot II A 45 Ivato')
-  await client.getByLabel('Ville').fill('Antananarivo')
-  await client.getByLabel('Début des travaux souhaité').fill(inDays(30))
+  await client.getByLabel('Ville').selectOption('Antananarivo')
+  const start = inDays(30)
+  await client.getByLabel('Année de démarrage').selectOption(start.slice(0, 4))
+  await client.getByLabel('Mois de démarrage').selectOption(start.slice(5, 7))
   await submitDemandStepper(client)
   await expect(client.getByRole('heading', { name: new RegExp(title) })).toBeVisible()
   const demandUrl = client.url()
@@ -130,16 +128,69 @@ test('parcours complet : simulation, demande, étude, devis, projet, réception,
   await confirmDialog(client, 'Accepter le devis')
   await expect(client).toHaveURL(/\/projets\//)
   const projectPath = new URL(client.url()).pathname
-  // La navigation mobile conserve les mêmes rubriques et les liens directs.
+  return { engineer, admin, projectPath, clientEmail }
+}
+
+test('optimisation du planning et consultation par le client', async ({ page: client, browser }) => {
+  test.setTimeout(150_000)
+  const { engineer, admin, projectPath } = await createProject(client, browser)
+  engineer.setDefaultTimeout(15000)
+  await engineer.goto(projectPath + '/planning?vue=tableau')
+  await engineer.getByRole('button', { name: 'Nouvelle étape' }).click()
+  await engineer.getByRole('dialog').getByLabel('Nom de l’étape').fill('Lot de fondations')
+  await confirmDialog(engineer, 'Enregistrer')
+  await engineer.getByRole('button', { name: 'Ajouter une tâche à Lot de fondations' }).click()
+  await engineer.getByRole('dialog').getByLabel('Nom').fill('Semelles optimisées')
+  await engineer.getByRole('dialog').getByLabel('Durée (jours ouvrés)').fill('3')
+  await engineer.getByRole('dialog').getByLabel('Effectif prévu').fill('4')
+  await confirmDialog(engineer, 'Enregistrer')
+  await engineer.getByRole('button', { name: 'Signaler un retard' }).click()
+  await engineer.getByLabel('Effectif maximal').fill('4')
+  await engineer.getByLabel(/Autres effectifs à comparer/).fill('3, 6')
+  await engineer.getByLabel('Reprise possible le').fill(inDays(45))
+  await engineer.getByLabel('Motif', { exact: true }).fill('Livraison du ciment')
+  await engineer.getByRole('button', { name: 'Simuler un scénario' }).click()
+  await expect(engineer.getByText('Répartition des ouvriers')).toBeVisible()
+  await expect(engineer.getByText(/Essayez 4 ouvriers/)).toBeVisible()
+  await engineer.getByRole('button', { name: 'Valider ce scénario' }).click()
+  await engineer.getByRole('button', { name: 'Appliquer les dates' }).click()
+  await expect(engineer.getByText('Dates du scénario appliquées.')).toBeVisible()
+  await client.goto(projectPath + '/planning?vue=tableau')
+  const row = client.getByRole('row', { name: /Semelles optimisées/ })
+  await expect(row).toBeVisible()
+  await expect(row.locator('[data-end]')).toHaveText(/\d/)
+  await expect(client.getByRole('button', { name: 'Optimiser le planning' })).toHaveCount(0)
+  await engineer.context().close()
+  await admin.context().close()
+})
+
+test('parcours complet : simulation, demande, étude, devis, projet, réception, clôture', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(180_000)
+  const client = page
+  const { engineer, projectPath, clientEmail } = await createProject(client, browser)
+  engineer.setDefaultTimeout(15000)
+  client.setDefaultTimeout(15000)
   await client.setViewportSize({ width: 375, height: 812 })
-  await client.getByLabel('Rubrique du projet').selectOption('budget')
-  await expect(client).toHaveURL(/\/budget$/)
-  expect(await client.evaluate<boolean>('document.documentElement.scrollWidth <= window.innerWidth')).toBe(
-    true,
-  )
-  await client.getByLabel('Rubrique du projet').selectOption('documents')
+  await expect(
+    client.getByRole('navigation', { name: 'Rubriques du projet' }).getByRole('link', { name: 'Finances' }),
+  ).toHaveCount(0)
+  await client.getByRole('link', { name: 'Documents', exact: true }).first().click()
   await expect(client).toHaveURL(/\/documents$/)
   await client.setViewportSize({ width: 1440, height: 1000 })
+  await engineer.setViewportSize({ width: 375, height: 812 })
+  await engineer.goto(projectPath)
+  await engineer
+    .getByRole('navigation', { name: 'Rubriques du projet' })
+    .getByRole('link', { name: 'Finances' })
+    .click()
+  await expect(engineer).toHaveURL(/\/budget$/)
+  expect(await engineer.evaluate<boolean>('document.documentElement.scrollWidth <= window.innerWidth')).toBe(
+    true,
+  )
+  await engineer.setViewportSize({ width: 1440, height: 1000 })
 
   // 7. L'ingénieur examine une proposition de planning (RG15), la rejette et planifie lui-même.
   await engineer.goto(`${projectPath}/planning`)
@@ -162,12 +213,16 @@ test('parcours complet : simulation, demande, étude, devis, projet, réception,
   await engineer.getByRole('dialog').getByLabel('Début', { exact: true }).fill('2027-02-04')
   await engineer.getByRole('dialog').getByLabel('Nom').fill('Fondations')
   await engineer.getByRole('dialog').getByLabel('Durée (jours ouvrés)').fill('3')
+  await engineer.getByRole('dialog').getByLabel('Effectif prévu').fill('4')
   await expect(engineer.getByRole('dialog').getByText('Fin prévue · 8 février 2027')).toBeVisible()
   await confirmDialog(engineer, 'Enregistrer')
   // Avant le démarrage, seule la consultation de l'historique est possible.
   await engineer.getByRole('link', { name: 'Tableau' }).click()
-  await expect(engineer.getByRole('row', { name: /Fondations/ })).toContainText('Critique')
-  await expect(engineer.getByText('3 j ouvrés')).toBeVisible()
+  const taskRow = engineer
+    .getByRole('row')
+    .filter({ has: engineer.getByRole('button', { name: 'Fondations', exact: true }) })
+  await expect(taskRow).toContainText('Critique')
+  await expect(taskRow.locator('[data-duration]')).toHaveText('3 j')
   await engineer.getByRole('button', { name: 'Fondations', exact: true }).click()
   await expect(engineer.getByRole('dialog').getByRole('button', { name: 'Historique' })).toBeVisible()
   await expect(engineer.getByRole('button', { name: 'Saisir l’avancement' })).toHaveCount(0)
@@ -182,6 +237,7 @@ test('parcours complet : simulation, demande, étude, devis, projet, réception,
   await engineer.getByRole('button', { name: 'Saisir l’avancement' }).click()
   const progress = engineer.getByRole('dialog')
   await progress.getByLabel('En %').fill('100')
+  await progress.getByLabel('J’ai contrôlé et validé ces travaux').check()
   await progress.getByLabel('Observation').fill('Fondations coulées et contrôlées.')
   await progress.getByRole('button', { name: 'Enregistrer' }).click()
   await expect(engineer.getByText('Avancement enregistré.')).toBeVisible()
@@ -205,21 +261,50 @@ test('parcours complet : simulation, demande, étude, devis, projet, réception,
   await confirmDialog(engineer, 'Confirmer')
   await expect(engineer.getByRole('button', { name: 'Autres actions du projet' })).toBeVisible()
 
-  // 9. Réception par le client (RG17), puis clôture par l'ingénieur.
-  await client.goto(projectPath)
+  // 9. Contrôles, rendez-vous, remise des clés et acceptation de la version publiée.
+  const reception = projectPath + '/reception'
+  const save = engineer.getByRole('button', { name: 'Enregistrer', exact: true })
+  await engineer.goto(reception)
+  await engineer.getByRole('button', { name: 'Vérifier et publier le dossier' }).click()
+  await engineer.getByLabel('Contrôles techniques effectués').fill('Conformité des fondations vérifiée')
+  await engineer.getByLabel('J’ai vérifié le bilan final.').check()
+  await engineer.getByLabel('Pièces et informations du dossier').fill('Notice de la maison')
+  await save.click()
+  await engineer.getByRole('button', { name: 'Proposer ou replanifier' }).click()
+  await engineer.getByLabel('Date et heure proposées').fill(inDays(2) + 'T10:00')
+  await engineer.getByLabel('Emplacement ou lieu').fill('Chantier')
+  await save.click()
+  await expect(engineer.getByText(/Rendez-vous — .*60 minutes · Proposé/)).toBeVisible()
+  await client.goto(reception)
   await expect(client.getByRole('button', { name: 'Proposer un planning' })).toHaveCount(0)
-  await client.getByRole('link', { name: 'Réceptionner les travaux' }).click()
-  await client.getByRole('button', { name: 'Valider la réception' }).click()
-  await confirmDialog(client, 'Valider la réception')
-  await expect(client.getByText('Réception validée.')).toBeVisible()
-
+  await client.getByRole('button', { name: 'Confirmer le rendez-vous' }).click()
+  await confirmDialog(client, 'Confirmer')
+  await expect(client.getByText(/Rendez-vous — .*60 minutes · Confirmé/)).toBeVisible()
   await engineer.reload()
-  await engineer.getByRole('link', { name: 'Clôturer le projet' }).click()
-  await engineer.getByRole('button', { name: 'Clôturer le projet' }).click()
-  await confirmDialog(engineer, 'Clôturer')
-  await expect(engineer.getByText('Projet clôturé.')).toBeVisible()
+  await engineer.getByRole('button', { name: 'Enregistrer la remise effective' }).click()
+  await engineer.getByLabel('Emplacement ou lieu').fill('Chantier')
+  await engineer.getByLabel('Client ou représentant présent').fill('Client')
+  await engineer.getByLabel('Nombre de clés remises').fill('2')
+  await engineer.getByLabel('Visite finale effectuée').check()
+  await engineer.getByLabel('Documents nécessaires remis').check()
+  await engineer.getByLabel(/Équipements remis/).fill('Maison vide')
+  await engineer.getByLabel('Motif du changement de date').fill('Remise anticipée à la demande du client')
+  await save.click()
+  await expect(engineer.getByText(/Remise réelle — .*Chantier · Client/)).toBeVisible()
+  await client.reload()
+  await client.getByRole('button', { name: 'Confirmer les éléments reçus' }).click()
+  await client.getByLabel(/Je confirme avoir reçu les clés/).check()
+  await confirmDialog(client, 'Confirmer')
+  await client.getByRole('button', { name: 'Accepter le dossier version 1' }).click()
+  await client.getByLabel('J’accepte le dossier version 1').check()
+  await confirmDialog(client, 'Confirmer')
+  await expect(client.getByRole('button', { name: 'Télécharger le PV final' })).toBeVisible()
 
-  // 10. Le client a reçu l'email de clôture.
-  const closing = await waitForEmail(clientEmail, /Projet clôturé/)
-  expect(closing.text).toMatch(/PRJ-\d{5} est clôturé/)
+  // 10. Le PV final clôt le projet. L’ingénieur peut renvoyer la notification au client.
+  await engineer.reload()
+  await expect(engineer.getByRole('button', { name: 'Télécharger le PV final' })).toBeVisible()
+  await engineer.getByRole('button', { name: 'Renvoyer la notification de clôture' }).click()
+  await confirmDialog(engineer, 'Confirmer')
+  const closing = await waitForEmail(clientEmail, /Notification de clôture renvoyée/)
+  expect(closing.text).toMatch(/PRJ-\d{5} · Notification de clôture renvoyée/)
 })

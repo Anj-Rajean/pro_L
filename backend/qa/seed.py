@@ -228,42 +228,42 @@ def entries(tasks: list[str], finished: bool) -> list[tuple[str, int]]:
 
 
 CHECKS = {
-    "total de devis ≠ somme des lignes": "SELECT count(*) FROM quotes q WHERE q.total <> "
-    "(SELECT coalesce(sum(amount), 0) FROM quote_lines l WHERE l.quote_id = q.id)",
-    "budget de projet ≠ devis accepté": "SELECT count(*) FROM projects p JOIN quotes q "
-    "ON q.id = p.quote_id WHERE p.budget <> q.total OR q.status <> 'accepte'",
-    "plusieurs devis acceptés par demande": "SELECT count(*) FROM (SELECT request_id FROM quotes "
-    "WHERE status = 'accepte' GROUP BY 1 HAVING count(*) > 1) x",
-    "dernière saisie ≠ avancement de la tâche": "SELECT count(*) FROM tasks t JOIN LATERAL "
-    "(SELECT progress FROM progress_updates u WHERE u.task_id = t.id "
-    "ORDER BY created_at DESC LIMIT 1) u ON true WHERE u.progress <> t.progress",
-    "historique discontinu": "SELECT count(*) FROM (SELECT previous_progress, lag(progress, 1, 0) "
-    "OVER (PARTITION BY task_id ORDER BY created_at) AS before FROM progress_updates) x "
-    "WHERE previous_progress <> before",
-    "avancement du projet ≠ moyenne des tâches": "SELECT count(*) FROM projects p WHERE "
-    "abs(p.progress - (SELECT coalesce(sum(progress*baseline_days)/nullif(sum(baseline_days),0), 0) FROM tasks t "
-    "WHERE t.project_id = p.id AND t.work_kind='work' AND t.archive_reason IS NULL AND NOT EXISTS (SELECT 1 FROM tasks c WHERE c.parent_id=t.id))) > 0.01",
-    "dépendance entre deux projets": "SELECT count(*) FROM task_dependencies d JOIN tasks a "
-    "ON a.id = d.task_id JOIN tasks b ON b.id = d.depends_on_id WHERE a.project_id <> b.project_id",
-    "projet achevé avec une tâche inachevée": "SELECT count(*) FROM projects p JOIN tasks t "
-    "ON t.project_id = p.id WHERE p.status IN ('termine', 'receptionne', 'cloture') "
-    "AND t.work_kind='work' AND t.archive_reason IS NULL AND t.progress < 100",
+    "total de devis ≠ somme des lignes": "SELECT count(*) FROM devis q WHERE q.total <> "
+    "(SELECT coalesce(sum(montant), 0) FROM lignes_devis l WHERE l.id_devis = q.id)",
+    "budget de projet ≠ devis accepté": "SELECT count(*) FROM projets p JOIN devis q "
+    "ON q.id = p.id_devis WHERE p.budget <> q.total OR q.statut <> 'accepte'",
+    "plusieurs devis acceptés par demande": "SELECT count(*) FROM (SELECT id_demande FROM devis "
+    "WHERE statut = 'accepte' GROUP BY 1 HAVING count(*) > 1) x",
+    "dernière saisie ≠ avancement de la tâche": "SELECT count(*) FROM taches t JOIN LATERAL "
+    "(SELECT avancement FROM mises_a_jour_avancement u WHERE u.id_tache = t.id "
+    "ORDER BY date_creation DESC LIMIT 1) u ON true WHERE u.avancement <> t.avancement",
+    "historique discontinu": "SELECT count(*) FROM (SELECT avancement_precedent, lag(avancement, 1, 0) "
+    "OVER (PARTITION BY id_tache ORDER BY date_creation) AS before FROM mises_a_jour_avancement) x "
+    "WHERE avancement_precedent <> before",
+    "avancement du projet ≠ moyenne des tâches": "SELECT count(*) FROM projets p WHERE "
+    "abs(p.avancement - (SELECT coalesce(sum(avancement*duree_reference_jours)/nullif(sum(duree_reference_jours),0), 0) FROM taches t "
+    "WHERE t.id_projet = p.id AND t.type_travaux='work' AND t.motif_archivage IS NULL AND NOT EXISTS (SELECT 1 FROM taches c WHERE c.id_parent=t.id))) > 0.01",
+    "dépendance entre deux projets": "SELECT count(*) FROM dependances_taches d JOIN taches a "
+    "ON a.id = d.id_tache JOIN taches b ON b.id = d.id_tache_precedente WHERE a.id_projet <> b.id_projet",
+    "projet achevé avec une tâche inachevée": "SELECT count(*) FROM projets p JOIN taches t "
+    "ON t.id_projet = p.id WHERE p.statut IN ('termine', 'receptionne', 'cloture') "
+    "AND t.type_travaux='work' AND t.motif_archivage IS NULL AND t.avancement < 100",
 }
 TABLES = [
-    "users",
+    "utilisateurs",
     "simulations",
-    "construction_requests",
-    "technical_studies",
-    "quotes",
-    "quote_lines",
-    "projects",
-    "project_stages",
-    "tasks",
-    "task_dependencies",
-    "materials",
-    "progress_updates",
-    "task_photos",
-    "audit_logs",
+    "demandes_construction",
+    "etudes_techniques",
+    "devis",
+    "lignes_devis",
+    "projets",
+    "etapes_projet",
+    "taches",
+    "dependances_taches",
+    "materiaux",
+    "mises_a_jour_avancement",
+    "photos_taches",
+    "journaux_audit",
 ]
 
 
