@@ -1,4 +1,4 @@
-import { ChevronDown, Plus } from 'lucide-react'
+import { ChartNoAxesColumnIncreasing, ChevronDown, Plus } from 'lucide-react'
 import { useState } from 'react'
 
 import { Badge } from '@/components/ui/Badge'
@@ -7,6 +7,7 @@ import { useToast } from '@/components/ui/Toast'
 import { errorMessage } from '@/lib/forms'
 import { useProjectAction } from '../projects/useProjectAction'
 import type { Stage } from '../business/types'
+import { useManualFloats } from './useManualFloats'
 import { taskActions } from './taskActions'
 import { cn } from '@/lib/cn'
 
@@ -20,6 +21,7 @@ const HEAD = 'px-3 py-2 font-medium whitespace-nowrap'
 const CELL = 'px-3 py-3 whitespace-nowrap tabular-nums'
 
 export function TableView({ project, rows, onOpen, onAction }: ViewProps) {
+  const { floats } = useManualFloats(project.id)
   const [closed, setClosed] = useState<ReadonlySet<string>>(new Set())
   const toggle = (id: string) =>
     setClosed((current) => {
@@ -260,21 +262,6 @@ export function TableView({ project, rows, onOpen, onAction }: ViewProps) {
                                   className="border-separator mr-1 mb-2 h-3 w-3 shrink-0 rounded-bl-md border-b border-l"
                                 />
                               )}
-                              {actions.progress && (
-                                <input
-                                  type="checkbox"
-                                  className="accent-accent mr-1 size-4 shrink-0 cursor-pointer max-md:size-5"
-                                  aria-label={'Actualiser l’avancement de ' + task.name}
-                                  checked={task.status === 'terminee'}
-                                  onChange={() =>
-                                    onAction({
-                                      kind: 'progress',
-                                      task,
-                                      value: task.progress < 100 ? 100 : undefined,
-                                    })
-                                  }
-                                />
-                              )}
                               {task.has_children ? expander(task.id, task.name) : null}
                               <button
                                 type="button"
@@ -357,15 +344,56 @@ export function TableView({ project, rows, onOpen, onAction }: ViewProps) {
                                 : `${formatNumber(task.duration_days)} j`}
                           </td>
                           <td className={cn(CELL, 'text-right tabular-nums')}>
-                            {row.critical ? `${formatNumber(row.critical.total_float)} j` : '—'}
+                            {floats[task.id] != null ? (
+                              <span
+                                title={
+                                  row.critical
+                                    ? `Marge calculée : ${formatNumber(row.critical.total_float)} j`
+                                    : 'Marge calculée indisponible'
+                                }
+                              >
+                                {formatNumber(floats[task.id])} j
+                                <span className="text-label-2 block text-xs">Locale</span>
+                              </span>
+                            ) : row.critical ? (
+                              `${formatNumber(row.critical.total_float)} j`
+                            ) : (
+                              '—'
+                            )}
                           </td>
                           <td className={cn(CELL, 'text-right font-medium tabular-nums')}>
-                            {formatPercent(task.progress)}
-                            <div aria-hidden="true" className="bg-fill mt-1 h-1 overflow-hidden rounded-full">
-                              <div
-                                className="bg-accent h-full rounded-full"
-                                style={{ width: `${task.progress}%` }}
-                              />
+                            <div className="flex items-center justify-end gap-2 md:gap-3">
+                              <div className="w-12 shrink-0 md:w-16">
+                                <div className="text-[13px] leading-4">{formatPercent(task.progress)}</div>
+                                <div
+                                  aria-hidden="true"
+                                  className="bg-fill mt-1 h-[3px] overflow-hidden rounded-full"
+                                >
+                                  <div
+                                    className="bg-accent h-full rounded-full"
+                                    style={{ width: `${task.progress}%` }}
+                                  />
+                                </div>
+                              </div>
+                              {actions.progress && (
+                                <Button
+                                  variant="secondary"
+                                  size="sm"
+                                  className="border-separator-strong text-label-2! hover:bg-fill! hover:text-label! h-7! gap-1! rounded-full border bg-transparent! px-2! text-[12px]! font-medium!"
+                                  icon={
+                                    <ChartNoAxesColumnIncreasing
+                                      size={13}
+                                      strokeWidth={1.75}
+                                      aria-hidden="true"
+                                    />
+                                  }
+                                  title="Mettre à jour l'avancement"
+                                  aria-label={`Actualiser l’avancement de ${task.name}`}
+                                  onClick={() => onAction({ kind: 'progress', task })}
+                                >
+                                  Actualiser
+                                </Button>
+                              )}
                             </div>
                           </td>
                         </tr>

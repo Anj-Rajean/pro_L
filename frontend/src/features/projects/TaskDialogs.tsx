@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useQuery } from '@tanstack/react-query'
 import { CalendarCheck2, ChevronDown } from 'lucide-react'
 import { useState } from 'react'
-import { useForm, useWatch } from 'react-hook-form'
+import { Controller, useForm, useWatch } from 'react-hook-form'
 import { z } from 'zod'
 
 import { Button } from '@/components/ui/Button'
@@ -16,12 +16,13 @@ import { api } from '@/lib/api'
 import { formatDate, formatDateTime, today } from '@/lib/format'
 import { applyApiErrors, errorMessage } from '@/lib/forms'
 
-import { formatPercent, PRIORITY_OPTIONS, statusOf, TASK_STATUS } from '../business/labels'
-import { useTaskHistory, useQuote, useServices } from '../business/queries'
+import { formatNumber, formatPercent, PRIORITY_OPTIONS, statusOf, TASK_STATUS } from '../business/labels'
+import { useCriticalPath, useTaskHistory, useQuote, useServices } from '../business/queries'
 import type { ProjectDetail, Stage, Task } from '../business/types'
 import { useEstimateEligibility, type TaskEligibilityInput } from '../planning/estimateEligibility'
 import { useTaskSuggestions } from '../planning/useTaskSuggestions'
 import { useDraftEstimate } from '../planning/useDraftEstimate'
+import { useManualFloats } from '../planning/useManualFloats'
 import { taskActions } from '../planning/taskActions'
 import { PlanningFields } from '../planning/PlanningFields'
 import { TaskLinks, earliestStart } from './TaskLinks'
@@ -47,6 +48,13 @@ const taskSchema = z.object({
       .max(1000, '1 000 au maximum.')
       .multipleOf(0.01, 'Deux décimales au maximum.'),
   ]),
+  manual_float: z
+    .number()
+    .min(0, 'La marge doit être positive ou nulle.')
+    .max(500000, 'Marge trop élevée.')
+    .multipleOf(0.01, 'Deux décimales au maximum.')
+    .nullable()
+    .or(z.literal('')),
   planned_workers: z.union([
     z.nan(),
     z.number().int('Nombre entier.').min(1, '1 au minimum.').max(500, '500 au maximum.'),
@@ -72,6 +80,7 @@ const TASK_FIELDS = [
   'description',
   'start_date',
   'duration_days',
+  'manual_float',
   'planned_workers',
   'responsible_name',
   'target_quantity',
@@ -149,6 +158,10 @@ export function TaskFormDialog({
   const { notify } = useToast()
   const [general, setGeneral] = useState<string | null>(null)
   const task = state.mode === 'edit' ? state.task : null
+  const path = useCriticalPath(project.id, false)
+  const { floats, saveFloat } = useManualFloats(project.id)
+  const initialFloat = task ? (floats[task.id] ?? null) : null
+  const calculatedFloat = path.data?.tasks.find((row) => row.id === task?.id)?.total_float
   const [selected, setSelected] = useState(() => new Set(task?.depends_on))
   const [mode, setMode] = useState('duration')
   const [finish, setFinish] = useState(task?.end_date ?? '')
@@ -168,6 +181,7 @@ export function TaskFormDialog({
       target_quantity: task?.target_quantity ?? Number.NaN,
       unit: task?.unit ?? '',
       duration_days: task?.duration_days ?? Number.NaN,
+      manual_float: initialFloat,
       planned_workers: task?.planned_workers ?? Number.NaN,
       priority: task?.priority ?? 'normale',
       quote_line_id: task?.quote_line_id ?? '',
@@ -242,6 +256,10 @@ export function TaskFormDialog({
   const linksChanged =
     selected.size !== (task?.depends_on.length ?? 0) ||
     [...selected].some((id) => !task?.depends_on.includes(id))
+  const onlyFloat =
+    !linksChanged &&
+    mode === 'duration' &&
+    Object.keys(formState.dirtyFields).every((key) => key === 'manual_float')
   const dirty = formState.isDirty || linksChanged || mode !== 'duration'
   const changedDates =
     !task ||
@@ -275,6 +293,13 @@ export function TaskFormDialog({
     )
       return setGeneral('Indiquez de 1 à 1 000 jours ouvrés restants.')
     try {
+      const manualFloat = v.manual_float === '' ? null : v.manual_float
+      if (task && onlyFloat && manualFloat !== initialFloat) {
+        if (!saveFloat(task.id, manualFloat))
+          return setGeneral('Impossible de conserver la marge sur ce navigateur.')
+        notify(manualFloat === null ? 'Marge automatique rétablie.' : 'Marge locale enregistrée.')
+        return await estimate.finish(project)
+      }
       if (estimate.ready && task && !dirty) return await estimate.finish(project)
       const updated = await action.mutateAsync({
         stage_id: v.stage_id,
@@ -302,6 +327,20 @@ export function TaskFormDialog({
         priority: v.priority,
         quote_line_id: v.quote_line_id || null,
       })
+      if (manualFloat !== initialFloat) {
+        const created = updated.tasks.filter(
+          (t) =>
+            t.name === v.name &&
+            t.stage_id === v.stage_id &&
+            t.parent_id === (v.parent_id || null) &&
+            !project.tasks.some((old) => old.id === t.id),
+        )
+        const id = task?.id ?? (created.length === 1 ? created[0]?.id : undefined)
+        if (!id || !saveFloat(id, manualFloat)) {
+          notify('Tâche enregistrée, mais la marge locale n’a pas pu être conservée.', 'error')
+          return await estimate.finish(updated)
+        }
+      }
       notify(task ? 'Tâche modifiée.' : 'Tâche ajoutée.')
       await estimate.finish(updated)
     } catch (error) {
@@ -518,6 +557,42 @@ export function TaskFormDialog({
               </>
             )}
           </div>
+          <Controller
+            control={control}
+            name="manual_float"
+            render={({ field }) => (
+              <Input
+                {...field}
+                label="Marge (jours ouvrés)"
+                type="number"
+                min={0}
+                step="0.01"
+                placeholder="Automatique"
+                value={field.value ?? calculatedFloat ?? ''}
+                onChange={(e) => field.onChange(e.target.value === '' ? '' : e.target.valueAsNumber)}
+                error={errors.manual_float?.message}
+                action={
+                  field.value !== null && (
+                    <button
+                      type="button"
+                      className="text-accent text-footnote font-medium"
+                      onClick={() => field.onChange(null)}
+                    >
+                      Réinitialiser
+                    </button>
+                  )
+                }
+                hint={
+                  <>
+                    {calculatedFloat != null
+                      ? `Le planning actuel prévoit ${formatNumber(calculatedFloat)} j de marge.`
+                      : 'Sans saisie, la marge sera calculée dès que toutes les durées seront renseignées.'}{' '}
+                    La marge saisie reste sur ce navigateur et ne change ni les dates ni le chemin critique.
+                  </>
+                }
+              />
+            )}
+          />
           {(task || selected.size > 0) && (
             <p className="text-footnote text-label-2">
               Seuls les travaux liés non démarrés pourront être décalés à l’enregistrement.
@@ -633,7 +708,18 @@ export function ProgressDialog({
   const [validated, setValidated] = useState(false)
   const [source, setSource] = useState('')
   const measured = quantity !== '' && !!task.target_quantity
-  const finished = measured ? Number(quantity) >= (task.target_quantity ?? Infinity) : Number(value) === 100
+  const target = task.target_quantity
+  const nextProgress =
+    measured && target
+      ? Number(quantity) >= target
+        ? 100
+        : Math.min(99.99, Math.round((Number(quantity) * 10000) / target) / 100)
+      : Number(value)
+  const finished = nextProgress === 100
+  const delta =
+    (measured || value !== '') && nextProgress >= 0 && nextProgress <= 100
+      ? Math.round((nextProgress - task.progress) * 100) / 100
+      : null
   const [error, setError] = useState<string | null>(null)
   const action = useProjectAction<Record<string, unknown>>(project.id, (body) => ({
     path: `/tasks/${task.id}/progress`,
@@ -674,11 +760,12 @@ export function ProgressDialog({
       onClose={onClose}
       title={`Avancement — ${task.name}`}
       size="side"
+      className="planning-dialog [&>div>div]:flex-1 [&>div>footer]:shrink-0"
       footer={
         editable ? (
           <>
-            <Button variant="secondary" onClick={onClose}>
-              Fermer
+            <Button variant="plain" className="text-label-2!" onClick={onClose}>
+              Annuler
             </Button>
             <Button loading={action.isPending} onClick={() => void save()}>
               Enregistrer
@@ -691,7 +778,7 @@ export function ProgressDialog({
         )
       }
     >
-      <div className="flex flex-col gap-5">
+      <div className="planning-form flex flex-col gap-5">
         {editable ? (
           <>
             {task.progress === 100 && !task.validated_at && (
@@ -700,11 +787,29 @@ export function ProgressDialog({
                 l’avancement.
               </Alert>
             )}
-            <PlanningFields title="Suivi des travaux">
+            <dl className="text-footnote text-label-2 [&_dd]:text-label grid grid-cols-2 gap-3 sm:grid-cols-3 [&_dd]:mt-1 [&_dd]:font-semibold [&_dd]:tabular-nums">
+              <div>
+                <dt>Avancement précédent</dt>
+                <dd>{formatNumber(task.progress)} %</dd>
+              </div>
+              <div>
+                <dt>Évolution</dt>
+                <dd aria-live="polite">
+                  {delta === null
+                    ? '—'
+                    : `${delta > 0 ? '+' : ''}${formatNumber(delta)} ${Math.abs(delta) > 1 ? 'points' : 'point'}`}
+                </dd>
+              </div>
+              <div>
+                <dt>Date du constat</dt>
+                <dd>{formatDate(today())}</dd>
+              </div>
+            </dl>
+            <PlanningFields title="Nouvel avancement">
               <div className="grid gap-4 sm:grid-cols-[1fr_8rem] sm:items-end">
                 <div className="flex flex-col gap-2">
-                  <label htmlFor="progress-range" className="text-footnote font-semibold">
-                    Avancement
+                  <label htmlFor="progress-range" className="sr-only">
+                    Nouvel avancement
                   </label>
                   <input
                     disabled={measured}
@@ -713,7 +818,7 @@ export function ProgressDialog({
                     min={0}
                     max={100}
                     step={5}
-                    value={Number(value) || 0}
+                    value={nextProgress || 0}
                     onChange={(e) => setValue(e.target.value)}
                     className="accent-accent w-full"
                   />
@@ -725,7 +830,7 @@ export function ProgressDialog({
                   min={0}
                   max={100}
                   step="0.01"
-                  value={value}
+                  value={measured ? nextProgress : value}
                   error={error ?? undefined}
                   onChange={(e) => setValue(e.target.value)}
                 />

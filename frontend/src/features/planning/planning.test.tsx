@@ -440,6 +440,44 @@ describe('Espace de planification', () => {
     ).toBeVisible()
   })
 
+  it('associe la marge locale à la tâche créée sans modifier le contrat API', async () => {
+    const created = task({ id: 'new-wall', name: 'Mur est' })
+    const { user } = open('', site(), engineerUser(), [
+      http.post('/api/v1/projects/p-1/tasks', async ({ request }) => {
+        expect(await request.json()).not.toHaveProperty('manual_float')
+        return HttpResponse.json(site({ tasks: [...tasks, created] }))
+      }),
+    ])
+    await user.click(await screen.findByRole('button', { name: 'Ajouter une tâche à Gros œuvre' }))
+    const form = within(screen.getByRole('dialog'))
+    await user.type(form.getByLabelText('Nom'), created.name)
+    await user.type(form.getByLabelText('Marge (jours ouvrés)'), '2.5')
+    await user.click(form.getByRole('button', { name: 'Enregistrer' }))
+    expect(await screen.findByRole('row', { name: /Mur est.*2,5 j.*Locale/ })).toBeVisible()
+  })
+
+  it('préremplit la marge, valide la saisie locale et permet de rétablir le calcul', async () => {
+    const { user } = open()
+    const edit = await screen.findByRole('button', { name: 'Modifier la tâche Mur nord' })
+    await user.click(edit)
+    const margin = () => screen.getByLabelText('Marge (jours ouvrés)')
+    const save = () =>
+      user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Enregistrer' }))
+    await waitFor(() => expect(margin()).toHaveValue(3))
+    fireEvent.change(margin(), { target: { value: '-1' } })
+    await save()
+    expect(await screen.findByText('La marge doit être positive ou nulle.')).toBeVisible()
+    fireEvent.change(margin(), { target: { value: '0' } })
+    await save()
+    expect(await screen.findByRole('row', { name: /Mur nord.*0 j.*Locale/ })).toBeVisible()
+    await user.click(edit)
+    expect(margin()).toHaveValue(0)
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Réinitialiser' }))
+    expect(margin()).toHaveValue(3)
+    await save()
+    await waitFor(() => expect(screen.queryByText('Locale')).toBeNull())
+  })
+
   it('ajuste le calendrier en cours sans proposer de nouvelle estimation ni de découpage', async () => {
     const changes: unknown[] = []
     const { user } = open('', site(), engineerUser(), [
@@ -487,16 +525,57 @@ describe('Espace de planification', () => {
     )
     expect(await screen.findByRole('button', { name: 'Supprimer l’étape Gros œuvre' })).toBeDisabled()
     expect(screen.queryByRole('button', { name: 'Modifier la tâche Dalle' })).toBeNull()
-    expect(screen.queryByRole('checkbox', { name: 'Actualiser l’avancement de Enduit' })).toBeNull()
-    expect(screen.queryByRole('checkbox', { name: 'Actualiser l’avancement de Peinture' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Actualiser l’avancement de Enduit' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Actualiser l’avancement de Peinture' })).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Dalle' }))
     expect(screen.queryByRole('button', { name: 'Signaler un blocage' })).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Vérifier les travaux' }))
     expect(await screen.findByLabelText('J’ai contrôlé et validé ces travaux')).toBeVisible()
-    await user.click(screen.getByRole('button', { name: 'Fermer' }))
+    await user.click(screen.getByRole('button', { name: 'Annuler' }))
     await user.click(screen.getByRole('button', { name: 'Enduit' }))
     expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Historique' })).toBeVisible()
     expect(screen.queryByRole('button', { name: 'Vérifier les travaux' })).toBeNull()
+  })
+
+  it('actualise la sous-tâche dans le tableau après enregistrement', async () => {
+    const { user } = open('', site(), engineerUser(), [
+      http.post('/api/v1/tasks/sud/progress', () =>
+        HttpResponse.json(
+          site({
+            tasks: tasks.map((t) => (t.id === 'sud' ? { ...t, progress: 100, status: 'terminee' } : t)),
+          }),
+        ),
+      ),
+    ])
+    const update = await screen.findByRole('button', { name: 'Actualiser l’avancement de Élévation sud' })
+    expect(update).toHaveAttribute('title', "Mettre à jour l'avancement")
+    expect(screen.queryByRole('button', { name: 'Actualiser l’avancement de Murs' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Actualiser l’avancement de Gros œuvre' })).toBeNull()
+    await user.click(update)
+    const panel = within(screen.getByRole('dialog'))
+    expect(panel.getByText('40 %')).toBeVisible()
+    expect(panel.getByText('Date du constat')).toBeVisible()
+    expect(panel.getByLabelText('En %')).toHaveValue(40)
+    fireEvent.change(panel.getByLabelText('En %'), { target: { value: '100' } })
+    expect(panel.getByText('+60 points')).toBeVisible()
+    await user.click(panel.getByRole('button', { name: 'Enregistrer' }))
+    const row = await screen.findByRole('row', { name: /Élévation sud.*Terminée.*100/ })
+    expect(row.querySelector('[style*="width: 100%"]')).toBeInTheDocument()
+  })
+
+  it('prévisualise le relevé cumulé et conserve la saisie initiale en cas d’annulation', async () => {
+    const data = site({ tasks: [task({ name: 'Dalle', target_quantity: 80, unit: 'm²', progress: 25 })] })
+    const { user } = open('', data)
+    const update = await screen.findByRole('button', { name: 'Actualiser l’avancement de Dalle' })
+    await user.click(update)
+    const panel = within(screen.getByRole('dialog'))
+    await user.type(panel.getByLabelText(/Relevé cumulé/), '30')
+    expect(panel.getByLabelText('En %')).toBeDisabled()
+    expect(panel.getByLabelText('En %')).toHaveValue(37.5)
+    expect(panel.getByText('+12,5 points')).toBeVisible()
+    await user.click(panel.getByRole('button', { name: 'Annuler' }))
+    await user.click(update)
+    expect(screen.getByLabelText('En %')).toHaveValue(25)
   })
 
   it('tableau : réduire une tâche masque ses sous-tâches', async () => {
@@ -537,7 +616,7 @@ describe('Espace de planification', () => {
     dropOn(/^Terminée/)
     const dialog = screen.getByRole('dialog', { name: /Avancement — Élévation sud/ })
     expect(within(dialog).getByLabelText('En %')).toHaveValue(100)
-    await user.click(within(dialog).getByRole('button', { name: 'Fermer' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Annuler' }))
     dropOn(/^Bloquée/)
     await user.click(screen.getByRole('button', { name: 'Signaler le blocage' }))
     expect(screen.getByText('Indiquez le motif du blocage.')).toBeInTheDocument()

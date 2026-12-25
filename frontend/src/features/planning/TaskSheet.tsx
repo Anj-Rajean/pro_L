@@ -1,4 +1,5 @@
 import { Sparkles } from 'lucide-react'
+import { useManualFloats } from './useManualFloats'
 import { taskActions } from './taskActions'
 import { useId, useState, type ReactNode } from 'react'
 
@@ -51,6 +52,7 @@ export function TaskSheet({
   onClose: () => void
 }) {
   const { task, stage, critical } = row
+  const { floats } = useManualFloats(project.id)
   const manage = project.can_manage && !task.archive_reason
   const availability = useEstimateEligibility(project)
   const taskEstimate = availability.task(task)
@@ -134,6 +136,7 @@ export function TaskSheet({
           <Item label="Début réel">{formatDate(task.actual_start_date)}</Item>
           <Item label="Fin réelle">{formatDate(task.actual_end_date)}</Item>
           <Item label="Effectif prévu">{task.planned_workers ?? '—'}</Item>
+          {floats[task.id] != null && <Item label="Marge locale">{days(floats[task.id])}</Item>}
           {critical ? (
             <>
               <Item label="Marge totale">{days(critical.total_float)}</Item>
