@@ -74,3 +74,11 @@ export function copyTaskRequest(projectId: string, task: Task) {
     },
   }
 }
+
+/** Tâches dont l'avancement peut être saisi : en cours d'abord, puis par date de début. */
+export function progressTasks(project: ProjectDetail): Task[] {
+  const rank = (t: Task) => (t.progress > 0 && t.progress < 100 ? 0 : 1)
+  return project.tasks
+    .filter((t) => taskActions(project, t).progress)
+    .sort((a, b) => rank(a) - rank(b) || (a.start_date ?? '9999').localeCompare(b.start_date ?? '9999'))
+}

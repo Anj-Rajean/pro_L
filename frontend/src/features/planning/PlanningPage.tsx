@@ -22,7 +22,6 @@ import { useState, type ComponentType } from 'react'
 import { Navigate, useParams } from 'react-router'
 
 import { Button, buttonClass } from '@/components/ui/Button'
-import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { Dropdown, type DropdownItem } from '@/components/ui/Dropdown'
 import { PageSkeleton } from '@/components/ui/Skeleton'
 import { Alert, EmptyState, ErrorState } from '@/components/ui/States'
@@ -32,6 +31,7 @@ import { useEstimateAccess } from './useEstimates'
 import { useToast } from '@/components/ui/Toast'
 import { useAuth } from '@/lib/auth'
 import { StageDelayDialog } from './StageDelayDialog'
+import { contractGap } from '../business/journey'
 import type { Stage, Task } from '../business/types'
 import { OptimizationDialog } from './OptimizationDialog'
 import { api } from '@/lib/api'
@@ -45,15 +45,24 @@ import { formatNumber, formatPercent } from '../business/labels'
 import { useCriticalPath, useProject } from '../business/queries'
 import { PredictionsSection } from '../projects/PredictionsSection'
 import { PlanningDialogs, type PlanningAction } from '../projects/PlanningDialogs'
-import { useProjectAction } from '../projects/useProjectAction'
 import { ProjectEstimatesSection } from './ProjectEstimates'
 import { CalendarView } from './CalendarView'
 import { GanttView } from './GanttView'
 import { KanbanView } from './KanbanView'
-import { buildRows, dayOf, FILTER_KEYS, matches, toCsv, withAncestors, type ViewProps } from './model'
+import {
+  buildRows,
+  dayOf,
+  FILTER_KEYS,
+  matches,
+  toCsv,
+  withAncestors,
+  type Row,
+  type ViewProps,
+} from './model'
 import { OverviewView } from './OverviewView'
 import { PertView } from './PertView'
 import { PlanningToolbar } from './PlanningToolbar'
+import { RecalculateDialog } from './RecalculateDialog'
 import { TableView } from './TableView'
 import { TaskSheet } from './TaskSheet'
 
@@ -89,10 +98,6 @@ export function PlanningPage() {
   const [pending, setPending] = useState<PlanningAction | null>(null)
   const sheet = params.get('task')
   const [confirming, setConfirming] = useState(false)
-  const recalculate = useProjectAction<undefined>(id, () => ({
-    path: `/projects/${id}/planning/recalculate`,
-    method: 'POST',
-  }))
   // Ancienne adresse des matériaux, peut-être gardée en favori.
   if (params.get('vue') === 'materiaux') return <Navigate to={`/projets/${id}/materiaux`} replace />
   if (query.isPending) return <PageSkeleton />
@@ -109,6 +114,8 @@ export function PlanningPage() {
   const estimates = active === 'estimations'
   const current = VIEWS.find((v) => v.key === active)
   const View = current?.view ?? OverviewView
+  // Même périmètre que les compteurs : tâches élémentaires non archivées.
+  const counted = (row: Row) => row.unit && !row.task.archive_reason
   const rows = current?.tree ? withAncestors(all, kept) : kept
   const opened = all.find((r) => r.task.id === sheet)
   const leaves = project.tasks.filter((t) => !t.has_children && !t.archive_reason)
@@ -272,20 +279,37 @@ export function PlanningPage() {
           </div>
           <div className="border-separator border-l px-3 sm:px-4">
             <p className="text-footnote text-label-2">Tâches terminées</p>
-            <p className="text-headline font-semibold tabular-nums">
+            <button
+              type="button"
+              aria-pressed={params.get('statut') === 'terminee'}
+              aria-label={`Afficher les tâches terminées : ${completed} sur ${leaves.length}`}
+              className="text-headline hover:text-accent font-semibold tabular-nums max-md:min-h-11"
+              onClick={() => change('statut', params.get('statut') === 'terminee' ? '' : 'terminee')}
+            >
               {completed} / {leaves.length}
-            </p>
+            </button>
             <p className="text-label-2 text-caption">
               Étapes vérifiées · {completedStages.length}/{project.stages.length}
             </p>
           </div>
           <div className="border-separator px-3 sm:px-4 lg:border-l">
             <p className="text-footnote text-label-2">
-              {project.actual_end_date ? 'Fin réelle' : 'Fin prévue'}
+              {project.actual_end_date ? 'Fin réelle' : 'Fin prévisionnelle'}
             </p>
             <p className="text-headline font-semibold tabular-nums">
               {formatDate(project.actual_end_date ?? project.planned_end_date)}
             </p>
+            {project.contract_end_date && (
+              <p
+                className={cn(
+                  'text-caption',
+                  (project.contract_gap_days ?? 0) > 0 ? 'text-danger font-semibold' : 'text-label-2',
+                )}
+              >
+                Échéance contractuelle · {formatDate(project.contract_end_date)}
+                {contractGap(project) && ` · ${contractGap(project)}`}
+              </p>
+            )}
             <p className="text-label-2 text-caption">
               Durée minimale ·{' '}
               <span>
@@ -300,7 +324,7 @@ export function PlanningPage() {
             aria-label="Filtrer les tâches à surveiller"
             className="border-separator grid border-l px-1 sm:px-2"
           >
-            {alertFilter('retard', '1', late, 'En retard')}
+            {alertFilter('retard', '1', late, 'Échéances dépassées')}
             {alertFilter('statut', 'bloquee', blocked, 'Bloquées')}
           </div>
         </div>
@@ -330,8 +354,8 @@ export function PlanningPage() {
             <PlanningToolbar
               stages={project.stages}
               params={params}
-              shown={kept.length}
-              total={all.length}
+              shown={kept.filter(counted).length}
+              total={all.filter(counted).length}
               onChange={change}
               onReset={reset}
               exportMenu={
@@ -411,22 +435,7 @@ export function PlanningPage() {
         <OptimizationDialog key={id} project={project} onClose={() => setOptimizing(false)} />
       )}
       <PlanningDialogs project={project} pending={pending} onClose={() => setPending(null)} />
-      <ConfirmDialog
-        open={confirming}
-        title="Recalculer le planning ?"
-        description="Les tâches non commencées sont replacées au plus tôt, selon leurs durées et leurs dépendances. Les dates saisies à la main pour ces tâches sont remplacées. Les tâches commencées ne bougent pas."
-        confirmLabel="Recalculer"
-        onClose={() => setConfirming(false)}
-        onConfirm={async () => {
-          try {
-            const updated = await recalculate.mutateAsync(undefined)
-            notify(`Planning recalculé : fin prévue le ${formatDate(updated.planned_end_date)}.`)
-          } catch (error) {
-            notify(errorMessage(error), 'error')
-          }
-          setConfirming(false)
-        }}
-      />
+      <RecalculateDialog projectId={id} open={confirming} onClose={() => setConfirming(false)} />
     </div>
   )
 }

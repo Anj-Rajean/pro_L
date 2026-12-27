@@ -39,7 +39,9 @@ export function optimizationDefaults(
           ? 'Besoin maximal d’une tâche. Confirmez l’effectif disponible.'
           : 'Indiquez l’effectif disponible.'
   const deadline = initial?.deadline && initial.deadline >= day ? initial.deadline : ''
-  const target = [project.planned_end_date, project.baseline_end_date].find((d) => d && d >= day)
+  const target = [project.contract_end_date, project.planned_end_date, project.baseline_end_date].find(
+    (d) => d && d >= day,
+  )
   const locked = initial?.locked ?? []
   const prerequisites = new Set(tasks.flatMap((t) => t.depends_on))
   const byId = new Map(movable.map((t) => [t.id, t]))

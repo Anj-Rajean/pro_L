@@ -21,6 +21,10 @@ _TRANSITIONS = {
     "project.estimate_applied": "Prévisions IA appliquées",
     "project.cancelled": "Projet annulé",
     "project.dates_updated": "Dates du projet modifiées",
+    "project.end_changed": "Fin prévisionnelle modifiée",
+    "project.contract_end_changed": "Échéance contractuelle modifiée",
+    "planning.recalculated": "Planning recalculé",
+    "planning.optimized": "Planning optimisé appliqué",
     "project.demarrer": "Travaux démarrés",
     "project.suspendre": "Travaux suspendus",
     "project.reprendre": "Travaux repris",
@@ -119,6 +123,9 @@ def project_history(db: Session, auth: AuthContext, project_id: uuid.UUID) -> li
                     t
                     for t in (
                         change,
+                        f"Constat du {entry.observed_on:%d/%m/%Y}"
+                        if entry.observed_on != entry.created_at.astimezone(clock.MADAGASCAR).date()
+                        else None,
                         entry.observation,
                         f"Reprise possible le {entry.available_on:%d/%m/%Y}"
                         if entry.available_on

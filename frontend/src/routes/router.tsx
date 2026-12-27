@@ -66,6 +66,7 @@ const ProjectsPage = page('ProjectsPage')
 const QuoteDetailPage = page('QuoteDetailPage')
 const QuotesPage = page('QuotesPage')
 const ReceptionPage = page('ReceptionPage')
+const WorkersPage = page('WorkersPage')
 const RecoveryLoginPage = page('RecoveryLoginPage')
 const RegisterPage = page('RegisterPage')
 const ResetPasswordPage = page('ResetPasswordPage')
@@ -247,6 +248,7 @@ export const routes = [
                   { path: 'planning', element: <PlanningPage /> },
                   { path: 'budget', element: <BudgetPage /> },
                   { path: 'materiaux', element: <MaterialsPage /> },
+                  { path: 'ouvriers', element: <WorkersPage /> },
                   { path: 'suivi', element: <ProgressPage /> },
                   { path: 'photos', element: <PhotosPage /> },
                   { path: 'documents', element: <DocumentsPage /> },

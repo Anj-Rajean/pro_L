@@ -402,7 +402,10 @@ class _Schedule:
             + high * self.options.mobilization_cost
         )
         target = (
-            self.project.baseline_end_date or self.project.planned_end_date or self.options.deadline
+            self.project.contract_end_date
+            or self.project.baseline_end_date
+            or self.project.planned_end_date
+            or self.options.deadline
         )
         return Metrics(
             days=days,

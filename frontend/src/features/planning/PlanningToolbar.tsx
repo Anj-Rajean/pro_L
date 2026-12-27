@@ -123,7 +123,7 @@ export function PlanningToolbar({
               onChange={(e) => onChange('critiques', e.target.checked ? '1' : '')}
             />
             <Checkbox
-              label="En retard uniquement"
+              label="Échéances dépassées uniquement"
               checked={value('retard') === '1'}
               onChange={(e) => onChange('retard', e.target.checked ? '1' : '')}
             />

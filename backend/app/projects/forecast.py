@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import uuid
 from collections import defaultdict
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from graphlib import CycleError, TopologicalSorter
 
@@ -67,6 +67,70 @@ def _network(
     return graph
 
 
+def _next_working_day(day: date) -> date:
+    return cpm.WorkCalendar(day + timedelta(days=1)).day(0)
+
+
+class Sequence:
+    """Premier jour possible après un préalable, avec la même règle que le chemin critique."""
+
+    def __init__(self, tasks: list[Task], edges: dict[uuid.UUID, list[uuid.UUID]]) -> None:
+        self.tasks = {t.id: t for t in tasks}
+        self.graph = _network(tasks, edges)
+        self._partial: dict[uuid.UUID, bool] = {}
+        self._free: dict[uuid.UUID, date | None] = {}
+        self._leaves: dict[uuid.UUID, list[uuid.UUID]] = defaultdict(list)
+        for leaf in self.graph:
+            cursor = None if self.tasks[leaf].archive_reason else self.tasks[leaf]
+            while cursor:
+                self._leaves[cursor.id].append(leaf)
+                cursor = self.tasks[cursor.parent_id] if cursor.parent_id else None
+
+    def _ends_midday(self, key: uuid.UUID) -> bool:
+        """Une durée fractionnaire libère le reste de sa dernière journée."""
+        if key not in self._partial:
+            t = self.tasks[key]
+            self._partial[key] = (
+                False  # une boucle dans d'anciennes données ne bloque pas la lecture
+            )
+            self._partial[key] = bool(t.duration_days and t.duration_days % 1) or any(
+                self._ends_midday(p)
+                for p in self.graph[key]
+                if t.start_date and self.tasks[p].end_date == t.start_date
+            )
+        return self._partial[key]
+
+    def _free_from(self, key: uuid.UUID) -> date | None:
+        """Premier jour où des travaux peuvent suivre cette tâche."""
+        if key not in self._free:
+            t = self.tasks[key]
+            self._free[key] = end = t.end_date
+            if end and t.duration_days == 0:
+                # Un jalon n'occupe pas la journée : ce qui le précède fixe la suite.
+                before = (self._free_from(p) for p in self.graph[key])
+                end = max([end, *(d for d in before if d)])
+            elif end and not self._ends_midday(key):
+                end = _next_working_day(end)
+            self._free[key] = end
+        return self._free[key]
+
+    def earliest(self, key: uuid.UUID, pred: uuid.UUID, *, started: bool = False) -> date | None:
+        """Un jalon, ou une tâche réellement commencée, peut partager le dernier jour."""
+        if started or self.tasks[key].duration_days == 0:
+            return self.tasks[pred].end_date
+        return self._free_from(pred)
+
+    def conflicts(self, key: uuid.UUID, dep: uuid.UUID, started: set[uuid.UUID]) -> bool:
+        """La tâche (ou une de ses sous-tâches) commence-t-elle avant la fin du préalable ?"""
+        for leaf in self._leaves[key]:
+            start = self.tasks[leaf].start_date
+            for pred in self._leaves[dep]:
+                first = self.earliest(leaf, pred, started=leaf in started)
+                if start and first and start < first:
+                    return True
+        return False
+
+
 def align(
     tasks: list[Task],
     edges: dict[uuid.UUID, list[uuid.UUID]],
@@ -77,8 +141,8 @@ def align(
     started: set[uuid.UUID],
 ) -> None:
     """Reporte les successeurs incompatibles sans avancer les dates choisies ni déplacer le réel."""
-    graph = _network(tasks, edges)
-    by_id = {t.id: t for t in tasks}
+    sequence = Sequence(tasks, edges)
+    graph, by_id = sequence.graph, sequence.tasks
     affected = {target.id}
     for _ in range(3):
         affected.update(t.id for t in tasks if t.parent_id in affected)
@@ -94,7 +158,12 @@ def align(
         t = by_id[key]
         if t.archive_reason:
             continue
-        ends = [by_id[p].end_date for p in parents]
+        # Ordre topologique : les dates des préalables sont définitives, le calcul peut être gardé.
+        ends = [
+            sequence.earliest(key, p, started=key in started)
+            for p in parents
+            if not by_id[p].archive_reason
+        ]
         earliest = max((d for d in ends if d), default=None)
         if earliest and t.start_date and t.start_date < earliest:
             if key == target.id and manual:

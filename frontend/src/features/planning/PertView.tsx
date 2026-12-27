@@ -82,7 +82,7 @@ export function PertView({ project, rows, onOpen }: ViewProps) {
                     aria-label={`${task.name}, durée ${n(c.duration_days)} j, au plus tôt ${n(c.early_start)} à ${n(c.early_finish)}, au plus tard ${n(c.late_start)} à ${n(c.late_finish)}, ${c.critical ? 'critique' : `marge ${n(c.total_float)} j`}${after.length ? `, après ${after.join(', ')}` : ''}`}
                     className={cn(
                       'bg-surface rounded-control hover:bg-surface-2 flex size-full flex-col border text-center tabular-nums',
-                      c.critical ? 'border-danger border-2' : 'border-control',
+                      c.critical ? 'border-warning border-2' : 'border-control',
                     )}
                   >
                     <span className="text-caption border-separator grid w-full grid-cols-3 border-b py-1">
@@ -97,7 +97,7 @@ export function PertView({ project, rows, onOpen }: ViewProps) {
                     </span>
                     <span className="text-caption border-separator grid w-full grid-cols-3 border-t py-1">
                       <span title="Début au plus tard">{n(c.late_start)}</span>
-                      <span title="Marge totale" className={c.critical ? 'text-danger font-semibold' : ''}>
+                      <span title="Marge totale" className={c.critical ? 'text-warning font-semibold' : ''}>
                         M {n(c.total_float)}
                       </span>
                       <span title="Fin au plus tard">{n(c.late_finish)}</span>

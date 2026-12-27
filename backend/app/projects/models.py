@@ -21,6 +21,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from app.core import clock
 from app.db.base import Base, CreatedAt, Timestamps, UUIDPrimaryKey
 from app.users.models import User
 
@@ -92,6 +93,8 @@ class Project(UUIDPrimaryKey, Timestamps, Base):
     planned_end_date: Mapped[date | None] = mapped_column("date_fin_prevue")
     workforce_capacity: Mapped[int | None] = mapped_column("capacite_main_oeuvre")
     baseline_end_date: Mapped[date | None] = mapped_column("date_fin_reference")
+    # Échéance promise au client (devis, puis avenants). Le planning ne la modifie jamais.
+    contract_end_date: Mapped[date | None] = mapped_column("date_fin_contractuelle")
     actual_start_date: Mapped[date | None] = mapped_column("date_debut_reelle")
     actual_end_date: Mapped[date | None] = mapped_column("date_fin_reelle")
     handover: Mapped[dict[str, Any]] = mapped_column("reception", JSONB, server_default="{}")
@@ -219,6 +222,8 @@ class ProgressUpdate(UUIDPrimaryKey, CreatedAt, Base):
 
     __tablename__ = "mises_a_jour_avancement"
     available_on: Mapped[date | None] = mapped_column("reprise_possible")
+    # Jour du constat sur le chantier ; `created_at` garde l'heure de la saisie.
+    observed_on: Mapped[date] = mapped_column("date_constat", default=clock.today)
     delay: Mapped[bool | None] = mapped_column("retard_signale")
     measured_quantity: Mapped[Decimal | None] = mapped_column("quantite_mesuree", Numeric(14, 3))
     validated: Mapped[bool] = mapped_column("valide", server_default="false")

@@ -50,6 +50,7 @@ def snapshot(db: Session, view: ProjectDetailOut) -> dict[str, Any]:
             "start_date",
             "planned_end_date",
             "baseline_end_date",
+            "contract_end_date",
             "workforce_capacity",
             "materials",
             "tasks",
@@ -134,8 +135,9 @@ def apply(
     project.baseline_end_date = (
         project.baseline_end_date or project.planned_end_date or result.before.finish
     )
+    service.recompute(db, project)
     project.workforce_capacity = options.capacity
-    project.planned_end_date = result.after.finish
+    service.set_planned_end(db, auth, project, result.after.finish)
     scenario.applied_at = clock.utcnow()
     scenario.applied_by_id = auth.user.id
     audit.record(

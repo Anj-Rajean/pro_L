@@ -18,6 +18,9 @@ export function today(): string {
   return toLocalInput(new Date().toISOString()).slice(0, 10)
 }
 
+/** Instant ISO → jour à Madagascar (AAAA-MM-JJ). */
+export const localDay = (iso: string): string => toLocalInput(iso).slice(0, 10)
+
 export function formatDateTime(iso: string | null | undefined): string {
   return iso ? dateTime.format(new Date(iso)) : '—'
 }

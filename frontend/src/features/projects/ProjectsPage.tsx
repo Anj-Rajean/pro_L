@@ -25,6 +25,7 @@ import { useUrlParams } from '@/lib/useUrlParams'
 import { formatAr, formatPercent, PROJECT_STATUS } from '../business/labels'
 import { useDemands, useProjects } from '../business/queries'
 import { ProgressBar, StatusBadge } from '../business/StatusBadge'
+import { contractGap } from '../business/journey'
 import type { ProjectSummary } from '../business/types'
 import { ProjectCover } from './ProjectCover'
 
@@ -73,7 +74,8 @@ function ProjectCard({ project: p, isClient }: { project: ProjectSummary; isClie
           {(
             [
               ['Étape actuelle', p.current_stage ?? '—'],
-              ['Fin prévue', formatDate(p.planned_end_date)],
+              ['Fin prévisionnelle', formatDate(p.planned_end_date)],
+              ['Échéance contractuelle', formatDate(p.contract_end_date ?? null)],
               ['Budget du devis', formatAr(p.budget)],
               [isClient ? 'Ingénieur' : 'Client', `${person.first_name} ${person.last_name}`],
             ] as const
@@ -87,7 +89,8 @@ function ProjectCard({ project: p, isClient }: { project: ProjectSummary; isClie
         <p className="text-footnote text-label-2 mt-auto">
           {p.late_tasks ? (
             <span className="text-danger font-semibold">
-              {p.late_tasks} tâche{p.late_tasks > 1 ? 's' : ''} en retard ·{' '}
+              {p.late_tasks} échéance{p.late_tasks > 1 ? 's' : ''} dépassée{p.late_tasks > 1 ? 's' : ''}{' '}
+              ·{' '}
             </span>
           ) : null}
           Mise à jour {formatRelative(p.last_activity_at)}
@@ -114,7 +117,7 @@ export function ProjectsPage() {
             setEditing(p.id)
           }}
         >
-          Modifier les dates
+          Paramètres du projet
         </Button>
       ) : null}
       {p.can_cancel ? (
@@ -150,6 +153,7 @@ export function ProjectsPage() {
     { key: 'suspendus', label: 'Suspendus' },
     { key: 'termines', label: 'Terminés' },
     { key: 'annules', label: 'Annulés' },
+    { key: 'surveiller', label: 'À surveiller' },
   ])
   const count = (key: string) => all.filter((p) => FILTERS[key]?.includes(p.status)).length
   const cities = [...new Set(all.map((p) => p.city))].sort((a, b) => a.localeCompare(b, 'fr'))
@@ -157,7 +161,7 @@ export function ProjectsPage() {
   const shown = all
     .filter(
       (p) =>
-        (!active || FILTERS[active]?.includes(p.status)) &&
+        (!active || (active === 'surveiller' ? needsAttention(p) : FILTERS[active]?.includes(p.status))) &&
         (!get('ville') || p.city === get('ville')) &&
         includesAll(get('q'), p.reference, p.name, p.city, person(p).first_name, person(p).last_name),
     )
@@ -190,13 +194,14 @@ export function ProjectsPage() {
       ) : (
         <>
           <MetricGrid label="Résumé des projets">
-            <MetricCard label="En cours" value={count('en_cours')} />
-            <MetricCard label="En préparation" value={count('preparation')} />
-            <MetricCard label="Terminés" value={count('termines')} />
+            <MetricCard label="En cours" value={count('en_cours')} to="?statut=en_cours" />
+            <MetricCard label="En préparation" value={count('preparation')} to="?statut=preparation" />
+            <MetricCard label="Terminés" value={count('termines')} to="?statut=termines" />
             <MetricCard
               label="À surveiller"
               value={all.filter(needsAttention).length}
               detail="Retard, suspension ou réception"
+              to="?statut=surveiller"
             />
           </MetricGrid>
           <TabNav label="Filtrer les projets" items={items} />
@@ -259,7 +264,8 @@ export function ProjectsPage() {
                       </span>
                       {p.late_tasks > 0 && p.status !== 'annule' ? (
                         <span className="text-danger text-footnote">
-                          {p.late_tasks} tâche{p.late_tasks > 1 ? 's' : ''} en retard
+                          {p.late_tasks} échéance{p.late_tasks > 1 ? 's' : ''} dépassée
+                          {p.late_tasks > 1 ? 's' : ''}
                         </span>
                       ) : null}
                     </>
@@ -300,6 +306,9 @@ export function ProjectsPage() {
                       Début : {formatDate(p.start_date)}
                       <br />
                       Fin : {formatDate(p.planned_end_date)}
+                      {(p.contract_gap_days ?? 0) > 0 && (
+                        <span className="text-danger block">{contractGap(p)}</span>
+                      )}
                     </span>
                   ),
                 },

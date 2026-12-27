@@ -36,7 +36,8 @@ Les changements concernent `backend/app/quotes/{service,router,models,schemas,fi
   par `POST /quotes/{id}/amendments/respond` avec `amendment_id` et `decision` valant
   `accepter` ou `refuser`. Le devis initial et son PDF gardent les montants d’origine.
   Seuls les avenants acceptés modifient le budget TTC du projet et, si précisée, l’échéance
-  du projet. Les tâches ne sont pas décalées. Les opérations sont auditées et notifiées.
+  contractuelle. Les tâches ne sont pas décalées. La fin prévisionnelle reste celle du
+  planning ; elle ne suit l’avenant que si aucune tâche n’est datée. Les opérations sont auditées et notifiées.
   Le taux initial s’applique au cumul HT révisé. Cette règle suppose une fiscalité unique
   pour tout le contrat et reste à confirmer si les avenants nécessitent un autre taux.
 

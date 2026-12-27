@@ -63,9 +63,9 @@ def _history(
         select(ProgressUpdate)
         .join(Task)
         .where(Task.project_id == project_id)
-        .order_by(ProgressUpdate.created_at, ProgressUpdate.id)
+        .order_by(ProgressUpdate.observed_on, ProgressUpdate.created_at, ProgressUpdate.id)
     ):
-        when = entry.created_at.astimezone(clock.MADAGASCAR).date()
+        when = entry.observed_on
         if when > day:
             break
         dates.add(when)
@@ -180,7 +180,7 @@ def pdf(report: Report) -> bytes:
     for task in report.tasks:
         title = escape(task.name)
         if task.late:
-            title += " · échéance dépassée"
+            title += " · fin de référence dépassée"
         for label, reason in (("Blocage", task.blocked), ("Retard", task.delay)):
             if reason:
                 title += f"<br/><b>{label}</b> · {escape(reason)}"

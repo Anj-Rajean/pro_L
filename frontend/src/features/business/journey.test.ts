@@ -75,7 +75,7 @@ describe('Prochains événements', () => {
       'Visite technique',
       'Fin de validité du devis',
       'Jalon',
-      'Fin prévue des travaux',
+      'Fin prévisionnelle des travaux',
     ])
   })
 })

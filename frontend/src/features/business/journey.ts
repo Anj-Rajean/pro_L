@@ -176,7 +176,7 @@ export function upcomingOf(
         key: `fin-${p.id}`,
         at: p.planned_end_date,
         when: formatDate(p.planned_end_date),
-        type: 'Fin prévue des travaux',
+        type: 'Fin prévisionnelle des travaux',
         subject: p.name,
         to: `/projets/${p.id}`,
       })
@@ -189,9 +189,18 @@ export const milestonesOf = (project: ProjectDetail, today: string) =>
     .filter(
       (t) =>
         !t.has_children &&
+        !t.archive_reason &&
         t.duration_days === 0 &&
         t.status !== 'terminee' &&
         t.start_date !== null &&
         t.start_date >= today,
     )
     .sort((a, b) => (a.start_date ?? '').localeCompare(b.start_date ?? ''))
+
+/** Écart entre la fin des travaux et l'échéance promise au client. */
+export const contractGap = (project: Pick<ProjectSummary, 'contract_gap_days'>): string | null => {
+  const days = project.contract_gap_days
+  if (days == null) return null
+  if (days === 0) return 'Échéance tenue'
+  return days > 0 ? `${days} j de dépassement` : `${-days} j d’avance`
+}

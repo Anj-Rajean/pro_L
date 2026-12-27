@@ -21,20 +21,54 @@ import { ProjectEditDialog, ProjectCancelDialog } from './ProjectDialogs'
 import { formatPercent, PROJECT_STATUS } from '../business/labels'
 import { useProject } from '../business/queries'
 import { StatusBadge } from '../business/StatusBadge'
+import { contractGap } from '../business/journey'
 import type { ProjectDetail } from '../business/types'
+import { progressTasks } from '../planning/taskActions'
+import { RecalculateDialog } from '../planning/RecalculateDialog'
+import { ProgressPicker } from './ProgressPicker'
 import { useProjectAction } from './useProjectAction'
 
-const TABS = [
-  ['', 'Vue générale', 'a'],
-  ['planning', 'Travaux', 't'],
-  ['suivi', 'Suivi', 's'],
-  ['materiaux', 'Matériaux', 'm'],
-  ['budget', 'Finances', 'f'],
-  ['historique', 'Journal', 'j'],
-  ['photos', 'Photos', 'p'],
-  ['reception', 'Réception', 'r'],
-] as const
-const internal = new Set(['materiaux', 'budget'])
+interface Page {
+  /** Adresse sous `/projets/:id/`. */
+  key: string
+  label: string
+  /** Raccourci clavier : G puis cette lettre. */
+  shortcut: string
+}
+/** Six rubriques ; chaque page garde son adresse. `internal` : jamais montrée au client. */
+const TABS: { label: string; pages: Page[]; internal?: boolean }[] = [
+  {
+    label: 'Vue générale',
+    pages: [
+      { key: '', label: 'Résumé', shortcut: 'a' },
+      { key: 'historique', label: 'Journal', shortcut: 'j' },
+    ],
+  },
+  { label: 'Planning', pages: [{ key: 'planning', label: 'Planning', shortcut: 't' }] },
+  {
+    label: 'Suivi',
+    pages: [
+      { key: 'suivi', label: 'Avancement', shortcut: 's' },
+      { key: 'photos', label: 'Photos', shortcut: 'p' },
+    ],
+  },
+  {
+    label: 'Ressources',
+    internal: true,
+    pages: [
+      { key: 'materiaux', label: 'Matériaux', shortcut: 'm' },
+      { key: 'ouvriers', label: 'Main-d’œuvre', shortcut: 'o' },
+    ],
+  },
+  { label: 'Finances', internal: true, pages: [{ key: 'budget', label: 'Finances', shortcut: 'f' }] },
+  {
+    label: 'Documents',
+    pages: [
+      { key: 'documents', label: 'Pièces du dossier', shortcut: 'd' },
+      { key: 'reception', label: 'Réception', shortcut: 'r' },
+    ],
+  },
+]
 
 type Transition = 'demarrer' | 'suspendre' | 'reprendre' | 'terminer' | 'rouvrir'
 const TRANSITIONS: Record<string, { action: Transition; label: string; confirm: string }[]> = {
@@ -74,11 +108,19 @@ function TransitionDialog({
   project,
   transition,
   onClose,
+  onResumed,
 }: {
   project: ProjectDetail
   transition: (typeof TRANSITIONS)[string][number]
   onClose: () => void
+  onResumed: () => void
 }) {
+  const incomplete =
+    transition.action === 'demarrer'
+      ? project.tasks.filter(
+          (t) => !t.archive_reason && !t.has_children && (t.duration_days === null || !t.start_date),
+        )
+      : []
   const { notify } = useToast()
   const [note, setNote] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -107,6 +149,7 @@ function TransitionDialog({
                   onSuccess: () => {
                     notify('Statut du projet mis à jour.')
                     onClose()
+                    if (transition.action === 'reprendre' && project.tasks.length) onResumed()
                   },
                   onError: (e) => setError(errorMessage(e)),
                 },
@@ -120,6 +163,21 @@ function TransitionDialog({
     >
       <div className="flex flex-col gap-3">
         {error ? <Alert>{error}</Alert> : null}
+        {incomplete.length > 0 && (
+          <Alert tone="warning" title={`Planning incomplet (${incomplete.length})`}>
+            <p>Ces tâches ne compteront ni dans la fin prévisionnelle ni dans le chemin critique.</p>
+            <ul className="max-h-40 list-disc overflow-y-auto pl-5">
+              {incomplete.map((t) => (
+                <li key={t.id}>
+                  {t.name} ·{' '}
+                  {[t.duration_days === null && 'sans durée', !t.start_date && 'sans date']
+                    .filter(Boolean)
+                    .join(', ')}
+                </li>
+              ))}
+            </ul>
+          </Alert>
+        )}
         <Textarea
           label="Message au client (facultatif)"
           rows={2}
@@ -143,6 +201,8 @@ export function ProjectLayout() {
   const [transition, setTransition] = useState<(typeof TRANSITIONS)[string][number] | null>(null)
   const [editing, setEditing] = useState(false)
   const [canceling, setCanceling] = useState(false)
+  const [resumed, setResumed] = useState(false)
+  const [updating, setUpdating] = useState(false)
   const sequence = useRef(0)
   useEffect(() => {
     const keyboard = (event: KeyboardEvent) => {
@@ -172,14 +232,12 @@ export function ProjectLayout() {
         }
         return
       }
-      const tab = TABS.find((t) => t[2] === key)
-      if (
-        Date.now() - sequence.current < 1500 &&
-        tab &&
-        !(internal.has(tab[0]) && user?.role_kind === 'CLIENT')
-      ) {
+      const tab = TABS.filter((t) => !t.internal || user?.role_kind !== 'CLIENT')
+        .flatMap((t) => t.pages)
+        .find((p) => p.shortcut === key)
+      if (Date.now() - sequence.current < 1500 && tab) {
         event.preventDefault()
-        void navigate('/projets/' + id + (tab[0] ? '/' + tab[0] : ''))
+        void navigate('/projets/' + id + (tab.key ? '/' + tab.key : ''))
         sequence.current = 0
       } else sequence.current = key === 'g' ? Date.now() : 0
     }
@@ -192,9 +250,11 @@ export function ProjectLayout() {
     base = `/projets/${project.id}`,
     current = pathname.slice(base.length + 1).replace(/\/$/, '')
   const planning = current === 'planning'
-  const tab = TABS.find(([key]) => key === current) ?? ['documents', 'Documents']
+  const href = (key: string) => (key ? `${base}/${key}` : base)
+  const tab = TABS.find((t) => t.pages.some((p) => p.key === current))
+  const page = tab?.pages.find((p) => p.key === current)
   const isClient = project.client.id === user?.id || user?.role_kind === 'CLIENT'
-  const groups = TABS.filter(([key]) => !isClient || !internal.has(key))
+  const groups = TABS.filter((t) => !isClient || !t.internal)
   const engineerActions = project.can_manage || project.can_reopen ? (TRANSITIONS[project.status] ?? []) : []
   let primary: ReactNode = null
   let selectedAction: Transition | undefined
@@ -223,13 +283,17 @@ export function ProjectLayout() {
         )
       else primary = transitionButton('demarrer')
     } else if (project.status === 'en_cours')
-      primary = !(project.work_blockers?.length ?? (project.progress < 100 ? 1 : 0))
-        ? transitionButton('terminer')
-        : !planning && (
-            <Link to={`${base}/planning`} className={buttonClass()}>
-              Mettre à jour l’avancement
-            </Link>
-          )
+      primary = !(project.work_blockers?.length ?? (project.progress < 100 ? 1 : 0)) ? (
+        transitionButton('terminer')
+      ) : progressTasks(project).length > 0 ? (
+        <Button onClick={() => setUpdating(true)}>Mettre à jour l’avancement</Button>
+      ) : (
+        !planning && (
+          <Link to={`${base}/planning`} className={buttonClass()}>
+            Ouvrir le planning
+          </Link>
+        )
+      )
     else if (project.status === 'suspendu') primary = transitionButton('reprendre')
   }
   const secondary: DropdownItem[] = engineerActions
@@ -248,8 +312,8 @@ export function ProjectLayout() {
       separated: true,
     })
   const canEditDates = project.can_manage && !(project.status === 'planifie' && !project.start_date)
-  const settingsLabel = project.status === 'planifie' ? 'Modifier les dates' : 'Paramètres'
-  if (planning && canEditDates) secondary.unshift({ label: settingsLabel, onSelect: () => setEditing(true) })
+  if (planning && canEditDates)
+    secondary.unshift({ label: 'Paramètres du projet', onSelect: () => setEditing(true) })
   const nextAction = project.closed_at
     ? 'Projet clôturé'
     : project.status === 'annule'
@@ -270,7 +334,7 @@ export function ProjectLayout() {
                   ? project.work_blockers?.length
                     ? 'Terminer ou vérifier les tâches restantes'
                     : project.progress < 100
-                      ? 'Mettre à jour l’avancement des travaux'
+                      ? 'Mettre à jour l’avancement'
                       : 'Préparer la réception'
                   : project.status === 'termine'
                     ? 'Finaliser la réception et la clôture'
@@ -286,9 +350,18 @@ export function ProjectLayout() {
             <strong>{formatDate(project.actual_start_date ?? project.start_date)}</strong>
           </p>
           <p>
-            <span className="text-label-2">{project.actual_end_date ? 'Fin réelle' : 'Fin prévue'} : </span>
+            <span className="text-label-2">
+              {project.actual_end_date ? 'Fin réelle' : 'Fin prévisionnelle'} :{' '}
+            </span>
             <strong>{formatDate(project.actual_end_date ?? project.planned_end_date)}</strong>
           </p>
+          {project.contract_end_date && (
+            <p>
+              <span className="text-label-2">Échéance contractuelle : </span>
+              <strong>{formatDate(project.contract_end_date)}</strong>
+              {contractGap(project) && ` · ${contractGap(project)}`}
+            </p>
+          )}
           <p>
             Avancement ·{' '}
             <strong>
@@ -338,11 +411,13 @@ export function ProjectLayout() {
       )}
       <details className="ml-auto">
         <summary className="text-label-2 cursor-pointer">Aide aux raccourcis</summary>
-        {groups.map(([key, label, k]) => (
-          <p key={key}>
-            G puis {k.toUpperCase()} · {label}
-          </p>
-        ))}
+        {groups
+          .flatMap((t) => t.pages)
+          .map((p) => (
+            <p key={p.key}>
+              G puis {p.shortcut.toUpperCase()} · {p.label}
+            </p>
+          ))}
       </details>
     </div>
   )
@@ -353,7 +428,7 @@ export function ProjectLayout() {
           ...(isClient ? [{ label: 'Mon espace', to: '/espace' }] : []),
           { label: 'Projets', to: '/projets' },
           ...(current
-            ? [{ label: project.reference, to: base }, { label: tab[1] }]
+            ? [{ label: project.reference, to: base }, { label: page?.label ?? 'Projet' }]
             : [{ label: project.reference }]),
         ]}
       />
@@ -373,7 +448,7 @@ export function ProjectLayout() {
             {primary}
             {!planning && canEditDates ? (
               <Button variant="secondary" size="md" onClick={() => setEditing(true)}>
-                {settingsLabel}
+                Paramètres du projet
               </Button>
             ) : null}
             {!planning && (
@@ -416,22 +491,36 @@ export function ProjectLayout() {
       <div className="bg-background sticky top-20 z-10 min-w-0">
         <TabNav
           label="Rubriques du projet"
-          items={groups.map(([key, label]) => ({
-            label,
-            to: key ? base + '/' + key : base,
-            active: current === key,
+          items={groups.map((t) => ({
+            label: t.label,
+            to: href(t.pages[0]?.key ?? ''),
+            active: t === tab,
           }))}
         />
       </div>
+      {tab && tab.pages.length > 1 && groups.includes(tab) && (
+        <TabNav
+          variant="segmented"
+          label={`Pages de la rubrique ${tab.label}`}
+          items={tab.pages.map((p) => ({ label: p.label, to: href(p.key), active: p.key === current }))}
+        />
+      )}
       {!planning && shortcuts}
       <div className="min-w-0">
         <Outlet context={project} />
       </div>
       {transition ? (
-        <TransitionDialog project={project} transition={transition} onClose={() => setTransition(null)} />
+        <TransitionDialog
+          project={project}
+          transition={transition}
+          onClose={() => setTransition(null)}
+          onResumed={() => setResumed(true)}
+        />
       ) : null}
       {editing ? <ProjectEditDialog id={project.id} onClose={() => setEditing(false)} /> : null}
       {canceling ? <ProjectCancelDialog project={project} onClose={() => setCanceling(false)} /> : null}
+      {updating ? <ProgressPicker project={project} onClose={() => setUpdating(false)} /> : null}
+      <RecalculateDialog projectId={project.id} open={resumed} resumed onClose={() => setResumed(false)} />
     </div>
   )
 }

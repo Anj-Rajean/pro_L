@@ -188,6 +188,7 @@ class DependenciesIn(InputModel):
 
 
 class ProgressIn(InputModel):
+    observed_on: date | None = None
     delay: bool | None = None
     measured_quantity: Decimal | None = Field(
         default=None, ge=0, le=Decimal("1e10"), decimal_places=3
@@ -283,6 +284,7 @@ class LaborOut(OutputModel):
 
 
 class ProgressUpdateOut(OutputModel):
+    observed_on: date
     available_on: date | None = None
     delay: bool | None = None
     measured_quantity: Num | None
@@ -406,6 +408,9 @@ class PredictionOut(OutputModel):
 class ProjectSummaryOut(OutputModel):
     workforce_capacity: int | None = None
     baseline_end_date: date | None = None
+    contract_end_date: date | None = None
+    # Jours calendaires entre la fin réelle ou prévue et l'échéance contractuelle.
+    contract_gap_days: int | None = None
     progress_available: bool = False
     can_edit_dates: bool = False
     can_cancel: bool = False
@@ -452,6 +457,7 @@ class ProjectEventOut(OutputModel):
 
 
 class ProjectDetailOut(ProjectSummaryOut):
+    holidays: list[date]
     handover: dict[str, Any]
     work_blockers: list[str]
     labor: list[LaborOut]

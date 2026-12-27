@@ -1,10 +1,10 @@
 """Révisions du planning et conservation des constats de chantier."""
 
-from datetime import timedelta
+from datetime import date, timedelta
 
 from app.core import clock
 from tests.factories import API
-from tests.test_planning_space import MONDAY, dates, put, start_on, view
+from tests.test_planning_space import MONDAY, dates, next_working, put, start_on, view
 from tests.test_qa_regressions import Site, site
 from tests.test_workflow import actors, err, ok
 
@@ -21,14 +21,14 @@ def test_parallel_and_dependent_branches(site: Site) -> None:
     body = ok(put(site, a, name="A", stage_id=stage, duration_days=5))
     assert dates(body, "A") == ("2027-02-01", "2027-02-05")
     assert dates(body, "B") == ("2027-02-01", "2027-02-02")
-    assert dates(body, "C") == ("2027-02-05", "2027-02-08")
-    assert dates(body, "D") == ("2027-02-08", "2027-02-08")
+    assert dates(body, "C") == ("2027-02-08", "2027-02-09")
+    assert dates(body, "D") == ("2027-02-10", "2027-02-10")
     err(put(site, c, name="C", stage_id=stage, start_date="2027-02-03"), 409, "dependency_dates")
     err(put(site, f"{c}/schedule", start_date="2027-02-02"), 409, "dependency_dates")
     err(put(site, a, name="A", stage_id=stage, depends_on=[d]), 409, "circular_dependency")
-    body = ok(put(site, c, name="C", stage_id=stage, finish_by="2027-02-09"))
+    body = ok(put(site, c, name="C", stage_id=stage, finish_by="2027-02-10"))
     assert view(body, "C")["duration_days"] == 3
-    assert dates(body, "D")[0] == "2027-02-09"
+    assert dates(body, "D")[0] == "2027-02-11"
     assert view(body, "A")["depends_on"] == []
 
 
@@ -166,10 +166,11 @@ def test_stage_dates_follow_only_its_own_leaves(site: Site) -> None:
     assert row["variance_days"] == 0
     body = ok(put(site, a, name="Nord", stage_id=stage, parent_id=parent, duration_days=8))
     row = body["stages"][-1]
+    # Avant le démarrage, la référence suit le planning ; l'écart n'apparaît qu'ensuite.
     assert (row["baseline_end"], row["end_date"], row["variance_days"]) == (
-        "2027-02-08",
         "2027-02-10",
-        2,
+        "2027-02-10",
+        0,
     )
     renamed = ok(site.http.put(path, headers=headers, json={"name": "Façades"}))
     assert renamed["stages"][-1] == {**row, "name": "Façades"}
@@ -196,7 +197,8 @@ def test_calendar_edits_protect_actual_work_and_blocked_successors(site: Site) -
     ok(put(site, f"{b}/blocked", blocked=False))
     updated = ok(put(site, a, name="A", stage_id=stage, remaining_days=25))
     assert dates(updated, "A")[0] == dates(before, "A")[0]
-    assert dates(updated, "B")[0] == dates(updated, "A")[1]
+    after_a = date.fromisoformat(dates(updated, "A")[1]) + timedelta(days=1)
+    assert dates(updated, "B")[0] == str(next_working(after_a))
     ok(site.progress(a, 0))
     err(put(site, f"{a}/schedule", start_date=later), 409, "task_started")
 

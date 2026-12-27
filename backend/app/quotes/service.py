@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import uuid
-from datetime import timedelta
+from datetime import date, timedelta
 from decimal import Decimal
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
@@ -47,6 +47,9 @@ from app.quotes.schemas import (
     ServiceIn,
     ServiceOut,
 )
+
+if TYPE_CHECKING:
+    from app.projects.models import Project
 
 DEFAULT_VALIDITY_DAYS = 30
 _PATH = "/devis/{id}"
@@ -771,6 +774,29 @@ def predict(
     return output
 
 
+def _set_contract_end(db: Session, auth: AuthContext, project: Project, end: date) -> None:
+    """L'avenant fixe l'échéance ; la fin prévue vient du planning dès qu'une tâche est datée."""
+    from app.projects.models import Task
+    from app.projects.service import set_planned_end
+
+    if project.contract_end_date != end:
+        previous = project.contract_end_date
+        before = f"{previous:%d/%m/%Y}" if previous else "non renseignée"
+        project.contract_end_date = end
+        audit.record(
+            db,
+            "project.contract_end_changed",
+            actor_id=auth.user.id,
+            target_type="project",
+            target_id=project.id,
+            details={"note": f"{before} → {end:%d/%m/%Y}"},
+        )
+    if not db.scalar(
+        select(Task.id).where(Task.project_id == project.id, Task.end_date.is_not(None)).limit(1)
+    ):
+        set_planned_end(db, auth, project, end)
+
+
 def amend(
     db: Session,
     auth: AuthContext,
@@ -831,7 +857,7 @@ def amend(
             amendment.status = "accepte"
             project.budget = _revised(quote)[1]
             if amendment.proposed_end:
-                project.planned_end_date = amendment.proposed_end
+                _set_contract_end(db, auth, project, amendment.proposed_end)
             message = "Avenant accepté"
         else:
             amendment.status = "refuse"

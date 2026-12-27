@@ -19,6 +19,7 @@ import { RecordHouse } from '../architecture/RecordHouse'
 
 import { ConstructionStepper } from '../business/ConstructionStepper'
 import {
+  contractGap,
   ACTIVE_PROJECTS,
   awaitsAnswer,
   journeyOf,
@@ -105,9 +106,14 @@ function MainProject({
       'Étape actuelle',
       project.current_stage ?? (project.progress >= 100 ? 'Travaux achevés' : 'Non planifiée'),
     ],
-    ['Fin prévue', formatDate(project.planned_end_date)],
-    ...(project.baseline_end_date
-      ? [['Livraison initiale', formatDate(project.baseline_end_date)] as [string, string]]
+    ['Fin prévisionnelle', formatDate(project.planned_end_date)],
+    ...(project.contract_end_date
+      ? [
+          [
+            'Échéance contractuelle',
+            [formatDate(project.contract_end_date), contractGap(project)].filter(Boolean).join(' · '),
+          ] as [string, string],
+        ]
       : []),
     ['Budget du devis', formatAr(project.budget)],
     ['Ingénieur', `${project.engineer.first_name} ${project.engineer.last_name}`],

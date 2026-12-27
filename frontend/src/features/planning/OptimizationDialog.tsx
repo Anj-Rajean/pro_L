@@ -474,7 +474,7 @@ function Comparison({ project, scenario }: { project: ProjectDetail; scenario: S
       <h3 className="font-semibold">Gantt initial et proposé</h3>
       <p className="text-label-2 text-footnote">
         Le chemin critique en rouge tient compte des dépendances et délais techniques, hors capacités. Le
-        retard est mesuré par rapport à la livraison de référence, à défaut à la fin impérative.
+        retard est mesuré par rapport à l’échéance contractuelle, à défaut à la livraison de référence.
       </p>
       <GanttView
         project={proposed}

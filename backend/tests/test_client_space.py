@@ -221,7 +221,17 @@ class TestProject:
         by_title = {e["title"]: e for e in events}
         assert by_title["Travaux démarrés"]["detail"] == "Équipe sur place"
         assert by_title["Réception validée"]["detail"] == "Porte à régler"
-        assert set(events[0]) == {"id", "kind", "title", "detail", "author_name", "created_at"}
+        assert set(events[0]) == {
+            "id",
+            "kind",
+            "title",
+            "detail",
+            "author_name",
+            "created_at",
+            "task_id",
+            "photo_ids",
+            "incident",
+        }
 
         other = auth_headers(s.http, make_user("CLIENT"))
         err(s.http.get(path, headers=other), 404, "not_found")
@@ -273,4 +283,8 @@ def test_milestone_on_the_last_day_of_its_task_is_not_a_conflict(site: Site) -> 
     paint = site.task(stage, "Peinture", duration_days=1, start_date=last, end_date=last)
     ok(site.depends(milestone, walls))
     warnings = ok(site.depends(paint, walls))["warnings"]
-    assert warnings == ["« Peinture » commence avant la fin de « Murs », dont elle dépend."]
+    # Lier Peinture la replace au jour ouvré suivant ; le jalon, lui, garde le dernier jour.
+    assert warnings == []
+    body = ok(site.http.get(f"{API}/projects/{site.pid}", headers=site.a.engineer))
+    starts = {t["name"]: t["start_date"] for t in body["tasks"]}
+    assert (starts["Jalon"], starts["Peinture"]) == (last, "2027-03-08")

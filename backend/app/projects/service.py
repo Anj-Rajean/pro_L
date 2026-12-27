@@ -24,6 +24,7 @@ from app.core.request_meta import ClientInfo
 from app.estimation import service as estimation
 from app.estimation.models import Prediction
 from app.notifications import business
+from app.notifications.models import Notification
 from app.notifications.service import Notifier
 from app.projects import cpm, forecast, photos, planning, revisions
 from app.projects.models import (
@@ -114,6 +115,7 @@ def create_from_quote(db: Session, req: ConstructionRequest, quote: Quote) -> Pr
         status="planifie",
         start_date=quote.proposed_start or req.desired_start,
         planned_end_date=quote.proposed_end,
+        contract_end_date=quote.proposed_end,
     )
     db.add(project)
     db.flush()
@@ -223,9 +225,11 @@ def recompute(db: Session, project: Project) -> None:
     children: dict[uuid.UUID | None, list[Task]] = defaultdict(list)
     for t in tasks:
         children[t.parent_id].append(t)
-        if project.actual_start_date is None or t.baseline_days is None:
+        # Durées et dates de référence suivent ensemble le planning, puis se figent au démarrage.
+        planning = project.actual_start_date is None
+        if planning or t.baseline_days is None:
             t.baseline_days = t.duration_days
-        if t.baseline_end is None and t.start_date and t.end_date:
+        if planning or (t.baseline_end is None and t.start_date and t.end_date):
             t.baseline_start = t.start_date
             t.baseline_end = t.end_date
 
@@ -342,6 +346,11 @@ def _summaries(db: Session, projects: list[Project], auth: AuthContext) -> list[
                 "start_date": project.start_date,
                 "planned_end_date": project.planned_end_date,
                 "baseline_end_date": project.baseline_end_date,
+                "contract_end_date": project.contract_end_date,
+                "contract_gap_days": (end - project.contract_end_date).days
+                if (end := project.actual_end_date or project.planned_end_date)
+                and project.contract_end_date
+                else None,
                 "workforce_capacity": project.workforce_capacity,
                 "client": PersonOut.model_validate(project.client),
                 "engineer": PersonOut.model_validate(project.engineer),
@@ -411,18 +420,17 @@ def _actual_dates(
 ) -> dict[uuid.UUID, tuple[date | None, date | None]]:
     """Début et fin réels, tirés de l'historique des saisies (RG16) ; regroupements : enveloppe."""
     began, ended = (
-        {
-            task_id: at.astimezone(clock.MADAGASCAR).date()
-            for task_id, at in db.execute(
+        dict(
+            db.execute(
                 select(ProgressUpdate.task_id, column)
                 .where(ProgressUpdate.task_id.in_([t.id for t in tasks]), condition)
                 .group_by(ProgressUpdate.task_id)
-            )
-        }
+            ).all()
+        )
         for column, condition in (
-            (func.min(ProgressUpdate.created_at), ProgressUpdate.progress > 0),
+            (func.min(ProgressUpdate.observed_on), ProgressUpdate.progress > 0),
             (
-                func.max(ProgressUpdate.created_at),
+                func.max(ProgressUpdate.observed_on),
                 (ProgressUpdate.progress == 100) & (ProgressUpdate.previous_progress < 100),
             ),
         )
@@ -446,6 +454,48 @@ def _actual_dates(
     for root in children.get(None, []):
         resolve(root)
     return out
+
+
+def _holidays(project: Project, tasks: list[Task], today: date) -> list[date]:
+    """Jours fériés des années couvertes par le planning, pour les griser sur le Gantt."""
+    days = [today, project.start_date, project.planned_end_date]
+    days += [d for t in tasks for d in (t.start_date, t.end_date)]
+    years = {d.year for d in days if d}
+    return sorted(d for year in range(min(years), max(years) + 1) for d in cpm.holidays(year))
+
+
+def _client_alerts(
+    db: Session, tasks: list[Task], delays: dict[uuid.UUID, ActiveDelayOut]
+) -> list[str]:
+    leaves = _active_leaves(tasks)
+    blocked = [t for t in leaves if t.status == "bloquee"]
+    reasons = {
+        row.task_id: row.observation
+        for row in db.execute(
+            select(ProgressUpdate.task_id, ProgressUpdate.observation)
+            .where(
+                ProgressUpdate.task_id.in_([t.id for t in blocked]),
+                ProgressUpdate.status == "bloquee",
+            )
+            .order_by(ProgressUpdate.created_at)
+        )
+    }
+    out = [
+        f"Travaux à l’arrêt : « {t.name} »."
+        + (f" Motif : {why}" if (why := reasons.get(t.id)) else "")
+        for t in blocked
+    ]
+    out += [
+        f"Retard signalé : « {t.name} ». Motif : {delays[t.id].reason}"
+        for t in leaves
+        if t.id in delays and t.status != "bloquee"
+    ]
+    return out
+
+
+def _active_leaves(tasks: list[Task]) -> list[Task]:
+    groups = {t.parent_id for t in tasks}
+    return [t for t in tasks if not t.archive_reason and t.id not in groups]
 
 
 def _active_delays(db: Session, project_id: uuid.UUID) -> dict[uuid.UUID, ActiveDelayOut]:
@@ -491,14 +541,13 @@ def detail(db: Session, auth: AuthContext, project_id: uuid.UUID) -> ProjectDeta
     )
     actual = _actual_dates(db, tasks)
     active_delays = _active_delays(db, project_id)
-    by_id = {t.id: t for t in tasks}
+    sequence = forecast.Sequence(tasks, deps)
+    began = {key for key, (first, _) in actual.items() if first}
     warnings: list[str] = []
     for t in tasks:
         for dep_id in deps.get(t.id, []):
-            dep = by_id.get(dep_id)
-            if not (dep and dep.end_date and t.start_date):
-                continue
-            if t.start_date < dep.end_date:
+            dep = sequence.tasks[dep_id]
+            if sequence.conflicts(t.id, dep_id, began):
                 warnings.append(
                     f"« {t.name} » commence avant la fin de « {dep.name} », dont elle dépend."
                 )
@@ -536,12 +585,26 @@ def detail(db: Session, auth: AuthContext, project_id: uuid.UUID) -> ProjectDeta
     used_cost = sum((m.used_cost for m in material_outs), Decimal(0))
     if used_cost > project.budget:
         warnings.append("Le coût historique des matériaux dépasse le budget du projet.")
+    if not internal:
+        # Contrôles techniques pour l'ingénieur ; le client voit ce qui arrête son chantier.
+        warnings = _client_alerts(db, tasks, active_delays)
     if (
         project.planned_end_date
         and project.status in ("en_cours", "suspendu")
         and project.planned_end_date < today
     ):
-        warnings.append("La date de fin prévue est dépassée.")
+        warnings.append("La fin prévisionnelle est dépassée.")
+    if (
+        project.contract_end_date
+        and project.planned_end_date
+        and project.status in ("planifie", "en_cours", "suspendu")
+        and project.planned_end_date > project.contract_end_date
+    ):
+        gap = (project.planned_end_date - project.contract_end_date).days
+        plural = "s" if gap > 1 else ""
+        warnings.append(
+            f"La fin prévisionnelle dépasse l’échéance contractuelle de {gap} jour{plural}."
+        )
     predictions_stmt = (
         select(Prediction)
         .where(Prediction.project_id == project.id)
@@ -640,6 +703,7 @@ def detail(db: Session, auth: AuthContext, project_id: uuid.UUID) -> ProjectDeta
             "materials_used_cost": used_cost,
             "predictions": [PredictionOut.model_validate(p) for p in predictions],
             "warnings": warnings,
+            "holidays": _holidays(project, tasks, today),
             "can_manage": can_manage,
             "can_receive": auth.can("projects.receive")
             and project.client_id == auth.user.id
@@ -724,14 +788,17 @@ def update_project(
                         new_base, _working_offset(old_base, _move_working(task.end_date, 0))
                     )
             _fit_groups(tasks)
-            end = max((t.end_date for t in tasks if t.end_date), default=None)
+            recompute(db, project)
+            end = max(
+                (t.end_date for t in tasks if t.end_date and not t.archive_reason), default=None
+            )
             if end is None and project.planned_end_date:
                 end = _move_working(new_base, _working_offset(old_base, project.planned_end_date))
     if body.start_date and end and end < body.start_date:
         raise bad_request("invalid_dates", "La fin prévue précède le début.", "planned_end_date")
     project.name = body.name
     project.start_date = body.start_date
-    project.planned_end_date = end
+    set_planned_end(db, auth, project, end)
     if changed:
         note = (
             f"Début prévu : {old_start or 'non renseigné'} → {body.start_date or 'non renseigné'}. "
@@ -835,7 +902,9 @@ def transition(
                 "start_date_required", "Indiquez la date de début des travaux.", "start_date"
             )
         if not db.scalar(
-            select(func.count()).select_from(Task).where(Task.project_id == project.id)
+            select(func.count())
+            .select_from(Task)
+            .where(Task.project_id == project.id, Task.archive_reason.is_(None))
         ):
             raise conflict(
                 "no_tasks", "Planifiez au moins une tâche avant de démarrer les travaux."
@@ -1319,7 +1388,9 @@ def add_task(
     return detail(db, auth, project.id)
 
 
-def _archive_task(db: Session, task: Task, reason: str) -> None:
+def _archive_task(
+    db: Session, auth: AuthContext, project: Project, task: Task, reason: str
+) -> None:
     if not reason.strip() or db.scalar(select(Task.id).where(Task.parent_id == task.id).limit(1)):
         raise conflict(
             "invalid_archive", "Archivez seulement des tâches sans enfant, avec un motif."
@@ -1331,6 +1402,8 @@ def _archive_task(db: Session, task: Task, reason: str) -> None:
     ):
         raise conflict("task_linked", "Réaffectez les dépendances avant l’archivage.")
     task.archive_reason = reason
+    db.flush()
+    _drop_dates(db, auth, project)
 
 
 def _revise_quantity(task: Task, body: TaskIn) -> None:
@@ -1407,7 +1480,7 @@ def update_task(
     before = revisions.snapshot(task)
     moved = False
     if body.archive_reason:
-        _archive_task(db, task, body.archive_reason)
+        _archive_task(db, auth, project, task, body.archive_reason)
     else:
         body = _resolve_dates(forecast.revise_end(body, task), task)
         dates = body.model_dump(
@@ -1479,6 +1552,7 @@ def delete_task(db: Session, auth: AuthContext, task_id: uuid.UUID) -> ProjectDe
     _scope_change(db, project, task, auth, "delete")
     db.delete(task)
     db.flush()
+    _drop_dates(db, auth, project)
     recompute(db, project)
     db.commit()
     return detail(db, auth, project.id)
@@ -1630,54 +1704,186 @@ def _align_dates(
             before[t.id],
             revisions.snapshot(t),
         )
-    last = max((t.end_date for t in tasks if t.end_date and not t.archive_reason), default=None)
-    if last and (not project.planned_end_date or last > project.planned_end_date):
-        project.planned_end_date = last
+    _sync_end(db, auth, project, tasks)
+
+
+def _day(value: date | None) -> str:
+    return f"{value:%d/%m/%Y}" if value else "non renseignée"
+
+
+def set_planned_end(db: Session, auth: AuthContext, project: Project, end: date | None) -> None:
+    """Toute nouvelle fin prévisionnelle est journalisée et annoncée au client."""
+    previous = project.planned_end_date
+    if end == previous:
+        return
+    project.planned_end_date = end
+    audit.record(
+        db,
+        "project.end_changed",
+        actor_id=auth.user.id,
+        target_type="project",
+        target_id=project.id,
+        details={"note": f"{_day(previous)} → {_day(end)}"},
+    )
+    if end is None or not project.client.is_active:
+        return
+    title, path = "Fin prévisionnelle modifiée", _PATH.format(id=project.id)
+    sentence = f"La fin prévisionnelle du projet {project.reference} est désormais le {_day(end)}."
+    # Une annonce encore non lue est mise à jour : une série d'ajustements n'en crée qu'une.
+    unread = db.scalar(
+        select(Notification)
+        .where(
+            Notification.user_id == project.client_id,
+            Notification.title == title,
+            Notification.path == path,
+            Notification.read_at.is_(None),
+        )
+        .order_by(Notification.created_at.desc())
+        .limit(1)
+    )
+    if unread:
+        unread.body, unread.created_at = sentence, clock.utcnow()
+    else:
+        business.in_app(db, project.client, "project_updates", title, sentence, path)
+
+
+def _sync_end(db: Session, auth: AuthContext, project: Project, tasks: list[Task]) -> None:
+    """Un planning entièrement daté donne la fin ; incomplet, il ne peut que la repousser."""
+    active = _active_leaves(tasks)
+    last = max((t.end_date for t in active if t.end_date), default=None)
+    if last and (
+        not project.planned_end_date
+        or last > project.planned_end_date
+        or all(t.end_date for t in active)
+    ):
+        set_planned_end(db, auth, project, last)
+
+
+def _drop_dates(db: Session, auth: AuthContext, project: Project) -> None:
+    """Après un retrait, les regroupements et la fin prévue ne comptent plus la tâche."""
+    tasks = list(db.scalars(select(Task).where(Task.project_id == project.id)))
+    _fit_groups(tasks)
+    _sync_end(db, auth, project, tasks)
+
+
+def _pinned(started: set[uuid.UUID], t: Task) -> bool:
+    return t.id in started or t.status == "bloquee"
+
+
+def _activities(
+    project: Project,
+    tasks: list[Task],
+    deps: dict[uuid.UUID, list[uuid.UUID]],
+    started: set[uuid.UUID],
+    calendar: cpm.WorkCalendar | None,
+    *,
+    running: bool,
+) -> list[cpm.Activity[uuid.UUID]]:
+    """Réseau commun au chemin critique et au recalcul : le réel est fixe, le reste vient après."""
+    today = clock.today()
+    horizon = (project.start_date or today) + timedelta(days=365 * 20)
+    if today > horizon or any(
+        t.end_date and t.end_date > horizon for t in tasks if _pinned(started, t)
+    ):
+        raise conflict("dates_out_of_range", "Le planning s'étend sur plus de 20 ans.")
+    groups = {t.parent_id for t in tasks}
+    known = {t.id for t in tasks}
+    floor = Decimal(0)
+    if running and calendar:
+        floor = Decimal(calendar.rank_after(today - timedelta(days=1)))
+
+    def activity(t: Task) -> cpm.Activity[uuid.UUID]:
+        links = tuple(d for d in deps[t.id] if d in known)
+        if t.id in groups:
+            return cpm.Activity(t.id, parent=t.parent_id, depends_on=links)
+        if calendar and _pinned(started, t):
+            end = t.end_date or today
+            end = min(end, today) if t.progress >= _HUNDRED else max(end, today)
+            return cpm.Activity(t.id, Decimal(calendar.rank_after(end)), t.parent_id, pinned=True)
+        return cpm.Activity(
+            t.id, t.duration_days or Decimal(0), t.parent_id, links, not_before=floor
+        )
+
+    return [activity(t) for t in tasks]
+
+
+def _active_tasks(db: Session, project: Project) -> list[Task]:
+    """Tâches du périmètre, sans les archives ni les regroupements vidés par l'archivage."""
+    tasks = list(
+        db.scalars(
+            select(Task).where(Task.project_id == project.id).order_by(Task.position, Task.id)
+        )
+    )
+    by_id = {t.id: t for t in tasks}
+    groups = {t.parent_id for t in tasks}
+    kept: set[uuid.UUID] = set()
+    for t in tasks:
+        if t.id in groups or t.archive_reason:
+            continue
+        cursor: Task | None = t
+        while cursor and cursor.id not in kept:
+            kept.add(cursor.id)
+            cursor = by_id[cursor.parent_id] if cursor.parent_id else None
+    return [t for t in tasks if t.id in kept]
 
 
 def critical_path(db: Session, auth: AuthContext, project_id: uuid.UUID) -> CriticalPathOut:
-    """Chemin critique calculé sur les seules durées validées, sans rien écrire dans le planning."""
+    """Chemin critique du travail restant, sans rien écrire dans le planning.
+
+    Avant le démarrage, seules comptent les durées validées. Ensuite, les tâches commencées gardent
+    leurs dates et rien d'inachevé n'est placé dans le passé.
+    """
     project = get_visible(db, auth, project_id)
-    tasks = {
-        t.id: t
-        for t in db.scalars(
-            select(Task).where(Task.project_id == project.id).order_by(Task.position, Task.id)
-        )
-    }
-    groups = {t.parent_id for t in tasks.values()}
-    missing = [t.name for t in tasks.values() if t.id not in groups and t.duration_days is None]
+    rows = _active_tasks(db, project)
+    tasks = {t.id: t for t in rows}
+    groups = {t.parent_id for t in rows}
+    calendar = cpm.WorkCalendar(project.start_date) if project.start_date else None
+    started = _started_ids(db, rows)
+
+    def pinned(t: Task) -> bool:
+        return calendar is not None and _pinned(started, t)
+
+    missing = [
+        t.name for t in rows if t.id not in groups and not pinned(t) and t.duration_days is None
+    ]
     if missing or not tasks:
         return CriticalPathOut(
             missing=missing, total_days=None, start_date=None, end_date=None, tasks=[]
         )
-    deps = _dependencies(db, project)
+    running = project.actual_start_date is not None
+    network = _activities(
+        project, rows, _dependencies(db, project), started, calendar, running=running
+    )
     try:
-        total, slots = cpm.compute(
-            cpm.Activity(t.id, t.duration_days or Decimal(0), t.parent_id, tuple(deps[t.id]))
-            for t in tasks.values()
-        )
+        total, slots = cpm.compute(network)
     except cpm.CycleError:  # données antérieures au contrôle des regroupements
         raise conflict(
             "circular_dependency", "Le planning contient une dépendance circulaire à corriger."
         ) from None
-    calendar = cpm.WorkCalendar(project.start_date) if project.start_date else None
     out = []
     for task_id, slot in slots.items():
-        start, end = (
-            calendar.span(slot.early_start, slot.early_finish) if calendar else (None, None)
-        )
+        t = tasks[task_id]
+        duration = slot.early_finish - slot.early_start
+        if calendar and pinned(t):
+            # Le réseau ne connaît que la fin d'une tâche commencée : son début vient du planning.
+            first = t.start_date or clock.today()
+            before = Decimal(calendar.rank_after(first - timedelta(days=1)))
+            duration = max(Decimal(0), slot.early_finish - before)
+        early_start = slot.early_finish - duration
+        start, end = calendar.span(early_start, slot.early_finish) if calendar else (None, None)
         out.append(
             CriticalTaskOut(
                 id=task_id,
-                name=tasks[task_id].name,
-                duration_days=slot.early_finish - slot.early_start,
-                early_start=slot.early_start,
+                name=t.name,
+                duration_days=duration,
+                early_start=early_start,
                 early_finish=slot.early_finish,
-                late_start=slot.late_start,
+                late_start=slot.late_finish - duration,
                 late_finish=slot.late_finish,
                 total_float=slot.total_float,
                 free_float=slot.free_float,
-                critical=slot.critical,
+                # Une tâche achevée ne peut plus retarder le chantier.
+                critical=slot.critical and t.progress < _HUNDRED,
                 start_date=start,
                 end_date=end,
             )
@@ -1756,7 +1962,7 @@ def recalculate(
         raise bad_request(
             "start_date_required", "Indiquez d'abord la date de début des travaux.", "start_date"
         )
-    tasks = list(db.scalars(select(Task).where(Task.project_id == project.id)))
+    tasks = _active_tasks(db, project)
     if not tasks:
         raise conflict("no_tasks", "Le planning ne contient aucune tâche.")
     groups = {t.parent_id for t in tasks if t.parent_id}
@@ -1764,7 +1970,7 @@ def recalculate(
     started = _started_ids(db, tasks)
 
     def fixed(t: Task) -> bool:
-        return bool(t.id in started or t.status == "bloquee" or t.archive_reason)
+        return _pinned(started, t)
 
     missing = [
         t.name for t in tasks if t.id not in groups and not fixed(t) and t.duration_days is None
@@ -1774,28 +1980,13 @@ def recalculate(
         raise conflict(
             "durations_missing", f"Durées à renseigner : {', '.join(missing[:5])}{more}."
         )
-    today = clock.today()
-    horizon = project.start_date + timedelta(days=365 * 20)
-    if today > horizon or any(t.end_date and t.end_date > horizon for t in tasks if fixed(t)):
-        raise conflict("dates_out_of_range", "Le planning s'étend sur plus de 20 ans.")
     calendar = cpm.WorkCalendar(project.start_date)
-    running = project.status != "planifie"
-    floor = Decimal(calendar.rank_after(today - timedelta(days=1))) if running else Decimal(0)
     deps = _dependencies(db, project)
-
-    def activity(t: Task) -> cpm.Activity[uuid.UUID]:
-        if t.id in groups:
-            return cpm.Activity(t.id, parent=t.parent_id, depends_on=tuple(deps[t.id]))
-        if fixed(t):
-            end = t.end_date or today
-            end = min(end, today) if t.progress >= _HUNDRED else max(end, today)
-            return cpm.Activity(t.id, Decimal(calendar.rank_after(end)), t.parent_id, pinned=True)
-        return cpm.Activity(
-            t.id, t.duration_days or Decimal(0), t.parent_id, tuple(deps[t.id]), not_before=floor
-        )
-
+    network = _activities(
+        project, tasks, deps, started, calendar, running=project.status != "planifie"
+    )
     try:
-        _, slots = cpm.compute(activity(t) for t in tasks)
+        _, slots = cpm.compute(network)
     except cpm.CycleError:
         raise conflict(
             "circular_dependency", "Le planning contient une dépendance circulaire à corriger."
@@ -1815,7 +2006,12 @@ def recalculate(
         )
     _fit_groups(tasks)
     recompute(db, project)
-    project.planned_end_date = max((t.end_date for t in tasks if t.end_date), default=None)
+    set_planned_end(
+        db,
+        auth,
+        project,
+        max((t.end_date for t in tasks if t.end_date), default=project.planned_end_date),
+    )
     audit.record(
         db,
         "planning.recalculated",
@@ -1841,6 +2037,7 @@ def _fit_groups(tasks: list[Task]) -> None:
             return
         for kid in kids:
             fit(kid)
+        kids = [k for k in kids if not k.archive_reason]
         task.start_date = min((k.start_date for k in kids if k.start_date), default=None)
         task.end_date = max((k.end_date for k in kids if k.end_date), default=None)
 
@@ -1945,6 +2142,28 @@ def _delay_change(db: Session, task: Task, body: ProgressIn, progress: Decimal) 
     return delay
 
 
+def _observed_on(db: Session, project: Project, task: Task, day: date | None) -> date:
+    """Un constat peut être saisi après coup, sans précéder les travaux ni le dernier relevé."""
+    today = clock.today()
+    if day is None or day == today:
+        return today
+    if day > today:
+        raise bad_request(
+            "future_observation", "La date du constat ne peut pas être future.", "observed_on"
+        )
+    last = db.scalar(
+        select(func.max(ProgressUpdate.observed_on)).where(ProgressUpdate.task_id == task.id)
+    )
+    first = max((d for d in (project.actual_start_date, last) if d), default=None)
+    if first and day < first:
+        raise bad_request(
+            "observation_too_old",
+            f"Le constat ne peut pas précéder le {_day(first)} (début ou dernier relevé).",
+            "observed_on",
+        )
+    return day
+
+
 def record_progress(
     db: Session, auth: AuthContext, task_id: uuid.UUID, body: ProgressIn, notifier: Notifier
 ) -> ProjectDetailOut:
@@ -1962,6 +2181,7 @@ def record_progress(
     if task.archive_reason:
         raise conflict("task_archived", "La tâche est archivée.")
     progress = _progress_value(task, body)
+    observed_on = _observed_on(db, project, task, body.observed_on)
     delay = _delay_change(db, task, body, progress)
     if progress > 0:
         # Les dépendances d'une tâche parente s'imposent aussi à ses sous-tâches.
@@ -2009,6 +2229,7 @@ def record_progress(
             validated=body.validated,
             verified=body.verified,
             source=body.source,
+            observed_on=observed_on,
             delay=delay,
             observation=body.observation,
             created_at=clock.utcnow(),
@@ -2085,6 +2306,7 @@ def history(db: Session, auth: AuthContext, task_id: uuid.UUID) -> list[Progress
     return [
         ProgressUpdateOut(
             id=u.id,
+            observed_on=u.observed_on,
             previous_progress=u.previous_progress,
             progress=u.progress,
             previous_status=u.previous_status,
@@ -2353,7 +2575,7 @@ def review_prediction(
                     "planning_exists",
                     "Le projet a déjà des tâches : validez sans appliquer, ou supprimez-les.",
                 )
-            _apply(db, project, prediction)
+            _apply(db, auth, project, prediction)
             db.flush()
             recompute(db, project)
         prediction.status = "validee"
@@ -2370,7 +2592,7 @@ def review_prediction(
     return detail(db, auth, project.id)
 
 
-def _apply(db: Session, project: Project, prediction: Prediction) -> None:
+def _apply(db: Session, auth: AuthContext, project: Project, prediction: Prediction) -> None:
     if project.start_date is None:  # pragma: no cover — vérifié par l'appelant
         raise RuntimeError("Projet sans date de démarrage.")
     project.workforce_capacity = prediction.resources.get("workers")
@@ -2435,12 +2657,10 @@ def _apply(db: Session, project: Project, prediction: Prediction) -> None:
             )
         )
     ends = [t.end_date for t in created.values() if t.end_date]
-    if ends:
-        project.planned_end_date = max(ends)
-    if project.planned_end_date is None:
-        project.planned_end_date = project.start_date + timedelta(
-            days=int(prediction.resources["total_days"])
-        )
+    end = max(ends) if ends else project.planned_end_date
+    if end is None:
+        end = project.start_date + timedelta(days=int(prediction.resources["total_days"]))
+    set_planned_end(db, auth, project, end)
 
 
 def save_labor(

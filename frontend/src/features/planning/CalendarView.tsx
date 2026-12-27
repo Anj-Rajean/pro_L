@@ -46,7 +46,7 @@ export function CalendarView({ rows, today, onOpen }: ViewProps) {
     row.task.status === 'terminee'
       ? 'bg-success-soft text-success'
       : row.isCritical
-        ? 'bg-danger-soft text-danger'
+        ? 'bg-warning-soft text-warning'
         : 'bg-accent-soft text-accent-hover'
   return (
     <div className="flex flex-col gap-3">

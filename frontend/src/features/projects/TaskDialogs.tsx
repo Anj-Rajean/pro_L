@@ -13,7 +13,7 @@ import { Select } from '@/components/ui/Select'
 import { Alert } from '@/components/ui/States'
 import { useToast } from '@/components/ui/Toast'
 import { api } from '@/lib/api'
-import { formatDate, formatDateTime, today } from '@/lib/format'
+import { formatDate, formatDateTime, localDay, today } from '@/lib/format'
 import { applyApiErrors, errorMessage } from '@/lib/forms'
 
 import { formatNumber, formatPercent, PRIORITY_OPTIONS, statusOf, TASK_STATUS } from '../business/labels'
@@ -189,8 +189,8 @@ export function TaskFormDialog({
   const [finish, setFinish] = useState(task?.end_date ?? '')
   const [remaining, setRemaining] = useState('')
   const parent = state.mode === 'create' ? (state.parent?.id ?? null) : state.task.parent_id
-  const firstPossible = (links: Set<string>, parentId: string | null) => {
-    const earliest = earliestStart(project.tasks, links, parentId)
+  const firstPossible = (links: Set<string>, parentId: string | null, days = task?.duration_days) => {
+    const earliest = earliestStart(project.tasks, links, parentId, days === 0)
     return project.start_date && (!earliest || earliest < project.start_date) ? project.start_date : earliest
   }
   const initialStart = firstPossible(selected, parent) ?? ''
@@ -281,7 +281,7 @@ export function TaskFormDialog({
     taskCheck.enabled ? undefined : taskCheck.reason,
   )
   const parentId = useWatch({ control, name: 'parent_id' }) || null
-  const minimum = firstPossible(selected, parentId)
+  const minimum = firstPossible(selected, parentId, duration)
   const linksChanged =
     selected.size !== (task?.depends_on.length ?? 0) ||
     [...selected].some((id) => !task?.depends_on.includes(id))
@@ -336,7 +336,7 @@ export function TaskFormDialog({
       if (task && onlyFloat && manualFloat !== initialFloat) {
         if (!saveFloat(task.id, manualFloat))
           return setGeneral('Impossible de conserver la marge sur ce navigateur.')
-        notify(manualFloat === null ? 'Marge automatique rétablie.' : 'Marge locale enregistrée.')
+        notify(manualFloat === null ? 'Repère personnel retiré.' : 'Repère personnel enregistré.')
         return await estimate.finish(project)
       }
       if (estimate.ready && task && !dirty) return await estimate.finish(project)
@@ -509,7 +509,7 @@ export function TaskFormDialog({
                 selected={selected}
                 onChange={(next) => {
                   setSelected(next)
-                  const limit = firstPossible(next, parentId)
+                  const limit = firstPossible(next, parentId, duration)
                   if (!task?.has_children && !lockedStart) {
                     const first = limit ?? project.start_date ?? ''
                     if (!start || start === (minimum ?? initialStart) || (limit && start < limit))
@@ -621,12 +621,12 @@ export function TaskFormDialog({
             render={({ field }) => (
               <Input
                 {...field}
-                label="Marge (jours ouvrés)"
+                label="Repère personnel (jours ouvrés)"
                 type="number"
                 min={0}
                 step="0.01"
-                placeholder="Automatique"
-                value={field.value ?? calculatedFloat ?? ''}
+                placeholder="Aucun"
+                value={field.value ?? ''}
                 onChange={(e) => field.onChange(e.target.value === '' ? '' : e.target.valueAsNumber)}
                 error={errors.manual_float?.message}
                 action={
@@ -636,16 +636,16 @@ export function TaskFormDialog({
                       className="text-accent text-footnote font-medium"
                       onClick={() => field.onChange(null)}
                     >
-                      Réinitialiser
+                      Retirer
                     </button>
                   )
                 }
                 hint={
                   <>
                     {calculatedFloat != null
-                      ? `Le planning actuel prévoit ${formatNumber(calculatedFloat)} j de marge.`
-                      : 'Sans saisie, la marge sera calculée dès que toutes les durées seront renseignées.'}{' '}
-                    La marge saisie reste sur ce navigateur et ne change ni les dates ni le chemin critique.
+                      ? `Marge calculée : ${formatNumber(calculatedFloat)} j.`
+                      : 'La marge sera calculée dès que toutes les durées seront renseignées.'}{' '}
+                    Ce repère reste sur ce navigateur et ne remplace pas la marge calculée.
                   </>
                 }
               />
@@ -752,8 +752,8 @@ export function ProgressDialog({
 }: {
   project: ProjectDetail
   task: Task
-  /** Valeur proposée à l'ouverture (colonne visée dans le Kanban). */
-  initial?: number | undefined
+  /** Valeur proposée à l'ouverture (colonne visée dans le Kanban) ; `null` : à saisir. */
+  initial?: number | null | undefined
   editable: boolean
   onClose: () => void
 }) {
@@ -761,8 +761,16 @@ export function ProgressDialog({
   const history = useTaskHistory(task.id)
   const delayed = history.data?.find((entry) => entry.delay != null)?.delay === true
   const [toggleDelay, setToggleDelay] = useState(false)
-  const [value, setValue] = useState(String(initial ?? task.progress))
+  const [value, setValue] = useState(initial === null ? '' : String(initial ?? task.progress))
   const [observation, setObservation] = useState('')
+  const [observedOn, setObservedOn] = useState(today())
+  const earliestObservation = [
+    project.actual_start_date,
+    ...(history.data ?? []).map((entry) => entry.observed_on),
+  ]
+    .filter((day): day is string => !!day)
+    .sort()
+    .at(-1)
   const [quantity, setQuantity] = useState('')
   const [verified, setVerified] = useState(false)
   const [validated, setValidated] = useState(false)
@@ -792,6 +800,14 @@ export function ProgressDialog({
       setError('L’avancement doit être compris entre 0 et 100 %.')
       return
     }
+    if (!observedOn || observedOn > today() || (earliestObservation && observedOn < earliestObservation)) {
+      setError(
+        observedOn > today()
+          ? 'La date du constat ne peut pas être future.'
+          : 'La date du constat ne peut pas précéder le début des travaux ni le dernier relevé.',
+      )
+      return
+    }
     if (toggleDelay && !finished && !observation.trim()) {
       setError('Précisez le motif du retard ou sa résolution.')
       return
@@ -812,6 +828,7 @@ export function ProgressDialog({
         ...(toggleDelay && !finished ? { delay: !delayed } : {}),
         ...(validated && finished ? { validated: true } : {}),
         observation: observation.trim() || null,
+        ...(observedOn !== today() ? { observed_on: observedOn } : {}),
       })
       notify('Avancement enregistré.')
       onClose()
@@ -865,11 +882,17 @@ export function ProgressDialog({
                     : `${delta > 0 ? '+' : ''}${formatNumber(delta)} ${Math.abs(delta) > 1 ? 'points' : 'point'}`}
                 </dd>
               </div>
-              <div>
-                <dt>Date du constat</dt>
-                <dd>{formatDate(today())}</dd>
-              </div>
             </dl>
+            <Input
+              label="Date du constat"
+              type="date"
+              required
+              min={earliestObservation}
+              max={today()}
+              value={observedOn}
+              onChange={(e) => setObservedOn(e.target.value)}
+              hint={observedOn !== today() ? 'Constat saisi après coup.' : undefined}
+            />
             <PlanningFields title="Nouvel avancement">
               <div className="grid gap-4 sm:grid-cols-[1fr_8rem] sm:items-end">
                 <div className="flex flex-col gap-2">
@@ -989,6 +1012,9 @@ export function ProgressDialog({
                   {h.validated ? <p>Travaux contrôlés et validés</p> : null}
                   {h.observation ? <p className="text-body text-label-2">{h.observation}</p> : null}
                   <p className="text-footnote text-label-3">
+                    {h.observed_on && h.observed_on !== localDay(h.created_at)
+                      ? `Constat du ${formatDate(h.observed_on)}, saisi le `
+                      : ''}
                     {formatDateTime(h.created_at)}
                     {h.author_name ? ` · ${h.author_name}` : ''}
                   </p>
@@ -1102,7 +1128,7 @@ export function BlockDialog({
     <Dialog
       open
       onClose={onClose}
-      title={blocked ? `Débloquer « ${task.name} »` : `Signaler un blocage : ${task.name}`}
+      title={blocked ? `Lever le blocage : ${task.name}` : `Signaler un blocage : ${task.name}`}
       description="L’avancement ne change pas. Le client voit le motif dans l’historique."
       footer={
         <>
@@ -1110,7 +1136,7 @@ export function BlockDialog({
             Annuler
           </Button>
           <Button loading={action.isPending} onClick={save}>
-            {blocked ? 'Débloquer' : 'Signaler le blocage'}
+            {blocked ? 'Lever le blocage' : 'Signaler un blocage'}
           </Button>
         </>
       }

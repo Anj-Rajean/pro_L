@@ -324,6 +324,9 @@ export interface ProjectSummary {
   planned_end_date: string | null
   workforce_capacity?: number | null
   baseline_end_date?: string | null
+  contract_end_date?: string | null
+  /** Jours calendaires entre la fin réelle ou prévisionnelle et l’échéance contractuelle. */
+  contract_gap_days?: number | null
   client: Person
   engineer: Person
   created_at: string
@@ -385,6 +388,8 @@ export interface ProjectDetail extends ProjectSummary {
   materials_used_cost: number
   predictions: Prediction[]
   warnings: string[]
+  /** Jours fériés des années couvertes par le planning. */
+  holidays?: string[]
   can_manage: boolean
   can_receive: boolean
   can_close: boolean
@@ -415,6 +420,8 @@ export interface CriticalPath {
 }
 
 export interface ProgressEntry {
+  /** Jour du constat sur le chantier, distinct de la date de saisie. */
+  observed_on?: string | null
   available_on?: string | null
   delay?: boolean | null
   measured_quantity?: number | null

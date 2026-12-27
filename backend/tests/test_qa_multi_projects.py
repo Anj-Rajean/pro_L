@@ -136,4 +136,6 @@ def test_p01_to_p15_together(client: TestClient, make_user: Any, db: Session) ->
     for person, site, late in ((c3, p03, True), (b, p02, False)):
         headers = auth_headers(client, person.engineer_account)
         detail = ok(client.get(f"{API}/projects/{site.pid}", headers=headers))
-        assert any("dépassée" in w and "fin prévue" in w for w in detail["warnings"]) is late
+        assert (
+            any("dépassée" in w and "fin prévisionnelle" in w for w in detail["warnings"]) is late
+        )

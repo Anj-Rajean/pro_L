@@ -7,7 +7,7 @@ import { cn } from '@/lib/cn'
 import { Alert } from '@/components/ui/States'
 import { formatDate, formatRelative, today as todayIso } from '@/lib/format'
 
-import { milestonesOf } from '../business/journey'
+import { contractGap, milestonesOf } from '../business/journey'
 import { formatAr, formatPercent } from '../business/labels'
 import { usePhotos } from '../business/queries'
 import { ProgressBar } from '../business/StatusBadge'
@@ -72,6 +72,7 @@ export function ProjectOverviewPage() {
   const milestones = milestonesOf(project, todayIso()).slice(0, 4)
   const latest = [...(photos.data ?? [])].sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 6)
   const base = `/projets/${project.id}`
+  const gap = contractGap(project)
   const { engineer } = project
   return (
     <div className="flex flex-col gap-5">
@@ -79,7 +80,7 @@ export function ProjectOverviewPage() {
         aria-label="Chiffres clés du projet"
         className="bg-surface rounded-card border-separator overflow-hidden border"
       >
-        <div className="grid grid-cols-2 sm:grid-cols-3 max-sm:[&>a]:col-span-full">
+        <div className="grid grid-cols-2 sm:grid-cols-4">
           <ProjectMetric
             label="Budget du devis"
             value={formatAr(project.budget)}
@@ -90,8 +91,18 @@ export function ProjectOverviewPage() {
             value={formatDate(project.actual_start_date ?? project.start_date)}
           />
           <ProjectMetric
-            label={project.actual_end_date ? 'Fin réelle' : 'Fin prévue'}
+            label={project.actual_end_date ? 'Fin réelle' : 'Fin prévisionnelle'}
             value={formatDate(project.actual_end_date ?? project.planned_end_date)}
+          />
+          <ProjectMetric
+            label="Échéance contractuelle"
+            value={
+              <>
+                {formatDate(project.contract_end_date ?? null)}
+                {gap && <span className="text-footnote block font-normal">{gap}</span>}
+              </>
+            }
+            danger={(project.contract_gap_days ?? 0) > 0}
           />
         </div>
         <div
@@ -101,10 +112,10 @@ export function ProjectOverviewPage() {
           )}
         >
           <ProjectMetric
-            label="Tâches en retard"
+            label="Échéances dépassées"
             value={project.late_tasks}
             danger={project.late_tasks > 0}
-            to={`${base}/planning`}
+            to={`${base}/planning?retard=1`}
           />
           <ProjectMetric
             label="Tâches terminées"
@@ -112,13 +123,16 @@ export function ProjectOverviewPage() {
               project.tasks.filter((t) => !t.archive_reason && !t.has_children && t.status === 'terminee')
                 .length
             }
-            to={base + '/planning'}
+            to={base + '/planning?statut=terminee'}
           />
           {project.can_manage && (
             <ProjectMetric
               label="Tâches bloquées"
-              value={project.tasks.filter((t) => t.status === 'bloquee' && !t.archive_reason).length}
-              to={base + '/suivi'}
+              value={
+                project.tasks.filter((t) => t.status === 'bloquee' && !t.archive_reason && !t.has_children)
+                  .length
+              }
+              to={base + '/planning?statut=bloquee'}
             />
           )}
           <ProjectMetric

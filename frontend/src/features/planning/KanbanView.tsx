@@ -2,6 +2,7 @@ import { AlertTriangle } from 'lucide-react'
 import { useState } from 'react'
 
 import { Badge } from '@/components/ui/Badge'
+import { Checkbox } from '@/components/ui/Checkbox'
 import { useToast } from '@/components/ui/Toast'
 import { cn } from '@/lib/cn'
 
@@ -21,8 +22,9 @@ function dropAction(task: Task, column: Column): PlanningAction {
     (task.status === 'bloquee' && column === (task.progress > 0 ? 'en_cours' : 'a_faire'))
   )
     return { kind: 'block', task }
-  const value =
-    column === 'terminee' ? 100 : column === 'a_faire' ? 0 : task.progress < 100 ? task.progress : 50
+  // Vers « En cours » sans avancement partiel connu : l'ingénieur saisit la valeur constatée.
+  const partial = task.progress > 0 && task.progress < 100 ? task.progress : null
+  const value = column === 'terminee' ? 100 : column === 'a_faire' ? 0 : partial
   return { kind: 'progress', task, value }
 }
 
@@ -31,7 +33,10 @@ export function KanbanView({ project, rows, onOpen, onAction }: ViewProps) {
   const [dragging, setDragging] = useState<string | null>(null)
   const [over, setOver] = useState<Column | null>(null)
   const canMove = project.can_manage && project.status === 'en_cours'
-  const leaves = rows.filter((r) => r.unit)
+  const [archives, setArchives] = useState(false)
+  const units = rows.filter((r) => r.unit)
+  const archived = units.filter((r) => r.task.archive_reason).length
+  const leaves = units.filter((r) => archives || !r.task.archive_reason)
   const drop = (column: Column) => {
     const task = leaves.find((r) => r.task.id === dragging)?.task
     setDragging(null)
@@ -59,6 +64,13 @@ export function KanbanView({ project, rows, onOpen, onAction }: ViewProps) {
             : 'Les cartes se déplacent pendant les travaux (projet en cours).'}
         </p>
       ) : null}
+      {archived > 0 && (
+        <Checkbox
+          label={`Afficher les tâches archivées (${archived})`}
+          checked={archives}
+          onChange={(e) => setArchives(e.target.checked)}
+        />
+      )}
       <div className="flex snap-x gap-4 overflow-x-auto pb-2 lg:grid lg:grid-cols-4">
         {COLUMNS.map((column) => {
           const own = leaves
@@ -132,11 +144,12 @@ export function KanbanView({ project, rows, onOpen, onAction }: ViewProps) {
                             )}
                           >
                             {task.is_late ? <AlertTriangle className="size-3.5" aria-hidden="true" /> : null}
-                            {task.is_late ? 'En retard, fin ' : 'Fin '}
+                            {task.is_late ? 'Échéance dépassée, fin ' : 'Fin '}
                             {shortDay(end)}
                           </span>
                         ) : null}
-                        {isCritical ? <Badge tone="danger">Critique</Badge> : null}
+                        {isCritical ? <Badge tone="warning">Critique</Badge> : null}
+                        {task.archive_reason ? <Badge>Archivée</Badge> : null}
                         {task.priority !== 'normale' ? (
                           <StatusBadge map={PRIORITY} status={task.priority} />
                         ) : null}

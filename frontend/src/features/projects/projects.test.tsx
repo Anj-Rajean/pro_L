@@ -124,7 +124,7 @@ describe('Liste des projets', () => {
         ]),
       ),
     ])
-    expect(await screen.findByText(/2 tâches en retard/)).toBeInTheDocument()
+    expect(await screen.findByText(/2 échéances dépassées/)).toBeInTheDocument()
     await user.click(screen.getByRole('link', { name: 'Terminés' }))
     expect(screen.queryByText('Maison à Ivato')).not.toBeInTheDocument()
     expect(screen.getByText('Maison à Itaosy')).toBeInTheDocument()
@@ -284,7 +284,7 @@ describe('Projet — ingénieur', () => {
     await user.click(await screen.findByRole('button', { name: 'Démarrer les travaux' }))
     await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Confirmer' }))
     expect(await screen.findByText('Statut du projet mis à jour.')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Travaux' })).toHaveAttribute('href', '/projets/p-1/planning')
+    expect(screen.getByRole('link', { name: 'Planning' })).toHaveAttribute('href', '/projets/p-1/planning')
     expect(screen.queryByRole('progressbar', { name: 'Avancement de Fondations' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Ajouter un matériau' })).not.toBeInTheDocument()
   })
@@ -310,7 +310,7 @@ describe('Projet — ingénieur', () => {
       ),
     )
     await user.click(await screen.findByRole('button', { name: 'Fondations' }))
-    await user.click(screen.getByRole('button', { name: 'Saisir l’avancement' }))
+    await user.click(screen.getByRole('button', { name: 'Mettre à jour l’avancement' }))
     const dialog = await screen.findByRole('dialog')
     const input = within(dialog).getByLabelText('En %')
     await user.clear(input)
@@ -653,8 +653,102 @@ describe('Projet — ingénieur', () => {
     await user.click(await screen.findByRole('button', { name: 'Autres actions du projet' }))
     await user.click(screen.getByRole('menuitem', { name: 'Rouvrir les travaux' }))
     await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Confirmer' }))
-    expect(await screen.findByRole('link', { name: 'Mettre à jour l’avancement' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Mettre à jour l’avancement' })).toBeInTheDocument()
     expect(action).toBe('rouvrir')
+  })
+
+  it('ouvre directement la saisie de l’avancement', async () => {
+    const current = project({
+      status: 'en_cours',
+      can_manage: true,
+      progress: 10,
+      tasks: [
+        task({ name: 'Dalle', status: 'en_cours', progress: 20 }),
+        task({ id: 't-2', name: 'Murs' }),
+        task({ id: 't-3', name: 'Toit', status: 'bloquee' }),
+      ],
+    })
+    const { user } = renderProject(
+      engineerUser(),
+      '',
+      route(() => current, [http.get('/api/v1/tasks/:id/history', () => HttpResponse.json([]))]),
+    )
+    await user.click(await screen.findByRole('button', { name: 'Mettre à jour l’avancement' }))
+    const picker = within(await screen.findByRole('dialog', { name: 'Mettre à jour l’avancement' }))
+    expect(picker.queryByRole('button', { name: /Toit/ })).toBeNull()
+    await user.click(picker.getByRole('button', { name: /Dalle/ }))
+    expect(await screen.findByRole('dialog', { name: 'Avancement — Dalle' })).toBeVisible()
+  })
+
+  it('regroupe les pages en six rubriques', async () => {
+    renderProject(
+      engineerUser(),
+      '/photos',
+      route(() => project({ can_manage: true })),
+    )
+    const tabs = within(await screen.findByRole('navigation', { name: 'Rubriques du projet' }))
+    expect(tabs.getAllByRole('link').map((l) => l.textContent)).toEqual([
+      'Vue générale',
+      'Planning',
+      'Suivi',
+      'Ressources',
+      'Finances',
+      'Documents',
+    ])
+    expect(tabs.getByRole('link', { name: 'Suivi' })).toHaveAttribute('aria-current', 'page')
+    const pages = within(screen.getByRole('navigation', { name: 'Pages de la rubrique Suivi' }))
+    expect(pages.getByRole('link', { name: 'Photos' })).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('liste les tâches incomplètes avant le démarrage', async () => {
+    const current = project({
+      can_manage: true,
+      tasks: [
+        task({ name: 'Dalle', duration_days: null }),
+        task({ id: 't-2', name: 'Murs', start_date: '2027-01-04', duration_days: 3 }),
+        task({ id: 't-3', name: 'Ancienne', duration_days: null, archive_reason: 'Avenant' }),
+      ],
+    })
+    const { user } = renderProject(
+      engineerUser(),
+      '',
+      route(() => current),
+    )
+    await user.click(await screen.findByRole('button', { name: 'Démarrer les travaux' }))
+    const dialog = within(await screen.findByRole('dialog'))
+    expect(dialog.getByText('Planning incomplet (1)')).toBeVisible()
+    expect(dialog.getByText(/Dalle · .*sans durée/)).toBeVisible()
+    expect(dialog.queryByText(/Ancienne/)).toBeNull()
+  })
+
+  it('propose un recalcul à la reprise, sans le lancer', async () => {
+    let current = project({ status: 'suspendu', can_manage: true })
+    let recalculated = 0
+    const { user } = renderProject(
+      engineerUser(),
+      '',
+      route(
+        () => current,
+        [
+          http.post('/api/v1/projects/p-1/transition', () => {
+            current = project({ status: 'en_cours', can_manage: true })
+            return HttpResponse.json(current)
+          }),
+          http.post('/api/v1/projects/p-1/planning/recalculate', () => {
+            recalculated += 1
+            return HttpResponse.json(current)
+          }),
+        ],
+      ),
+    )
+    await user.click(await screen.findByRole('button', { name: 'Reprendre les travaux' }))
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Confirmer' }))
+    const offer = within(
+      await screen.findByRole('dialog', { name: 'Travaux repris. Recalculer le planning ?' }),
+    )
+    expect(recalculated).toBe(0)
+    await user.click(offer.getByRole('button', { name: 'Garder les dates' }))
+    expect(recalculated).toBe(0)
   })
 
   it('montre le chemin critique, ou les durées manquantes', async () => {
@@ -749,7 +843,7 @@ describe('Dates et consultation du projet', () => {
         ],
       ),
     )
-    await user.click(await screen.findByRole('button', { name: 'Modifier les dates' }))
+    await user.click(await screen.findByRole('button', { name: 'Paramètres du projet' }))
     const dialog = await screen.findByRole('dialog')
     await user.clear(within(dialog).getByLabelText('Début des travaux'))
     await user.type(within(dialog).getByLabelText('Début des travaux'), '2027-01-11')
@@ -759,7 +853,7 @@ describe('Dates et consultation du projet', () => {
     ).toBeInTheDocument()
     expect(body).toEqual({})
     await user.selectOptions(within(dialog).getByLabelText('Planning existant'), 'shift')
-    expect(within(dialog).getByLabelText('Fin prévue')).toBeDisabled()
+    expect(within(dialog).getByLabelText('Fin prévisionnelle')).toBeDisabled()
     await user.click(within(dialog).getByRole('button', { name: 'Enregistrer' }))
     await waitFor(() => expect(body).toMatchObject({ start_date: '2027-01-11', planning_action: 'shift' }))
   })
@@ -784,7 +878,7 @@ describe('Dates et consultation du projet', () => {
       'href',
       '/projets/p-1/budget',
     )
-    expect(screen.queryByRole('button', { name: 'Modifier les dates' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Paramètres du projet' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Autres actions du projet' })).not.toBeInTheDocument()
     expect(screen.getAllByRole('link', { name: 'Devis accepté' }).length).toBeGreaterThan(0)
   })
@@ -842,7 +936,7 @@ describe('Suivi du chantier', () => {
     expect(await screen.findByText('Retard · Pluie')).toBeVisible()
     expect(screen.getByText('Écart -20 pts')).toBeVisible()
     expect(screen.getByRole('button', { name: 'Télécharger le rapport PDF' })).toBeEnabled()
-    expect(screen.queryByRole('button', { name: 'Relevé' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Mettre à jour l’avancement/ })).not.toBeInTheDocument()
     expect(screen.getByText('Charpente')).toBeVisible()
     await user.click(screen.getByLabelText('Retards et blocages uniquement'))
     expect(screen.queryByText('Charpente')).not.toBeInTheDocument()
@@ -870,7 +964,7 @@ describe('Suivi du chantier', () => {
         ],
       ),
     )
-    await user.click(await screen.findByRole('button', { name: 'Relevé' }))
+    await user.click(await screen.findByRole('button', { name: 'Mettre à jour l’avancement de Fondations' }))
     const dialog = within(await screen.findByRole('dialog'))
     await user.click(await dialog.findByLabelText(/Signaler un retard sans/))
     await user.type(dialog.getByLabelText('Motif du retard'), 'Pluie')

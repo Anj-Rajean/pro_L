@@ -1,4 +1,5 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { today } from '@/lib/format'
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 
@@ -604,11 +605,11 @@ describe('Espace de planification', () => {
           .map((l) => l.textContent),
       ).toEqual(labels)
     }
-    await user.click(screen.getByRole('button', { name: /En retard 1/ }))
+    await user.click(screen.getByRole('button', { name: /Échéances dépassées 1/ }))
     expect(router.state.location.search).toBe('?retard=1')
     expect(screen.getByRole('button', { name: 'Mur nord' })).toBeVisible()
     expect(screen.queryByRole('button', { name: 'Toiture' })).toBeNull()
-    await user.click(screen.getByRole('button', { name: /En retard 1/ }))
+    await user.click(screen.getByRole('button', { name: /Échéances dépassées 1/ }))
     await user.click(screen.getByRole('button', { name: /Bloquées 1/ }))
     expect(router.state.location.search).toBe('?statut=bloquee')
     await user.selectOptions(nav.getByRole('combobox'), '?statut=bloquee&vue=gantt')
@@ -621,7 +622,7 @@ describe('Espace de planification', () => {
     expect(screen.queryByRole('button', { name: 'Mur nord' })).not.toBeInTheDocument()
     await user.click(screen.getByRole('link', { name: 'Kanban' }))
     expect(router.state.location.search).toBe('?vue=kanban&q=toit')
-    expect(screen.getByText('1 sur 5 tâches')).toBeInTheDocument()
+    expect(screen.getByText('1 sur 4 tâches')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Réinitialiser' }))
     expect(router.state.location.search).toBe('?vue=kanban')
     expect(screen.getByRole('button', { name: /Mur nord/ })).toBeInTheDocument()
@@ -723,7 +724,7 @@ describe('Espace de planification', () => {
     ).toBeVisible()
   })
 
-  it('associe la marge locale à la tâche créée sans modifier le contrat API', async () => {
+  it('associe le repère personnel à la tâche créée sans modifier le contrat API', async () => {
     const created = task({ id: 'new-wall', name: 'Mur est' })
     const { user } = open('', site(), engineerUser(), [
       http.post('/api/v1/projects/p-1/tasks', async ({ request }) => {
@@ -734,33 +735,34 @@ describe('Espace de planification', () => {
     await user.click(await screen.findByRole('button', { name: 'Ajouter une tâche à Gros œuvre' }))
     const form = within(screen.getByRole('dialog'))
     await user.type(form.getByLabelText('Nom'), created.name)
-    await user.type(form.getByLabelText('Marge (jours ouvrés)'), '2.5')
+    await user.type(form.getByLabelText('Repère personnel (jours ouvrés)'), '2.5')
     await user.click(form.getByRole('button', { name: 'Enregistrer' }))
-    expect(await screen.findByRole('row', { name: /Mur est.*2,5 j.*Locale/ })).toBeVisible()
+    expect(await screen.findByRole('row', { name: /Mur est.*Repère · 2,5 j/ })).toBeVisible()
   })
 
-  it('préremplit la marge, valide la saisie locale et permet de rétablir le calcul', async () => {
+  it('garde la marge calculée visible à côté du repère personnel', async () => {
     const { user } = open()
     const edit = await screen.findByRole('button', { name: 'Actions de la tâche Mur nord' })
     await user.click(edit)
     await user.click(screen.getByRole('menuitem', { name: 'Modifier' }))
-    const margin = () => screen.getByLabelText('Marge (jours ouvrés)')
+    const margin = () => screen.getByLabelText('Repère personnel (jours ouvrés)')
     const save = () =>
       user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Enregistrer' }))
-    await waitFor(() => expect(margin()).toHaveValue(3))
+    expect(await screen.findByText(/Marge calculée : 3 j/)).toBeVisible()
+    expect(margin()).toHaveValue(null)
     fireEvent.change(margin(), { target: { value: '-1' } })
     await save()
     expect(await screen.findByText('La marge doit être positive ou nulle.')).toBeVisible()
     fireEvent.change(margin(), { target: { value: '0' } })
     await save()
-    expect(await screen.findByRole('row', { name: /Mur nord.*0 j.*Locale/ })).toBeVisible()
+    expect(await screen.findByRole('row', { name: /Mur nord.*3 j.*Repère · 0 j/ })).toBeVisible()
     await user.click(edit)
     await user.click(screen.getByRole('menuitem', { name: 'Modifier' }))
     expect(margin()).toHaveValue(0)
-    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Réinitialiser' }))
-    expect(margin()).toHaveValue(3)
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Retirer' }))
+    expect(margin()).toHaveValue(null)
     await save()
-    await waitFor(() => expect(screen.queryByText('Locale')).toBeNull())
+    await waitFor(() => expect(screen.queryByText(/^Repère ·/)).toBeNull())
   })
 
   it('ajuste le calendrier en cours sans proposer de nouvelle estimation ni de découpage', async () => {
@@ -822,8 +824,8 @@ describe('Espace de planification', () => {
     await user.click(screen.getByRole('button', { name: 'Actions de la tâche Dalle' }))
     expect(screen.getByRole('menuitem', { name: 'Modifier' })).toBeDisabled()
     await user.keyboard('{Escape}')
-    expect(screen.queryByRole('button', { name: 'Actualiser l’avancement de Enduit' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Actualiser l’avancement de Peinture' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Mettre à jour l’avancement de Enduit' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Mettre à jour l’avancement de Peinture' })).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Dalle' }))
     expect(screen.queryByRole('button', { name: 'Signaler un blocage' })).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Vérifier les travaux' }))
@@ -844,14 +846,14 @@ describe('Espace de planification', () => {
         ),
       ),
     ])
-    const update = await screen.findByRole('button', { name: 'Actualiser l’avancement de Élévation sud' })
-    expect(update).toHaveAttribute('title', "Mettre à jour l'avancement")
-    expect(screen.queryByRole('button', { name: 'Actualiser l’avancement de Murs' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Actualiser l’avancement de Gros œuvre' })).toBeNull()
+    const update = await screen.findByRole('button', { name: 'Mettre à jour l’avancement de Élévation sud' })
+    expect(update).toHaveAttribute('title', 'Mettre à jour l’avancement')
+    expect(screen.queryByRole('button', { name: 'Mettre à jour l’avancement de Murs' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Mettre à jour l’avancement de Gros œuvre' })).toBeNull()
     await user.click(update)
     const panel = within(screen.getByRole('dialog'))
     expect(panel.getByText('40 %')).toBeVisible()
-    expect(panel.getByText('Date du constat')).toBeVisible()
+    expect(panel.getByLabelText('Date du constat')).toHaveValue(today())
     expect(panel.getByLabelText('En %')).toHaveValue(40)
     fireEvent.change(panel.getByLabelText('En %'), { target: { value: '100' } })
     expect(panel.getByText('+60 points')).toBeVisible()
@@ -863,7 +865,7 @@ describe('Espace de planification', () => {
   it('prévisualise le relevé cumulé et conserve la saisie initiale en cas d’annulation', async () => {
     const data = site({ tasks: [task({ name: 'Dalle', target_quantity: 80, unit: 'm²', progress: 25 })] })
     const { user } = open('', data)
-    const update = await screen.findByRole('button', { name: 'Actualiser l’avancement de Dalle' })
+    const update = await screen.findByRole('button', { name: 'Mettre à jour l’avancement de Dalle' })
     await user.click(update)
     const panel = within(screen.getByRole('dialog'))
     await user.type(panel.getByLabelText(/Relevé cumulé/), '30')
@@ -915,8 +917,61 @@ describe('Espace de planification', () => {
     expect(within(dialog).getByLabelText('En %')).toHaveValue(100)
     await user.click(within(dialog).getByRole('button', { name: 'Annuler' }))
     dropOn(/^Bloquée/)
-    await user.click(screen.getByRole('button', { name: 'Signaler le blocage' }))
+    await user.click(screen.getByRole('button', { name: 'Signaler un blocage' }))
     expect(screen.getByText('Indiquez le motif du blocage.')).toBeInTheDocument()
+  })
+
+  it('Kanban : aucune valeur inventée vers « En cours », archives masquées par défaut', async () => {
+    const { user } = open(
+      '?vue=kanban',
+      site({
+        tasks: [
+          task({ id: 'dalle', name: 'Dalle' }),
+          task({ id: 'ancienne', name: 'Ancienne', archive_reason: 'Hors périmètre' }),
+        ],
+      }),
+    )
+    const card = await screen.findByRole('button', { name: /Dalle/ })
+    expect(screen.queryByRole('button', { name: /Ancienne/ })).toBeNull()
+    expect(screen.getByText('1 tâche')).toBeVisible()
+    fireEvent.dragStart(card, { dataTransfer: { setData: () => undefined, effectAllowed: '' } })
+    const column = screen.getByRole('region', { name: /^En cours/ })
+    fireEvent.dragOver(column)
+    fireEvent.drop(column)
+    const dialog = within(screen.getByRole('dialog', { name: /Avancement — Dalle/ }))
+    expect(dialog.getByLabelText('En %')).toHaveValue(null)
+    await user.click(dialog.getByRole('button', { name: 'Enregistrer' }))
+    expect(dialog.getByText('L’avancement doit être compris entre 0 et 100 %.')).toBeVisible()
+    await user.click(dialog.getByRole('button', { name: 'Annuler' }))
+    await user.click(screen.getByLabelText('Afficher les tâches archivées (1)'))
+    expect(screen.getByRole('button', { name: /Ancienne/ })).toBeVisible()
+  })
+
+  it('Gantt : référence, jours fériés, retard et critique se distinguent', async () => {
+    const { container } = open(
+      '?vue=gantt',
+      site({
+        actual_start_date: '2027-01-04',
+        holidays: ['2027-02-10'],
+        tasks: [
+          task({
+            id: 'dalle',
+            name: 'Dalle',
+            start_date: '2027-02-08',
+            end_date: '2027-02-12',
+            baseline_start: '2027-02-01',
+            baseline_end: '2027-02-05',
+            is_late: true,
+          }),
+        ],
+      }),
+    )
+    const bar = await screen.findByRole('button', { name: /Dalle, du/ })
+    expect(bar).toHaveClass('bg-danger-soft')
+    expect(container.querySelectorAll('[data-gantt="reference"]')).toHaveLength(1)
+    expect(container.querySelectorAll('[data-gantt="ferie"]')).toHaveLength(1)
+    expect(screen.getByText('Référence')).toBeVisible()
+    expect(screen.getByText('Échéance dépassée')).toBeVisible()
   })
 
   it('recalcul : confirmation, puis refus du serveur affiché', async () => {
@@ -1169,7 +1224,7 @@ describe('Espace de planification', () => {
     data.tasks = data.tasks.map((t) => (t.id === 'nord' ? { ...t, status: 'bloquee', is_late: true } : t))
     open('?q=Toiture', data)
     const summary = within(await screen.findByRole('row', { name: /Gros œuvre/ }))
-    expect(summary.getByText('Étape en retard de 3 j')).toBeVisible()
+    expect(summary.getByText('Écart sur la référence · +3 j')).toBeVisible()
     expect(summary.getByText('1 échéance dépassée')).toBeVisible()
     expect(summary.getByText('1 blocage')).toBeVisible()
     expect(summary.getByText('15 j')).toBeVisible()

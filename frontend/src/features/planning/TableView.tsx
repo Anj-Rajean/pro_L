@@ -278,7 +278,9 @@ export function TableView({ project, rows, onOpen, onAction, onDelay, criticalTa
                             {blocked} blocage{blocked > 1 ? 's' : ''}
                           </Badge>
                         )}
-                        {gap != null && gap > 0 && <Badge tone="danger">Étape en retard de {gap} j</Badge>}
+                        {gap != null && gap > 0 && (
+                          <Badge tone="danger">Écart sur la référence · +{gap} j</Badge>
+                        )}
                       </div>
                     </td>
                     <td data-start className={CELL}>
@@ -343,7 +345,7 @@ export function TableView({ project, rows, onOpen, onAction, onDelay, criticalTa
                               {manage && project.materials.some((m) => m.task_id === task.id) ? (
                                 <Badge>Matériaux</Badge>
                               ) : null}
-                              {row.isCritical ? <Badge tone="danger">Critique</Badge> : null}
+                              {row.isCritical ? <Badge tone="warning">Critique</Badge> : null}
                             </div>
                           </th>
                           {manage ? (
@@ -432,7 +434,7 @@ export function TableView({ project, rows, onOpen, onAction, onDelay, criticalTa
                             {row.end === null || (!task.has_children && !task.end_date)
                               ? '—'
                               : shortDay(row.end)}
-                            {task.is_late ? <span className="sr-only"> (en retard)</span> : null}
+                            {task.is_late ? <span className="sr-only"> (échéance dépassée)</span> : null}
                           </td>
                           <td data-duration className={cn(CELL, 'text-right tabular-nums')}>
                             {task.has_children || task.duration_days === null
@@ -442,21 +444,11 @@ export function TableView({ project, rows, onOpen, onAction, onDelay, criticalTa
                                 : `${formatNumber(task.duration_days)} j`}
                           </td>
                           <td className={cn(CELL, 'text-right tabular-nums')}>
-                            {floats[task.id] != null ? (
-                              <span
-                                title={
-                                  row.critical
-                                    ? `Marge calculée : ${formatNumber(row.critical.total_float)} j`
-                                    : 'Marge calculée indisponible'
-                                }
-                              >
-                                {formatNumber(floats[task.id])} j
-                                <span className="text-label-2 block text-xs">Locale</span>
+                            {row.critical ? `${formatNumber(row.critical.total_float)} j` : '—'}
+                            {floats[task.id] != null && (
+                              <span className="text-label-2 block text-xs">
+                                Repère · {formatNumber(floats[task.id])} j
                               </span>
-                            ) : row.critical ? (
-                              `${formatNumber(row.critical.total_float)} j`
-                            ) : (
-                              '—'
                             )}
                           </td>
                           <td className={cn(CELL, 'text-right font-medium tabular-nums')}>
@@ -485,11 +477,11 @@ export function TableView({ project, rows, onOpen, onAction, onDelay, criticalTa
                                       aria-hidden="true"
                                     />
                                   }
-                                  title="Mettre à jour l'avancement"
-                                  aria-label={`Actualiser l’avancement de ${task.name}`}
+                                  title="Mettre à jour l’avancement"
+                                  aria-label={`Mettre à jour l’avancement de ${task.name}`}
                                   onClick={() => onAction({ kind: 'progress', task })}
                                 >
-                                  Actualiser
+                                  Mettre à jour
                                 </Button>
                               )}
                             </div>

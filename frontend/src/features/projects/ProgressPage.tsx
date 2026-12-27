@@ -247,7 +247,8 @@ export function ProgressPage() {
                             <td className="max-w-sm min-w-40 py-3 text-left break-words">
                               <strong>{row.name}</strong>
                               <p className={row.late ? 'text-danger' : 'text-label-2'}>
-                                {row.late ? 'Échéance dépassée' : 'Fin de référence'} · {formatDate(row.end)}
+                                {row.late ? 'Fin de référence dépassée' : 'Fin de référence'} ·{' '}
+                                {formatDate(row.end)}
                               </p>
                               {row.delay && <p>Retard · {row.delay}</p>}
                               {row.blocked && <p>Blocage · {row.blocked}</p>}
@@ -269,9 +270,10 @@ export function ProgressPage() {
                                   <Button
                                     size="sm"
                                     variant="secondary"
+                                    aria-label={`Mettre à jour l’avancement de ${row.name}`}
                                     onClick={() => setDialog({ id: row.id, block: false })}
                                   >
-                                    Relevé
+                                    Mettre à jour
                                   </Button>
                                 )}
                                 {actions?.block && (
@@ -280,7 +282,7 @@ export function ProgressPage() {
                                     variant="plain"
                                     onClick={() => setDialog({ id: row.id, block: true })}
                                   >
-                                    {row.blocked ? 'Débloquer' : 'Bloquer'}
+                                    {row.blocked ? 'Lever le blocage' : 'Signaler un blocage'}
                                   </Button>
                                 )}
                                 <Link className="text-accent" to={journal + '?tache=' + row.id}>

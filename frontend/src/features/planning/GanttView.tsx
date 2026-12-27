@@ -10,7 +10,16 @@ import {
 import { cn } from '@/lib/cn'
 
 import { Segmented } from '@/components/ui/Segmented'
-import { firstOfMonth, monthLabel, shortDay, stepDay, weekday, type Row, type ViewProps } from './model'
+import {
+  dayOf,
+  firstOfMonth,
+  monthLabel,
+  shortDay,
+  stepDay,
+  weekday,
+  type Row,
+  type ViewProps,
+} from './model'
 import { useSchedule } from './useSchedule'
 
 const ROW = 44
@@ -58,8 +67,15 @@ export function GanttView({
   }
   const range = initial ? [...initial, ...rows] : rows
   const baseline = new Map(initial?.map((r) => [r.task.id, r]))
-  const starts = range.flatMap((r) => r.start ?? [])
-  const ends = range.flatMap((r) => r.end ?? [])
+  // Référence figée au démarrage : elle ne montre un écart qu'une fois les travaux commencés.
+  const reference = (row: Row) => {
+    const { baseline_start: from, baseline_end: to, has_children, archive_reason } = row.task
+    if (initial || !project.actual_start_date || has_children || archive_reason || !from || !to) return null
+    return { start: dayOf(from), end: dayOf(to) }
+  }
+  const references = rows.flatMap((r) => reference(r) ?? [])
+  const starts = [...range.flatMap((r) => r.start ?? []), ...references.map((r) => r.start)]
+  const ends = [...range.flatMap((r) => r.end ?? []), ...references.map((r) => r.end)]
   const planned = starts.length > 0
   const running = project.status === 'en_cours' || project.status === 'suspendu'
   const first = (planned ? Math.min(...starts, running ? today : Infinity) : today) - 3
@@ -79,6 +95,9 @@ export function GanttView({
 
   const days = Array.from({ length: count }, (_, i) => first + i)
   const months = days.filter((d, i) => i === 0 || firstOfMonth(d) === d)
+  const holidays = (project.holidays ?? [])
+    .map(dayOf)
+    .filter((d) => d >= first && d <= last && weekday(d) < 5)
   const ticks = px >= 24 ? days : px >= 8 ? days.filter((d) => weekday(d) === 0) : []
 
   const movable = (row: Row) =>
@@ -169,8 +188,23 @@ export function GanttView({
             {initial ? 'Proposé' : 'Tâche'}
           </li>
           <li className="flex items-center gap-1.5">
-            <span aria-hidden="true" className="bg-danger h-2.5 w-5 rounded-full" /> Critique
+            <span aria-hidden="true" className="bg-warning h-2.5 w-5 rounded-full" /> Critique
           </li>
+          {rows.some((r) => r.task.is_late) && (
+            <li className="flex items-center gap-1.5">
+              <span aria-hidden="true" className="bg-danger h-2.5 w-5 rounded-full" /> Échéance dépassée
+            </li>
+          )}
+          {references.length > 0 && (
+            <li className="flex items-center gap-1.5">
+              <span aria-hidden="true" className="bg-label-2 h-1 w-5 rounded-full" /> Référence
+            </li>
+          )}
+          {px >= 8 && holidays.length > 0 && (
+            <li className="flex items-center gap-1.5">
+              <span aria-hidden="true" className="bg-label-3/40 h-3 w-3" /> Jour férié
+            </li>
+          )}
           <li className="flex items-center gap-1.5">
             <span aria-hidden="true" className="bg-label size-2.5 rotate-45" /> Jalon
           </li>
@@ -243,6 +277,15 @@ export function GanttView({
                     style={{ left: x(d) }}
                   />
                 ))}
+            {px >= 8 &&
+              holidays.map((d) => (
+                <div
+                  key={d}
+                  data-gantt="ferie"
+                  className="bg-label-3/40 absolute inset-y-0"
+                  style={{ left: x(d), width: px }}
+                />
+              ))}
             {today >= first && today <= last ? (
               <div
                 data-gantt="jour"
@@ -271,7 +314,7 @@ export function GanttView({
                   d={l.path}
                   strokeWidth="1.25"
                   markerEnd="url(#gantt-fleche)"
-                  className={l.critical ? 'stroke-danger' : 'stroke-label-3'}
+                  className={l.critical ? 'stroke-warning' : 'stroke-label-3'}
                 />
               ))}
             </svg>
@@ -306,7 +349,7 @@ export function GanttView({
               }
               const { row } = line
               const { task } = row
-              const old = baseline.get(task.id)
+              const old = baseline.get(task.id) ?? reference(row)
               const active = drag?.id === task.id ? drag : null
               const move = active?.mode === 'move' ? active.days : 0
               const grow = active?.mode === 'resize' ? active.days : 0
@@ -316,10 +359,16 @@ export function GanttView({
               const label =
                 row.start === null || row.end === null
                   ? `${task.name}, à planifier`
-                  : `${task.name}, ${row.milestone ? `jalon le ${shortDay(row.start)}` : `du ${shortDay(row.start)} au ${shortDay(row.end)}`}, ${Math.round(task.progress)} %${row.isCritical ? ', critique' : ''}${task.is_late ? ', en retard' : ''}`
-              const tone = row.isCritical
-                ? { soft: 'bg-danger-soft border-danger', full: 'bg-danger' }
-                : { soft: 'bg-accent-soft border-accent', full: 'bg-accent' }
+                  : `${task.name}, ${row.milestone ? `jalon le ${shortDay(row.start)}` : `du ${shortDay(row.start)} au ${shortDay(row.end)}`}, ${Math.round(task.progress)} %${row.isCritical ? ', critique' : ''}${task.is_late ? ', échéance dépassée' : ''}`
+              const tone = task.is_late
+                ? {
+                    // En retard et critique : rouge, avec le contour du chemin critique.
+                    soft: cn('bg-danger-soft', row.isCritical ? 'border-warning border-2' : 'border-danger'),
+                    full: 'bg-danger',
+                  }
+                : row.isCritical
+                  ? { soft: 'bg-warning-soft border-warning', full: 'bg-warning' }
+                  : { soft: 'bg-accent-soft border-accent', full: 'bg-accent' }
               return (
                 <li key={line.key} data-gantt="ligne" className="flex" style={lineStyle(line.y)}>
                   <div
@@ -338,7 +387,7 @@ export function GanttView({
                   <div className="relative flex-1">
                     {old && old.start !== null && old.end !== null && (
                       <span
-                        data-gantt="initial"
+                        data-gantt={initial ? 'initial' : 'reference'}
                         className="bg-label-2 absolute bottom-0.5 h-1 rounded-full"
                         style={{ left: x(old.start), width: Math.max(6, (old.end - old.start + 1) * px) }}
                       />
@@ -376,7 +425,7 @@ export function GanttView({
                             : task.has_children
                               ? 'bg-label-3 h-2.5 rounded-full'
                               : cn('h-6 overflow-hidden rounded-md border', tone.soft),
-                          row.milestone && row.isCritical && 'bg-danger',
+                          row.milestone && (task.is_late ? 'bg-danger' : row.isCritical && 'bg-warning'),
                         )}
                         style={
                           row.milestone

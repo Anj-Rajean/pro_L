@@ -1,6 +1,7 @@
 import { Checkbox } from '@/components/ui/Checkbox'
 import { formatDate } from '@/lib/format'
 import type { Task } from '../business/types'
+import { dayOf, isoOf, stepDay } from '../planning/model'
 
 function ancestors(tasks: Task[], parent: string | null) {
   const ids = new Set<string>()
@@ -11,12 +12,25 @@ function ancestors(tasks: Task[], parent: string | null) {
   return ids
 }
 
-export function earliestStart(tasks: Task[], selected: Set<string>, parent: string | null) {
+/** Premier jour possible après les préalables. Le serveur écarte ensuite les jours fériés. */
+export function earliestStart(
+  tasks: Task[],
+  selected: Set<string>,
+  parent: string | null,
+  milestone: boolean,
+) {
   const inherited = ancestors(tasks, parent)
   const prerequisites = new Set(selected)
   for (const t of tasks) if (inherited.has(t.id)) for (const id of t.depends_on) prerequisites.add(id)
   return tasks
-    .flatMap((t) => (prerequisites.has(t.id) && t.end_date ? [t.end_date] : []))
+    .flatMap((t) => {
+      const parents = ancestors(tasks, t.parent_id)
+      const before = prerequisites.has(t.id) || [...prerequisites].some((id) => parents.has(id))
+      if (!before || t.has_children || t.archive_reason || !t.end_date) return []
+      // Un jalon partage le dernier jour ; une durée fractionnaire en libère la fin.
+      const shared = milestone || t.duration_days === 0 || (t.duration_days ?? 0) % 1 !== 0
+      return [shared ? t.end_date : isoOf(stepDay(dayOf(t.end_date), 1))]
+    })
     .sort()
     .at(-1)
 }
@@ -48,7 +62,7 @@ export function TaskLinks({
       <p className="text-footnote text-label-2">
         {task?.actual_start_date
           ? 'Seuls les travaux terminés au plus tard au début réel peuvent être ajoutés.'
-          : 'Sans préalable, les travaux peuvent se dérouler en parallèle. Sinon, le début suit la dernière fin prévue.'}
+          : 'Sans préalable, les travaux peuvent se dérouler en parallèle. Sinon, les travaux commencent le jour ouvré suivant la dernière fin prévue.'}
       </p>
       {options.length ? (
         <div className="grid max-h-60 gap-3 overflow-y-auto">

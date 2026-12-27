@@ -131,7 +131,7 @@ function StageDialog({
 
 export type PlanningAction =
   | { kind: 'task'; state: TaskDialogState }
-  | { kind: 'progress'; task: Task; value?: number }
+  | { kind: 'progress'; task: Task; value?: number | null }
   | { kind: 'block'; task: Task }
   | { kind: 'deps'; task: Task }
   | { kind: 'stage'; stage: Stage | null }

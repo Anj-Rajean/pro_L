@@ -87,8 +87,8 @@ export function TaskSheet({
           {task.priority !== 'normale' ? <StatusBadge map={PRIORITY} status={task.priority} /> : null}
           {task.validated_at ? <Badge>Travaux validés</Badge> : null}
           {task.archive_reason ? <Badge>Archivée · {task.archive_reason}</Badge> : null}
-          {row.isCritical ? <Badge tone="danger">Critique</Badge> : null}
-          {task.is_late ? <Badge tone="danger">En retard</Badge> : null}
+          {row.isCritical ? <Badge tone="warning">Critique</Badge> : null}
+          {task.is_late ? <Badge tone="danger">Échéance dépassée</Badge> : null}
           {row.milestone ? <Badge>Jalon</Badge> : null}
         </div>
         <div className="flex items-center gap-3">
@@ -114,12 +114,12 @@ export function TaskSheet({
           <Item label="Quantité constatée">
             {task.measured_quantity ?? 'À renseigner'} / {task.target_quantity ?? '—'} {task.unit}
           </Item>
-          <Item label="Début initial">{formatDate(task.baseline_start ?? null)}</Item>
-          <Item label="Fin initiale">{formatDate(task.baseline_end ?? null)}</Item>
+          <Item label="Début de référence">{formatDate(task.baseline_start ?? null)}</Item>
+          <Item label="Fin de référence">{formatDate(task.baseline_end ?? null)}</Item>
           <Item label="Début réel">{formatDate(task.actual_start_date)}</Item>
           <Item label="Fin réelle">{formatDate(task.actual_end_date)}</Item>
           <Item label="Effectif prévu">{task.planned_workers ?? '—'}</Item>
-          {floats[task.id] != null && <Item label="Marge locale">{days(floats[task.id])}</Item>}
+          {floats[task.id] != null && <Item label="Repère personnel">{days(floats[task.id])}</Item>}
           {critical ? (
             <>
               <Item label="Marge totale">{days(critical.total_float)}</Item>
@@ -220,11 +220,15 @@ export function TaskSheet({
             className={!manage && !actions.block ? 'col-span-2' : undefined}
             onClick={() => onAction({ kind: 'progress', task })}
           >
-            {track ? (task.progress >= 100 ? 'Vérifier les travaux' : 'Saisir l’avancement') : 'Historique'}
+            {track
+              ? task.progress >= 100
+                ? 'Vérifier les travaux'
+                : 'Mettre à jour l’avancement'
+              : 'Historique'}
           </Button>
           {actions.block ? (
             <Button variant="secondary" onClick={() => onAction({ kind: 'block', task })}>
-              {task.status === 'bloquee' ? 'Débloquer' : 'Signaler un blocage'}
+              {task.status === 'bloquee' ? 'Lever le blocage' : 'Signaler un blocage'}
             </Button>
           ) : null}
           {manage ? (

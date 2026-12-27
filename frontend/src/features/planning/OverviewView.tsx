@@ -28,7 +28,7 @@ function TaskList({ rows, empty, onOpen }: { rows: Row[]; empty: string } & Pick
                 </span>
               </span>
               <span className="flex gap-2">
-                {row.isCritical ? <Badge tone="danger">Critique</Badge> : null}
+                {row.isCritical ? <Badge tone="warning">Critique</Badge> : null}
                 <StatusBadge map={TASK_STATUS} status={row.task.status} />
               </span>
             </button>
@@ -123,8 +123,8 @@ export function OverviewView({ project, rows, today, onOpen }: ViewProps) {
           ))}
         </ul>
       </SettingsSection>
-      <SettingsSection title={`En retard (${late.length})`}>
-        <TaskList rows={late} empty="Aucune tâche en retard." onOpen={onOpen} />
+      <SettingsSection title={`Échéances dépassées (${late.length})`}>
+        <TaskList rows={late} empty="Aucune échéance dépassée." onOpen={onOpen} />
       </SettingsSection>
       <SettingsSection title={`Bloquées (${blocked.length})`}>
         <TaskList rows={blocked} empty="Aucune tâche bloquée." onOpen={onOpen} />
@@ -139,7 +139,7 @@ export function OverviewView({ project, rows, today, onOpen }: ViewProps) {
         <SettingsSection
           padded
           title="Écarts sur les dates de fin"
-          description="En jours calendaires. Fin réelle, ou aujourd’hui pour une tâche en retard."
+          description="En jours calendaires. Fin réelle, ou aujourd’hui si l’échéance est dépassée."
           className="lg:col-span-2"
         >
           <div className="overflow-x-auto">

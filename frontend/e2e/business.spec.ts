@@ -248,7 +248,7 @@ test('parcours complet : simulation, demande, étude, devis, projet, réception,
   await expect(taskRow.locator('[data-duration]')).toHaveText('3 j')
   await engineer.getByRole('button', { name: 'Fondations', exact: true }).click()
   await expect(engineer.getByRole('dialog').getByRole('button', { name: 'Historique' })).toBeVisible()
-  await expect(engineer.getByRole('button', { name: 'Saisir l’avancement' })).toHaveCount(0)
+  await expect(engineer.getByRole('button', { name: 'Mettre à jour l’avancement' })).toHaveCount(0)
 
   // 8. Démarrage, avancement borné, achèvement.
   await engineer.goto(projectPath)
@@ -257,7 +257,7 @@ test('parcours complet : simulation, demande, étude, devis, projet, réception,
   await expect(engineer.getByText('Statut du projet mis à jour.')).toBeVisible()
   await engineer.goto(`${projectPath}/planning?vue=tableau`)
   await engineer.getByRole('button', { name: 'Fondations', exact: true }).click()
-  await engineer.getByRole('button', { name: 'Saisir l’avancement' }).click()
+  await engineer.getByRole('dialog').getByRole('button', { name: 'Mettre à jour l’avancement' }).click()
   const progress = engineer.getByRole('dialog')
   await progress.getByLabel('En %').fill('100')
   await progress.getByLabel('J’ai contrôlé et validé ces travaux').check()

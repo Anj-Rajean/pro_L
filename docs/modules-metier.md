@@ -78,7 +78,7 @@ Le Ridge entraînable de l'administration est conservé pour l'évaluation des c
 
 ### Consommations réelles et dépassements
 
-Dans l'onglet « Matériaux », l'ingénieur renseigne la quantité prévue, la quantité utilisée cumulée et le prix unitaire. La saisie remplace le cumul ; elle n'ajoute pas une nouvelle sortie de stock. Par exemple, après 20 sacs puis 15 sacs utilisés, saisir 35 sacs consommés.
+Dans **Ressources → Matériaux**, l'ingénieur renseigne la quantité prévue, la quantité utilisée cumulée et le prix unitaire. La saisie remplace le cumul ; elle n'ajoute pas une nouvelle sortie de stock. Par exemple, après 20 sacs puis 15 sacs utilisés, saisir 35 sacs consommés.
 
 - Quantité utilisée supérieure à la quantité prévue : signalement sur la ligne et filtre des dépassements.
 - Coût prévu = quantité prévue × prix unitaire ; coût utilisé = quantité utilisée × ce même prix.
@@ -202,7 +202,7 @@ Ces lignes couvrent 65 opérations ; trois autres sont décrites dans l'espace d
 | `/simulations`, `/simulations/:id`, `/simulations/comparer` | Liste filtrée ; détail en cinq onglets, résumé imprimable ; comparaison de trois simulations au plus | `simulations.run` |
 | `/demandes`, `/demandes/nouvelle`, `/demandes/:id`, `/demandes/:id/modifier` | Liste par statut, formulaire (pré-rempli depuis une simulation), détail en onglets : résumé (et affectation), caractéristiques, visite, étude, devis, historique | Client, ingénieur ou supervision |
 | `/devis`, `/devis/:id` | Liste par statut ; éditeur de lignes avec catalogue et total en direct ; prestations par lot, réponse du client, écarts entre versions, échanges ; PDF | Client ou ingénieur |
-| `/projets`, `/projets/:id` et ses onglets `planning`, `budget`, `materiaux`, `photos`, `documents`, `historique`, `reception` | Liste par statut ; en-tête commun avec les transitions ; vue d'ensemble avec réglages et propositions de planning pour l'ingénieur | Client, ingénieur ou supervision |
+| `/projets`, `/projets/:id` et ses pages `historique`, `planning`, `suivi`, `photos`, `materiaux`, `ouvriers`, `budget`, `documents`, `reception`, réparties en six rubriques | Liste par statut ; en-tête commun avec les transitions ; vue d'ensemble avec réglages et propositions de planning pour l'ingénieur | Client, ingénieur ou supervision |
 | `/admin/estimation` | Référentiel, chantiers de référence (CSV), entraînement et activation des modèles | `catalog.manage` |
 | `/admin/prestations` | Catalogue des prestations | `catalog.manage` |
 
@@ -231,9 +231,22 @@ Les règles d'affichage (parcours, décisions attendues, prochaines dates) sont 
 
 À l'application d'une proposition, chaque durée est convertie en jours ouvrés (5 sur 7, un jour au minimum). Les dates suivent le même calendrier que le chemin critique (week-ends et jours fériés exclus) : les deux affichent donc les mêmes dates.
 
+## Rubriques d'un projet
+
+| Rubrique | Pages |
+| --- | --- |
+| Vue générale | Résumé, Journal |
+| Planning | Planning |
+| Suivi | Avancement, Photos |
+| Ressources (masquée au client) | Matériaux, Main-d’œuvre |
+| Finances (masquée au client) | Finances |
+| Documents | Pièces du dossier, Réception |
+
+Chaque page garde son adresse. **Mettre à jour l’avancement** ouvre directement la saisie depuis toutes les pages : l’ingénieur choisit la tâche, puis renseigne le constat. Les compteurs de la vue générale et du planning ouvrent la liste filtrée correspondante et ne comptent que les tâches élémentaires non archivées.
+
 ## Espace de planification
 
-Dans **Projet → Travaux** (`/projets/:id/planning`), les vues se répartissent en trois groupes. Sur mobile, le sélecteur **Vue** reprend ces groupes. Changer de vue conserve les filtres dans l’adresse.
+Dans **Projet → Planning** (`/projets/:id/planning`), les vues se répartissent en trois groupes. Sur mobile, le sélecteur **Vue** reprend ces groupes. Changer de vue conserve les filtres dans l’adresse.
 
 | Groupe | Vues |
 | --- | --- |
@@ -243,7 +256,7 @@ Dans **Projet → Travaux** (`/projets/:id/planning`), les vues se répartissent
 
 La vue **Estimations IA** regroupe les estimations des tâches et étapes et les propositions globales. Elle est réservée à l’ingénieur responsable et aux utilisateurs disposant de `projects.read_all`. Les propositions à examiner restent visibles dans le planning.
 
-Le résumé permet de filtrer les tâches **En retard** ou **Bloquées**. **Outils** réunit l’optimisation et le recalcul des dates selon les droits de l’utilisateur. **Exporter**, près du compteur de résultats, tient compte des filtres pour le CSV. Dans cette rubrique, les paramètres du projet sont dans le menu **⋯** de l’en-tête et le devis accepté dans **Détails du projet et raccourcis**.
+Le résumé permet de filtrer les **Échéances dépassées** et les tâches **Bloquées**. Une échéance est dépassée quand la fin prévue actuelle d’une tâche inachevée est passée. L’**écart sur la référence** compare le planning à celui figé au démarrage. **Outils** réunit l’optimisation et le recalcul des dates selon les droits de l’utilisateur. **Exporter**, près du compteur de résultats, tient compte des filtres pour le CSV. Dans cette rubrique, les paramètres du projet sont dans le menu **⋯** de l’en-tête et le devis accepté dans **Détails du projet et raccourcis**.
 
 Dans le tableau, le **+** d’une étape ajoute une tâche principale. Le **+** d’une tâche ajoute une sous-tâche dans la même étape. Le formulaire reprend automatiquement le rattachement choisi. Pour le modifier ensuite, ouvrir la tâche puis **Modifier → Déplacer la tâche**.
 
@@ -260,18 +273,27 @@ Le formulaire transmet `start_date` et `duration_days` pour prévisualiser le d�
 - Le formulaire d’étape demande uniquement son nom. Le glisser-déposer change l’ordre d’affichage sans déplacer les tâches dans le temps. Les dépendances sont définies entre les tâches.
 - Les étapes reprennent les dates extrêmes des tâches non archivées sans sous-tâches. Leur durée couvre les jours ouvrés de cette période, bornes incluses. Les travaux parallèles ne sont comptés qu’une fois. Une étape vide reste sans dates. Si une date manque, le tableau indique « Planning incomplet » et masque la durée et l’écart.
 - L’avancement de chaque étape est pondéré par les durées prévues positives de ses tâches élémentaires. Les jalons n’ont aucun poids. Le suivi global conserve sa pondération de référence des travaux. La comparaison IA d’une étape reste indicative.
-- L’écart de fin compare la dernière fin prévue à la dernière fin de référence des mêmes tâches, en jours ouvrés. La première période complète enregistrée pour une tâche sert de référence. Les alertes de blocage, de retard signalé et de dépassement d’échéance restent distinctes. Une tâche en retard peut conserver assez de marge pour ne pas retarder son étape.
+- L’écart de fin compare la dernière fin prévue à la dernière fin de référence des mêmes tâches, en jours ouvrés. Avant le démarrage, la durée et les dates de référence suivent ensemble le planning. Elles sont figées au démarrage des travaux. Une tâche ajoutée ensuite prend pour référence sa première période complète. Les alertes de blocage, de retard signalé et de dépassement d’échéance restent distinctes. Une tâche en retard peut conserver assez de marge pour ne pas retarder son étape.
 - La duplication d’une étape reprend ses tâches actives, leur hiérarchie et leurs dépendances internes. La copie reste à planifier et ne reprend aucun relevé. La suppression exige confirmation et reste interdite en présence d’historique ou de liens à préserver.
 - Une révision du calendrier compare les dates prévues avant et après modification. Une tâche commencée conserve son début. Sa fin peut être révisée à partir d’aujourd’hui. Les dates des tâches bloquées ou terminées sont verrouillées et celles des groupes dépendent des sous-tâches.
-- Si une tâche finit plus tard, ses successeurs non commencés sont décalés uniquement si leur début précède la nouvelle fin. Un conflit avec un successeur déjà commencé ou bloqué annule toute la modification. Les branches indépendantes conservent leurs dates. Un raccourcissement laisse la marge disponible jusqu’au prochain recalcul explicite.
-- **Statut** : il découle de l'avancement. Déposer une carte du Kanban ouvre la saisie correspondante.
-- **Dates réelles** : première saisie au-dessus de 0 % et passage à 100 %, d'après l'historique.
-- **Marge libre** : retard possible sans décaler la tâche suivante. **Marge totale** : sans décaler la fin du projet.
+- Si une tâche finit plus tard, ses successeurs non commencés sont décalés uniquement s’ils ne commencent pas après la nouvelle fin. Une tâche commence au plus tôt le jour ouvré suivant la fin de son préalable, comme dans le recalcul et le chemin critique. Un jalon peut partager ce dernier jour et une durée fractionnaire en libère le reste. Un conflit avec un successeur déjà commencé ou bloqué annule toute la modification. Les branches indépendantes conservent leurs dates. Un raccourcissement laisse la marge disponible jusqu’au prochain recalcul explicite.
+- **Échéance contractuelle** : date promise au client, fixée par le devis accepté puis par les avenants acceptés. Le planning ne la modifie jamais.
+- **Fin prévisionnelle** : dernière fin des tâches actives quand elles sont toutes datées. Sur un planning incomplet, elle peut seulement être repoussée. L’écart avec l’échéance contractuelle est donné en jours calendaires et un dépassement est signalé.
+- **Tâches archivées** : exclues du chemin critique, du recalcul, de la fin prévisionnelle, des regroupements et des jalons.
+- **Chemin critique** : après le démarrage, une tâche commencée ou bloquée garde ses dates et rien d’inachevé n’est placé avant aujourd’hui. Une tâche achevée n’est plus critique.
+- **Changement de fin prévisionnelle** : inscrit au journal avec l’ancienne et la nouvelle date, et annoncé au client dans l’application. Une annonce non lue est mise à jour au lieu d’être répétée.
+- **Date du constat** : modifiable dans le passé, jamais dans le futur, ni avant le début des travaux ou le dernier relevé. Le journal garde aussi la date de saisie.
+- **Alertes du client** : arrêts de travaux et retards signalés avec leur motif, puis dépassements d’échéance. Les contrôles techniques du planning restent réservés à l’ingénieur.
+- **Démarrage et reprise** : le démarrage liste les tâches au planning incomplet. Après une suspension, le recalcul des dates est proposé et reste à confirmer.
+- **Gantt** : orange pour le chemin critique, rouge pour une échéance dépassée, barre grise pour la référence figée au démarrage. Les week-ends et les jours fériés sont grisés.
+- **Statut** : il découle de l'avancement. Déposer une carte du Kanban ouvre la saisie correspondante, sans valeur proposée vers « En cours ». Les tâches archivées y sont masquées par défaut.
+- **Dates réelles** : date du constat de la première saisie au-dessus de 0 % et du passage à 100 %, d'après l'historique.
+- **Marge libre** : retard possible sans décaler la tâche suivante. **Marge totale** : sans décaler la fin du projet. Toutes deux sont calculées ; le **repère personnel** de l’ingénieur est une note distincte qui ne modifie aucun calcul.
 - **Priorité** : faible, normale, élevée ou urgente. Elle départage les solutions de durée et de pic identiques dans le mode durée.
 
 ### Optimiser le planning sous contraintes
 
-Dans **Projet → Travaux → Outils → Optimiser le planning**, l’ingénieur responsable doté de
+Dans **Projet → Planning → Outils → Optimiser le planning**, l’ingénieur responsable doté de
 `tasks.update` peut simuler plusieurs hypothèses. Le bouton **Reprendre les paramètres**
 permet de réexaminer un scénario après une absence ou une saisie d’avancement.
 Les anciennes dates apparaissent sous les propositions du Gantt. La comparaison reste
@@ -310,7 +332,7 @@ Le recalcul CPM classique reste indépendant.
   Le mode ressources inverse cet ordre. Le coût additionne matériaux et main-d’œuvre
   chiffrés, frais par jour ouvré et mobilisation par personne au pic. Les quantités et
   tarifs enregistrés restent fixes. Sans frais variables, le mode coût est indisponible.
-  Le retard est exprimé en jours calendaires par rapport à la fin prévue initiale.
+  Le retard est exprimé en jours calendaires par rapport à l’échéance contractuelle, à défaut à la fin de référence.
 - **Limites**. Le calcul accepte 500 tâches actives sur vingt ans et cinq secondes de
   recherche CP-SAT. Une solution réalisable sans preuve d’optimalité est signalée.
   Les erreurs `planning_infeasible` et `planning_timeout` distinguent une incompatibilité
@@ -367,7 +389,7 @@ place stable à l’action principale ; Jakob conserve liste, fil d’Ariane et 
 
 ### Suivi et journal du chantier
 
-Dans **Projet → Suivi**, choisir une date pour consulter les travaux en fin de journée à Madagascar. La courbe et le rapport PDF comparent le dernier relevé de chaque tâche au temps ouvré écoulé sur son calendrier de référence. L’écart est le réalisé moins le prévu, en points. Une valeur négative indique un retard sur la prévision. Le dépassement d’échéance est affiché séparément.
+Dans **Projet → Suivi**, choisir une date pour consulter les travaux en fin de journée à Madagascar. La courbe et le rapport PDF comparent le dernier relevé de chaque tâche au temps ouvré écoulé sur son calendrier de référence. L’écart est le réalisé moins le prévu, en points. Une valeur négative indique un retard sur la prévision. Le dépassement de la fin de référence est affiché séparément.
 
 Le périmètre est celui des travaux actuels, sans tâches mères ni tâches archivées. Les totaux sont pondérés par les durées de référence positives. Une tâche sans durée reste visible individuellement. Si une tâche pondérée manque de dates, la prévision globale et l’écart sont indisponibles. Les rapports passés reconstituent les relevés avec le périmètre actuel. Ils ne figent pas les versions successives du projet.
 

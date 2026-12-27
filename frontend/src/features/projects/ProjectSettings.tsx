@@ -58,6 +58,9 @@ export function ProjectSettings({
     method: 'PUT',
     body,
   }))
+  // Un planning entièrement daté fixe la fin prévisionnelle.
+  const leaves = project.tasks.filter((t) => !t.archive_reason && !t.has_children)
+  const computed = leaves.length > 0 && leaves.every((t) => t.end_date)
   const submit = handleSubmit(async (v) => {
     setGeneral(null)
     if (changed && dated > 0 && !v.planning_action) {
@@ -97,10 +100,16 @@ export function ProjectSettings({
           {...register('start_date')}
         />
         <Input
-          label="Fin prévue"
+          label="Fin prévisionnelle"
           type="date"
-          disabled={changed && action === 'shift'}
-          hint={changed && action === 'shift' ? 'Reprise de la fin des tâches décalées.' : undefined}
+          disabled={computed || (changed && action === 'shift')}
+          hint={
+            changed && action === 'shift'
+              ? 'Reprise de la fin des tâches décalées.'
+              : computed
+                ? 'Calculée d’après la dernière tâche du planning.'
+                : undefined
+          }
           error={formState.errors.planned_end_date?.message}
           {...register('planned_end_date')}
         />
