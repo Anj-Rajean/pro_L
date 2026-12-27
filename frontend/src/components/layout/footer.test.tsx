@@ -14,6 +14,9 @@ describe('Pied de page', () => {
   it('visiteur : produit, ressources, informations légales et contact', async () => {
     renderPage(<Footer />)
     const links = within(await footer())
+    const logo = links.getByRole('link', { name: 'IOLTY — accueil' })
+    expect(logo.querySelector('img')).toHaveAttribute('src', '/brand/logo-clair.svg')
+    expect(logo.querySelector('source')).toHaveAttribute('srcset', '/brand/logo-sombre.svg')
     for (const [name, href] of [
       ['Simulation', '/simulation'],
       ['Fonctionnalités', '/#fonctionnalites'],
@@ -51,10 +54,12 @@ describe('Pied de page', () => {
 })
 
 describe('Logo', () => {
-  it('le menu n’affiche que le casque', async () => {
+  it('le menu affiche uniquement le symbole IOLTY dans les deux thèmes', async () => {
     renderAs(clientUser(), '/espace', '/espace', <AppShell />)
     const banner = await screen.findByRole('banner')
     const brand = within(banner).getByRole('link', { name: 'IOLTY — accueil' })
-    expect(brand.querySelectorAll('svg')).toHaveLength(1)
+    expect(brand.querySelectorAll('img')).toHaveLength(1)
+    expect(brand.querySelector('img')).toHaveAttribute('src', '/brand/icone-clair.svg')
+    expect(brand.querySelector('source')).toHaveAttribute('srcset', '/brand/icone-sombre.svg')
   })
 })

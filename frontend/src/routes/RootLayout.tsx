@@ -1,8 +1,8 @@
 import { Suspense, useEffect, useState } from 'react'
 import { Outlet, ScrollRestoration } from 'react-router'
 
+import { BrandMark } from '@/components/layout/Brand'
 import { AppLoadingBar } from '@/components/ui/AppLoadingBar'
-import { PageSkeleton } from '@/components/ui/Skeleton'
 
 function LoadingFallback({ onLoadingChange }: { onLoadingChange: (loading: boolean) => void }) {
   useEffect(() => {
@@ -11,8 +11,8 @@ function LoadingFallback({ onLoadingChange }: { onLoadingChange: (loading: boole
   }, [onLoadingChange])
 
   return (
-    <div className="mx-auto max-w-3xl p-10">
-      <PageSkeleton />
+    <div className="grid min-h-dvh place-items-center" role="status" aria-label="Chargement">
+      <BrandMark variant="loading" className="size-16" />
     </div>
   )
 }

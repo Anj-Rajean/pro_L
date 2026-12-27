@@ -43,7 +43,7 @@ export function AccessLayout({
       </aside>
       <div className="flex min-h-dvh min-w-0 flex-col">
         <header className="flex flex-wrap items-center justify-between gap-x-3 px-5 py-4 sm:px-10 lg:py-7">
-          <Brand className="atelier-brand text-accent [&>svg:first-child]:h-6" />
+          <Brand intro />
           <div className="text-footnote text-label-2 flex items-center gap-1.5 [&>a]:inline-flex [&>a]:min-h-11 [&>a]:items-center">
             {switchAccount}
           </div>

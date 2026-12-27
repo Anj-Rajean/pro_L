@@ -36,7 +36,7 @@ function Workspace() {
   return (
     <>
       <div className="border-separator bg-surface flex items-center gap-4 border-b px-4 py-2.5">
-        <BrandMark className="text-label h-4 w-auto shrink-0" />
+        <BrandMark className="size-5 shrink-0" />
         <Tabs id="demo" label="Pages de la démonstration" value={page} options={PAGES} onChange={setPage} />
       </div>
       <div className="p-4 sm:p-8">
