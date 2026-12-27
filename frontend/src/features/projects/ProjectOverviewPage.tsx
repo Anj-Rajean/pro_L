@@ -115,7 +115,11 @@ export function ProjectOverviewPage() {
             to={base + '/planning'}
           />
           {project.can_manage && (
-            <ProjectMetric label="Affectations" value={project.labor?.length ?? 0} to={base + '/ouvriers'} />
+            <ProjectMetric
+              label="Tâches bloquées"
+              value={project.tasks.filter((t) => t.status === 'bloquee' && !t.archive_reason).length}
+              to={base + '/suivi'}
+            />
           )}
           <ProjectMetric
             label="Réserves à vérifier"

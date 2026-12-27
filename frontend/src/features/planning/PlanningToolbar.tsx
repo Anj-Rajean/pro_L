@@ -1,5 +1,5 @@
-import { Search } from 'lucide-react'
-import { useId, useState } from 'react'
+import { ListFilter, Search } from 'lucide-react'
+import { useId, useState, type ReactNode } from 'react'
 
 import { Button } from '@/components/ui/Button'
 import { Checkbox } from '@/components/ui/Checkbox'
@@ -19,6 +19,7 @@ export function PlanningToolbar({
   total,
   onChange,
   onReset,
+  exportMenu,
 }: {
   stages: Stage[]
   params: URLSearchParams
@@ -26,6 +27,7 @@ export function PlanningToolbar({
   total: number
   onChange: (key: string, value: string) => void
   onReset: () => void
+  exportMenu?: ReactNode
 }) {
   const panelId = useId()
   const active = FILTER_KEYS.filter((key) => key !== 'q' && params.get(key)).length
@@ -33,7 +35,7 @@ export function PlanningToolbar({
   const value = (key: string) => params.get(key) ?? ''
   return (
     <div className="flex flex-col gap-3 print:hidden">
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:flex sm:flex-wrap">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 sm:flex sm:flex-wrap">
         <div className="relative min-w-0 flex-1 sm:max-w-xs">
           <Search
             aria-hidden="true"
@@ -52,7 +54,9 @@ export function PlanningToolbar({
           />
         </div>
         <Button
-          variant="secondary"
+          size="sm"
+          icon={<ListFilter className="size-4" aria-hidden="true" />}
+          variant={active ? 'primary' : 'secondary'}
           aria-expanded={open}
           aria-controls={open ? panelId : undefined}
           className="rounded-full!"
@@ -60,12 +64,16 @@ export function PlanningToolbar({
         >
           {active ? `Filtres (${active})` : 'Filtres'}
         </Button>
+        {exportMenu && <div className="sm:order-last">{exportMenu}</div>}
         {active || value('q') ? (
-          <Button variant="plain" onClick={onReset}>
+          <Button size="sm" variant="plain" onClick={onReset}>
             Réinitialiser
           </Button>
         ) : null}
-        <p role="status" className="text-footnote text-label-2 ml-auto tabular-nums max-sm:col-start-2">
+        <p
+          role="status"
+          className="text-footnote text-label-2 ml-auto tabular-nums max-sm:col-span-2 max-sm:col-start-2"
+        >
           {shown !== total && `${shown} sur `}
           {total} {total > 1 ? 'tâches' : 'tâche'}
         </p>

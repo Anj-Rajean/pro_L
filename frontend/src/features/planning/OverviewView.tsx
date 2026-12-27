@@ -43,9 +43,19 @@ function TaskList({ rows, empty, onOpen }: { rows: Row[]; empty: string } & Pick
 }
 
 /** Deux repères sur la même échelle : avancement réel (barre) et attendu à ce jour (trait). */
-function Comparison({ label, rows, today }: { label: string; rows: Row[]; today: number }) {
-  const real = actualProgress(rows)
-  const expected = expectedProgress(rows, today)
+function Comparison({
+  label,
+  rows,
+  today,
+  stage = false,
+}: {
+  label: string
+  rows: Row[]
+  today: number
+  stage?: boolean
+}) {
+  const real = actualProgress(rows, stage)
+  const expected = expectedProgress(rows, today, stage)
   if (real === null || expected === null)
     return (
       <li className="text-body flex justify-between gap-3">
@@ -87,20 +97,29 @@ export function OverviewView({ project, rows, today, onOpen }: ViewProps) {
   const milestones = rows.filter((r) => r.milestone).sort(byStart)
   const compared = leaves.filter((r) => endGap(r, today) !== null)
   const stages = project.stages
-    .map((stage) => ({ stage, rows: leaves.filter((r) => r.stage.id === stage.id) }))
+    .map((stage) => ({
+      stage,
+      rows: rows.filter((r) => r.stage.id === stage.id && !r.task.has_children && !r.task.archive_reason),
+    }))
     .filter((s) => s.rows.length)
   return (
     <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
       <SettingsSection
         padded
         title="Prévu et réalisé"
-        description="Barre : avancement réel. Trait : avancement attendu aujourd’hui. Pondérés par la durée de référence des travaux."
+        description="Le trait indique le temps écoulé au début du jour sur le calendrier actuel. L’onglet Suivi compare le réalisé à la fin de journée du planning de référence."
         className="lg:col-span-2"
       >
         <ul className="flex flex-col gap-4">
           <Comparison label="Ensemble" rows={leaves} today={today} />
           {stages.map(({ stage, rows: own }) => (
-            <Comparison key={stage.id} label={`${stage.position}. ${stage.name}`} rows={own} today={today} />
+            <Comparison
+              stage
+              key={stage.id}
+              label={`${stage.position}. ${stage.name}`}
+              rows={own}
+              today={today}
+            />
           ))}
         </ul>
       </SettingsSection>

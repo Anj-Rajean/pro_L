@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { useFieldArray, useForm } from 'react-hook-form'
+import { useFieldArray, useForm, useWatch } from 'react-hook-form'
 
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
@@ -16,6 +16,7 @@ import { formatAr } from '../business/labels'
 import { useApiMutation } from '../business/queries'
 import type { ProjectDetail } from '../business/types'
 import { useProjectAction } from '../projects/useProjectAction'
+import { optimizationDefaults } from './optimizationDefaults'
 import { GanttView } from './GanttView'
 import { buildRows, dayOf } from './model'
 
@@ -24,7 +25,7 @@ const objectives = {
   resources: 'Pic d’effectif minimal',
   cost: 'Coût minimal',
 }
-interface Options {
+export interface Options {
   objective: keyof typeof objectives
   capacity: number | null
   deadline: string | null
@@ -43,7 +44,7 @@ interface Metrics {
   finish: string | null
   incomplete: boolean
 }
-interface Scenario {
+export interface Scenario {
   id: string
   created_at: string
   applied_at: string | null
@@ -75,6 +76,7 @@ type Fields = Pick<Options, 'objective' | 'shortages' | 'incidents'> & {
   daily_cost: string
   mobilization_cost: string
   tasks: { locked: boolean; delay: string }[]
+  enforceDeadline: boolean
   alternatives: string
 }
 
@@ -82,50 +84,36 @@ function Configuration({
   project,
   busy,
   onRun,
-  initial,
-  delay,
+  source,
+  history,
 }: {
   project: ProjectDetail
-  delay: boolean
-  initial: Options | undefined
+  source: Scenario | undefined
+  history: Scenario[]
   busy: boolean
   onRun: (options: Options, capacities: number[]) => void
 }) {
-  const tasks = project.tasks.filter((t) => !t.archive_reason)
-  const leaves = tasks.filter(
-    (t) => !tasks.some((c) => c.parent_id === t.id) && t.progress < 100 && t.status !== 'terminee',
-  )
-  const incident = { task_id: leaves[0]?.id ?? '', material_id: null, available_on: today(), reason: '' }
+  const [defaults] = useState(() => optimizationDefaults(project, history, source, today()))
+  const { tasks, movable: leaves, capacityHint, values, incidentFor, blocked, previous } = defaults
   const {
     register,
     control,
     handleSubmit,
     formState: { errors },
     setError,
+    setValue,
   } = useForm<Fields>({
-    defaultValues: initial
-      ? {
-          objective: initial.objective,
-          capacity: String(initial.capacity ?? project.workforce_capacity ?? ''),
-          deadline: initial.deadline ?? '',
-          daily_cost: String(initial.daily_cost),
-          mobilization_cost: String(initial.mobilization_cost),
-          incidents: [
-            ...initial.incidents.filter((a) => leaves.some((t) => t.id === a.task_id)),
-            ...(delay ? [incident] : []),
-          ],
-          shortages: initial.shortages,
-          tasks: tasks.map((t) => ({
-            locked: initial.locked.includes(t.id) && !!t.start_date && !!t.end_date,
-            delay: String(initial.delays[t.id] ?? ''),
-          })),
-        }
-      : {
-          capacity: String(project.workforce_capacity ?? ''),
-          incidents: delay ? [incident] : [],
-          shortages: [],
-        },
+    defaultValues: values,
   })
+  const selectedIncidents = useWatch({ control, name: 'incidents' })
+  const enforceDeadline = useWatch({ control, name: 'enforceDeadline' })
+  const objective = useWatch({ control, name: 'objective' })
+  const currentCapacity = useWatch({ control, name: 'capacity' })
+  const alternatives = [
+    ...new Set(history.map((s) => s.parameters.capacity).filter((n) => n && n !== Number(currentCapacity))),
+  ]
+    .slice(0, 4)
+    .join(', ')
   const incidents = useFieldArray({ control, name: 'incidents' })
   const shortages = useFieldArray({ control, name: 'shortages' })
   const submit = handleSubmit((values) => {
@@ -143,7 +131,7 @@ function Configuration({
     onRun(
       {
         objective: values.objective,
-        deadline: values.deadline || null,
+        deadline: values.enforceDeadline ? values.deadline || null : null,
         capacity: Number(values.capacity) || null,
         daily_cost,
         mobilization_cost,
@@ -161,6 +149,26 @@ function Configuration({
   })
   return (
     <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-4">
+      <div className="bg-surface-2 text-footnote rounded-xl p-3">
+        <strong>Planning du chantier</strong>
+        <p>
+          Du {formatDate(project.start_date)} au {formatDate(project.planned_end_date)} · {project.progress} %
+          réalisés · {leaves.length} tâches à planifier
+        </p>
+        <p>Durées, dépendances, effectifs par tâche et avancement sont repris du projet.</p>
+        {previous?.applied_at && !source && (
+          <p>Contraintes et frais du scénario appliqué le {formatDateTime(previous.applied_at)}.</p>
+        )}
+        {previous && !previous.applied_at && !source && (
+          <p>
+            Hypothèses de la simulation du {formatDateTime(previous.created_at)}. Vérifiez les contraintes
+            avant de simuler.
+          </p>
+        )}
+        {blocked.length > 0 && (
+          <p>Dates figées jusqu’au déblocage dans Suivi · {blocked.map((t) => t.name).join(', ')}</p>
+        )}
+      </div>
       <div className="grid gap-3 sm:grid-cols-3">
         <Select
           label="Objectif"
@@ -169,30 +177,55 @@ function Configuration({
         />
         <Input
           label="Effectif maximal"
+          hint={capacityHint}
           type="number"
           min={1}
           max={10000}
           required
           {...register('capacity')}
         />
-        <Input label="Fin impérative" type="date" {...register('deadline')} />
-        <Input
-          label="Frais par jour ouvré (Ar)"
-          type="number"
-          min={0}
-          max={1e9}
-          placeholder="0"
-          {...register('daily_cost')}
-        />
-        <Input
-          label="Mobilisation par personne au pic (Ar)"
-          type="number"
-          min={0}
-          max={1e9}
-          placeholder="0"
-          {...register('mobilization_cost')}
-        />
+        <div>
+          <Input
+            label="Fin impérative"
+            type="date"
+            required={enforceDeadline}
+            {...register('deadline', {
+              onChange: (e: React.ChangeEvent<HTMLInputElement>) =>
+                setValue('enforceDeadline', !!e.target.value),
+            })}
+          />
+          <label className="text-footnote mt-2 flex items-center gap-2">
+            <input type="checkbox" {...register('enforceDeadline')} />
+            Imposer cette date de fin
+          </label>
+        </div>
       </div>
+      <details
+        className="border-separator rounded-control border p-3"
+        open={objective === 'cost' || !!values.daily_cost || !!values.mobilization_cost}
+      >
+        <summary className="cursor-pointer font-semibold">
+          Frais de chantier {objective === 'cost' ? '' : '(facultatif)'}
+        </summary>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          <Input
+            label="Frais par jour ouvré (Ar)"
+            type="number"
+            min={0}
+            max={1e9}
+            placeholder="0"
+            {...register('daily_cost')}
+          />
+          <Input
+            label="Mobilisation par personne au pic (Ar)"
+            type="number"
+            min={0}
+            max={1e9}
+            placeholder="0"
+            {...register('mobilization_cost')}
+          />
+        </div>
+      </details>
       <p className="text-label-2 text-footnote">
         Les durées validées sont arrondies au jour ouvré supérieur. Le calendrier exclut les week-ends et les
         jours fériés connus. Les tâches terminées, validées ou bloquées restent figées.
@@ -200,22 +233,44 @@ function Configuration({
       <Input
         label="Autres effectifs à comparer (facultatif)"
         placeholder="8, 10, 12"
+        below={
+          alternatives ? (
+            <Button variant="plain" size="sm" onClick={() => setValue('alternatives', alternatives)}>
+              Reprendre les effectifs déjà simulés ({alternatives})
+            </Button>
+          ) : null
+        }
         {...register('alternatives')}
       />
       <section className="border-separator rounded-control border p-3">
-        <h3 className="font-semibold">Retards et disponibilité des matériaux</h3>
+        <h3 className="font-semibold">Retards et dates de reprise</h3>
+        {values.incidents.some((i) => leaves.some((t) => t.id === i.task_id && t.active_delay)) && (
+          <p className="text-footnote text-label-2">
+            Retards ouverts repris du suivi. Vérifiez les dates de reprise proposées et complétez les dates
+            manquantes.
+          </p>
+        )}
         {incidents.fields.map((field, i) => (
           <div key={field.id} className="my-3 grid gap-3 sm:grid-cols-2">
             <Select
               label="Tâche concernée"
               required
               options={leaves.map((t) => ({ value: t.id, label: t.name }))}
-              {...register(`incidents.${i}.task_id`)}
+              {...register(`incidents.${i}.task_id`, {
+                onChange: (e: React.ChangeEvent<HTMLSelectElement>) => {
+                  const next = incidentFor(leaves.find((t) => t.id === e.target.value))
+                  setValue(`incidents.${i}.material_id`, next.material_id)
+                  setValue(`incidents.${i}.reason`, next.reason)
+                  setValue(`incidents.${i}.available_on`, next.available_on)
+                },
+              })}
             />
             <Select
               label="Matériau indisponible"
               placeholder="Autre retard"
-              options={project.materials.map((m) => ({ value: m.id, label: m.name }))}
+              options={project.materials
+                .filter((m) => !m.task_id || m.task_id === selectedIncidents[i]?.task_id)
+                .map((m) => ({ value: m.id, label: m.name }))}
               {...register(`incidents.${i}.material_id`)}
             />
             <Input
@@ -224,13 +279,23 @@ function Configuration({
               label="Reprise possible le"
               {...register(`incidents.${i}.available_on`)}
             />
-            <Input required maxLength={300} label="Motif" {...register(`incidents.${i}.reason`)} />
+            <Input required maxLength={1000} label="Motif" {...register(`incidents.${i}.reason`)} />
             <Button variant="plain" onClick={() => incidents.remove(i)}>
               Retirer le retard
             </Button>
           </div>
         ))}
-        <Button variant="plain" disabled={!leaves.length} onClick={() => incidents.append(incident)}>
+        <Button
+          variant="plain"
+          disabled={!leaves.length}
+          onClick={() =>
+            incidents.append(
+              incidentFor(
+                leaves.find((t) => !selectedIncidents.some((i) => i.task_id === t.id)) ?? leaves[0],
+              ),
+            )
+          }
+        >
           Ajouter un retard
         </Button>
       </section>
@@ -324,6 +389,21 @@ function Comparison({ project, scenario }: { project: ProjectDetail; scenario: S
         : t
     }),
   }
+  const stageDates = original.stages.flatMap((stage) => {
+    const range = (plan: ProjectDetail) => {
+      const leaves = plan.tasks.filter((t) => t.stage_id === stage.id && !t.has_children && !t.archive_reason)
+      if (!leaves.length || leaves.some((t) => !t.start_date || !t.end_date)) return 'Dates incomplètes'
+      const first = leaves.map((t) => t.start_date).sort()[0]
+      const last = leaves
+        .map((t) => t.end_date)
+        .sort()
+        .at(-1)
+      return `${formatDate(first)} – ${formatDate(last)}`
+    }
+    const current = range(original),
+      next = range(proposed)
+    return current === next ? [] : [{ stage, current, next }]
+  })
   const rows = buildRows(proposed, []).map((r) => ({ ...r, isCritical: !!byId.get(r.task.id)?.critical }))
   const [focus, setFocus] = useState('')
   const metrics = [
@@ -410,6 +490,18 @@ function Comparison({ project, scenario }: { project: ProjectDetail; scenario: S
           {byId.get(focus)?.name} · {byId.get(focus)?.reason}
         </Alert>
       )}
+      {stageDates.length > 0 && (
+        <section>
+          <h3 className="font-semibold">Dates des étapes modifiées</h3>
+          <ul>
+            {stageDates.map(({ stage, current, next }) => (
+              <li key={stage.id} className="py-1">
+                <strong>{stage.name}</strong> · {current} → {next}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <ul className="divide-separator max-h-64 divide-y overflow-auto">
         {changes.map((c) => (
           <li key={c.id} className="py-2">
@@ -424,15 +516,7 @@ function Comparison({ project, scenario }: { project: ProjectDetail; scenario: S
   )
 }
 
-export function OptimizationDialog({
-  project,
-  onClose,
-  delay,
-}: {
-  delay: boolean
-  project: ProjectDetail
-  onClose: () => void
-}) {
+export function OptimizationDialog({ project, onClose }: { project: ProjectDetail; onClose: () => void }) {
   const path = `/projects/${project.id}/planning/scenarios`
   const key = ['planning-scenarios', project.id]
   const history = useQuery({ queryKey: key, queryFn: () => api<Scenario[]>(path) })
@@ -467,7 +551,6 @@ export function OptimizationDialog({
   const { notify } = useToast()
   const scenario =
     history.data?.find((s) => s.id === selected) ?? (run.data?.id === selected ? run.data : undefined)
-  const latest = history.data?.find((s) => s.applied_at)
   const title = project.can_manage ? 'Optimiser le planning' : 'Historique des scénarios'
   return (
     <>
@@ -552,14 +635,14 @@ export function OptimizationDialog({
             <div hidden={!!scenario}>
               {source && (
                 <p className="text-footnote text-label-2 mb-3">
-                  Paramètres du {formatDateTime(source.created_at)} repris pour les tâches et ouvriers encore
-                  présents. Vérifiez les contraintes avant de relancer.
+                  Paramètres du {formatDateTime(source.created_at)} repris pour les tâches encore actives.
+                  Vérifiez les contraintes avant de relancer.
                 </p>
               )}
               <Configuration
-                key={source?.id ?? latest?.id ?? 'new'}
-                delay={delay && !source}
-                initial={source?.parameters ?? latest?.parameters}
+                key={source?.id ?? 'new'}
+                source={source}
+                history={history.data ?? []}
                 project={project}
                 busy={running}
                 onRun={(body, capacities) => void compare(body, capacities)}

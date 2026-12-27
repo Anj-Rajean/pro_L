@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import uuid
+from datetime import date
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -15,8 +16,6 @@ from app.projects.models import ProgressUpdate, Task, TaskPhoto
 from app.projects.schemas import ProjectEventOut
 from app.projects.service import get_visible
 from app.users.models import User
-
-MAX_ENTRIES = 300
 
 _TRANSITIONS = {
     "project.estimate_applied": "Prévisions IA appliquées",
@@ -31,6 +30,8 @@ _TRANSITIONS = {
 
 
 def _progress_title(entry: ProgressUpdate, task: Task) -> str:
+    if entry.delay is not None:
+        return f"{'Retard signalé' if entry.delay else 'Retard résolu'} · {task.name}"
     if entry.progress >= 100 > entry.previous_progress:
         return f"Tâche terminée : {task.name}"
     if entry.status == "bloquee" and entry.previous_status != "bloquee":
@@ -71,6 +72,7 @@ def project_history(db: Session, auth: AuthContext, project_id: uuid.UUID) -> li
         events.append(
             ProjectEventOut(
                 id=str(log.id),
+                task_id=log.details.get("task_id") if revision else None,
                 kind="planning" if revision else "projet",
                 title=log.details["title"] if revision else _TRANSITIONS[log.action],
                 detail=log.details.get("changes" if revision else "note"),
@@ -99,10 +101,9 @@ def project_history(db: Session, auth: AuthContext, project_id: uuid.UUID) -> li
         .outerjoin(User, User.id == ProgressUpdate.author_id)
         .where(Task.project_id == project.id)
         .order_by(ProgressUpdate.created_at.desc())
-        .limit(MAX_ENTRIES)
     ):
         change = (
-            f"{entry.previous_progress:.0f} % → {entry.progress:.0f} %"
+            f"{float(entry.previous_progress):g} % → {float(entry.progress):g} %".replace(".", ",")
             if entry.previous_progress != entry.progress
             else None
         )
@@ -110,14 +111,29 @@ def project_history(db: Session, auth: AuthContext, project_id: uuid.UUID) -> li
             ProjectEventOut(
                 id=str(entry.id),
                 kind="avancement",
+                task_id=task.id,
+                incident=entry.delay is not None
+                or "bloquee" in (entry.previous_status, entry.status),
                 title=_progress_title(entry, task),
-                detail=" · ".join(t for t in (change, entry.observation) if t) or None,
+                detail=" · ".join(
+                    t
+                    for t in (
+                        change,
+                        entry.observation,
+                        f"Reprise possible le {entry.available_on:%d/%m/%Y}"
+                        if entry.available_on
+                        else None,
+                    )
+                    if t
+                )
+                or None,
                 author_name=user.full_name if user else None,
                 created_at=entry.created_at,
             )
         )
     # Une ligne par tâche et par jour : un envoi de dix photos n'occupe pas tout l'historique.
-    batches: dict[tuple[uuid.UUID, object], tuple[TaskPhoto, Task, User | None, int]] = {}
+    batches: dict[tuple[uuid.UUID, date], tuple[TaskPhoto, Task, User | None, int]] = {}
+    pictures: dict[tuple[uuid.UUID, date], list[uuid.UUID]] = {}
     for photo, task, uploader in db.execute(
         select(TaskPhoto, Task, User)
         .join(Task, Task.id == TaskPhoto.task_id)
@@ -126,13 +142,16 @@ def project_history(db: Session, auth: AuthContext, project_id: uuid.UUID) -> li
         .order_by(TaskPhoto.created_at)
     ):
         key = (task.id, photo.created_at.astimezone(clock.MADAGASCAR).date())
+        pictures.setdefault(key, []).append(photo.id)
         count = batches[key][3] if key in batches else 0
         batches[key] = (photo, task, uploader, count + 1)
-    for photo, task, sender, count in batches.values():
+    for key, (photo, task, sender, count) in batches.items():
         events.append(
             ProjectEventOut(
                 id=str(photo.id),
                 kind="photo",
+                task_id=task.id,
+                photo_ids=pictures[key],
                 title="Photographie ajoutée" if count == 1 else f"{count} photographies ajoutées",
                 detail=task.name,
                 author_name=sender.full_name if sender else None,

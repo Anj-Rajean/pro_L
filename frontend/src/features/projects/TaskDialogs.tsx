@@ -93,16 +93,31 @@ export type TaskDialogState =
 
 type TaskDates = { start_date: string; end_date: string }
 
+function DateComparison({ task, start, end }: { task: Task; start: string; end: string | null | undefined }) {
+  return (
+    <div className="text-footnote bg-surface-2 col-span-full rounded-xl p-3">
+      <p>
+        Avant modification · {formatDate(task.start_date)} → {formatDate(task.end_date)}
+      </p>
+      <p className="text-label font-medium">
+        Après modification · {formatDate(start)} → {formatDate(end)}
+      </p>
+    </div>
+  )
+}
+
 export function EndDatePreview({
   projectId,
   start,
   duration,
   existing,
+  compare,
 }: {
   projectId: string
   start: string
   duration: number
   existing?: Task
+  compare?: { task: Task; fixedStart?: string | undefined } | undefined
 }) {
   const preview = useQuery({
     queryKey: ['task-dates', projectId, start, duration],
@@ -126,6 +141,13 @@ export function EndDatePreview({
     <div role="status" className="text-footnote text-label-2 col-span-full flex gap-2">
       <CalendarCheck2 aria-hidden="true" className="text-accent mt-px size-4 shrink-0" />
       <div className="grid gap-1">
+        {compare && !preview.isFetching && !preview.isError && (
+          <DateComparison
+            task={compare.task}
+            start={compare.fixedStart ?? dates?.start_date ?? start}
+            end={dates?.end_date}
+          />
+        )}
         <p className="text-label font-medium">
           Fin prévue ·{' '}
           {dates?.end_date
@@ -167,7 +189,14 @@ export function TaskFormDialog({
   const [finish, setFinish] = useState(task?.end_date ?? '')
   const [remaining, setRemaining] = useState('')
   const parent = state.mode === 'create' ? (state.parent?.id ?? null) : state.task.parent_id
-  const initialStart = earliestStart(project.tasks, selected, parent) ?? project.start_date ?? ''
+  const firstPossible = (links: Set<string>, parentId: string | null) => {
+    const earliest = earliestStart(project.tasks, links, parentId)
+    return project.start_date && (!earliest || earliest < project.start_date) ? project.start_date : earliest
+  }
+  const initialStart = firstPossible(selected, parent) ?? ''
+  const blocked = task?.status === 'bloquee'
+  const started = !!task && (task.progress > 0 || !!task.actual_start_date)
+  const lockedStart = blocked || (started && !!task.start_date)
   const [importing, setImporting] = useState(false)
   const { register, control, handleSubmit, setError, setValue, formState } = useForm<TaskForm>({
     resolver: zodResolver(taskSchema),
@@ -252,7 +281,7 @@ export function TaskFormDialog({
     taskCheck.enabled ? undefined : taskCheck.reason,
   )
   const parentId = useWatch({ control, name: 'parent_id' }) || null
-  const minimum = earliestStart(project.tasks, selected, parentId)
+  const minimum = firstPossible(selected, parentId)
   const linksChanged =
     selected.size !== (task?.depends_on.length ?? 0) ||
     [...selected].some((id) => !task?.depends_on.includes(id))
@@ -283,6 +312,16 @@ export function TaskFormDialog({
       })
       return
     }
+    if (
+      changedDates &&
+      minimum &&
+      v.start_date &&
+      v.start_date < minimum &&
+      task?.start_date !== v.start_date
+    )
+      return setError('start_date', { message: 'Début possible dès le ' + formatDate(minimum) + '.' })
+    if (mode === 'finish' && started && finish && finish < today())
+      return setGeneral('La fin prévue doit être aujourd’hui ou plus tard.')
     if (mode !== 'duration' && !v.start_date)
       return setError('start_date', { message: 'Indiquez un début prévu.' })
     if (mode === 'finish' && (!finish || finish < v.start_date))
@@ -341,7 +380,12 @@ export function TaskFormDialog({
           return await estimate.finish(updated)
         }
       }
-      notify(task ? 'Tâche modifiée.' : 'Tâche ajoutée.')
+      const saved = task && updated.tasks.find((t) => t.id === task.id)
+      if (task && saved && (task.start_date !== saved.start_date || task.end_date !== saved.end_date)) {
+        notify(
+          `Avant · ${formatDate(task.start_date)} → ${formatDate(task.end_date)}. Après · ${formatDate(saved.start_date)} → ${formatDate(saved.end_date)}.`,
+        )
+      } else notify(task ? 'Tâche modifiée.' : 'Tâche ajoutée.')
       await estimate.finish(updated)
     } catch (error) {
       setGeneral(
@@ -465,8 +509,8 @@ export function TaskFormDialog({
                 selected={selected}
                 onChange={(next) => {
                   setSelected(next)
-                  const limit = earliestStart(project.tasks, next, parentId)
-                  if (!task?.has_children && (!task?.actual_start_date || (limit && start < limit))) {
+                  const limit = firstPossible(next, parentId)
+                  if (!task?.has_children && !lockedStart) {
                     const first = limit ?? project.start_date ?? ''
                     if (!start || start === (minimum ?? initialStart) || (limit && start < limit))
                       setValue('start_date', first, { shouldDirty: true })
@@ -478,6 +522,7 @@ export function TaskFormDialog({
           {!task?.has_children && (
             <Select
               label="Calcul du calendrier"
+              disabled={blocked}
               value={mode}
               onChange={(e) => {
                 setMode(e.target.value)
@@ -492,7 +537,12 @@ export function TaskFormDialog({
               ]}
             />
           )}
-          {minimum && (
+          {blocked ? (
+            <p>Levez le blocage pour modifier les dates.</p>
+          ) : (
+            lockedStart && !task.has_children && <p>Le début est conservé car les travaux ont commencé.</p>
+          )}
+          {minimum && !lockedStart && (
             <p className="text-footnote text-label-2">Début possible dès le {formatDate(minimum)}.</p>
           )}
           <div className="grid gap-x-4 gap-y-5 @min-[25rem]:grid-cols-2">
@@ -504,6 +554,7 @@ export function TaskFormDialog({
               <>
                 <Input
                   label="Début"
+                  readOnly={lockedStart}
                   type="date"
                   min={minimum ?? '2000-01-01'}
                   max="2100-12-31"
@@ -516,7 +567,7 @@ export function TaskFormDialog({
                     label="Fin prévue"
                     {...suggestion('finish_date')}
                     type="date"
-                    min={start || '2000-01-01'}
+                    min={started && start < today() ? today() : start || '2000-01-01'}
                     max="2100-12-31"
                     value={finish}
                     onChange={(e) => setFinish(e.target.value)}
@@ -536,6 +587,7 @@ export function TaskFormDialog({
                   <Input
                     key="duration"
                     label="Durée (jours ouvrés)"
+                    readOnly={blocked}
                     {...suggestion('duration_days')}
                     type="number"
                     min={0}
@@ -546,8 +598,14 @@ export function TaskFormDialog({
                     {...register('duration_days', { valueAsNumber: true })}
                   />
                 )}
+                {mode === 'finish' && task && <DateComparison task={task} start={start} end={finish} />}
                 {mode !== 'finish' && (
                   <EndDatePreview
+                    compare={
+                      task && (changedDates || mode === 'remaining')
+                        ? { task, fixedStart: mode === 'remaining' ? start : undefined }
+                        : undefined
+                    }
                     projectId={project.id}
                     start={mode === 'remaining' && start < today() ? today() : start}
                     duration={mode === 'remaining' ? (remaining ? Number(remaining) : Number.NaN) : duration}
@@ -701,6 +759,8 @@ export function ProgressDialog({
 }) {
   const { notify } = useToast()
   const history = useTaskHistory(task.id)
+  const delayed = history.data?.find((entry) => entry.delay != null)?.delay === true
+  const [toggleDelay, setToggleDelay] = useState(false)
   const [value, setValue] = useState(String(initial ?? task.progress))
   const [observation, setObservation] = useState('')
   const [quantity, setQuantity] = useState('')
@@ -732,6 +792,10 @@ export function ProgressDialog({
       setError('L’avancement doit être compris entre 0 et 100 %.')
       return
     }
+    if (toggleDelay && !finished && !observation.trim()) {
+      setError('Précisez le motif du retard ou sa résolution.')
+      return
+    }
     if (!measured && progress === task.progress && !observation.trim() && !(validated && finished)) {
       setError(
         finished
@@ -745,6 +809,7 @@ export function ProgressDialog({
         ...(measured
           ? { measured_quantity: Number(quantity), verified, source: source.trim() || null }
           : { progress }),
+        ...(toggleDelay && !finished ? { delay: !delayed } : {}),
         ...(validated && finished ? { validated: true } : {}),
         observation: observation.trim() || null,
       })
@@ -870,8 +935,24 @@ export function ProgressDialog({
                 onChange={(e) => setValidated(e.target.checked)}
               />
             ) : null}
+            {!finished && history.data && (
+              <Checkbox
+                label={
+                  delayed ? 'Marquer le retard comme résolu' : 'Signaler un retard sans bloquer les travaux'
+                }
+                checked={toggleDelay}
+                onChange={(e) => setToggleDelay(e.target.checked)}
+              />
+            )}
+            {finished && delayed && <p>La fin des travaux clôturera le retard signalé.</p>}
             <Textarea
-              label="Observation"
+              label={
+                toggleDelay && !finished
+                  ? delayed
+                    ? 'Résolution du retard'
+                    : 'Motif du retard'
+                  : 'Observation'
+              }
               rows={2}
               maxLength={1000}
               value={observation}
@@ -903,6 +984,8 @@ export function ProgressDialog({
                       {h.verified ? 'Mesure vérifiée' : 'Mesure à vérifier'}
                     </p>
                   ) : null}
+                  {h.delay != null && <p>{h.delay ? 'Retard signalé' : 'Retard résolu'}</p>}
+                  {h.available_on && <p>Reprise possible le {formatDate(h.available_on)}</p>}
                   {h.validated ? <p>Travaux contrôlés et validés</p> : null}
                   {h.observation ? <p className="text-body text-label-2">{h.observation}</p> : null}
                   <p className="text-footnote text-label-3">
@@ -1033,7 +1116,7 @@ export function BlockDialog({
       }
     >
       <Textarea
-        label={blocked ? 'Observation (facultatif)' : 'Motif du blocage'}
+        label={blocked ? 'Résolution du blocage (facultatif)' : 'Motif du blocage'}
         required={!blocked}
         rows={3}
         maxLength={1000}

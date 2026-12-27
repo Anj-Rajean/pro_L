@@ -21,16 +21,14 @@ export function useDraftEstimate(
   draft: Draft,
   onClose: () => void,
   blockedReason?: string | null,
-  onAcceptDuration?: (duration: number) => void,
 ) {
   const { writable } = useEstimateAccess(project)
   const { notify } = useToast()
   const qc = useQueryClient()
   const reasonId = useId()
   const [expandedKey, setExpandedKey] = useState<string | null>(null)
-  const [preview, setPreview] = useState<{ key: string; body: Calculation; duration?: number } | null>(null)
+  const [preview, setPreview] = useState<{ key: string; body: Calculation } | null>(null)
   const [review, setReview] = useState<{ project: ProjectDetail; estimate: ProjectEstimate } | null>(null)
-  const [accepted, setAccepted] = useState(false)
   const [calculating, setCalculating] = useState(false)
   const [saving, setSaving] = useState(false)
   const blocked = blockedReason?.trim() || undefined
@@ -38,13 +36,12 @@ export function useDraftEstimate(
   const key = JSON.stringify(draft)
   const expanded = expandedKey === key && !blocked && available
   if (expandedKey && !expanded) {
-    setAccepted(false)
     setExpandedKey(null)
     setCalculating(false)
   }
   const handlePreview = useCallback(
-    (value: Calculation | null, duration?: number) => {
-      setPreview(value ? { key, body: value, duration } : null)
+    (value: Calculation | null) => {
+      setPreview(value ? { key, body: value } : null)
     },
     [key],
   )
@@ -79,17 +76,12 @@ export function useDraftEstimate(
   }
   const stage = draft.kind === 'stage'
   const dismiss = () => {
-    setAccepted(false)
     setExpandedKey(null)
     setCalculating(false)
     setPreview(null)
   }
   const toggle = () => {
     if (blocked) return
-    if (accepted) {
-      setAccepted(false)
-      return
-    }
     if (expanded) dismiss()
     else setExpandedKey(key)
   }
@@ -98,7 +90,7 @@ export function useDraftEstimate(
       <button
         type="button"
         aria-label="IA · durée"
-        aria-expanded={expanded && !accepted}
+        aria-expanded={expanded}
         aria-describedby={blocked ? reasonId : undefined}
         title={blocked ?? 'Estimer la durée de l’étape'}
         disabled={!!blocked}
@@ -109,7 +101,7 @@ export function useDraftEstimate(
       </button>
     ) : null
   const panel =
-    available && (!stage || blocked || (expanded && !accepted)) ? (
+    available && (!stage || blocked || expanded) ? (
       <section
         className={stage ? 'text-footnote' : 'border-separator mt-5 border-t pt-4'}
         aria-label="Estimation IA"
@@ -151,27 +143,6 @@ export function useDraftEstimate(
               onPreview={handlePreview}
               onClose={onClose}
             />
-            {stage && body && preview?.duration != null && (
-              <div className="flex gap-4 font-medium">
-                {preview.duration > 0 && preview.duration <= 1000 && (
-                  <button
-                    type="button"
-                    className="text-accent py-2"
-                    onClick={() => {
-                      if (preview.duration != null) {
-                        onAcceptDuration?.(preview.duration)
-                        setAccepted(true)
-                      }
-                    }}
-                  >
-                    Accepter
-                  </button>
-                )}
-                <button type="button" className="text-label-2 py-2" onClick={dismiss}>
-                  Ignorer
-                </button>
-              </div>
-            )}
           </div>
         )}
       </section>

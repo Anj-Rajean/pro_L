@@ -91,7 +91,13 @@ describe('Éditeur de devis (ingénieur)', () => {
     await user.type(qty, '0')
     await user.click(screen.getByRole('button', { name: 'Enregistrer le brouillon' }))
     expect(await screen.findByText('Quantité positive.')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Retirer la ligne 1' }))
+    await user.click(screen.getByRole('button', { name: 'Actions de la ligne 1' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Retirer la ligne' }))
+    expect(screen.getByLabelText('Quantité')).toBeInTheDocument()
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Supprimer la prestation' }),
+    )
+    expect(screen.queryByLabelText('Quantité')).toBeNull()
     expect(screen.getByText('Total : 0 Ar', { exact: false })).toBeInTheDocument()
   })
 })
@@ -196,6 +202,7 @@ describe('Export PDF', () => {
         HttpResponse.json({ error: { code: 'not_found', message: 'Devis introuvable.' } }, { status: 404 }),
       ),
     ])
+    await user.click(await screen.findByRole('button', { name: 'Documents' }))
     const pdf = await screen.findByRole('button', { name: 'Télécharger le PDF' })
     // Un brouillon s'exporte (pour relecture) mais ne s'imprime pas depuis la page.
     expect(screen.queryByRole('button', { name: 'Imprimer' })).not.toBeInTheDocument()
@@ -431,4 +438,54 @@ it('demande une confirmation pour accepter un avenant et actualise le total', as
   expect(await screen.findByText(/Total avec avenants acceptés · 4 450 000/)).toBeVisible()
   expect(body).toEqual({ amendment_id: 'a-1', decision: 'accepter' })
   expect(screen.getByText('Devis initial · 4 300 000 Ar TTC')).toBeVisible()
+})
+
+describe('Priorités des devis', () => {
+  it('place les révisions en tête et trie les montants avec les avenants', async () => {
+    const rows = [
+      quote({ id: 'a', reference: 'DEV-A', status: 'accepte', total: 100, revised_total_ttc: 400 }),
+      quote({ id: 'b', reference: 'DEV-B', status: 'brouillon', review_state: 'pret', total: 300 }),
+      quote({ id: 'c', reference: 'DEV-C', status: 'revision_demandee', total: 200 }),
+    ]
+    const { user } = renderAs(engineerUser(), '/devis?page=3', '/devis', <QuotesPage />, [
+      http.get('/api/v1/quotes', () => HttpResponse.json(rows)),
+    ])
+    const table = within(await screen.findByRole('table', { name: 'Devis' }))
+    const order = () => table.getAllByRole('link').map((link) => link.textContent)
+    expect(order()).toEqual(['DEV-C', 'DEV-B', 'DEV-A'])
+    await user.selectOptions(screen.getByLabelText('Trier les devis'), 'montant')
+    expect(order()).toEqual(['DEV-A', 'DEV-B', 'DEV-C'])
+    await user.selectOptions(screen.getByLabelText('Statut du devis'), 'prets')
+    expect(order()).toEqual(['DEV-B'])
+    await user.click(screen.getByRole('button', { name: 'Réinitialiser' }))
+    expect(order()).toEqual(['DEV-C', 'DEV-B', 'DEV-A'])
+  })
+
+  it('donne la priorité aux avenants à examiner côté client', async () => {
+    renderAs(clientUser(), '/devis', '/devis', <QuotesPage />, [
+      http.get('/api/v1/quotes', () =>
+        HttpResponse.json([
+          quote({ id: 'a', reference: 'DEV-A', status: 'envoye', is_expired: true }),
+          quote({ id: 'b', reference: 'DEV-B', status: 'accepte', can_answer_amendment: true }),
+        ]),
+      ),
+    ])
+    expect((await screen.findAllByRole('article'))[0]).toHaveTextContent('DEV-B')
+    expect(screen.queryByRole('link', { name: 'Vérification interne' })).toBeNull()
+  })
+})
+
+it('protège le dernier lot et demande confirmation avant de supprimer un brouillon', async () => {
+  const { user } = renderAs(engineerUser(), '/devis/q-1', '/devis/:id', <QuoteDetailPage />, [
+    http.get('/api/v1/quotes/q-1', () => HttpResponse.json(quote({ can_edit: true }))),
+    http.get('/api/v1/services', () => HttpResponse.json(SERVICES)),
+  ])
+  await user.click(await screen.findByRole('button', { name: /Actions du lot/ }))
+  expect(screen.getByRole('menuitem', { name: 'Supprimer le lot' })).toBeDisabled()
+  await user.keyboard('{Escape}')
+  await user.click(screen.getByRole('button', { name: 'Actions du brouillon' }))
+  await user.click(screen.getByRole('menuitem', { name: 'Supprimer le brouillon' }))
+  expect(await screen.findByText('Supprimer ce brouillon ?')).toBeVisible()
+  await user.click(screen.getByRole('button', { name: 'Annuler' }))
+  expect(screen.getByRole('button', { name: 'Actions du brouillon' })).toBeVisible()
 })

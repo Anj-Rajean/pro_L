@@ -74,6 +74,7 @@ def align(
     project_start: date | None,
     *,
     manual: bool,
+    started: set[uuid.UUID],
 ) -> None:
     """Reporte les successeurs incompatibles sans avancer les dates choisies ni déplacer le réel."""
     graph = _network(tasks, edges)
@@ -102,11 +103,15 @@ def align(
                     f"Début possible à partir du {earliest:%d/%m/%Y}.",
                     "start_date",
                 )
-            if t.progress > 0:
+            if t.status == "bloquee":
+                raise conflict(
+                    "task_blocked", f"« {t.name} » est bloquée. Ses dates ne peuvent pas changer."
+                )
+            if key in started:
                 raise conflict(
                     "successor_started", f"« {t.name} » a déjà commencé. Vérifiez ses dépendances."
                 )
-        elif t.start_date or t.progress > 0 or not parents:
+        elif t.start_date or key in started or t.status == "bloquee" or not parents:
             continue
         if not earliest or (None in ends and not t.start_date):
             continue

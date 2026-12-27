@@ -46,7 +46,7 @@ const LegalPage = page('LegalPage')
 const LegalSettingsPage = page('LegalSettingsPage')
 const LoginPage = page('LoginPage')
 const MaterialsPage = page('MaterialsPage')
-const WorkersPage = page('WorkersPage')
+const ProgressPage = page('ProgressPage')
 const MfaEnrollmentPage = page('MfaEnrollmentPage')
 const MfaVerifyPage = page('MfaVerifyPage')
 const MySimulationsPage = page('MySimulationsPage')
@@ -247,7 +247,7 @@ export const routes = [
                   { path: 'planning', element: <PlanningPage /> },
                   { path: 'budget', element: <BudgetPage /> },
                   { path: 'materiaux', element: <MaterialsPage /> },
-                  { path: 'ouvriers', element: <WorkersPage /> },
+                  { path: 'suivi', element: <ProgressPage /> },
                   { path: 'photos', element: <PhotosPage /> },
                   { path: 'documents', element: <DocumentsPage /> },
                   { path: 'historique', element: <HistoryPage /> },

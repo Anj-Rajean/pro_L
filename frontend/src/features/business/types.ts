@@ -225,7 +225,8 @@ export interface Quote {
 
 export type WorkKind = 'work' | 'prior_study' | 'reception'
 export interface Stage {
-  start_override?: string | null
+  baseline_end?: string | null
+  variance_days?: number | null
   start_date?: string | null
   end_date?: string | null
   duration_days?: number | null
@@ -238,6 +239,7 @@ export interface Stage {
 }
 
 export interface Task {
+  active_delay?: { id: string; reason: string; available_on?: string | null } | null
   work_kind?: WorkKind
   quote_line_id?: string | null
   archive_reason?: string | null
@@ -341,6 +343,9 @@ export interface ProjectSummary {
 }
 
 export interface ProjectEvent {
+  task_id?: string | null
+  photo_ids?: string[]
+  incident?: boolean
   id: string
   kind: 'projet' | 'planning' | 'avancement' | 'photo' | 'reception'
   title: string
@@ -410,6 +415,8 @@ export interface CriticalPath {
 }
 
 export interface ProgressEntry {
+  available_on?: string | null
+  delay?: boolean | null
   measured_quantity?: number | null
   verified?: boolean
   validated?: boolean

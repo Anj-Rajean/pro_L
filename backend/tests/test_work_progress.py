@@ -112,3 +112,170 @@ def test_duplicate_stage_and_reorder(site: Site) -> None:
     )
     target = next(s["id"] for s in detail["stages"] if s["name"] == "Copie")
     assert [t["name"] for t in detail["tasks"] if t["stage_id"] == target] == ["B", "A"]
+
+
+def test_progress_report_and_delay(site: Site) -> None:
+    from datetime import timedelta
+
+    from app.core import clock
+
+    site.start_date()
+    task = site.task(
+        site.stage(), "Murs & sols", duration_days=5, start_date=clock.today().isoformat()
+    )
+    ok(site.go("demarrer"))
+    base = f"{API}/projects/{site.pid}/progress-report"
+    url = f"{API}/tasks/{task}/progress"
+    for delay in (True, False):
+        ok(
+            site.http.post(
+                url,
+                headers=site.a.engineer,
+                json={
+                    "progress": 35,
+                    "delay": delay,
+                    "observation": "Pluie" if delay else "Reprise",
+                },
+            )
+        )
+        result = ok(site.http.get(base, headers=site.a.client))
+        assert result["summary"]["actual"] == 35
+        assert result["tasks"][0]["delay"] == ("Pluie" if delay else None)
+        assert result["summary"]["gap"] == 35 - result["summary"]["planned"]
+        assert result["curve"][-1] == result["summary"]
+        pdf = site.http.get(base + "/pdf", headers=site.a.client)
+        assert pdf.content.startswith(b"%PDF")
+    events = ok(site.http.get(f"{API}/projects/{site.pid}/history", headers=site.a.client))
+    assert next(e["detail"] for e in events if e["incident"]) == "Reprise"
+    yesterday = clock.today() - timedelta(days=1)
+    assert (
+        ok(site.http.get(f"{base}?day={yesterday}", headers=site.a.client))["summary"]["actual"]
+        == 0
+    )
+    err(
+        site.http.get(f"{base}?day={clock.today() + timedelta(days=1)}", headers=site.a.client),
+        400,
+        "future_report",
+    )
+
+
+def test_delay_lifecycle_and_blocked_report(site: Site) -> None:
+    site.start_date()
+    task = site.task(site.stage(), "Enduit")
+    ok(site.go("demarrer"))
+    base = f"{API}/projects/{site.pid}/progress-report"
+    url = f"{API}/tasks/{task}"
+    headers = site.a.engineer
+    signal = {"progress": 20, "delay": True, "observation": "Pluie"}
+    opened = ok(site.http.post(url + "/progress", headers=headers, json=signal))
+    active = opened["tasks"][0]["active_delay"]
+    assert active["reason"] == "Pluie"
+    assert ok(site.progress(task, 20.5))["tasks"][0]["active_delay"] == active
+    err(site.http.post(url + "/progress", headers=headers, json=signal), 409, "delay_conflict")
+    ok(site.http.put(url + "/blocked", headers=headers, json={"blocked": True, "reason": "Orage"}))
+    err(site.progress(task, 60), 409, "task_blocked")
+    item = ok(site.http.get(base, headers=site.a.client))["tasks"][0]
+    assert (item["blocked"], item["delay"], item["actual"]) == ("Orage", "Pluie", 20.5)
+    assert item["planned"] is None and item["gap"] is None
+    ok(
+        site.http.put(
+            url + "/blocked", headers=headers, json={"blocked": False, "reason": "Accès rétabli"}
+        )
+    )
+    assert ok(site.progress(task, 100))["tasks"][0]["active_delay"] is None
+    item = ok(site.http.get(base, headers=site.a.client))["tasks"][0]
+    assert (item["blocked"], item["delay"], item["actual"]) == (None, None, 100)
+
+
+def test_delay_resolution_invalidates_scenario_without_progress_change(site: Site) -> None:
+    from app.core import clock
+
+    site.start_date()
+    task = site.task(site.stage(), "Murs", duration_days=4, planned_workers=3)
+    ok(site.go("demarrer"))
+    path = f"{API}/projects/{site.pid}/planning/scenarios"
+    headers = site.a.engineer
+    progress = f"{API}/tasks/{task}/progress"
+    reason = "Pluie " * 60 + "persistante"
+    opened = ok(
+        site.http.post(
+            progress,
+            headers=headers,
+            json={
+                "progress": 25,
+                "delay": True,
+                "observation": reason,
+            },
+        )
+    )
+    body = {
+        "capacity": 3,
+        "incidents": [
+            {"task_id": task, "reason": reason, "available_on": clock.today().isoformat()}
+        ],
+    }
+    simulation = ok(site.http.post(path, headers=headers, json=body), 201)
+    assert simulation["snapshot"]["tasks"][0]["active_delay"] == opened["tasks"][0]["active_delay"]
+    ok(
+        site.http.post(
+            progress,
+            headers=headers,
+            json={
+                "progress": 25,
+                "delay": False,
+                "observation": "Reprise",
+            },
+        )
+    )
+    err(site.http.post(f"{path}/{simulation['id']}/apply", headers=headers), 409, "scenario_stale")
+
+
+def test_stage_delay_scope_and_resolution(site: Site) -> None:
+    from datetime import timedelta
+
+    from app.core import clock
+
+    site.start_date()
+    stage = site.stage()
+    parent = site.task(stage, "Lot")
+    a = site.task(stage, "Nord", parent, duration_days=2)
+    b = site.task(stage, "Sud", parent, duration_days=2)
+    other = site.task(site.stage("Second œuvre"), "Peinture", duration_days=1)
+    path = f"{API}/projects/{site.pid}/stages/{stage}/delay"
+    resume = (clock.today() + timedelta(days=3)).isoformat()
+
+    def signal(ids: list[str], resolved: bool = False):
+        return site.http.post(
+            path,
+            headers=site.a.engineer,
+            json={
+                "task_ids": ids,
+                "reason": "Reprise" if resolved else "Orage",
+                "available_on": None if resolved else resume,
+                "resolved": resolved,
+            },
+        )
+
+    err(signal([a, other]), 404, "not_found")
+    err(signal([a, parent]), 409, "delay_conflict")
+    view = ok(signal([a, b]))
+    assert view["progress"] == 0
+    for t in view["tasks"]:
+        if t["id"] in (a, b):
+            assert t["active_delay"]["available_on"] == resume
+            assert t["active_delay"]["reason"] == "Orage"
+            assert t["status"] == "a_faire"
+        else:
+            assert t["active_delay"] is None
+    err(signal([a]), 409, "delay_conflict")
+    ok(signal([a, b], True))
+    ok(site.go("demarrer"))
+    before = ok(site.progress(a, 35))
+    after = ok(signal([a]))
+    assert before["progress"] == after["progress"]
+    assert [(t["start_date"], t["end_date"]) for t in before["tasks"]] == [
+        (t["start_date"], t["end_date"]) for t in after["tasks"]
+    ]
+    history = ok(site.http.get(f"{API}/tasks/{a}/history", headers=site.a.client))
+    assert history[0]["available_on"] == resume
+    assert history[0]["progress"] == history[0]["previous_progress"] == 35

@@ -17,6 +17,7 @@ import {
 
 import { PlanningPage } from '../planning/PlanningPage'
 import { BudgetPage } from './BudgetPage'
+import { ProgressPage } from './ProgressPage'
 import { HistoryPage } from './HistoryPage'
 import { MaterialsPage } from './MaterialsPage'
 import { PhotosPage } from './PhotosPage'
@@ -58,6 +59,7 @@ const renderProject = (user: SessionUser, tab: string, handlers: RequestHandler[
           { path: 'budget', element: <BudgetPage /> },
           { path: 'materiaux', element: <MaterialsPage /> },
           { path: 'photos', element: <PhotosPage /> },
+          { path: 'suivi', element: <ProgressPage /> },
           { path: 'historique', element: <HistoryPage /> },
           { path: 'reception', element: <ReceptionPage /> },
         ],
@@ -232,7 +234,9 @@ describe('Projet — client', () => {
       ),
     )
     expect(await screen.findByText('Autres prestations')).toBeInTheDocument()
-    expect(screen.getAllByText('Non renseigné')).toHaveLength(2)
+    expect(screen.getByText('Non renseigné')).toBeInTheDocument()
+    expect(screen.getByText('Matériaux prévus')).toBeInTheDocument()
+    expect(screen.queryByText('Matériaux utilisés')).not.toBeInTheDocument()
     expect(screen.queryByText('Estimation de départ')).not.toBeInTheDocument()
     expect(screen.getByText(/IOLTY n’enregistre pas les paiements/)).toBeInTheDocument()
   })
@@ -436,7 +440,7 @@ describe('Projet — ingénieur', () => {
     for (const key of ['work_kind', 'position', 'target_quantity', 'unit', 'end_date'])
       expect(bodies[1]).not.toHaveProperty(key)
     expect(bodies).toEqual([
-      { name: 'Finitions', position: 2 },
+      { name: 'Finitions' },
       expect.objectContaining({
         name: 'Semelles',
         parent_id: 't-1',
@@ -561,7 +565,7 @@ describe('Projet — ingénieur', () => {
             current = {
               ...current,
               budget: 1_000_000,
-              materials_used_cost: b.used_quantity * b.unit_price,
+              materials_planned_cost: b.planned_quantity * b.unit_price,
               materials: [
                 {
                   id: 'm-1',
@@ -582,15 +586,15 @@ describe('Projet — ingénieur', () => {
     const dialog = await screen.findByRole('dialog')
     await user.type(within(dialog).getByLabelText('Matériau'), 'Ciment')
     await user.type(within(dialog).getByLabelText('Unité'), 'sac')
+    expect(within(dialog).queryByLabelText('Quantité utilisée')).not.toBeInTheDocument()
     await user.type(within(dialog).getByLabelText('Quantité prévue'), '110')
-    await user.clear(within(dialog).getByLabelText('Quantité utilisée'))
-    await user.type(within(dialog).getByLabelText('Quantité utilisée'), '120')
     await user.clear(within(dialog).getByLabelText(/Prix unitaire/))
     await user.type(within(dialog).getByLabelText(/Prix unitaire/), '38000')
     await user.click(within(dialog).getByRole('button', { name: 'Enregistrer' }))
     expect(
-      await screen.findByText('Le coût des matériaux utilisés dépasse le budget du projet.'),
+      await screen.findByText('Le coût prévu des matériaux dépasse le budget du projet.'),
     ).toBeInTheDocument()
+    expect(current.materials[0]?.used_quantity).toBe(0)
     expect(screen.getByRole('cell', { name: /Ciment/ })).toBeInTheDocument()
   })
 
@@ -783,5 +787,94 @@ describe('Dates et consultation du projet', () => {
     expect(screen.queryByRole('button', { name: 'Modifier les dates' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Autres actions du projet' })).not.toBeInTheDocument()
     expect(screen.getAllByRole('link', { name: 'Devis accepté' }).length).toBeGreaterThan(0)
+  })
+})
+
+describe('Suivi du chantier', () => {
+  const point = { day: '2026-01-15', planned: 60, actual: 40, gap: -20 }
+  const report = http.get('/api/v1/projects/p-1/progress-report', () =>
+    HttpResponse.json({
+      summary: point,
+      curve: [{ ...point, day: '2026-01-14', actual: 20 }, point],
+      tasks: [
+        { ...point, id: 't-1', name: 'Fondations', delay: 'Pluie', late: false },
+        { ...point, id: 't-2', name: 'Charpente', late: false },
+      ],
+    }),
+  )
+  it('filtre les incidents par tâche et par journée à Madagascar', async () => {
+    const incident = {
+      kind: 'avancement',
+      incident: true,
+      task_id: 't-1',
+      created_at: '2026-01-14T21:15:00Z',
+      author_name: 'Hery',
+      detail: 'Pluie',
+    }
+    renderProject(
+      clientUser(),
+      '/historique?type=incident&tache=t-1&jour=2026-01-15',
+      route(
+        () => project(),
+        [
+          http.get('/api/v1/projects/p-1/history', () =>
+            HttpResponse.json([
+              { ...incident, id: '1', title: 'Retard de fondations' },
+              { ...incident, id: '2', title: 'Autre tâche', task_id: 't-2' },
+              { ...incident, id: '3', title: 'Veille', created_at: '2026-01-14T20:45:00Z' },
+              { ...incident, id: '4', title: 'Relevé ordinaire', incident: false },
+            ]),
+          ),
+        ],
+      ),
+    )
+    expect(await screen.findByText('Retard de fondations')).toBeVisible()
+    expect(screen.queryByText('Autre tâche')).not.toBeInTheDocument()
+    expect(screen.queryByText('Veille')).not.toBeInTheDocument()
+    expect(screen.queryByText('Relevé ordinaire')).not.toBeInTheDocument()
+  })
+  it('montre les écarts au client en lecture seule et filtre les retards', async () => {
+    const { user } = renderProject(
+      clientUser(),
+      '/suivi',
+      route(() => project({ status: 'en_cours' }), [report]),
+    )
+    expect(await screen.findByText('Retard · Pluie')).toBeVisible()
+    expect(screen.getByText('Écart -20 pts')).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Télécharger le rapport PDF' })).toBeEnabled()
+    expect(screen.queryByRole('button', { name: 'Relevé' })).not.toBeInTheDocument()
+    expect(screen.getByText('Charpente')).toBeVisible()
+    await user.click(screen.getByLabelText('Retards et blocages uniquement'))
+    expect(screen.queryByText('Charpente')).not.toBeInTheDocument()
+    expect(screen.getByText('Fondations')).toBeVisible()
+  })
+  it('signale un retard avec motif sans modifier le pourcentage', async () => {
+    const detail = project({
+      status: 'en_cours',
+      can_manage: true,
+      tasks: [task({ id: 't-1', progress: 40, status: 'en_cours' })],
+    })
+    let sent: unknown
+    const { user } = renderProject(
+      engineerUser(),
+      '/suivi',
+      route(
+        () => detail,
+        [
+          report,
+          http.get('/api/v1/tasks/t-1/history', () => HttpResponse.json([])),
+          http.post('/api/v1/tasks/t-1/progress', async ({ request }) => {
+            sent = await request.json()
+            return HttpResponse.json(detail)
+          }),
+        ],
+      ),
+    )
+    await user.click(await screen.findByRole('button', { name: 'Relevé' }))
+    const dialog = within(await screen.findByRole('dialog'))
+    await user.click(await dialog.findByLabelText(/Signaler un retard sans/))
+    await user.type(dialog.getByLabelText('Motif du retard'), 'Pluie')
+    await user.click(dialog.getByRole('button', { name: /Enregistrer/ }))
+    await waitFor(() => expect(sent).toMatchObject({ progress: 40, delay: true, observation: 'Pluie' }))
   })
 })

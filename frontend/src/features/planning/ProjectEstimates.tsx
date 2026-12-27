@@ -169,7 +169,7 @@ export function EstimateContent({
   onClose: () => void
   draft?: Draft
   onBusy?: (busy: boolean) => void
-  onPreview?: (body: Calculation | null, duration?: number) => void
+  onPreview?: (body: Calculation | null) => void
 }) {
   const catalog = useAiCatalog()
   const demand = useDemand(project.request_id)
@@ -298,7 +298,7 @@ export function EstimateContent({
           controller.signal.throwIfAborted()
           if (isAborted()) return
           setResult(value)
-          onPreview(body, value.duration_days)
+          onPreview(body)
         } else {
           const estimate = await api<ProjectEstimate>(`/projects/${project.id}/estimates`, {
             method: 'POST',
@@ -517,8 +517,7 @@ function EstimateReview({
           .filter((m) => m.task_id === task.id)
           .map((m) => (
             <p key={m.id} className="text-footnote">
-              {m.name} · prévu {formatNumber(m.planned_quantity)} {m.unit} · utilisé{' '}
-              {formatNumber(m.used_quantity)} {m.unit}
+              {m.name} · prévu {formatNumber(m.planned_quantity)} {m.unit}
             </p>
           ))}
       {e.status === 'applied' ? (
@@ -590,7 +589,7 @@ function EstimateReview({
                     : current.length > 1
                       ? 'plusieurs lignes à regrouper'
                       : 'aucune ligne'}
-                  . Consommation réelle et prix conservés.
+                  . Prix conservés.
                 </p>
                 <Input
                   label={`Quantité retenue · ${m.label} (${m.unit})`}
@@ -663,7 +662,10 @@ function EstimateReview({
   )
 }
 function stageDays(project: ProjectDetail, id: string | null) {
-  const tasks = project.tasks.filter((t) => t.stage_id === id && !t.has_children)
+  const stage = project.stages.find((s) => s.id === id)
+  if (stage?.duration_days != null && stage.start_date && stage.end_date)
+    return `${formatNumber(stage.duration_days)} j ouvrés · ${formatDate(stage.start_date)} → ${formatDate(stage.end_date)}`
+  const tasks = project.tasks.filter((t) => t.stage_id === id && !t.has_children && !t.archive_reason)
   if (!tasks.length || tasks.some((t) => !t.start_date || !t.end_date)) return 'dates incomplètes'
   const starts = tasks.map((t) => t.start_date ?? '').sort(),
     ends = tasks.map((t) => t.end_date ?? '').sort()

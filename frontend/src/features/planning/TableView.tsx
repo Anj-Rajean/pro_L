@@ -1,26 +1,36 @@
-import { ChartNoAxesColumnIncreasing, ChevronDown, Plus } from 'lucide-react'
+import {
+  ChartNoAxesColumnIncreasing,
+  ChevronDown,
+  Plus,
+  Ellipsis,
+  Copy,
+  Pencil,
+  Trash2,
+  ClockAlert,
+} from 'lucide-react'
 import { useState } from 'react'
 
 import { Badge } from '@/components/ui/Badge'
-import { Button } from '@/components/ui/Button'
+import { Button, buttonClass } from '@/components/ui/Button'
+import { Dropdown } from '@/components/ui/Dropdown'
 import { useToast } from '@/components/ui/Toast'
 import { errorMessage } from '@/lib/forms'
 import { useProjectAction } from '../projects/useProjectAction'
-import type { Stage } from '../business/types'
+import type { Stage, Task } from '../business/types'
 import { useManualFloats } from './useManualFloats'
-import { taskActions } from './taskActions'
+import { copyTaskRequest, delayTargets, taskActions } from './taskActions'
 import { cn } from '@/lib/cn'
 
 import { formatNumber, formatPercent, PRIORITY, TASK_STATUS } from '../business/labels'
 import { StatusBadge } from '../business/StatusBadge'
-import { shortDay, type Row, type ViewProps } from './model'
+import { dayOf, shortDay, type Row, type ViewProps } from './model'
 
 // Les deux emplacements restent alignés quand une action est indisponible.
-const ACTIONS = 'grid grid-cols-[minmax(5rem,1fr)_2.75rem] items-center px-1'
+const ACTIONS = 'mx-auto grid w-fit grid-cols-[2.75rem_2.75rem] items-center'
 const HEAD = 'px-3 py-2 font-medium whitespace-nowrap'
 const CELL = 'px-3 py-3 whitespace-nowrap tabular-nums'
 
-export function TableView({ project, rows, onOpen, onAction }: ViewProps) {
+export function TableView({ project, rows, onOpen, onAction, onDelay, criticalTasks }: ViewProps) {
   const { floats } = useManualFloats(project.id)
   const [closed, setClosed] = useState<ReadonlySet<string>>(new Set())
   const toggle = (id: string) =>
@@ -54,6 +64,7 @@ export function TableView({ project, rows, onOpen, onAction }: ViewProps) {
   )
   const manage = project.can_manage
   const { notify } = useToast()
+  const copyTask = useProjectAction<Task>(project.id, (task) => copyTaskRequest(project.id, task))
   const move = useProjectAction<{ stage: Stage; position: number; copy: boolean }>(
     project.id,
     ({ stage, position, copy }) => ({
@@ -61,8 +72,6 @@ export function TableView({ project, rows, onOpen, onAction }: ViewProps) {
       method: copy ? 'POST' : 'PUT',
       body: {
         name: copy ? ('Copie · ' + stage.name).slice(0, 120) : stage.name,
-        description: stage.description,
-        work_kind: stage.work_kind,
         position,
         duplicate_of: copy ? stage.id : undefined,
       },
@@ -108,7 +117,7 @@ export function TableView({ project, rows, onOpen, onAction }: ViewProps) {
                       closed.size
                         ? new Set()
                         : new Set([
-                            ...stages.map((s) => s.id),
+                            ...rows.map((r) => r.stage.id),
                             ...project.tasks.filter((t) => t.has_children).map((t) => t.id),
                           ]),
                     )
@@ -132,23 +141,29 @@ export function TableView({ project, rows, onOpen, onAction }: ViewProps) {
           const leaves = project.tasks.filter(
             (t) => t.stage_id === stage.id && !t.has_children && !t.archive_reason,
           )
+          const done = leaves.filter((t) => t.progress === 100).length
+          const blocked = leaves.filter((t) => t.status === 'bloquee').length
+          const late = leaves.filter((t) => t.is_late).length
+          const reported = leaves.filter((t) => t.active_delay).length
+          const critical = leaves.filter((t) =>
+            criticalTasks?.some((c) => c.id === t.id && c.critical),
+          ).length
+          const incomplete = leaves.some((t) => !t.start_date || !t.end_date)
           const status = !leaves.length
-            ? 'À planifier'
-            : leaves.every((t) => t.validated_at && t.status === 'terminee' && t.progress === 100)
-              ? 'Vérifiée'
-              : leaves.every((t) => t.progress === 100)
-                ? 'À vérifier'
-                : leaves.some((t) => t.status === 'bloquee')
-                  ? 'Bloquée'
-                  : leaves.some((t) => t.progress > 0)
-                    ? 'En cours'
-                    : 'À faire'
-          const starts = own.flatMap((r) => r.start ?? [])
-          const ends = own.flatMap((r) => (r.task.end_date || r.task.has_children ? (r.end ?? []) : []))
+            ? 'Vide'
+            : done === leaves.length
+              ? leaves.every((t) => t.validated_at)
+                ? 'Validée'
+                : 'Terminée'
+              : leaves.some((t) => t.progress > 0)
+                ? 'En cours'
+                : 'À faire'
+          const gap = stage.variance_days
           return (
             <tbody key={stage.id} className="border-separator border-b last:border-0">
               <tr
-                className="bg-surface-2"
+                data-empty={own.length === 0 || undefined}
+                className={own.length ? 'bg-surface-2' : 'bg-surface text-label-2'}
                 draggable={manage}
                 onDragStart={(e) => e.dataTransfer.setData('stage', stage.id)}
                 onDragOver={(e) => e.preventDefault()}
@@ -157,16 +172,35 @@ export function TableView({ project, rows, onOpen, onAction }: ViewProps) {
                   if (manage && source && source.id !== stage.id) moveStage(source, stage.position)
                 }}
               >
-                <th scope="rowgroup" colSpan={manage ? 1 : 3} className="px-2 py-2 text-left">
+                <th scope="rowgroup" className="px-2 py-2 text-left">
                   <div className="flex items-center gap-1">
-                    {expander(stage.id, stage.name)}
+                    {own.length ? (
+                      expander(stage.id, stage.name)
+                    ) : (
+                      <span aria-hidden="true" className="w-8 max-md:hidden" />
+                    )}
                     <span className="min-w-0 flex-1 font-semibold wrap-anywhere">
                       <span className="text-label-2 text-footnote mr-2 font-medium tabular-nums">
                         {stage.position}.
                       </span>{' '}
                       {stage.name}
-                      <span className="text-footnote text-label-2 mt-0.5 block font-normal">
-                        {own.length} {own.length > 1 ? 'tâches' : 'tâche'} · {status}
+                      <span
+                        className={cn(
+                          'text-footnote text-label-2 font-normal',
+                          own.length ? 'mt-0.5 block' : 'ml-2',
+                        )}
+                      >
+                        {status}
+                        {leaves.length > 0 && (
+                          <>
+                            {' '}
+                            · {done}/{leaves.length} {leaves.length === 1 ? 'terminée' : 'terminées'}
+                          </>
+                        )}
+                        {incomplete && ' · Planning incomplet'}
+                        {critical > 0 && ` · ${critical} critique${critical > 1 ? 's' : ''}`}
+                        {gap === 0 && ' · Écart 0 j'}
+                        {gap != null && gap < 0 && ` · ${-gap} j d’avance`}
                       </span>
                       {stage.description ? (
                         <small className="text-label-2 mt-1 block font-normal">{stage.description}</small>
@@ -178,16 +212,35 @@ export function TableView({ project, rows, onOpen, onAction }: ViewProps) {
                   <>
                     <td data-add className="whitespace-nowrap">
                       <div className={ACTIONS}>
-                        <Button
-                          size="sm"
-                          variant="plain"
-                          title="Modifier l’étape"
-                          aria-label={`Modifier l’étape ${stage.name}`}
-                          className="col-start-1 row-start-1 px-2! font-medium!"
-                          onClick={() => onAction({ kind: 'stage', stage })}
-                        >
-                          Modifier
-                        </Button>
+                        <Dropdown
+                          floating
+                          label={`Actions de l’étape ${stage.name}`}
+                          triggerClassName={buttonClass('plain', 'sm', 'w-full')}
+                          trigger={<Ellipsis className="size-5" aria-hidden="true" />}
+                          items={[
+                            {
+                              label: 'Modifier',
+                              icon: <Pencil className="size-4" />,
+                              onSelect: () => onAction({ kind: 'stage', stage }),
+                            },
+                            {
+                              label: 'Dupliquer',
+                              icon: <Copy className="size-4" />,
+                              disabled: move.isPending,
+                              onSelect: () => moveStage(stage, stage.position + 1, true),
+                            },
+                            {
+                              label: 'Supprimer',
+                              destructive: true,
+                              separated: true,
+                              icon: <Trash2 className="size-4" />,
+                              disabled: project.tasks.some(
+                                (t) => t.stage_id === stage.id && !taskActions(project, t).remove,
+                              ),
+                              onSelect: () => onAction({ kind: 'delete-stage', stage }),
+                            },
+                          ]}
+                        />
                         <Button
                           size="sm"
                           variant="plain"
@@ -202,45 +255,49 @@ export function TableView({ project, rows, onOpen, onAction }: ViewProps) {
                         />
                       </div>
                     </td>
-                    <td colSpan={2} data-stage-actions>
-                      <div className="grid grid-cols-2 items-center">
-                        <Button
-                          size="sm"
-                          variant="plain"
-                          title="Dupliquer l’étape"
-                          aria-label={`Dupliquer l’étape ${stage.name}`}
-                          className="px-2! font-medium!"
-                          onClick={() => moveStage(stage, stage.position + 1, true)}
-                        >
-                          Dupliquer
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="destructive-plain"
-                          disabled={project.tasks.some(
-                            (t) => t.stage_id === stage.id && !taskActions(project, t).remove,
-                          )}
-                          title="Supprimer l’étape"
-                          aria-label={`Supprimer l’étape ${stage.name}`}
-                          className="px-2! font-medium!"
-                          onClick={() => onAction({ kind: 'delete-stage', stage })}
-                        >
-                          Supprimer
-                        </Button>
+                  </>
+                )}
+                {!own.length ? (
+                  <td colSpan={7} aria-hidden="true" />
+                ) : (
+                  <>
+                    <td colSpan={2} data-status className="text-footnote px-3">
+                      <div className="flex flex-wrap gap-1">
+                        {reported > 0 && (
+                          <Badge tone="warning">
+                            {reported} retard{reported > 1 ? 's' : ''} signalé{reported > 1 ? 's' : ''}
+                          </Badge>
+                        )}
+                        {late > 0 && (
+                          <Badge tone="danger">
+                            {late} échéance{late > 1 ? 's' : ''} dépassée{late > 1 ? 's' : ''}
+                          </Badge>
+                        )}
+                        {blocked > 0 && (
+                          <Badge tone="warning">
+                            {blocked} blocage{blocked > 1 ? 's' : ''}
+                          </Badge>
+                        )}
+                        {gap != null && gap > 0 && <Badge tone="danger">Étape en retard de {gap} j</Badge>}
                       </div>
+                    </td>
+                    <td data-start className={CELL}>
+                      {stage.start_date ? shortDay(dayOf(stage.start_date)) : '—'}
+                    </td>
+                    <td data-end className={CELL}>
+                      {stage.end_date ? shortDay(dayOf(stage.end_date)) : '—'}
+                    </td>
+                    <td data-duration className={cn(CELL, 'text-right')}>
+                      {stage.duration_days != null ? `${formatNumber(stage.duration_days)} j` : '—'}
+                    </td>
+                    <td />
+                    <td className={cn(CELL, 'text-right font-semibold tabular-nums')}>
+                      {leaves.some((t) => t.duration_days != null && t.duration_days > 0)
+                        ? formatPercent(stage.progress)
+                        : '—'}
                     </td>
                   </>
                 )}
-                <td data-start className={CELL}>
-                  {starts.length ? shortDay(Math.min(...starts)) : '—'}
-                </td>
-                <td data-end className={CELL}>
-                  {ends.length ? shortDay(Math.max(...ends)) : '—'}
-                </td>
-                <td colSpan={2} />
-                <td className={cn(CELL, 'text-right font-semibold tabular-nums')}>
-                  {formatPercent(stage.progress)}
-                </td>
               </tr>
               {closed.has(stage.id)
                 ? null
@@ -249,6 +306,7 @@ export function TableView({ project, rows, onOpen, onAction }: ViewProps) {
                     .map((row) => {
                       const { task } = row
                       const actions = taskActions(project, task)
+                      const targets = onDelay ? delayTargets(project.tasks, stage.id, task) : []
                       return (
                         <tr key={task.id} className="border-separator hover:bg-fill/40 border-t">
                           <th scope="row" className="min-w-56 px-2 py-2 text-left font-normal">
@@ -273,6 +331,7 @@ export function TableView({ project, rows, onOpen, onAction }: ViewProps) {
                               >
                                 {task.name}
                               </button>
+                              {task.active_delay && <Badge tone="warning">Retard signalé</Badge>}
                               {task.archive_reason ? <Badge>Archivée</Badge> : null}
                               {task.work_kind === 'prior_study' ? <Badge>Étude préalable</Badge> : null}
                               {task.work_kind === 'reception' ? <Badge>Réception</Badge> : null}
@@ -290,16 +349,55 @@ export function TableView({ project, rows, onOpen, onAction }: ViewProps) {
                           {manage ? (
                             <td className="whitespace-nowrap" data-add>
                               <div className={ACTIONS}>
-                                {actions.editable && (
-                                  <Button
-                                    size="sm"
-                                    variant="plain"
-                                    className="col-start-1 row-start-1 px-2! font-medium!"
-                                    aria-label={`Modifier la tâche ${task.name}`}
-                                    onClick={() => onAction({ kind: 'task', state: { mode: 'edit', task } })}
-                                  >
-                                    Modifier
-                                  </Button>
+                                {!task.archive_reason && (
+                                  <Dropdown
+                                    floating
+                                    label={`Actions de la tâche ${task.name}`}
+                                    triggerClassName={buttonClass('plain', 'sm', 'w-full')}
+                                    trigger={<Ellipsis className="size-5" aria-hidden="true" />}
+                                    items={[
+                                      {
+                                        label: 'Modifier',
+                                        icon: <Pencil className="size-4" />,
+                                        disabled: !actions.editable,
+                                        onSelect: () =>
+                                          onAction({ kind: 'task', state: { mode: 'edit', task } }),
+                                      },
+                                      ...(onDelay
+                                        ? [
+                                            {
+                                              label:
+                                                targets.length && targets.every((t) => t.active_delay)
+                                                  ? 'Résoudre le retard'
+                                                  : 'Signaler un retard',
+                                              icon: <ClockAlert className="size-4" />,
+                                              disabled:
+                                                !targets.length ||
+                                                !['planifie', 'en_cours'].includes(project.status),
+                                              onSelect: () => onDelay(stage, task),
+                                            },
+                                          ]
+                                        : []),
+                                      {
+                                        label: 'Dupliquer',
+                                        icon: <Copy className="size-4" />,
+                                        disabled: copyTask.isPending,
+                                        onSelect: () =>
+                                          copyTask.mutate(task, {
+                                            onSuccess: () => notify('Tâche dupliquée.'),
+                                            onError: (e) => notify(errorMessage(e), 'error'),
+                                          }),
+                                      },
+                                      {
+                                        label: 'Supprimer',
+                                        destructive: true,
+                                        separated: true,
+                                        icon: <Trash2 className="size-4" />,
+                                        disabled: !actions.remove,
+                                        onSelect: () => onAction({ kind: 'delete-task', task }),
+                                      },
+                                    ]}
+                                  />
                                 )}
                                 {actions.split && row.depth < 2 && (
                                   <Button

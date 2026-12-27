@@ -7,12 +7,7 @@ import { dayOf } from '../planning/model'
 
 /** Planning réduit, en lecture seule : une barre par étape, sur la durée du projet. */
 export function StageTimeline({ project }: { project: ProjectDetail }) {
-  const stages = project.stages.map((stage) => {
-    const own = project.tasks.filter((t) => t.stage_id === stage.id)
-    const starts = own.flatMap((t) => t.start_date ?? []).sort()
-    const ends = own.flatMap((t) => t.end_date ?? t.start_date ?? []).sort()
-    return { stage, start: starts[0], end: ends[ends.length - 1] }
-  })
+  const stages = project.stages.map((stage) => ({ stage, start: stage.start_date, end: stage.end_date }))
   const first = stages.flatMap((s) => s.start ?? []).sort()[0]
   const last = stages
     .flatMap((s) => s.end ?? [])

@@ -1,6 +1,6 @@
 import { Sparkles } from 'lucide-react'
 import { useManualFloats } from './useManualFloats'
-import { taskActions } from './taskActions'
+import { copyTaskRequest, taskActions } from './taskActions'
 import { useId, useState, type ReactNode } from 'react'
 
 import { Badge } from '@/components/ui/Badge'
@@ -17,7 +17,6 @@ import { MaterialDialog } from '../projects/MaterialsPage'
 import { Alert } from '@/components/ui/States'
 import { Input } from '@/components/ui/Input'
 import { errorMessage } from '@/lib/forms'
-import { TaskLabor } from './TaskLabor'
 import type { AiTaskResult, AiStageResult } from '../ai/types'
 import { useEstimateEligibility } from './estimateEligibility'
 import { useEstimates } from './useEstimates'
@@ -66,23 +65,7 @@ export function TaskSheet({
     : null
   const action = useProjectAction<'copy' | 'archive'>(project.id, (mode) =>
     mode === 'copy'
-      ? {
-          path: '/projects/' + project.id + '/tasks',
-          method: 'POST',
-          body: {
-            stage_id: stage.id,
-            parent_id: task.parent_id,
-            name: ('Copie · ' + task.name).slice(0, 160),
-            description: task.description,
-            priority: task.priority,
-            duration_days: task.duration_days,
-            work_kind: task.work_kind,
-            planned_workers: task.planned_workers,
-            quote_line_id: task.quote_line_id,
-            unit: task.unit,
-            target_quantity: task.target_quantity,
-          },
-        }
+      ? copyTaskRequest(project.id, task)
       : {
           path: '/tasks/' + task.id,
           method: 'PUT',
@@ -164,14 +147,14 @@ export function TaskSheet({
               ))}
           </section>
         )}
-        <h3 className="font-semibold">Ressources prévues et utilisées</h3>
+        <h3 className="font-semibold">Ressources prévues</h3>
         {materials.length ? (
           <section aria-label="Matériaux de la tâche">
             <h3 className="text-headline mb-1 font-semibold">Matériaux</h3>
             <ul className="text-body">
               {materials.map((m) => (
                 <li key={m.id}>
-                  {m.name} : {formatNumber(m.used_quantity)} / {formatNumber(m.planned_quantity)} {m.unit}
+                  {m.name} : {formatNumber(m.planned_quantity)} {m.unit}
                   {manage ? (
                     <Button variant="plain" size="sm" onClick={() => setMaterial(m)}>
                       Modifier le matériau
@@ -195,7 +178,6 @@ export function TaskSheet({
             onClose={() => setMaterial(null)}
           />
         ) : null}
-        {manage || project.labor?.length ? <TaskLabor project={project} task={task} /> : null}
         <h3 className="font-semibold">Suivi et actions</h3>
         {manage && (
           <p className="text-footnote text-label-2">

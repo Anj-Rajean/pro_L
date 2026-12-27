@@ -1,17 +1,15 @@
 import { Input } from '@/components/ui/Input'
-import { FileText } from 'lucide-react'
+import { useState } from 'react'
+import { FileText, CalendarRange } from 'lucide-react'
 import { Link, useNavigate, useLocation } from 'react-router'
 
 import { Button, buttonClass } from '@/components/ui/Button'
 import { cardClass, cardHover } from '@/components/ui/card'
 import { DataTable, type Column } from '@/components/ui/DataTable'
-import { MetricCard, MetricGrid } from '@/components/ui/MetricCard'
 import { PageHeader } from '@/components/ui/Settings'
 import { PageSkeleton } from '@/components/ui/Skeleton'
 import { EmptyState, ErrorState } from '@/components/ui/States'
-import { paramTabs } from '@/components/ui/paramTabs'
-import { TabNav } from '@/components/ui/TabNav'
-import { NoMatch, Toolbar } from '@/components/ui/Toolbar'
+import { NoMatch, Toolbar, ToolbarSelect } from '@/components/ui/Toolbar'
 import { useAuth } from '@/lib/auth'
 import { cn } from '@/lib/cn'
 import { formatDate } from '@/lib/format'
@@ -26,7 +24,32 @@ import type { Quote } from '../business/types'
 import { PdfButton } from './PdfButton'
 import { FILTERS, quoteStatus } from './versions'
 
-const statusOfQuote = quoteStatus
+const filters = {
+  ...FILTERS,
+  brouillons: { label: 'Brouillons', test: (quote: Quote) => quoteStatus(quote) === 'brouillon' },
+  tous: { label: 'Tous', test: () => true },
+}
+type Filter = keyof typeof filters
+type Group = { name: string; keys: Filter[] }
+const outcomes: Group = { name: 'Décisions', keys: ['acceptes', 'refuses', 'archives'] }
+const clientGroups: Group[] = [
+  { name: 'Propositions', keys: ['tous', 'examiner', 'revision', 'transmis'] },
+  outcomes,
+]
+const staffGroups: Group[] = [
+  { name: 'Préparation', keys: ['tous', 'brouillons', 'verification', 'prets'] },
+  { name: 'Échanges', keys: ['revision', 'examiner', 'transmis'] },
+  outcomes,
+]
+
+function priority(q: Quote, client: boolean) {
+  if (client) return FILTERS.examiner.test(q) ? 0 : 1
+  if (FILTERS.revision.test(q)) return 0
+  if (FILTERS.prets.test(q)) return 1
+  if (q.status === 'brouillon') return 2
+  if (FILTERS.examiner.test(q)) return 3
+  return 4
+}
 
 function QuoteCard({ quote }: { quote: Quote }) {
   const location = useLocation()
@@ -38,7 +61,7 @@ function QuoteCard({ quote }: { quote: Quote }) {
         <span className="text-footnote text-label-2 tabular-nums">
           {quote.reference} · version {quote.version}
         </span>
-        <StatusBadge map={QUOTE_STATUS} status={statusOfQuote(quote)} />
+        <StatusBadge map={QUOTE_STATUS} status={quoteStatus(quote)} />
       </div>
       <div className="min-w-0">
         <h2 className="text-headline font-semibold break-words">
@@ -110,6 +133,7 @@ const COLUMNS: Column<Quote>[] = [
     cell: (q) => (
       <>
         <QuoteLink quote={q} />
+        <span className="text-label-2 text-footnote block wrap-anywhere md:hidden">{q.request_title}</span>
         <span className="block whitespace-nowrap tabular-nums sm:hidden">
           {formatQuoteAr(q.revised_total_ttc ?? q.total)}
         </span>
@@ -131,7 +155,7 @@ const COLUMNS: Column<Quote>[] = [
   {
     key: 'status',
     header: 'Statut',
-    cell: (q) => <StatusBadge map={QUOTE_STATUS} status={statusOfQuote(q)} />,
+    cell: (q) => <StatusBadge map={QUOTE_STATUS} status={quoteStatus(q)} />,
   },
   { key: 'valid', header: 'Valable jusqu’au', cell: (q) => formatDate(q.valid_until), hideBelow: 'md' },
 ]
@@ -143,25 +167,57 @@ export function QuotesPage() {
   const [params, update] = useUrlParams()
   const isClient = can('quotes.respond')
   const all = query.data ?? []
-  const count = (key: keyof typeof FILTERS) => all.filter(FILTERS[key].test).length
-  const { active, items } = paramTabs(params, 'statut', [
-    { key: '', label: 'Tous' },
-    ...(isClient ? [] : [{ key: 'brouillons', label: 'Brouillons' }]),
-    ...Object.entries(FILTERS)
-      .filter(([key]) => !isClient || !['verification', 'prets'].includes(key))
-      .map(([key, { label }]) => ({
-        key,
-        label: key === 'examiner' && !isClient ? 'En attente du client' : label,
-      })),
-  ])
+  const groups = isClient ? clientGroups : staffGroups
+  const active = groups.flatMap((g) => g.keys).find((k) => params.get('statut') === k) ?? 'tous'
+  const { test } = filters[active]
   const q = params.get('q') ?? ''
   const from = params.get('du') ?? ''
   const until = params.get('au') ?? ''
-  const filters: Partial<Record<string, { test: (quote: Quote) => boolean }>> = {
-    ...FILTERS,
-    brouillons: { test: (quote) => quoteStatus(quote) === 'brouillon' },
+  const [dates, setDates] = useState(!!(from || until))
+  const setFilter = (key: string, value: string) =>
+    update((next) => {
+      next.delete('page')
+      if (value) next.set(key, value)
+      else next.delete(key)
+    })
+  const labelFor = (key: Filter) =>
+    key === 'examiner' && !isClient ? 'En attente du client' : filters[key].label
+  const countFor = (key: Filter) => all.filter(filters[key].test).length
+  const filterLink = (key: Filter) => {
+    const next = new URLSearchParams(params)
+    next.delete('page')
+    if (key === 'tous') next.delete('statut')
+    else next.set('statut', key)
+    const label = labelFor(key)
+    const count = countFor(key)
+    return (
+      <Link
+        key={key}
+        aria-label={label}
+        aria-current={active === key ? 'page' : undefined}
+        preventScrollReset
+        to={`?${next.toString()}`}
+        className={cn(
+          'text-footnote flex min-h-9 items-center justify-between gap-2 rounded-lg px-2.5 font-medium max-md:min-h-11',
+          active === key
+            ? 'bg-accent-soft text-accent-hover font-semibold'
+            : 'text-label-2 hover:bg-fill hover:text-label',
+        )}
+      >
+        {label}
+        <span
+          className={cn(
+            'text-caption rounded-md px-1.5 py-0.5 tabular-nums',
+            count > 0 && (isClient ? key === 'examiner' : key === 'revision')
+              ? 'bg-warning-soft text-warning'
+              : 'bg-fill',
+          )}
+        >
+          {count}
+        </span>
+      </Link>
+    )
   }
-  const test = filters[active]?.test ?? (() => true)
   const rows = all.filter(
     (quote) =>
       test(quote) &&
@@ -176,40 +232,30 @@ export function QuotesPage() {
         quote.request_reference,
       ),
   )
-  const sort = params.get('tri') ?? 'recent'
-  rows.sort((a, b) =>
-    sort === 'montant'
-      ? b.total - a.total
-      : sort === 'reference'
-        ? a.reference.localeCompare(b.reference)
-        : b.created_at.localeCompare(a.created_at),
-  )
+  const sort = params.get('tri') ?? 'priorite'
+  rows.sort((a, b) => {
+    if (sort === 'reference') return a.reference.localeCompare(b.reference)
+    if (sort === 'montant') return (b.revised_total_ttc ?? b.total) - (a.revised_total_ttc ?? a.total)
+    const rank = sort === 'priorite' ? priority(a, isClient) - priority(b, isClient) : 0
+    return rank || b.created_at.localeCompare(a.created_at)
+  })
   const pageCount = Math.max(1, Math.ceil(rows.length / 20))
   const requestedPage = Number(params.get('page') ?? 1)
   const page = Math.min(pageCount, Math.max(1, Number.isInteger(requestedPage) ? requestedPage : 1))
   const visibleRows = rows.slice((page - 1) * 20, page * 20)
   const returnTo = '/devis' + (params.size ? '?' + params.toString() : '')
-  const search = (value: string) =>
-    update((next) => {
-      next.delete('page')
-      if (value) next.set('q', value)
-      else next.delete('q')
-    })
   const reset = () =>
-    update((next) => {
-      next.delete('q')
-      next.delete('statut')
-      next.delete('du')
-      next.delete('au')
-    })
+    update((next) => ['q', 'statut', 'du', 'au', 'tri', 'page'].forEach((key) => next.delete(key)))
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex min-w-0 flex-col gap-4">
       <PageHeader
         title={isClient ? 'Mes devis' : 'Devis'}
         description={
-          isClient
-            ? 'Consultez les propositions financières relatives à vos projets de construction.'
-            : 'Les devis de vos demandes attribuées.'
+          sort !== 'priorite'
+            ? undefined
+            : isClient
+              ? 'Les devis et avenants à examiner apparaissent en premier.'
+              : 'Les demandes de révision et les devis prêts à transmettre apparaissent en premier.'
         }
       />
       {query.isError ? (
@@ -233,57 +279,92 @@ export function QuotesPage() {
         />
       ) : (
         <>
-          {isClient ? (
-            <MetricGrid label="Résumé des devis">
-              <MetricCard label="À examiner" value={count('examiner')} />
-              <MetricCard label="Acceptés" value={count('acceptes')} />
-              <MetricCard label="En révision" value={count('revision')} />
-              <MetricCard label="Expirés" value={all.filter((quote) => quote.is_expired).length} />
-            </MetricGrid>
-          ) : null}
-          <TabNav label="Filtrer les devis" items={items} />
-          <div className="flex flex-wrap gap-3">
-            <Input
-              label="Émis à partir du"
-              type="date"
-              value={from}
-              onChange={(e) =>
-                update((next) => {
-                  if (e.target.value) next.set('du', e.target.value)
-                  else next.delete('du')
-                })
-              }
-            />
-            <Input
-              label="Émis jusqu’au"
-              type="date"
-              value={until}
-              min={from}
-              onChange={(e) =>
-                update((next) => {
-                  if (e.target.value) next.set('au', e.target.value)
-                  else next.delete('au')
-                })
-              }
-            />
-          </div>
-          <label className="text-body">
-            Trier les devis
+          <nav
+            aria-label="Filtrer les devis"
+            className="bg-surface border-separator rounded-card grid gap-3 border p-3 md:flex md:flex-wrap md:gap-5"
+          >
             <select
-              className="border-separator ml-3 rounded border p-2"
-              value={sort}
-              onChange={(e) =>
-                update((next) => {
-                  next.set('tri', e.target.value)
-                })
-              }
+              aria-label="Statut du devis"
+              className="text-body w-full min-w-0 bg-transparent py-2 md:hidden"
+              value={active}
+              onChange={(e) => setFilter('statut', e.target.value === 'tous' ? '' : e.target.value)}
             >
-              <option value="recent">Les plus récents</option>
-              <option value="montant">Montant décroissant</option>
-              <option value="reference">Référence</option>
+              {groups.map((g) => (
+                <optgroup label={g.name} key={g.name}>
+                  {g.keys.map((key) => (
+                    <option value={key} key={key}>
+                      {labelFor(key)} ({countFor(key)})
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
             </select>
-          </label>
-          <Toolbar search={q} onSearch={search} placeholder="Rechercher un devis" />
+            {groups.map((group) => (
+              <div
+                key={group.name}
+                role="group"
+                aria-label={group.name}
+                className="hidden min-w-0 md:block md:flex-1"
+              >
+                <p className="text-caption text-label-2 mb-1 px-2.5 font-medium">{group.name}</p>
+                <div className="grid grid-cols-2 gap-1 md:flex md:flex-wrap">
+                  {group.keys.map(filterLink)}
+                </div>
+              </div>
+            ))}
+          </nav>
+          <Toolbar search={q} onSearch={(value) => setFilter('q', value)} placeholder="Rechercher un devis">
+            <ToolbarSelect
+              label="Trier les devis"
+              value={sort}
+              onChange={(value) => setFilter('tri', value)}
+              options={[
+                { value: 'priorite', label: 'Par priorité' },
+                { value: 'recent', label: 'Les plus récents' },
+                { value: 'montant', label: 'Montant décroissant' },
+                { value: 'reference', label: 'Référence' },
+              ]}
+            />
+            <Button
+              icon={<CalendarRange className="size-4" aria-hidden="true" />}
+              variant={from || until ? 'primary' : 'secondary'}
+              aria-expanded={dates}
+              onClick={() => setDates(!dates)}
+            >
+              {from || until ? 'Dates filtrées' : 'Dates'}
+            </Button>
+            {rows.length > 0 && (q || from || until || active !== 'tous' || sort !== 'priorite') && (
+              <Button variant="plain" size="sm" onClick={reset}>
+                Réinitialiser
+              </Button>
+            )}
+          </Toolbar>
+          {dates && (
+            <div className="bg-surface border-separator rounded-card grid gap-3 border p-4 sm:grid-cols-2">
+              <Input
+                label="Émis à partir du"
+                type="date"
+                value={from}
+                max={until || undefined}
+                onChange={(e) => setFilter('du', e.target.value)}
+              />
+              <Input
+                label="Émis jusqu’au"
+                type="date"
+                value={until}
+                min={from}
+                onChange={(e) => setFilter('au', e.target.value)}
+              />
+            </div>
+          )}
+          {from && until && from > until && (
+            <p role="alert" className="text-danger">
+              La fin de la période précède son début.
+            </p>
+          )}
+          <p role="status" className="text-footnote text-label-2">
+            {rows.length} devis{rows.length !== all.length && ` sur ${all.length}`}
+          </p>
           {rows.length === 0 ? (
             <NoMatch onReset={reset} />
           ) : isClient ? (
@@ -303,8 +384,11 @@ export function QuotesPage() {
               onRowClick={(quote) => void navigate(`/devis/${quote.id}`, { state: { returnTo } })}
             />
           )}
-          {rows.length > 0 && (
-            <nav aria-label="Pagination des devis" className="flex items-center gap-3">
+          {pageCount > 1 && (
+            <nav
+              aria-label="Pagination des devis"
+              className="flex flex-wrap items-center justify-center gap-3"
+            >
               <Button
                 variant="secondary"
                 disabled={page === 1}

@@ -90,7 +90,7 @@ test('espace client : de la première simulation à la clôture', async ({ page:
   ] as const) {
     await client.goto('/simulation')
     await client.getByLabel(/Surface habitable/).fill(String(surface))
-    await client.getByRole('button', { name: 'Estimer' }).click()
+    await client.getByRole('button', { name: 'Simuler mon projet' }).click()
     await client.getByLabel(/Nom de la simulation/).fill(name)
     await client.getByRole('button', { name: 'Enregistrer', exact: true }).click()
     await expect(client).toHaveURL(/\/simulations(#.*)?$/)
@@ -318,11 +318,16 @@ test('espace client : de la première simulation à la clôture', async ({ page:
     await expect(client.getByRole('button', { name: /Nouvelle (tâche|étape)/ })).toHaveCount(0)
     expect(await client.locator('[draggable=true]').count()).toBe(0)
   }
-  await client.getByRole('link', { name: 'Matériaux', exact: true }).click()
-  await client.getByLabel('Dépassements').check()
-  await expect(client.getByRole('cell', { name: /Ciment/ })).toBeVisible()
-  await expect(client.getByRole('cell', { name: /Sable/ })).toHaveCount(0)
-  await client.getByRole('link', { name: 'Photographies' }).click()
+  await expect(client.getByRole('link', { name: 'Ouvriers', exact: true })).toHaveCount(0)
+  await expect(client.getByRole('link', { name: 'Matériaux', exact: true })).toHaveCount(0)
+  await client.getByRole('link', { name: 'Suivi', exact: true }).click()
+  const foundations = client.getByRole('row').filter({ hasText: 'Fondations' })
+  await expect(foundations.getByText('60 %', { exact: true }).last()).toBeVisible()
+  await expect(foundations.getByRole('button', { name: 'Relevé' })).toHaveCount(0)
+  const report = client.waitForEvent('download')
+  await client.getByRole('button', { name: 'Télécharger le rapport PDF' }).click()
+  expect((await report).suggestedFilename()).toMatch(/^Avancement-.*[.]pdf$/)
+  await client.getByRole('link', { name: 'Photos', exact: true }).click()
   await client.getByRole('button', { name: /Agrandir : Image de test B/ }).click()
   await client.keyboard.press('ArrowRight')
   await expect(client.getByRole('dialog', { name: 'Image de test A' })).toBeVisible()
@@ -330,9 +335,9 @@ test('espace client : de la première simulation à la clôture', async ({ page:
   await client.getByRole('button', { name: 'Télécharger' }).click()
   expect((await saving).suggestedFilename()).toMatch(/^PRJ-\d+-/)
   await client.keyboard.press('Escape')
-  await client.getByRole('link', { name: 'Budget', exact: true }).click()
+  await client.goto(projectPath + '/budget')
   await expect(client.getByText('Estimation de départ')).toBeVisible()
-  await client.getByRole('link', { name: 'Historique' }).click()
+  await client.getByRole('link', { name: 'Journal', exact: true }).click()
   await expect(client.getByText('Semelles coulées').first()).toBeVisible()
   await client.goto('/notifications')
   await expect(client.getByText(/devis/i).first()).toBeVisible()
@@ -382,7 +387,7 @@ test('espace client : de la première simulation à la clôture', async ({ page:
     'projet-detail': projectPath,
     'projet-planning': `${projectPath}/planning`,
     'projet-budget': `${projectPath}/budget`,
-    'projet-materiaux': `${projectPath}/materiaux`,
+    'projet-suivi': `${projectPath}/suivi`,
     'projet-photos': `${projectPath}/photos`,
     'projet-documents': `${projectPath}/documents`,
     'projet-historique': `${projectPath}/historique`,

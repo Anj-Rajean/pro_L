@@ -21,12 +21,7 @@ export function PlanningFields({
       >
         {title}
       </legend>
-      <div
-        className={cn(
-          'grid min-w-0 gap-4',
-          variant === 'card' && 'bg-surface-2 rounded-2xl p-4',
-        )}
-      >
+      <div className={cn('grid min-w-0 gap-4', variant === 'card' && 'bg-surface-2 rounded-2xl p-4')}>
         {children}
       </div>
     </fieldset>

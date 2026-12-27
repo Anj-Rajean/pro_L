@@ -55,7 +55,8 @@ export function TaskLinks({
           {options.map((t) => (
             <Checkbox
               key={t.id}
-              label={t.name} aria-label={t.name}
+              label={t.name}
+              aria-label={t.name}
               description={t.end_date ? 'Fin prévue le ' + formatDate(t.end_date) : 'Fin à planifier'}
               checked={selected.has(t.id)}
               disabled={

@@ -130,29 +130,105 @@ def test_recorded_costs(site: Site) -> None:
         )
 
 
-def test_stage_forecast_follows_previous_tasks(site: Site) -> None:
+def test_stage_dates_follow_only_its_own_leaves(site: Site) -> None:
     start_on(site, MONDAY)
     previous = site.stage("Préparation")
     first = site.task(previous, "Terrassement", duration_days=5)
-    site.task(previous, "Mesures", duration_days=2)
     path = f"{API}/projects/{site.pid}/stages"
     headers = site.a.engineer
-    body = ok(
-        site.http.post(path, headers=headers, json={"name": "Suite", "duration_days": 2}), 201
+    assert (
+        site.http.post(
+            path, headers=headers, json={"name": "Suite", "duration_days": 2}
+        ).status_code
+        == 422
     )
+    body = ok(site.http.post(path, headers=headers, json={"name": "Suite"}), 201)
     row = body["stages"][-1]
-    assert (row["start_date"], row["end_date"]) == ("2027-02-05", "2027-02-08")
-    path += "/" + row["id"]
-    err(
-        site.http.put(path, headers=headers, json={"name": "Suite", "start_date": "2027-02-04"}),
-        409,
-        "dependency_dates",
+    assert row["start_date"] is row["end_date"] is row["duration_days"] is None
+    stage = row["id"]
+    path += "/" + stage
+    assert (
+        site.http.put(
+            path, headers=headers, json={"name": "Suite", "start_date": "2027-02-04"}
+        ).status_code
+        == 422
     )
-    body = ok(
-        site.http.put(path, headers=headers, json={"name": "Suite", "start_date": "2027-02-06"})
+    parent = site.task(stage, "Murs", duration_days=90)
+    a = site.task(stage, "Nord", parent, duration_days=5)
+    site.task(stage, "Sud", parent, duration_days=3, start_date="2027-02-04")
+    body = ok(put(site, first, name="Terrassement", stage_id=previous, duration_days=12))
+    row = body["stages"][-1]
+    assert (row["start_date"], row["end_date"], row["duration_days"]) == (
+        "2027-02-01",
+        "2027-02-08",
+        6,
     )
-    assert body["stages"][-1]["start_date"] == "2027-02-08"
-    assert body["stages"][-1]["duration_days"] == 2
-    assert dates(body, "Terrassement") == ("2027-02-01", "2027-02-05")
-    body = ok(put(site, first, name="Terrassement", stage_id=previous, duration_days=7))
-    assert body["stages"][-1]["start_date"] == "2027-02-09"
+    assert row["variance_days"] == 0
+    body = ok(put(site, a, name="Nord", stage_id=stage, parent_id=parent, duration_days=8))
+    row = body["stages"][-1]
+    assert (row["baseline_end"], row["end_date"], row["variance_days"]) == (
+        "2027-02-08",
+        "2027-02-10",
+        2,
+    )
+    renamed = ok(site.http.put(path, headers=headers, json={"name": "Façades"}))
+    assert renamed["stages"][-1] == {**row, "name": "Façades"}
+    assert dates(renamed, "Nord") == dates(body, "Nord")
+
+
+def test_calendar_edits_protect_actual_work_and_blocked_successors(site: Site) -> None:
+    site.start_date(-10)
+    stage = site.stage()
+    a = site.task(stage, "A", duration_days=12)
+    b = site.task(stage, "B", duration_days=2, depends_on=[a])
+    ok(site.go("demarrer"))
+    before = ok(site.progress(a, 40))
+    later = str(clock.today() + timedelta(days=5))
+    err(put(site, a, name="A", stage_id=stage, start_date=later), 409, "task_started")
+    err(put(site, f"{a}/schedule", start_date=later), 409, "task_started")
+    err(put(site, a, name="A", stage_id=stage, duration_days=1), 400, "invalid_dates")
+    ok(put(site, f"{b}/blocked", blocked=True, reason="Orage"))
+    err(put(site, b, name="B", stage_id=stage, duration_days=4), 409, "task_blocked")
+    err(put(site, a, name="A", stage_id=stage, duration_days=25), 409, "task_blocked")
+    after = ok(put(site, a, name="A renommée", stage_id=stage))
+    assert dates(after, "A renommée") == dates(before, "A")
+    assert dates(after, "B") == dates(before, "B")
+    ok(put(site, f"{b}/blocked", blocked=False))
+    updated = ok(put(site, a, name="A", stage_id=stage, remaining_days=25))
+    assert dates(updated, "A")[0] == dates(before, "A")[0]
+    assert dates(updated, "B")[0] == dates(updated, "A")[1]
+    ok(site.progress(a, 0))
+    err(put(site, f"{a}/schedule", start_date=later), 409, "task_started")
+
+
+def test_calendar_project_boundary(site: Site) -> None:
+    start_on(site, MONDAY)
+    stage = site.stage()
+    task = site.task(stage, "A", duration_days=3)
+    err(put(site, task, name="A", stage_id=stage, start_date="2027-01-29"), 400, "invalid_dates")
+    err(put(site, f"{task}/schedule", start_date="2027-01-29"), 400, "invalid_dates")
+
+
+def test_stage_progress_uses_current_leaf_durations_and_preserves_the_initial_finish(
+    site: Site,
+) -> None:
+    site.start_date(-2)
+    stage = site.stage()
+    parent = site.task(stage, "Lot", duration_days=80)
+    first = site.task(stage, "Nord", parent, duration_days=5)
+    second = site.task(stage, "Sud", parent, duration_days=10)
+    site.task(stage, "Jalon", duration_days=0)
+    site.task(stage, "Dalle", duration_days=5)
+    ok(site.go("demarrer"))
+    ok(site.progress(first, 100))
+    body = ok(site.progress(second, 50))
+    row = next(s for s in body["stages"] if s["id"] == stage)
+    assert row["progress"] == 50
+    revised = ok(put(site, second, stage_id=stage, parent_id=parent, name="Sud", duration_days=15))
+    updated = next(s for s in revised["stages"] if s["id"] == stage)
+    assert updated["baseline_end"] == row["end_date"]
+    assert updated["variance_days"] == 5
+    missing = ok(site.task_response(stage, "À dater"), 201)
+    partial = next(s for s in missing["stages"] if s["id"] == stage)
+    assert partial["end_date"] == updated["end_date"]
+    assert partial["duration_days"] is None and partial["variance_days"] is None

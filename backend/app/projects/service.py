@@ -37,6 +37,7 @@ from app.projects.models import (
     TaskPhoto,
 )
 from app.projects.schemas import (
+    ActiveDelayOut,
     BlockIn,
     CriticalPathOut,
     CriticalTaskOut,
@@ -55,6 +56,7 @@ from app.projects.schemas import (
     ProjectSummaryOut,
     ProjectUpdateIn,
     ScheduleIn,
+    StageDelayIn,
     StageIn,
     StageOut,
     TaskDatesIn,
@@ -202,10 +204,12 @@ def work_blockers(db: Session, project: Project) -> list[str]:
     ]
 
 
-def _weighted(tasks: list[Task]) -> Decimal:
+def _weighted(tasks: list[Task], *, current: bool = False) -> Decimal:
     # Les groupes ne servent jamais de poids. Arrondir seulement le résultat final.
     weights = [
-        (t.progress, t.baseline_days) for t in tasks if t.baseline_days and t.baseline_days > 0
+        (t.progress, days)
+        for t in tasks
+        if (days := t.duration_days if current else t.baseline_days) is not None and days > 0
     ]
     if not weights:
         return Decimal(0)
@@ -221,6 +225,7 @@ def recompute(db: Session, project: Project) -> None:
         children[t.parent_id].append(t)
         if project.actual_start_date is None or t.baseline_days is None:
             t.baseline_days = t.duration_days
+        if t.baseline_end is None and t.start_date and t.end_date:
             t.baseline_start = t.start_date
             t.baseline_end = t.end_date
 
@@ -237,11 +242,11 @@ def recompute(db: Session, project: Project) -> None:
         )
         return leaves
 
-    by_stage: dict[uuid.UUID, list[Task]] = defaultdict(list)
     for root in children.get(None, []):
-        by_stage[root.stage_id].extend(resolve(root))
+        resolve(root)
+    by_stage = _stage_leaves(tasks)
     for stage in db.scalars(select(Stage).where(Stage.project_id == project.id)):
-        stage.progress = _weighted(by_stage.get(stage.id, []))
+        stage.progress = _weighted(by_stage[stage.id], current=True)
     project.progress = _weighted(_work_leaves(tasks))
 
 
@@ -443,6 +448,26 @@ def _actual_dates(
     return out
 
 
+def _active_delays(db: Session, project_id: uuid.UUID) -> dict[uuid.UUID, ActiveDelayOut]:
+    """Seule la dernière décision par tâche compte, même après un relevé ordinaire."""
+    rows = db.scalars(
+        select(ProgressUpdate)
+        .join(Task)
+        .where(Task.project_id == project_id, ProgressUpdate.delay.is_not(None))
+        .ext(distinct_on(ProgressUpdate.task_id))
+        .order_by(
+            ProgressUpdate.task_id, ProgressUpdate.created_at.desc(), ProgressUpdate.id.desc()
+        )
+    )
+    return {
+        row.task_id: ActiveDelayOut(
+            id=row.id, reason=row.observation or "Retard", available_on=row.available_on
+        )
+        for row in rows
+        if row.delay
+    }
+
+
 def detail(db: Session, auth: AuthContext, project_id: uuid.UUID) -> ProjectDetailOut:
     project = get_visible(db, auth, project_id)
     today = clock.today()
@@ -465,6 +490,7 @@ def detail(db: Session, auth: AuthContext, project_id: uuid.UUID) -> ProjectDeta
         ).all()
     )
     actual = _actual_dates(db, tasks)
+    active_delays = _active_delays(db, project_id)
     by_id = {t.id: t for t in tasks}
     warnings: list[str] = []
     for t in tasks:
@@ -509,7 +535,7 @@ def detail(db: Session, auth: AuthContext, project_id: uuid.UUID) -> ProjectDeta
     planned_cost = sum((m.planned_cost for m in material_outs), Decimal(0))
     used_cost = sum((m.used_cost for m in material_outs), Decimal(0))
     if used_cost > project.budget:
-        warnings.append("Le coût des matériaux utilisés dépasse le budget du projet.")
+        warnings.append("Le coût historique des matériaux dépasse le budget du projet.")
     if (
         project.planned_end_date
         and project.status in ("en_cours", "suspendu")
@@ -563,10 +589,11 @@ def detail(db: Session, auth: AuthContext, project_id: uuid.UUID) -> ProjectDeta
                 )
                 for labor_row in labor
             ],
-            "stages": _stage_calendar(project, stages, tasks, deps),
+            "stages": _stage_calendar(stages, tasks),
             "tasks": [
                 TaskOut(
                     id=t.id,
+                    active_delay=active_delays.get(t.id),
                     stage_id=t.stage_id,
                     work_kind=t.work_kind,
                     archive_reason=t.archive_reason,
@@ -883,91 +910,36 @@ def transition(
 # --- Étapes et tâches (RG12, RG13) ------------------------------------------------------
 
 
-def _stage_calendar(
-    project: Project,
-    stages: list[Stage],
-    tasks: list[Task],
-    deps: dict[uuid.UUID, list[uuid.UUID]],
-) -> list[StageOut]:
-    """Le début automatique suit la dernière fin connue, sans déplacer les tâches."""
-    active = {t.id: t for t in tasks if not t.archive_reason}
+def _stage_leaves(tasks: list[Task]) -> dict[uuid.UUID, list[Task]]:
     grouped: dict[uuid.UUID, list[Task]] = defaultdict(list)
-    for task in active.values():
-        grouped[task.stage_id].append(task)
-    previous = project.start_date
+    parents = {t.parent_id for t in tasks}
+    for t in tasks:
+        if not t.archive_reason and t.id not in parents:
+            grouped[t.stage_id].append(t)
+    return grouped
+
+
+def _stage_calendar(stages: list[Stage], tasks: list[Task]) -> list[StageOut]:
+    """Les dates connues restent visibles même si des tâches restent à planifier."""
+    grouped = _stage_leaves(tasks)
     result = []
     for stage in stages:
-        row = StageOut.model_validate(stage)
         members = grouped[stage.id]
-        limits = [project.start_date, previous, stage.start_override]
-        limits.extend(
-            active[key].end_date
-            for task in members
-            for key in deps.get(task.id, [])
-            if key in active and active[key].stage_id != stage.id
-        )
-        first = max((d for d in limits if d), default=None)
-        if first:
-            calendar = cpm.WorkCalendar(first)
-            row.start_date = calendar.day(0)
-            if stage.duration_days is not None:
-                row.end_date = calendar.span(Decimal(0), stage.duration_days)[1]
-        previous = max(
-            (t.end_date for t in members if t.end_date), default=row.end_date or previous
-        )
+        row = StageOut.model_validate(stage)
+        row.progress = _weighted(members, current=True)
+        row.start_date = min((t.start_date for t in members if t.start_date), default=None)
+        row.end_date = max((t.end_date for t in members if t.end_date), default=None)
+        row.baseline_end = max((t.baseline_end for t in members if t.baseline_end), default=None)
+        row.duration_days = None
+        if row.start_date and row.end_date and all(t.start_date and t.end_date for t in members):
+            row.duration_days = Decimal(cpm.WorkCalendar(row.start_date).rank_after(row.end_date))
+            if row.baseline_end and all(t.baseline_end for t in members):
+                first, last = sorted((row.end_date, row.baseline_end))
+                calendar = cpm.WorkCalendar(first)
+                gap = calendar.rank_after(last) - calendar.rank_after(first)
+                row.variance_days = gap if row.end_date >= row.baseline_end else -gap
         result.append(row)
     return result
-
-
-def _set_stage_calendar(
-    db: Session, auth: AuthContext, project: Project, stage: Stage, body: StageIn
-) -> None:
-    if not {"start_date", "duration_days"}.intersection(body.model_fields_set):
-        return
-    db.flush()
-    tasks = list(db.scalars(select(Task).where(Task.project_id == project.id)))
-    members = [t for t in tasks if t.stage_id == stage.id and not t.archive_reason]
-    if (
-        stage.progress
-        or any(t.status != "a_faire" or t.progress or t.validated_at for t in members)
-        or db.scalar(
-            select(ProgressUpdate.id)
-            .where(ProgressUpdate.task_id.in_([t.id for t in members]), ProgressUpdate.progress > 0)
-            .limit(1)
-        )
-    ):
-        raise conflict("stage_started", "Le calendrier d’une étape commencée est en lecture seule.")
-
-    def snapshot() -> revisions.Snapshot:
-        return {
-            "Début souhaité": stage.start_override.isoformat() if stage.start_override else None,
-            "Durée cible (j)": format(stage.duration_days.normalize(), "f")
-            if stage.duration_days
-            else None,
-        }
-
-    before = snapshot()
-    if "start_date" in body.model_fields_set:
-        stage.start_override = None
-        if body.start_date:
-            stages = list(
-                db.scalars(
-                    select(Stage).where(Stage.project_id == project.id).order_by(Stage.position)
-                )
-            )
-            rows = _stage_calendar(project, stages, tasks, _dependencies(db, project))
-            minimum = next(row.start_date for row in rows if row.id == stage.id)
-            start = cpm.WorkCalendar(body.start_date).day(0)
-            if minimum and start < minimum:
-                raise conflict(
-                    "dependency_dates",
-                    f"Début possible à partir du {minimum:%d/%m/%Y}.",
-                    "start_date",
-                )
-            stage.start_override = start
-    if "duration_days" in body.model_fields_set:
-        stage.duration_days = body.duration_days
-    revisions.record(db, auth, project, None, f"Étape · {stage.name}", before, snapshot())
 
 
 def add_stage(
@@ -982,11 +954,10 @@ def add_stage(
     if count >= 50:
         raise conflict("too_many_stages", "50 étapes au maximum.")
     stage = _insert_stage(db, project, body.name, body.position or count + 1)
-    stage.description = body.description
-    stage.work_kind = body.work_kind
-    _set_stage_calendar(db, auth, project, stage, body)
     if body.duplicate_of:
         origin = _stage(db, project, body.duplicate_of)
+        stage.work_kind = origin.work_kind
+        stage.description = origin.description
         rows = list(
             db.scalars(
                 select(Task).where(Task.stage_id == origin.id, Task.archive_reason.is_(None))
@@ -1071,10 +1042,6 @@ def update_stage(
     _require(auth, project, "tasks.create")
     stage = _stage(db, project, stage_id)
     stage.name = body.name
-    if "work_kind" in body.model_fields_set:
-        stage.work_kind = body.work_kind
-    if "description" in body.model_fields_set:
-        stage.description = body.description
     if body.position and body.position != stage.position:
         stages = list(
             db.scalars(select(Stage).where(Stage.project_id == project.id).order_by(Stage.position))
@@ -1086,7 +1053,6 @@ def update_stage(
         db.flush()
         for s in stages:
             s.position = -s.position
-    _set_stage_calendar(db, auth, project, stage, body)
     db.commit()
     return detail(db, auth, project.id)
 
@@ -1324,6 +1290,7 @@ def add_task(
     if not manual and project.start_date and (body.duration_days is not None or body.finish_by):
         body = body.model_copy(update={"start_date": project.start_date})
     body = _resolve_dates(forecast.revise_end(body, None))
+    _check_start(project, body.start_date)
     task = Task(
         initial_quantity=body.target_quantity,
         initial_unit=body.unit,
@@ -1386,6 +1353,41 @@ def _revise_quantity(task: Task, body: TaskIn) -> None:
         task.initial_unit = task.unit or body.unit
 
 
+def _started_ids(db: Session, tasks: list[Task]) -> set[uuid.UUID]:
+    """Un retour à 0 % ne supprime pas le premier constat de travaux."""
+    recorded = db.scalars(
+        select(ProgressUpdate.task_id)
+        .where(ProgressUpdate.task_id.in_([t.id for t in tasks]), ProgressUpdate.progress > 0)
+        .distinct()
+    )
+    return {t.id for t in tasks if t.progress > 0}.union(recorded)
+
+
+def _check_start(project: Project, start: date | None) -> None:
+    if start and project.start_date and start < project.start_date:
+        raise bad_request("invalid_dates", "Le début précède celui du projet.", "start_date")
+
+
+def _check_calendar(
+    db: Session, project: Project, task: Task, start: date | None, end: date | None
+) -> None:
+    if db.scalar(select(Task.id).where(Task.parent_id == task.id).limit(1)):
+        raise conflict(
+            "has_subtasks", "Les dates d'une tâche découpée viennent de ses sous-tâches."
+        )
+    if task.progress >= _HUNDRED or task.validated_at:
+        raise conflict("task_finished", "Une tâche terminée ne se déplace plus.")
+    if task.status == "bloquee":
+        raise conflict("task_blocked", "Levez le blocage avant de modifier les dates.")
+    if task.id in _started_ids(db, [task]):
+        if task.start_date and start != task.start_date:
+            raise conflict("task_started", "Cette tâche a déjà commencé. Modifiez sa fin prévue.")
+        if end != task.end_date and (not end or end < clock.today()):
+            raise bad_request("invalid_dates", "La fin prévue doit être aujourd’hui ou plus tard.")
+    if start != task.start_date:
+        _check_start(project, start)
+
+
 def update_task(
     db: Session, auth: AuthContext, task_id: uuid.UUID, body: TaskIn
 ) -> ProjectDetailOut:
@@ -1408,6 +1410,17 @@ def update_task(
         _archive_task(db, task, body.archive_reason)
     else:
         body = _resolve_dates(forecast.revise_end(body, task), task)
+        dates = body.model_dump(
+            include={"start_date", "end_date", "duration_days"}, exclude_unset=True
+        )
+        if any(value != getattr(task, key) for key, value in dates.items()):
+            _check_calendar(
+                db,
+                project,
+                task,
+                dates.get("start_date", task.start_date),
+                dates.get("end_date", task.end_date),
+            )
         moved = task.stage_id != stage.id or task.parent_id != body.parent_id
         _revise_quantity(task, body)
         if (
@@ -1547,7 +1560,7 @@ def _replace_dependencies(
         raise conflict("task_archived", "Une tâche archivée ne peut plus être liée.")
     if task.progress >= 100 and wanted != previous:
         raise conflict("task_finished", "Les dépendances des travaux terminés sont figées.")
-    if added and task.progress > 0:
+    if added and task.id in _started_ids(db, [task]):
         actual = _actual_dates(db, list(tasks.values()))
         began = actual[task.id][0]
         for dep_id in added:
@@ -1595,7 +1608,14 @@ def _align_dates(
             _replace_dependencies(db, auth, project, task, links)
         tasks = list(db.scalars(select(Task).where(Task.project_id == project.id)))
         before = {t.id: revisions.snapshot(t) for t in tasks}
-        forecast.align(tasks, _dependencies(db, project), task, project.start_date, manual=manual)
+        forecast.align(
+            tasks,
+            _dependencies(db, project),
+            task,
+            project.start_date,
+            manual=manual,
+            started=_started_ids(db, tasks),
+        )
     except AppError:
         db.rollback()
         raise
@@ -1680,12 +1700,6 @@ def schedule_task(
     """Déplace ou redimensionne une tâche. Le début tombe toujours un jour ouvré."""
     task, project = _task(db, auth, task_id)
     _require(auth, project, "tasks.update")
-    if db.scalar(select(func.count()).select_from(Task).where(Task.parent_id == task.id)):
-        raise conflict(
-            "has_subtasks", "Les dates d'une tâche découpée viennent de ses sous-tâches."
-        )
-    if task.progress >= _HUNDRED:
-        raise conflict("task_finished", "Une tâche terminée ne se déplace plus.")
     if task.archive_reason:
         raise conflict("task_archived", "Cette tâche est archivée.")
     before = revisions.snapshot(task)
@@ -1694,6 +1708,10 @@ def schedule_task(
     start = body.start_date
     while not cpm.is_working_day(start):
         start += timedelta(days=step)
+    if body.end_date and body.end_date < start:
+        raise bad_request("invalid_dates", "La fin précède le premier jour ouvré.", "end_date")
+    end = task.end_date
+    days = task.duration_days
     calendar = cpm.WorkCalendar(start)
     if body.end_date is not None:
         duration = max(1, calendar.rank_after(body.end_date))
@@ -1701,12 +1719,14 @@ def schedule_task(
             raise bad_request(
                 "invalid_duration", "Une tâche dure 1 000 jours ouvrés au maximum.", "end_date"
             )
-        task.duration_days = Decimal(duration)
-        task.end_date = calendar.day(duration - 1)
+        days = Decimal(duration)
+        end = calendar.day(duration - 1)
     elif task.duration_days is not None:
-        task.end_date = calendar.span(Decimal(0), task.duration_days)[1]
+        end = calendar.span(Decimal(0), task.duration_days)[1]
     elif task.start_date and task.end_date:
-        task.end_date = start + (task.end_date - task.start_date)
+        end = start + (task.end_date - task.start_date)
+    _check_calendar(db, project, task, start, end)
+    task.duration_days, task.end_date = days, end
     task.start_date = start
     _align_dates(db, auth, project, task, manual=True)
     revisions.record(
@@ -1740,8 +1760,14 @@ def recalculate(
     if not tasks:
         raise conflict("no_tasks", "Le planning ne contient aucune tâche.")
     groups = {t.parent_id for t in tasks if t.parent_id}
+
+    started = _started_ids(db, tasks)
+
+    def fixed(t: Task) -> bool:
+        return bool(t.id in started or t.status == "bloquee" or t.archive_reason)
+
     missing = [
-        t.name for t in tasks if t.id not in groups and t.progress == 0 and t.duration_days is None
+        t.name for t in tasks if t.id not in groups and not fixed(t) and t.duration_days is None
     ]
     if missing:
         more = f" et {len(missing) - 5} autres" if len(missing) > 5 else ""
@@ -1750,7 +1776,7 @@ def recalculate(
         )
     today = clock.today()
     horizon = project.start_date + timedelta(days=365 * 20)
-    if today > horizon or any(t.end_date and t.end_date > horizon for t in tasks if t.progress > 0):
+    if today > horizon or any(t.end_date and t.end_date > horizon for t in tasks if fixed(t)):
         raise conflict("dates_out_of_range", "Le planning s'étend sur plus de 20 ans.")
     calendar = cpm.WorkCalendar(project.start_date)
     running = project.status != "planifie"
@@ -1760,7 +1786,7 @@ def recalculate(
     def activity(t: Task) -> cpm.Activity[uuid.UUID]:
         if t.id in groups:
             return cpm.Activity(t.id, parent=t.parent_id, depends_on=tuple(deps[t.id]))
-        if t.progress > 0:
+        if fixed(t):
             end = t.end_date or today
             end = min(end, today) if t.progress >= _HUNDRED else max(end, today)
             return cpm.Activity(t.id, Decimal(calendar.rank_after(end)), t.parent_id, pinned=True)
@@ -1778,7 +1804,7 @@ def recalculate(
     by_id = {t.id: t for t in tasks}
     for task_id, slot in slots.items():
         task = by_id[task_id]
-        if task.progress > 0:
+        if fixed(task):
             continue
         dates = calendar.span(slot.early_start, slot.early_finish)
         moved += dates != (task.start_date, task.end_date)
@@ -1826,6 +1852,8 @@ def _fit_groups(tasks: list[Task]) -> None:
 
 
 def _progress_value(task: Task, body: ProgressIn) -> Decimal:
+    if task.status == "bloquee":
+        raise conflict("task_blocked", "Levez le blocage avant de saisir l’avancement.")
     progress = body.progress
     if body.measured_quantity is not None:
         if task.measured_quantity is not None and body.measured_quantity < task.measured_quantity:
@@ -1850,6 +1878,73 @@ def _progress_value(task: Task, body: ProgressIn) -> Decimal:
     return progress
 
 
+def stage_delay(
+    db: Session, auth: AuthContext, project_id: uuid.UUID, stage_id: uuid.UUID, body: StageDelayIn
+) -> ProjectDetailOut:
+    """Un signalement commun, sans modification des dates, des statuts ou des pourcentages."""
+    project = get_visible(db, auth, project_id, lock=True)
+    _require(auth, project, "tasks.update")
+    _stage(db, project, stage_id)
+    if project.status not in ("planifie", "en_cours"):
+        raise conflict("project_locked", "Le projet doit être planifié ou en cours.")
+    if body.available_on and (body.resolved or body.available_on < clock.today()):
+        raise bad_request("invalid_resume", "Vérifiez la date de reprise.", "available_on")
+    tasks = list(
+        db.scalars(select(Task).where(Task.stage_id == stage_id, Task.project_id == project_id))
+    )
+    parents = {t.parent_id for t in tasks}
+    active = _active_delays(db, project_id)
+    selected = [t for t in tasks if t.id in body.task_ids]
+    if len(selected) != len(body.task_ids):
+        raise not_found("Tâche introuvable dans cette étape.")
+    for task in selected:
+        if (
+            task.id in parents
+            or task.archive_reason
+            or task.validated_at
+            or task.progress >= 100
+            or task.status in ("bloquee", "terminee")
+            or task.duration_days == 0
+            or (task.id in active) != body.resolved
+        ):
+            raise conflict("delay_conflict", "Les travaux ont changé. Actualisez l’étape.")
+    for task in selected:
+        db.add(
+            ProgressUpdate(
+                task_id=task.id,
+                author_id=auth.user.id,
+                previous_progress=task.progress,
+                progress=task.progress,
+                previous_status=task.status,
+                status=task.status,
+                delay=not body.resolved,
+                observation=body.reason,
+                available_on=body.available_on,
+                created_at=clock.utcnow(),
+            )
+        )
+    db.commit()
+    return detail(db, auth, project_id)
+
+
+def _delay_change(db: Session, task: Task, body: ProgressIn, progress: Decimal) -> bool | None:
+    delay = body.delay
+    if delay is not None or progress == 100:
+        active = bool(
+            db.scalar(
+                select(ProgressUpdate.delay)
+                .where(ProgressUpdate.task_id == task.id, ProgressUpdate.delay.is_not(None))
+                .order_by(ProgressUpdate.created_at.desc(), ProgressUpdate.id.desc())
+                .limit(1)
+            )
+        )
+        if delay is not None and (delay == active or (delay and progress == 100)):
+            raise conflict("delay_conflict", "Vérifiez l’état du retard et actualisez la tâche.")
+        if active and progress == 100:
+            delay = False
+    return delay
+
+
 def record_progress(
     db: Session, auth: AuthContext, task_id: uuid.UUID, body: ProgressIn, notifier: Notifier
 ) -> ProjectDetailOut:
@@ -1867,6 +1962,7 @@ def record_progress(
     if task.archive_reason:
         raise conflict("task_archived", "La tâche est archivée.")
     progress = _progress_value(task, body)
+    delay = _delay_change(db, task, body, progress)
     if progress > 0:
         # Les dépendances d'une tâche parente s'imposent aussi à ses sous-tâches.
         lineage = [task.id]
@@ -1913,6 +2009,7 @@ def record_progress(
             validated=body.validated,
             verified=body.verified,
             source=body.source,
+            delay=delay,
             observation=body.observation,
             created_at=clock.utcnow(),
         )
@@ -1951,6 +2048,8 @@ def set_blocked(
         raise conflict("task_finished", "Cette tâche est terminée.")
     if body.blocked == (task.status == "bloquee"):
         raise bad_request("no_change", "Le statut de la tâche est inchangé.", "blocked")
+    if task.archive_reason:
+        raise conflict("task_archived", "La tâche est archivée.")
     if body.blocked and not body.reason:
         raise bad_request("reason_required", "Indiquez le motif du blocage.", "reason")
     status = "bloquee" if body.blocked else _status_for(task.progress, "a_faire")
@@ -1994,6 +2093,8 @@ def history(db: Session, auth: AuthContext, task_id: uuid.UUID) -> list[Progress
             validated=u.validated,
             verified=u.verified,
             source=u.source if internal else None,
+            delay=u.delay,
+            available_on=u.available_on,
             observation=u.observation,
             author_name=a.full_name if a else None,
             created_at=u.created_at,

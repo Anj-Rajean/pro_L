@@ -218,6 +218,8 @@ class ProgressUpdate(UUIDPrimaryKey, CreatedAt, Base):
     """Suivi : chaque modification d'avancement est conservée (RG16)."""
 
     __tablename__ = "mises_a_jour_avancement"
+    available_on: Mapped[date | None] = mapped_column("reprise_possible")
+    delay: Mapped[bool | None] = mapped_column("retard_signale")
     measured_quantity: Mapped[Decimal | None] = mapped_column("quantite_mesuree", Numeric(14, 3))
     validated: Mapped[bool] = mapped_column("valide", server_default="false")
     verified: Mapped[bool] = mapped_column("verifie", server_default="false")

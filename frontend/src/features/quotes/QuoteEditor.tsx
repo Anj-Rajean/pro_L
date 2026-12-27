@@ -1,3 +1,5 @@
+import { ChevronDown, Eye, Pencil } from 'lucide-react'
+import { QuoteSections, type QuoteSection } from './QuoteSections'
 import { QuoteReview } from './QuoteReview'
 import { QuoteHistory, QuoteComparison } from './QuoteVersions'
 import { useQuotes } from '../business/queries'
@@ -35,14 +37,16 @@ const DETAIL_FIELDS: { key: keyof Omit<QuoteDetails, 'characteristics'>; label: 
 export function QuoteEditor({
   quote,
   actions,
+  onDelete,
 }: {
   quote: Quote
+  onDelete: () => void
   actions: (dirty: boolean) => React.ReactNode
 }) {
   const { form, values, dirty, isPending, save, error } = useQuoteDraft(quote)
   const { register, formState, handleSubmit } = form
   const [details, setDetails] = useState(false)
-  const [tab, setTab] = useState('Prestations')
+  const [tab, setTab] = useState<QuoteSection>('Prestations')
   const versionsQuery = useQuotes()
   const versions = (versionsQuery.data ?? [quote]).filter((item) => item.request_id === quote.request_id)
   const older = versions.filter((item) => item.version < quote.version)
@@ -75,50 +79,42 @@ export function QuoteEditor({
     <form
       onSubmit={(e) => void submit(e)}
       noValidate
-      className="flex min-w-0 flex-col gap-5"
+      className="flex min-w-0 flex-col gap-5 [&_:focus]:scroll-mb-36"
       aria-label="Édition du devis"
     >
-      <div className="flex flex-wrap items-center gap-3">
-        <p className="text-body mr-auto">
-          {values.details?.client_name || quote.client_name} ·{' '}
-          {values.details?.engineer_name || quote.engineer_name}
-          {values.details?.site_city && ' · ' + values.details.site_city}
-          {values.details?.characteristics && ' · ' + String(values.details.characteristics.surface) + ' m²'}
-        </p>
-        <span role="status" className="text-footnote text-label-2">
-          {isPending
-            ? 'Enregistrement…'
-            : error
-              ? 'Échec de l’enregistrement'
-              : dirty
-                ? 'Modifications non enregistrées'
-                : 'Brouillon enregistré'}
-        </span>
-        <Button variant="secondary" aria-pressed={previewing} onClick={() => setPreviewing(!previewing)}>
-          {previewing ? 'Modifier' : 'Aperçu'}
-        </Button>
-        <PdfButton quote={quote} preview disabled={pending} />
-        <PdfButton quote={quote} disabled={pending} />
-      </div>
-      <p className="text-footnote text-label-2">
-        Émis le {formatDate(quote.created_at)} · Validité : {formatDate(values.valid_until)}
-      </p>
-      <nav aria-label="Rubriques du devis" className="flex flex-wrap gap-2">
-        {['Prestations', 'Conditions', 'Documents', 'Historique'].map((label) => (
+      <div className="border-separator flex flex-wrap items-center justify-between gap-3 border-b pb-3">
+        <div className="min-w-0">
+          <p className="text-body font-medium wrap-anywhere">
+            {values.details?.client_name || quote.client_name} ·{' '}
+            {values.details?.engineer_name || quote.engineer_name}
+            {values.details?.site_city && ' · ' + values.details.site_city}
+            {values.details?.characteristics &&
+              ' · ' + String(values.details.characteristics.surface) + ' m²'}
+          </p>
+          <p className="text-footnote text-label-2 mt-1">
+            Émis le {formatDate(quote.created_at)} · Valable jusqu’au {formatDate(values.valid_until)}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
           <Button
-            key={label}
-            variant={tab === label ? 'primary' : 'secondary'}
-            aria-pressed={tab === label}
-            onClick={() => {
-              setTab(label)
-              setPreviewing(false)
-            }}
+            size="sm"
+            variant="secondary"
+            icon={previewing ? <Pencil className="size-4" /> : <Eye className="size-4" />}
+            aria-pressed={previewing}
+            onClick={() => setPreviewing(!previewing)}
           >
-            {label}
+            {previewing ? 'Modifier' : 'Aperçu'}
           </Button>
-        ))}
-      </nav>
-      <QuoteReview quote={quote} disabled={pending} />
+          <QuoteReview quote={quote} disabled={pending} onDelete={onDelete} />
+        </div>
+      </div>
+      <QuoteSections
+        active={previewing ? null : tab}
+        onSelect={(value) => {
+          setTab(value)
+          setPreviewing(false)
+        }}
+      />
       {error && <Alert>{error}</Alert>}
       <div className="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_19rem]">
         <div className="min-w-0">
@@ -126,8 +122,10 @@ export function QuoteEditor({
             <div className="grid gap-4">
               <div hidden={tab !== 'Prestations'} className="grid gap-4">
                 <Button
-                  variant="secondary"
-                  className="justify-start"
+                  variant="plain"
+                  size="sm"
+                  icon={<ChevronDown className={details ? 'size-4 rotate-180' : 'size-4'} />}
+                  className="w-fit"
                   aria-expanded={details}
                   onClick={() => setDetails(!details)}
                 >
@@ -168,7 +166,7 @@ export function QuoteEditor({
               </div>
               {tab === 'Conditions' ? (
                 <div className="flex flex-col gap-6">
-                  {/* Gestalt : TVA, remise et acompte sont réunis, avec leur base de calcul explicite. */}
+                  <h3 className="font-semibold">TVA et remise</h3>
                   <div className="grid gap-4 sm:grid-cols-3">
                     <Input
                       label="TVA (%)"
@@ -188,6 +186,9 @@ export function QuoteEditor({
                       error={formState.errors.discount_value?.message}
                       {...register('discount_value', { valueAsNumber: true })}
                     />
+                  </div>
+                  <h3 className="font-semibold">Acompte</h3>
+                  <div className="grid gap-4 sm:grid-cols-2">
                     <Select label="Type d’acompte" options={KINDS} {...register('deposit_kind')} />
                     <Input
                       label={
@@ -199,6 +200,7 @@ export function QuoteEditor({
                       {...register('deposit_value', { valueAsNumber: true })}
                     />
                   </div>
+                  <h3 className="font-semibold">Validité et calendrier</h3>
                   <div className="grid gap-4 sm:grid-cols-3">
                     <Input
                       label="Valable jusqu’au"
@@ -219,6 +221,7 @@ export function QuoteEditor({
                       {...register('proposed_end')}
                     />
                   </div>
+                  <h3 className="font-semibold">Conditions du devis</h3>
                   <Textarea
                     label="Conditions et remarques"
                     rows={4}
@@ -244,8 +247,15 @@ export function QuoteEditor({
             <div className="grid gap-3">
               <h3 className="font-semibold">Document du devis enregistré</h3>
               <p>Le PDF reprend les prestations, les montants et les conditions de la dernière sauvegarde.</p>
-              <PdfButton quote={quote} preview disabled={pending} />
-              <PdfButton quote={quote} disabled={pending} />
+              <div className="flex flex-wrap gap-2">
+                <PdfButton quote={quote} preview disabled={pending} />
+                <PdfButton quote={quote} disabled={pending} />
+              </div>
+              {pending && (
+                <p className="text-footnote text-label-2">
+                  Enregistrez les modifications pour accéder au PDF.
+                </p>
+              )}
             </div>
           )}
           {tab === 'Historique' && !previewing && (
@@ -267,14 +277,31 @@ export function QuoteEditor({
             </>
           )}
         </div>
-        <aside className="xl:sticky xl:top-24">
+        <aside
+          aria-label="Résumé du devis"
+          className="bg-surface-2 min-w-0 rounded-xl p-4 xl:sticky xl:top-24"
+        >
           <QuoteFinancialSummary quote={preview} editing />
           <p className="text-footnote mt-3">{values.lines.length} prestation(s)</p>
         </aside>
       </div>
-      <div className="border-separator bg-surface sticky bottom-3 z-10 flex flex-wrap justify-end rounded-xl border p-4 shadow-lg">
-        <div className="flex flex-wrap gap-3">
-          <Button type="submit" loading={isPending} disabled={!dirty || isPending}>
+      <div className="border-separator bg-surface sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-2 border-t py-3">
+        <span role="status" className="text-footnote text-label-2">
+          {isPending
+            ? 'Enregistrement…'
+            : error
+              ? 'Échec de l’enregistrement'
+              : dirty
+                ? 'Modifications non enregistrées'
+                : 'Brouillon enregistré'}
+        </span>
+        <div className="max-sm:[&>button]:text-footnote flex flex-wrap gap-2 max-sm:w-full max-sm:[&>button]:flex-1 max-sm:[&>button]:px-2 max-sm:[&>button]:whitespace-normal">
+          <Button
+            variant={dirty ? 'primary' : 'secondary'}
+            type="submit"
+            loading={isPending}
+            disabled={!dirty || isPending}
+          >
             Enregistrer le brouillon
           </Button>
           {actions(pending)}

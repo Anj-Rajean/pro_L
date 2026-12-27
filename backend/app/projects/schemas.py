@@ -76,10 +76,6 @@ class ReceptionIn(InputModel):
 
 
 class StageIn(InputModel):
-    start_date: date | None = Field(default=None, ge=date(2000, 1, 1), le=date(2100, 12, 31))
-    duration_days: Decimal | None = Field(default=None, gt=0, le=1000, decimal_places=2)
-    description: str | None = Field(default=None, max_length=2000)
-    work_kind: Literal["work", "prior_study", "reception"] = "work"
     duplicate_of: uuid.UUID | None = None
     name: str = Field(max_length=200)
     position: int | None = Field(default=None, ge=1, le=100)
@@ -192,6 +188,7 @@ class DependenciesIn(InputModel):
 
 
 class ProgressIn(InputModel):
+    delay: bool | None = None
     measured_quantity: Decimal | None = Field(
         default=None, ge=0, le=Decimal("1e10"), decimal_places=3
     )
@@ -205,6 +202,8 @@ class ProgressIn(InputModel):
     def check_progress(self) -> ProgressIn:
         if (self.measured_quantity is None) == (self.progress is None):
             raise ValueError("Indiquez une mesure ou un pourcentage.")
+        if self.delay is not None and not self.observation:
+            raise ValueError("Précisez le motif du retard ou sa résolution.")
         if self.verified and (self.measured_quantity is None or not (self.source or "").strip()):
             raise ValueError("Précisez la source de la mesure vérifiée.")
         return self
@@ -284,6 +283,8 @@ class LaborOut(OutputModel):
 
 
 class ProgressUpdateOut(OutputModel):
+    available_on: date | None = None
+    delay: bool | None = None
     measured_quantity: Num | None
     validated: bool
     verified: bool
@@ -305,7 +306,29 @@ class PhotoOut(OutputModel):
     created_at: datetime
 
 
+class StageDelayIn(InputModel):
+    task_ids: set[uuid.UUID] = Field(min_length=1, max_length=500)
+    reason: str = Field(max_length=1000)
+    available_on: date | None = None
+    resolved: bool = False
+
+    @field_validator("reason")
+    @classmethod
+    def _reason(cls, value: str) -> str:
+        text = _opt(value, 1000)
+        if not text:
+            raise ValueError("Précisez le motif.")
+        return text
+
+
+class ActiveDelayOut(OutputModel):
+    available_on: date | None = None
+    id: uuid.UUID
+    reason: str
+
+
 class TaskOut(OutputModel):
+    active_delay: ActiveDelayOut | None = None
     responsible_name: str | None = None
     initial_quantity: Num | None = None
     initial_unit: str | None = None
@@ -341,7 +364,8 @@ class TaskOut(OutputModel):
 
 
 class StageOut(OutputModel):
-    start_override: date | None
+    baseline_end: date | None = None
+    variance_days: int | None = None
     start_date: date | None = None
     end_date: date | None = None
     duration_days: Num | None
@@ -417,6 +441,9 @@ class ProjectEventOut(OutputModel):
     """Événement du projet communicable au client (aucune donnée technique ou de sécurité)."""
 
     id: str
+    task_id: uuid.UUID | None = None
+    photo_ids: list[uuid.UUID] = Field(default_factory=list)
+    incident: bool = False
     kind: Literal["projet", "planning", "avancement", "photo", "reception"]
     title: str
     detail: str | None

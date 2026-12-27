@@ -26,7 +26,7 @@ class Incident(InputModel):
     task_id: UUID
     available_on: date
     material_id: UUID | None = None
-    reason: str = Field(min_length=1, max_length=300)
+    reason: str = Field(min_length=1, max_length=1000)
 
 
 class Allocation(OutputModel):

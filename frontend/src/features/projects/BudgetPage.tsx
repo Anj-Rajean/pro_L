@@ -33,23 +33,6 @@ export function BudgetPage() {
             to={'/devis/' + project.quote_id}
           />
         ) : null}
-        {project.labor?.length ? (
-          <>
-            <MetricCard
-              label="Main-d’œuvre prévue"
-              value={formatAr(project.labor.reduce((sum, row) => sum + row.planned_cost, 0))}
-            />
-            <MetricCard
-              label="Main-d’œuvre constatée"
-              value={
-                project.labor.some((row) => row.actual_cost !== null)
-                  ? formatAr(project.labor.reduce((sum, row) => sum + (row.actual_cost ?? 0), 0))
-                  : 'À renseigner'
-              }
-              detail="Selon les temps saisis uniquement"
-            />
-          </>
-        ) : null}
         {simulation ? (
           <MetricCard
             label="Estimation de départ"
@@ -61,11 +44,6 @@ export function BudgetPage() {
         <MetricCard
           label="Matériaux prévus"
           value={project.materials.length ? formatAr(project.materials_planned_cost) : 'Non renseigné'}
-          to={`/projets/${project.id}/materiaux`}
-        />
-        <MetricCard
-          label="Matériaux utilisés"
-          value={project.materials.length ? formatAr(project.materials_used_cost) : 'Non renseigné'}
           to={`/projets/${project.id}/materiaux`}
         />
       </MetricGrid>

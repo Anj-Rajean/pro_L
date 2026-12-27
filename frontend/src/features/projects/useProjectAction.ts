@@ -7,6 +7,12 @@ import type { ProjectDetail } from '../business/types'
 export function useProjectAction<V>(projectId: string, request: (v: V) => { path: string } & RequestOptions) {
   return useApiMutation<ProjectDetail, V>(request, {
     setData: () => keys.project(projectId),
-    invalidate: [keys.projects, keys.criticalPath(projectId), keys.projectHistory(projectId)],
+    invalidate: [
+      keys.projects,
+      keys.criticalPath(projectId),
+      keys.projectHistory(projectId),
+      ['projects', 'progress', projectId],
+      ['tasks', 'history'],
+    ],
   })
 }

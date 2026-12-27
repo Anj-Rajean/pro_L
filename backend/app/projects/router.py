@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import timedelta
+from datetime import date, timedelta
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, File, Form, Response, UploadFile, status
@@ -13,7 +13,7 @@ from app.auth import rate_limit
 from app.auth.deps import Auth, AuthContext, Client, DbSession, NotifierDep, require_permission
 from app.core.validation import clean_text
 from app.optimization import scheduling as rcpsp
-from app.projects import estimates, handover, scenarios, service, timeline
+from app.projects import estimates, handover, report, scenarios, service, timeline
 from app.projects.schemas import (
     BlockIn,
     CriticalPathOut,
@@ -32,6 +32,7 @@ from app.projects.schemas import (
     ProjectUpdateIn,
     ReceptionIn,
     ScheduleIn,
+    StageDelayIn,
     StageIn,
     TaskDatesIn,
     TaskDatesOut,
@@ -174,6 +175,21 @@ def add_stage(
     project_id: uuid.UUID, body: StageIn, auth: TaskCreateAuth, db: DbSession
 ) -> ProjectDetailOut:
     return service.add_stage(db, auth, project_id, body)
+
+
+@router.post(
+    "/projects/{project_id}/stages/{stage_id}/delay",
+    response_model=ProjectDetailOut,
+    summary="Signaler ou résoudre un retard sur les travaux d’une étape",
+)
+def stage_delay(
+    project_id: uuid.UUID,
+    stage_id: uuid.UUID,
+    body: StageDelayIn,
+    auth: TaskUpdateAuth,
+    db: DbSession,
+) -> ProjectDetailOut:
+    return service.stage_delay(db, auth, project_id, stage_id, body)
 
 
 @router.put(
@@ -529,3 +545,30 @@ def apply_scenario(
     client: Client,
 ) -> ProjectDetailOut:
     return scenarios.apply(db, auth, project_id, scenario_id, client)
+
+
+@router.get("/projects/{project_id}/progress-report", summary="Suivi du chantier à une date donnée")
+def progress_report(
+    project_id: uuid.UUID, auth: Auth, db: DbSession, day: date | None = None
+) -> report.Report:
+    return report.build(db, auth, project_id, day)
+
+
+@router.get(
+    "/projects/{project_id}/progress-report/pdf",
+    summary="Rapport d’avancement du chantier",
+    response_class=Response,
+    responses={200: {"content": {"application/pdf": {}}}},
+)
+def progress_pdf(
+    project_id: uuid.UUID, auth: Auth, db: DbSession, day: date | None = None
+) -> Response:
+    result = report.build(db, auth, project_id, day)
+    return Response(
+        report.pdf(result),
+        media_type="application/pdf",
+        headers={
+            "Cache-Control": "no-store",
+            "Content-Disposition": f'attachment; filename="avancement-{result.summary.day}.pdf"',
+        },
+    )

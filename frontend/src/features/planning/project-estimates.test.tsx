@@ -1,7 +1,7 @@
 import { PlanningDialogs, type PlanningAction } from '../projects/PlanningDialogs'
 import { TableView } from './TableView'
 import { buildRows } from './model'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { useState } from 'react'
@@ -135,7 +135,8 @@ const openTask = async (data = site(), extra = handlers()) => {
     <Harness project={data} />,
     extra,
   )
-  await view.user.click(await screen.findByRole('button', { name: 'Modifier la tâche Bétonnage' }))
+  await view.user.click(await screen.findByRole('button', { name: 'Actions de la tâche Bétonnage' }))
+  await view.user.click(screen.getByRole('menuitem', { name: 'Modifier' }))
   const dialog = await screen.findByRole('dialog', { name: /Modifier « Bétonnage »/ })
   await view.user.click(within(dialog).getByRole('button', { name: 'Estimation IA' }))
   await within(dialog).findByText('Durée avec cette équipe')
@@ -205,7 +206,8 @@ describe('Estimations du planning', () => {
         }),
       ],
     )
-    await user.click(await screen.findByRole('button', { name: 'Modifier la tâche Bétonnage' }))
+    await user.click(await screen.findByRole('button', { name: 'Actions de la tâche Bétonnage' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Modifier' }))
     const form = within(await screen.findByRole('dialog', { name: /Modifier « Bétonnage »/ }))
     const click = async (name: string) => user.click(await form.findByRole('button', { name }))
     const duration = form.getByLabelText('Durée (jours ouvrés)')
@@ -372,12 +374,8 @@ describe('Estimations du planning', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
 
-  it('propose la fin précédente comme début et accepte la durée IA uniquement sur demande', async () => {
+  it('renomme une étape sans déplacer les tâches ni appliquer la durée IA', async () => {
     const data = site()
-    const current = { ...data.stages[0]!, position: 2 }
-    data.stages = [{ id: 'before', name: 'Préparation', position: 1, progress: 100 }, current]
-    data.tasks.push(task({ id: 'prior', stage_id: 'before', name: 'Terrain', end_date: '2027-02-05' }))
-    const previews = { task: [] as unknown[], stage: [] as unknown[] }
     const changes: unknown[] = []
     const { user } = renderAs(
       engineerUser(),
@@ -385,43 +383,29 @@ describe('Estimations du planning', () => {
       '/projets/:id/planning',
       <Harness project={data} />,
       [
-        ...handlers([], previews),
-        http.post('/api/v1/projects/p-1/planning/preview-dates', async ({ request }) => {
-          expect(await request.json()).toEqual({ start_date: '2027-02-05', duration_days: 4 })
-          return HttpResponse.json({ start_date: '2027-02-05', end_date: '2027-02-10' })
-        }),
+        ...handlers(),
         http.put('/api/v1/projects/p-1/stages/s-1', async ({ request }) => {
           changes.push(await request.json())
           return HttpResponse.json(data)
         }),
-        http.post('/api/v1/projects/p-1/estimates', () =>
-          HttpResponse.json(estimate({ kind: 'stage', task_id: null, result: STAGE_RESULT })),
-        ),
       ],
     )
-    await user.click(await screen.findByRole('button', { name: 'Modifier l’étape Gros œuvre' }))
+    await user.click(await screen.findByRole('button', { name: 'Actions de l’étape Gros œuvre' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Modifier' }))
     const form = within(await screen.findByRole('dialog', { name: /Modifier l’étape/ }))
-    expect(form.getByLabelText('Début')).toHaveValue('2027-02-05')
-    const duration = form.getByLabelText('Durée (jours ouvrés)')
-    const ai = form.getByRole('button', { name: 'IA · durée' })
-    await waitFor(() => expect(ai).toBeEnabled())
-    await user.click(ai)
-    await user.click(await form.findByRole('button', { name: 'Ignorer' }))
-    expect(duration).toHaveValue(null)
-    await user.click(ai)
-    await user.click(await form.findByRole('button', { name: 'Accepter' }))
-    expect(duration).toHaveValue(4)
-    expect(await form.findByText('Fin prévue · 10 février 2027')).toBeVisible()
-    expect(previews.stage[0]).toMatchObject({ start_month: 2 })
-    expect(changes).toEqual([])
-    await user.click(form.getByRole('button', { name: 'Enregistrer et examiner' }))
-    await waitFor(() => expect(changes).toEqual([expect.objectContaining({ duration_days: 4 })]))
-    await screen.findByRole('dialog', { name: /Estimation ·/ })
+    expect(form.queryByLabelText('Début')).toBeNull()
+    expect(form.queryByLabelText('Durée (jours ouvrés)')).toBeNull()
+    await user.click(form.getByRole('button', { name: 'IA · durée' }))
+    expect(await form.findByText('Durée estimée de l’étape')).toBeVisible()
+    expect(form.queryByRole('button', { name: 'Accepter' })).toBeNull()
+    await user.type(form.getByLabelText('Nom de l’étape'), ' nord')
+    await user.click(form.getByRole('button', { name: 'Enregistrer' }))
+    await waitFor(() => expect(changes).toEqual([{ name: 'Gros œuvre nord' }]))
   })
 
-  it('enregistre une nouvelle étape avec un début manuel et une durée en jours ouvrés', async () => {
-    const sent: unknown[] = []
+  it('crée une étape avec son nom uniquement', async () => {
     const data = site()
+    const sent: unknown[] = []
     const { user } = renderAs(
       engineerUser(),
       '/projets/p-1/planning',
@@ -429,10 +413,6 @@ describe('Estimations du planning', () => {
       <Harness project={data} />,
       [
         ...handlers(),
-        http.post('/api/v1/projects/p-1/planning/preview-dates', async ({ request }) => {
-          expect(await request.json()).toEqual({ start_date: '2027-02-05', duration_days: 2 })
-          return HttpResponse.json({ start_date: '2027-02-05', end_date: '2027-02-08' })
-        }),
         http.post('/api/v1/projects/p-1/stages', async ({ request }) => {
           sent.push(await request.json())
           return HttpResponse.json(data, { status: 201 })
@@ -441,22 +421,16 @@ describe('Estimations du planning', () => {
     )
     await user.click(await screen.findByRole('button', { name: 'Nouvelle étape' }))
     const form = within(await screen.findByRole('dialog', { name: 'Nouvelle étape' }))
+    expect(form.queryByLabelText('Position')).toBeNull()
+    expect(form.queryByText('Organisation du chantier')).toBeNull()
+    expect(form.queryByLabelText('Début')).toBeNull()
+    expect(form.queryByLabelText('Durée (jours ouvrés)')).toBeNull()
     await user.type(form.getByLabelText('Nom de l’étape'), 'Finitions')
-    const start = form.getByLabelText('Début')
-    const initial = (start as HTMLInputElement).value
-    fireEvent.change(start, { target: { value: '2027-02-05' } })
-    await user.click(form.getByRole('button', { name: 'Revenir au début automatique' }))
-    expect(start).toHaveValue(initial)
-    fireEvent.change(start, { target: { value: '2027-02-05' } })
-    await user.type(form.getByLabelText('Durée (jours ouvrés)'), '2')
-    expect(await form.findByText('Fin prévue · 8 février 2027')).toBeVisible()
     await user.click(form.getByRole('button', { name: 'Enregistrer' }))
-    await waitFor(() =>
-      expect(sent).toEqual([{ name: 'Finitions', position: 2, start_date: '2027-02-05', duration_days: 2 }]),
-    )
+    await waitFor(() => expect(sent).toEqual([{ name: 'Finitions' }]))
   })
 
-  it('verrouille uniquement le calendrier d’une étape commencée', async () => {
+  it('permet de renommer une étape commencée sans saisir de calendrier', async () => {
     const data = site()
     data.tasks[0]!.actual_start_date = '2027-01-04'
     const { user } = renderAs(
@@ -466,10 +440,11 @@ describe('Estimations du planning', () => {
       <Harness project={data} />,
       handlers(),
     )
-    await user.click(await screen.findByRole('button', { name: 'Modifier l’étape Gros œuvre' }))
+    await user.click(await screen.findByRole('button', { name: 'Actions de l’étape Gros œuvre' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Modifier' }))
     const form = within(await screen.findByRole('dialog', { name: /Modifier l’étape/ }))
-    expect(form.getByLabelText('Début')).toHaveAttribute('readonly')
-    expect(form.getByLabelText('Durée (jours ouvrés)')).toHaveAttribute('readonly')
+    expect(form.queryByLabelText('Début')).toBeNull()
+    expect(form.queryByLabelText('Durée (jours ouvrés)')).toBeNull()
     expect(form.getByRole('button', { name: 'IA · durée' })).toBeDisabled()
     expect(form.getByLabelText('Nom de l’étape')).toBeEnabled()
   })
@@ -502,7 +477,8 @@ describe('Estimations du planning', () => {
       ],
     )
     const { user } = view
-    await user.click(await screen.findByRole('button', { name: 'Modifier l’étape Gros œuvre' }))
+    await user.click(await screen.findByRole('button', { name: 'Actions de l’étape Gros œuvre' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Modifier' }))
     const dialog = await screen.findByRole('dialog', { name: /Modifier l’étape « Gros œuvre »/ })
     await user.click(within(dialog).getByRole('button', { name: 'IA · durée' }))
     expect(await within(dialog).findByText('Durée estimée de l’étape')).toBeVisible()
@@ -600,7 +576,8 @@ describe('Estimations du planning', () => {
       <Harness project={data} />,
       extra,
     )
-    await view.user.click(await screen.findByRole('button', { name: 'Modifier l’étape Gros œuvre' }))
+    await view.user.click(await screen.findByRole('button', { name: 'Actions de l’étape Gros œuvre' }))
+    await view.user.click(screen.getByRole('menuitem', { name: 'Modifier' }))
     const dialog = await screen.findByRole('dialog', { name: /Modifier l’étape « Gros œuvre »/ })
     const button = within(dialog).getByRole('button', { name: 'IA · durée' })
     expect(await within(dialog).findByText(reason)).toBeVisible()
@@ -615,7 +592,8 @@ describe('Estimations du planning', () => {
       <Harness project={site({ tasks: [] })} />,
       handlers(),
     )
-    await view.user.click(await screen.findByRole('button', { name: 'Modifier l’étape Gros œuvre' }))
+    await view.user.click(await screen.findByRole('button', { name: 'Actions de l’étape Gros œuvre' }))
+    await view.user.click(screen.getByRole('menuitem', { name: 'Modifier' }))
     const dialog = await screen.findByRole('dialog', {
       name: /Modifier l’étape « Gros œuvre »/,
     })
@@ -637,7 +615,8 @@ describe('Estimations du planning', () => {
       <Harness project={many} />,
       handlers(),
     )
-    await view.user.click(await screen.findByRole('button', { name: 'Modifier l’étape Gros œuvre' }))
+    await view.user.click(await screen.findByRole('button', { name: 'Actions de l’étape Gros œuvre' }))
+    await view.user.click(screen.getByRole('menuitem', { name: 'Modifier' }))
     const dialog = await screen.findByRole('dialog', {
       name: /Modifier l’étape « Gros œuvre »/,
     })
@@ -654,7 +633,8 @@ describe('Estimations du planning', () => {
       <Harness project={site()} />,
       [http.get('/api/v1/ai/catalog', () => HttpResponse.json(catalogWithout('ML04'))), ...handlers()],
     )
-    await view.user.click(await screen.findByRole('button', { name: 'Modifier l’étape Gros œuvre' }))
+    await view.user.click(await screen.findByRole('button', { name: 'Actions de l’étape Gros œuvre' }))
+    await view.user.click(screen.getByRole('menuitem', { name: 'Modifier' }))
     const dialog = await screen.findByRole('dialog', {
       name: /Modifier l’étape « Gros œuvre »/,
     })

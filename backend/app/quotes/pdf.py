@@ -187,9 +187,7 @@ def _financial_summary(
         )
     if financials.tax_amount:
         tax_label = (
-            f"TVA ({format_number(quote.tax_rate)} %)"
-            if quote.tax_rate is not None
-            else "TVA"
+            f"TVA ({format_number(quote.tax_rate)} %)" if quote.tax_rate is not None else "TVA"
         )
         breakdown.append((tax_label, financials.tax_amount))
     if financials.deposit_amount:

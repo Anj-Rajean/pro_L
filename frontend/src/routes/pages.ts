@@ -74,4 +74,4 @@ export { OpportunitiesPage } from '@/features/demands/OpportunitiesPage'
 export { MatchingAdminPage } from '@/features/admin/MatchingAdminPage'
 
 export { EngineerDirectoryPage } from '@/features/demands/EngineerDirectory'
-export { WorkersPage } from '../features/projects/WorkersPage'
+export { ProgressPage } from '../features/projects/ProgressPage'

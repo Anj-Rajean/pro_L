@@ -87,7 +87,9 @@ export function GanttView({
     !row.task.archive_reason &&
     !row.task.validated_at &&
     !row.task.has_children &&
-    row.task.progress < 100 &&
+    row.task.progress === 0 &&
+    !row.task.actual_start_date &&
+    row.task.status !== 'bloquee' &&
     row.start !== null
 
   const onPointerDown = (event: PointerEvent<HTMLElement>, row: Row, mode: Drag['mode']) => {

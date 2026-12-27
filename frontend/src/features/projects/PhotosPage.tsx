@@ -1,6 +1,8 @@
 import { ChevronLeft, ChevronRight, Download, ImagePlus, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
+import { useQueryClient } from '@tanstack/react-query'
+import { useSearchParams } from 'react-router'
 import { Button } from '@/components/ui/Button'
 import { Dialog } from '@/components/ui/Dialog'
 import { Input } from '@/components/ui/Input'
@@ -104,7 +106,10 @@ export function PhotosPage() {
   const photos = usePhotos(project.id)
   const { notify } = useToast()
   const fileRef = useRef<HTMLInputElement>(null)
-  const [taskId, setTaskId] = useState('')
+  const [params] = useSearchParams()
+  const cache = useQueryClient()
+  const initialTask = project.tasks.find((t) => t.id === params.get('tache'))?.id ?? ''
+  const [taskId, setTaskId] = useState(initialTask)
   const [caption, setCaption] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [uploading, setUploading] = useState(false)
@@ -114,10 +119,12 @@ export function PhotosPage() {
       invalidate: [keys.photos(project.id), keys.project(project.id), keys.projectHistory(project.id)],
     },
   )
-  const tracked = new Set(project.tasks.filter(t=>t.actual_start_date || t.status !== 'a_faire').map(t=>t.id))
+  const tracked = new Set(
+    project.tasks.filter((t) => t.actual_start_date || t.status !== 'a_faire').map((t) => t.id),
+  )
   const taskNames = new Map(project.tasks.map((t) => [t.id, t.name]))
   const [stageFilter, setStageFilter] = useState('')
-  const [taskFilter, setTaskFilter] = useState('')
+  const [taskFilter, setTaskFilter] = useState(initialTask)
   const [opened, setOpened] = useState<number | null>(null)
   const stageOf = new Map(project.tasks.map((t) => [t.id, t.stage_id]))
   const shown = (photos.data ?? [])
@@ -143,6 +150,8 @@ export function PhotosPage() {
       await api<Photo>(`/tasks/${taskId}/photos`, { method: 'POST', formData: form })
       setCaption('')
       notify('Photo ajoutée.')
+      void cache.invalidateQueries({ queryKey: keys.projectHistory(project.id) })
+      void cache.invalidateQueries({ queryKey: keys.project(project.id) })
       await photos.refetch()
     } catch (e) {
       setError(errorMessage(e))

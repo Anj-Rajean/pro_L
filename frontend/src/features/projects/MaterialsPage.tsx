@@ -5,7 +5,6 @@ import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 
 import { Button } from '@/components/ui/Button'
-import { Checkbox } from '@/components/ui/Checkbox'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { Dialog } from '@/components/ui/Dialog'
 import { Input } from '@/components/ui/Input'
@@ -94,11 +93,22 @@ export function MaterialDialog({
     >
       <form id="material-form" onSubmit={(ev) => void submit(ev)} noValidate className="flex flex-col gap-4">
         {general ? <Alert>{general}</Alert> : null}
-        {recorded && <p className="text-footnote text-label-2">Consommation enregistrée · {material?.used_quantity} {material?.unit}. Le tarif reste fixe. Ajoutez une ligne en cas de changement de prix.</p>}
+        {recorded && (
+          <p className="text-footnote text-label-2">
+            Ligne historique protégée. Le tarif reste fixe. Ajoutez une ligne en cas de changement de prix.
+          </p>
+        )}
         <div className="grid gap-4 sm:grid-cols-2">
-          <Input readOnly={recorded} label="Matériau" required error={e.name?.message} {...register('name')} />
           <Input
-            readOnly={recorded} label="Unité"
+            readOnly={recorded}
+            label="Matériau"
+            required
+            error={e.name?.message}
+            {...register('name')}
+          />
+          <Input
+            readOnly={recorded}
+            label="Unité"
             required
             placeholder="sac, m³, kg…"
             error={e.unit?.message}
@@ -112,21 +122,16 @@ export function MaterialDialog({
             {...register('planned_quantity', { valueAsNumber: true })}
           />
           <Input
-            label="Quantité utilisée" min={material?.used_quantity??0}
-            type="number"
-            step="0.001"
-            error={e.used_quantity?.message}
-            {...register('used_quantity', { valueAsNumber: true })}
-          />
-          <Input
-            readOnly={recorded} label="Prix unitaire (Ar)"
+            readOnly={recorded}
+            label="Prix unitaire (Ar)"
             type="number"
             step="0.01"
             error={e.unit_price?.message}
             {...register('unit_price', { valueAsNumber: true })}
           />
           <Select
-            disabled={recorded} label="Tâche concernée"
+            disabled={recorded}
+            label="Tâche concernée"
             options={project.tasks.map((t) => ({ value: t.id, label: t.name }))}
             placeholder="Tout le projet"
             error={e.task_id?.message}
@@ -138,7 +143,7 @@ export function MaterialDialog({
   )
 }
 
-/** RG14 : matériaux du projet ou d'une tâche, quantités prévue et utilisée, prix. */
+/** RG14 : matériaux du projet ou d'une tâche, quantité prévue, prix. */
 export function MaterialsPage() {
   const project = useProjectContext()
   const { notify } = useToast()
@@ -153,31 +158,24 @@ export function MaterialsPage() {
   const [search, setSearch] = useState('')
   const [stage, setStage] = useState('')
   const [task, setTask] = useState('')
-  const [over, setOver] = useState(false)
   const stageOf = new Map(project.tasks.map((t) => [t.id, t.stage_id]))
   const shown = project.materials.filter(
     (m) =>
       includesAll(search, m.name, m.task_id ? taskNames.get(m.task_id) : null) &&
       (!stage || (m.task_id !== null && stageOf.get(m.task_id) === stage)) &&
-      (!task || m.task_id === task) &&
-      (!over || m.used_quantity > m.planned_quantity),
+      (!task || m.task_id === task),
   )
   const sum = (read: (m: Material) => number) => shown.reduce((total, m) => total + read(m), 0)
   const reset = () => {
     setSearch('')
     setStage('')
     setTask('')
-    setOver(false)
   }
   return (
-    <SettingsSection
-      padded
-      title="Matériaux"
-      description="Quantités et coûts prévus, puis réellement utilisés sur le chantier."
-    >
+    <SettingsSection padded title="Matériaux" description="Quantités et coûts prévus pour les travaux.">
       <div className="flex flex-col gap-4">
-        {project.materials_used_cost > project.budget ? (
-          <Alert tone="warning">Le coût des matériaux utilisés dépasse le budget du projet.</Alert>
+        {project.materials_planned_cost > project.budget ? (
+          <Alert tone="warning">Le coût prévu des matériaux dépasse le budget du projet.</Alert>
         ) : null}
         {project.materials.length ? (
           <Toolbar search={search} onSearch={setSearch} placeholder="Rechercher un matériau">
@@ -204,7 +202,6 @@ export function MaterialsPage() {
                   .map((t) => ({ value: t.id, label: t.name })),
               ]}
             />
-            <Checkbox label="Dépassements" checked={over} onChange={(e) => setOver(e.target.checked)} />
           </Toolbar>
         ) : null}
         {project.materials.length && !shown.length ? (
@@ -221,18 +218,7 @@ export function MaterialsPage() {
                   <th scope="col" className="hidden py-2 pl-4 text-right font-medium md:table-cell">
                     Prévu
                   </th>
-                  <th scope="col" className="hidden py-2 pl-4 text-right font-medium md:table-cell">
-                    Utilisé
-                  </th>
-                  <th scope="col" className="hidden py-2 pl-4 text-right font-medium md:table-cell">
-                    Écart
-                  </th>
-                  <th scope="col" className="hidden py-2 pl-4 text-right font-medium md:table-cell">
-                    Coût prévu
-                  </th>
-                  <th scope="col" className="py-2 pl-4 text-right font-medium">
-                    Coût réel
-                  </th>
+                  <th className="text-right">Coût prévu</th>
                   {manage ? (
                     <th scope="col" className="py-2">
                       <span className="sr-only">Actions</span>
@@ -249,31 +235,14 @@ export function MaterialsPage() {
                         <span className="text-footnote text-label-2 block">{taskNames.get(m.task_id)}</span>
                       ) : null}
                       <span className="text-footnote text-label-2 block tabular-nums md:hidden">
-                        {`${formatNumber(m.used_quantity)} / ${formatNumber(m.planned_quantity)} ${m.unit}`}
+                        {`${formatNumber(m.planned_quantity)} ${m.unit}`}
                       </span>
-                      {m.used_quantity > m.planned_quantity ? (
-                        <span className="text-footnote text-danger block font-semibold">
-                          Quantité prévue dépassée
-                        </span>
-                      ) : null}
                     </td>
                     <td className="hidden py-2 pl-4 text-right whitespace-nowrap tabular-nums md:table-cell">
                       {formatNumber(m.planned_quantity)} {m.unit}
                     </td>
-                    <td
-                      className={`hidden py-2 pl-4 text-right whitespace-nowrap tabular-nums md:table-cell ${m.used_quantity > m.planned_quantity ? 'text-danger font-semibold' : ''}`}
-                    >
-                      {formatNumber(m.used_quantity)} {m.unit}
-                    </td>
-                    <td className="hidden py-2 pl-4 text-right whitespace-nowrap tabular-nums md:table-cell">
-                      {m.used_quantity > m.planned_quantity ? '+' : ''}
-                      {formatNumber(m.used_quantity - m.planned_quantity)} {m.unit}
-                    </td>
-                    <td className="hidden py-2 pl-4 text-right whitespace-nowrap tabular-nums md:table-cell">
-                      {formatAr(m.planned_cost)}
-                    </td>
                     <td className="py-2 pl-4 text-right whitespace-nowrap tabular-nums">
-                      {formatAr(m.used_cost)}
+                      {formatAr(m.planned_cost)}
                     </td>
                     {manage ? (
                       <td className="py-2 text-right whitespace-nowrap">
@@ -301,12 +270,9 @@ export function MaterialsPage() {
                   <th scope="row" className="py-2 text-left">
                     {shown.length < project.materials.length ? 'Total affiché' : 'Total'}
                   </th>
-                  <td colSpan={3} className="hidden md:table-cell" />
-                  <td className="hidden py-2 pl-4 text-right whitespace-nowrap tabular-nums md:table-cell">
-                    {formatAr(sum((m) => m.planned_cost))}
-                  </td>
+                  <td className="hidden md:table-cell" />
                   <td className="py-2 pl-4 text-right whitespace-nowrap tabular-nums">
-                    {formatAr(sum((m) => m.used_cost))}
+                    {formatAr(sum((m) => m.planned_cost))}
                   </td>
                   {manage ? <td /> : null}
                 </tr>
@@ -338,7 +304,7 @@ export function MaterialsPage() {
       <ConfirmDialog
         open={toDelete !== null}
         title={`Supprimer « ${toDelete?.name ?? ''} » ?`}
-        description="Un matériau déjà consommé ne peut pas être supprimé."
+        description="Les lignes historiques protégées sont conservées."
         confirmLabel="Supprimer"
         destructive
         onClose={() => setToDelete(null)}

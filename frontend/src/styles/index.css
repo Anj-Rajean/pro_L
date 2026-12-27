@@ -978,15 +978,7 @@
   .planning-list thead th:not(:first-child),
   .planning-list
     tbody
-    td:not(
-      :last-child,
-      [data-add],
-      [data-stage-actions],
-      [data-status],
-      [data-start],
-      [data-end],
-      [data-duration]
-    ) {
+    td:not(:last-child, [data-add], [data-status], [data-start], [data-end], [data-duration]) {
     display: none;
   }
   .planning-list tbody tr {
@@ -1013,9 +1005,6 @@
     grid-area: 4 / 2 / 5 / 4;
     justify-self: end;
   }
-  .planning-list td[data-stage-actions] {
-    grid-area: 3 / 1 / 4 / -1;
-  }
   .planning-list td[data-status] {
     grid-area: 2 / 1 / 3 / 3;
   }
@@ -1031,6 +1020,18 @@
     white-space: normal;
     text-align: left;
   }
+  .planning-list tr[data-empty] th {
+    grid-column: 1 / -1;
+  }
+  .planning-list tr[data-empty]:has([data-add]) th {
+    grid-column: 1;
+  }
+  .planning-list tr[data-empty] td[data-add] {
+    grid-area: 1 / 2 / 2 / 4;
+  }
+  .planning-list tr[data-empty] td[aria-hidden] {
+    display: none;
+  }
   .planning-list td[data-start]::before {
     content: 'Début · ';
   }
@@ -1039,11 +1040,5 @@
   }
   .planning-list td[data-duration]::before {
     content: 'Durée · ';
-  }
-  .planning-list tr:has(th[scope='rowgroup']) td[data-start] {
-    grid-area: 2 / 1;
-  }
-  .planning-list tr:has(th[scope='rowgroup']) td[data-end] {
-    grid-area: 2 / 2;
   }
 }

@@ -8,9 +8,17 @@ it('rouvre les coordonnées repliées et cible la première erreur du devis', as
   const draft = quote({
     can_edit: true,
     details: {
-      client_name: 'Rabe', client_email: '', client_phone: '', client_address: '',
-      engineer_name: 'Rakoto', engineer_phone: '', engineer_email: '',
-      site_address: 'Lot 3', site_city: 'Tana', site_region: '', description: '',
+      client_name: 'Rabe',
+      client_email: '',
+      client_phone: '',
+      client_address: '',
+      engineer_name: 'Rakoto',
+      engineer_phone: '',
+      engineer_email: '',
+      site_address: 'Lot 3',
+      site_city: 'Tana',
+      site_region: '',
+      description: '',
     },
   })
   const { user } = renderAs(engineerUser(), '/devis/q-1', '/devis/:id', <QuoteDetailPage />, [

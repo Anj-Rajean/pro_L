@@ -233,7 +233,17 @@ Les règles d'affichage (parcours, décisions attendues, prochaines dates) sont 
 
 ## Espace de planification
 
-Dans **Projet → Travaux** (`/projets/:id/planning`), le tableau, la vue d’ensemble, le Gantt, le calendrier, le Kanban et le PERT partagent les filtres de l’adresse. L’onglet **Estimations IA** est réservé à l’ingénieur responsable et aux utilisateurs disposant de `projects.read_all`.
+Dans **Projet → Travaux** (`/projets/:id/planning`), les vues se répartissent en trois groupes. Sur mobile, le sélecteur **Vue** reprend ces groupes. Changer de vue conserve les filtres dans l’adresse.
+
+| Groupe | Vues |
+| --- | --- |
+| Tâches | Tableau, Kanban |
+| Dates | Gantt, Calendrier |
+| Analyse | Vue d’ensemble, PERT, Estimations IA |
+
+La vue **Estimations IA** regroupe les estimations des tâches et étapes et les propositions globales. Elle est réservée à l’ingénieur responsable et aux utilisateurs disposant de `projects.read_all`. Les propositions à examiner restent visibles dans le planning.
+
+Le résumé permet de filtrer les tâches **En retard** ou **Bloquées**. **Outils** réunit l’optimisation et le recalcul des dates selon les droits de l’utilisateur. **Exporter**, près du compteur de résultats, tient compte des filtres pour le CSV. Dans cette rubrique, les paramètres du projet sont dans le menu **⋯** de l’en-tête et le devis accepté dans **Détails du projet et raccourcis**.
 
 Dans le tableau, le **+** d’une étape ajoute une tâche principale. Le **+** d’une tâche ajoute une sous-tâche dans la même étape. Le formulaire reprend automatiquement le rattachement choisi. Pour le modifier ensuite, ouvrir la tâche puis **Modifier → Déplacer la tâche**.
 
@@ -247,7 +257,13 @@ Le formulaire transmet `start_date` et `duration_days` pour prévisualiser le d�
 | Recalculer | `POST /projects/{id}/planning/recalculate` | Replace au plus tôt les tâches non commencées ; une tâche commencée garde ses dates ; rien n'est placé dans le passé pendant les travaux |
 | Bloquer, débloquer | `PUT /tasks/{id}/blocked` | Motif obligatoire pour bloquer ; conservé dans l'historique ; l'avancement ne change pas |
 
-- **Déplacer une tâche ne décale pas les suivantes** : un chevauchement apparaît dans les points d'attention du projet, et le recalcul les replace.
+- Le formulaire d’étape demande uniquement son nom. Le glisser-déposer change l’ordre d’affichage sans déplacer les tâches dans le temps. Les dépendances sont définies entre les tâches.
+- Les étapes reprennent les dates extrêmes des tâches non archivées sans sous-tâches. Leur durée couvre les jours ouvrés de cette période, bornes incluses. Les travaux parallèles ne sont comptés qu’une fois. Une étape vide reste sans dates. Si une date manque, le tableau indique « Planning incomplet » et masque la durée et l’écart.
+- L’avancement de chaque étape est pondéré par les durées prévues positives de ses tâches élémentaires. Les jalons n’ont aucun poids. Le suivi global conserve sa pondération de référence des travaux. La comparaison IA d’une étape reste indicative.
+- L’écart de fin compare la dernière fin prévue à la dernière fin de référence des mêmes tâches, en jours ouvrés. La première période complète enregistrée pour une tâche sert de référence. Les alertes de blocage, de retard signalé et de dépassement d’échéance restent distinctes. Une tâche en retard peut conserver assez de marge pour ne pas retarder son étape.
+- La duplication d’une étape reprend ses tâches actives, leur hiérarchie et leurs dépendances internes. La copie reste à planifier et ne reprend aucun relevé. La suppression exige confirmation et reste interdite en présence d’historique ou de liens à préserver.
+- Une révision du calendrier compare les dates prévues avant et après modification. Une tâche commencée conserve son début. Sa fin peut être révisée à partir d’aujourd’hui. Les dates des tâches bloquées ou terminées sont verrouillées et celles des groupes dépendent des sous-tâches.
+- Si une tâche finit plus tard, ses successeurs non commencés sont décalés uniquement si leur début précède la nouvelle fin. Un conflit avec un successeur déjà commencé ou bloqué annule toute la modification. Les branches indépendantes conservent leurs dates. Un raccourcissement laisse la marge disponible jusqu’au prochain recalcul explicite.
 - **Statut** : il découle de l'avancement. Déposer une carte du Kanban ouvre la saisie correspondante.
 - **Dates réelles** : première saisie au-dessus de 0 % et passage à 100 %, d'après l'historique.
 - **Marge libre** : retard possible sans décaler la tâche suivante. **Marge totale** : sans décaler la fin du projet.
@@ -255,7 +271,7 @@ Le formulaire transmet `start_date` et `duration_days` pour prévisualiser le d�
 
 ### Optimiser le planning sous contraintes
 
-Dans **Projet → Planning → Optimiser le planning**, l’ingénieur responsable doté de
+Dans **Projet → Travaux → Outils → Optimiser le planning**, l’ingénieur responsable doté de
 `tasks.update` peut simuler plusieurs hypothèses. Le bouton **Reprendre les paramètres**
 permet de réexaminer un scénario après une absence ou une saisie d’avancement.
 Les anciennes dates apparaissent sous les propositions du Gantt. La comparaison reste
@@ -348,3 +364,32 @@ son devis, ses tâches et son historique conservés. Le client et l’ingénieur
 Décisions UX : Gestalt regroupe finances et pièces du dossier ; Hick limite les choix simultanés aux
 sous-rubriques actives ; Tesler préremplit les informations et propose le report ; Fitts donne une
 place stable à l’action principale ; Jakob conserve liste, fil d’Ariane et navigation familière.
+
+### Suivi et journal du chantier
+
+Dans **Projet → Suivi**, choisir une date pour consulter les travaux en fin de journée à Madagascar. La courbe et le rapport PDF comparent le dernier relevé de chaque tâche au temps ouvré écoulé sur son calendrier de référence. L’écart est le réalisé moins le prévu, en points. Une valeur négative indique un retard sur la prévision. Le dépassement d’échéance est affiché séparément.
+
+Le périmètre est celui des travaux actuels, sans tâches mères ni tâches archivées. Les totaux sont pondérés par les durées de référence positives. Une tâche sans durée reste visible individuellement. Si une tâche pondérée manque de dates, la prévision globale et l’écart sont indisponibles. Les rapports passés reconstituent les relevés avec le périmètre actuel. Ils ne figent pas les versions successives du projet.
+
+- Pour la journée en cours, l’ingénieur ouvre **Relevé** et saisit un pourcentage ou une quantité de travaux. Il peut signaler un retard ou le résoudre par une observation sans changer le pourcentage. La fin des travaux lève automatiquement le retard signalé.
+- **Bloquer** suspend la saisie de la tâche jusqu’au déblocage explicite. Le journal conserve les motifs et les observations de reprise. Une simulation de planning ne constitue pas un signalement.
+- **Journal** regroupe les événements par journée. Les filtres de date, de tâche et de type se combinent. Les photos se rattachent à la tâche et au jour du dépôt. Le client consulte le suivi et télécharge son rapport en lecture seule.
+- La planification conserve les effectifs et les quantités et prix prévus. L’interface ne demande ni affectation individuelle ni consommation de matériaux. Les données historiques restent conservées.
+
+Les routes GET `/projects/{project_id}/progress-report` et `/projects/{project_id}/progress-report/pdf` acceptent le paramètre facultatif `day=AAAA-MM-JJ`. Le signalement passe par `POST /tasks/{task_id}/progress` avec `delay` à vrai pour l’ouverture, à faux pour la résolution et omis pour un relevé ordinaire.
+
+### Préremplissage de l’optimisation
+
+À l’ouverture de **Travaux → Outils → Optimiser le planning**, l’effectif du chantier est prioritaire. Si la capacité est inconnue, le formulaire propose celle du dernier scénario, puis celle d’une estimation validée ou le besoin maximal d’une tâche restante. Ce dernier chiffre est une suggestion à vérifier. La date de livraison prévue peut devenir une contrainte en cochant « Imposer cette date de fin ».
+
+Le formulaire reprend les paramètres du dernier scénario appliqué ou, à défaut, les hypothèses de la dernière simulation. « Reprendre les paramètres » permet de choisir un autre scénario. Les réductions d’effectif et les reprises expirées sont écartées. Les autres effectifs déjà simulés sont disponibles en un clic.
+
+Un retard ouvert dans **Suivi** préremplit la tâche et le motif. La date de reprise peut être récupérée d’une simulation du même signalement. Si elle est inconnue, l’ingénieur la précise ou retire cette contrainte de sa simulation. Les tâches bloquées restent figées. La résolution d’un retard invalide les propositions antérieures, même à pourcentage inchangé.
+
+### Signaler un retard sur une tâche
+
+Dans **Projet → Travaux → Tableau**, le menu **⋯** de chaque étape regroupe **Modifier**, **Dupliquer** et **Supprimer**. Le bouton **+** ajoute une tâche.
+
+Sur un projet planifié ou en cours, le menu **⋯** d’une tâche permet aussi de signaler ou résoudre un retard. L’ingénieur précise le motif et, si elle est connue, la date de reprise. Pour une tâche découpée, il peut choisir une ou toutes ses sous-tâches admissibles. Les jalons et les tâches archivées, bloquées, achevées ou validées sont exclus.
+
+La route `POST /projects/{project_id}/stages/{stage_id}/delay` enregistre ensemble les signalements des tâches sélectionnées. Le client les retrouve dans le journal. **Enregistrer et optimiser** ouvre ensuite la simulation avec le motif et la date de reprise renseignés. Seule la validation d’un scénario déplace les dates.

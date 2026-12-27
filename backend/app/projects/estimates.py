@@ -184,7 +184,7 @@ def _snapshot(db: Session, project: Project, task: Task) -> dict[str, Any]:
 def _stage_snapshot(db: Session, stage: Stage, predicted: float) -> dict[str, Any]:
     tasks = list(db.scalars(select(Task).where(Task.stage_id == stage.id)))
     parents = {t.parent_id for t in tasks if t.parent_id}
-    leaves = [t for t in tasks if t.id not in parents]
+    leaves = [t for t in tasks if t.id not in parents and not t.archive_reason]
     if not leaves or any(t.start_date is None or t.end_date is None for t in leaves):
         return {}
     start = min(t.start_date for t in leaves if t.start_date)

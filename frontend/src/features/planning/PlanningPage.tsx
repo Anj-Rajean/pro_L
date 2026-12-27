@@ -1,3 +1,23 @@
+import {
+  CalendarDays,
+  CirclePause,
+  ClockAlert,
+  ChartNoAxesGantt,
+  ChevronDown,
+  Columns3,
+  Download,
+  FileJson,
+  FileSpreadsheet,
+  ListChecks,
+  Network,
+  PanelsTopLeft,
+  Plus,
+  RefreshCw,
+  SlidersHorizontal,
+  Sparkles,
+  WandSparkles,
+  type LucideIcon,
+} from 'lucide-react'
 import { useState, type ComponentType } from 'react'
 import { Navigate, useParams } from 'react-router'
 
@@ -7,9 +27,12 @@ import { Dropdown, type DropdownItem } from '@/components/ui/Dropdown'
 import { PageSkeleton } from '@/components/ui/Skeleton'
 import { Alert, EmptyState, ErrorState } from '@/components/ui/States'
 import { paramTabs } from '@/components/ui/paramTabs'
-import { TabNav } from '@/components/ui/TabNav'
+import { PlanningNavigation, type ViewGroup } from './PlanningNavigation'
+import { useEstimateAccess } from './useEstimates'
 import { useToast } from '@/components/ui/Toast'
 import { useAuth } from '@/lib/auth'
+import { StageDelayDialog } from './StageDelayDialog'
+import type { Stage, Task } from '../business/types'
 import { OptimizationDialog } from './OptimizationDialog'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/cn'
@@ -34,50 +57,23 @@ import { PlanningToolbar } from './PlanningToolbar'
 import { TableView } from './TableView'
 import { TaskSheet } from './TaskSheet'
 
-const VIEWS: {
+interface PlanningView {
   key: string
   label: string
+  icon: LucideIcon
+  group: ViewGroup
   view?: ComponentType<ViewProps>
   tree?: boolean
-}[] = [
-  { key: 'tableau', label: 'Tableau', view: TableView, tree: true },
-  { key: 'synthese', label: 'Vue d’ensemble', view: OverviewView },
-  { key: 'gantt', label: 'Gantt', view: GanttView, tree: true },
-  { key: 'calendrier', label: 'Calendrier', view: CalendarView },
-  { key: 'kanban', label: 'Kanban', view: KanbanView },
-  { key: 'pert', label: 'PERT', view: PertView },
-]
-
-function Figure({
-  label,
-  value,
-  danger,
-  progress,
-}: {
-  label: string
-  value: string
-  danger?: boolean
-  progress?: number
-}) {
-  return (
-    <div className="min-w-0 px-3 sm:px-4">
-      <dt className={cn('text-footnote', danger ? 'text-danger' : 'text-label-2')}>{label}</dt>
-      <dd
-        className={cn(
-          'text-headline sm:text-title3 mt-1 font-semibold tracking-tight tabular-nums',
-          danger && 'text-danger',
-        )}
-      >
-        {value}
-        {progress != null && (
-          <div className="bg-fill mt-2 h-1 overflow-hidden rounded-full" aria-hidden="true">
-            <div className="bg-accent h-full rounded-full" style={{ width: `${progress}%` }} />
-          </div>
-        )}
-      </dd>
-    </div>
-  )
 }
+const VIEWS: PlanningView[] = [
+  { key: 'tableau', group: 'Tâches', label: 'Tableau', icon: ListChecks, view: TableView, tree: true },
+  { key: 'kanban', group: 'Tâches', label: 'Kanban', icon: Columns3, view: KanbanView },
+  { key: 'gantt', group: 'Dates', label: 'Gantt', icon: ChartNoAxesGantt, view: GanttView, tree: true },
+  { key: 'calendrier', group: 'Dates', label: 'Calendrier', icon: CalendarDays, view: CalendarView },
+  { key: 'synthese', group: 'Analyse', label: 'Vue d’ensemble', icon: PanelsTopLeft, view: OverviewView },
+  { key: 'pert', group: 'Analyse', label: 'PERT', icon: Network, view: PertView },
+  { key: 'estimations', group: 'Analyse', label: 'Estimations IA', icon: Sparkles },
+]
 
 /** Espace de planification : plusieurs vues des mêmes tâches, avec des filtres communs. */
 export function PlanningPage() {
@@ -86,7 +82,9 @@ export function PlanningPage() {
   const [params, update] = useUrlParams()
   const query = useProject(id)
   const { can, user } = useAuth()
-  const [optimizing, setOptimizing] = useState<'plan' | 'delay' | null>(null)
+  const { readable } = useEstimateAccess(query.data)
+  const [optimizing, setOptimizing] = useState(false)
+  const [delayStage, setDelayStage] = useState<{ stage: Stage; task: Task } | null>(null)
   const path = useCriticalPath(id, (query.data?.tasks.length ?? 0) > 0)
   const [pending, setPending] = useState<PlanningAction | null>(null)
   const sheet = params.get('task')
@@ -106,7 +104,9 @@ export function PlanningPage() {
   const today = dayOf(todayIso())
   const all = buildRows(project, path.data?.tasks ?? [], params.get('sous') === '0')
   const kept = all.filter((row) => matches(row, params))
-  const { active, items } = paramTabs(params, 'vue', VIEWS)
+  const views = VIEWS.filter((v) => v.key !== 'estimations' || readable)
+  const { active, items } = paramTabs(params, 'vue', views)
+  const estimates = active === 'estimations'
   const current = VIEWS.find((v) => v.key === active)
   const View = current?.view ?? OverviewView
   const rows = current?.tree ? withAncestors(all, kept) : kept
@@ -119,7 +119,11 @@ export function PlanningPage() {
       tasks.every((t) => t.status === 'terminee' && t.progress === 100 && !!t.validated_at)
     )
   })
-  const late = all.filter((r) => !r.task.has_children && r.task.is_late).length
+  const late = leaves.filter((t) => t.is_late).length
+  const blocked = leaves.filter((t) => t.status === 'bloquee').length
+  const completed = leaves.filter((t) => t.status === 'terminee').length
+  const showProposals = project.status !== 'annule' && (manage || project.predictions.length > 0)
+  const awaitingReview = manage && project.predictions.some((p) => p.status === 'proposee')
   const missing = path.data?.missing ?? []
   const firstStage = project.stages[0]
 
@@ -137,6 +141,7 @@ export function PlanningPage() {
   const exports: DropdownItem[] = []
   if (kept.length)
     exports.push({
+      icon: <FileSpreadsheet className="size-4" aria-hidden="true" />,
       label: kept.length === all.length ? 'Planning (CSV)' : 'Planning filtré (CSV)',
       onSelect: () =>
         saveBlob(
@@ -146,6 +151,7 @@ export function PlanningPage() {
     })
   if (manage)
     exports.push({
+      icon: <FileJson className="size-4" aria-hidden="true" />,
       label: 'Relevés vérifiés (JSON)',
       onSelect: () => void exportObservations(),
     })
@@ -158,90 +164,158 @@ export function PlanningPage() {
   const setSheet = (id: string | null) => change('task', id ?? '')
   const reset = () => update((next) => FILTER_KEYS.forEach((key) => next.delete(key)))
 
+  const tools: DropdownItem[] = []
+  if (optimizer && (all.length || !manage))
+    tools.push({
+      label: manage ? 'Optimiser le planning' : 'Historique des scénarios',
+      icon: <WandSparkles className="size-4" aria-hidden="true" />,
+      onSelect: () => setOptimizing(true),
+    })
+  if (manage && all.length)
+    tools.push({
+      label: 'Recalculer les dates',
+      icon: <RefreshCw className="size-4" aria-hidden="true" />,
+      onSelect: () => setConfirming(true),
+    })
+
+  function alertFilter(key: 'retard' | 'statut', value: string, count: number, label: string) {
+    const selected = params.get(key) === value
+    return (
+      <button
+        key={key}
+        type="button"
+        aria-pressed={selected}
+        aria-label={`${label} ${count}`}
+        disabled={!selected && count === 0}
+        className={cn(
+          'text-footnote enabled:hover:bg-fill flex min-h-8 items-center justify-between gap-2 rounded-lg px-2 text-left max-md:min-h-11',
+          selected && 'bg-fill font-semibold',
+          !count && !selected && 'text-label-2',
+          count > 0 && (key === 'retard' ? 'text-danger' : 'text-warning'),
+        )}
+        onClick={() =>
+          update((next) => {
+            if (selected) next.delete(key)
+            else {
+              next.set(key, value)
+              next.delete('sous')
+              if (estimates || active === 'pert') next.delete('vue')
+            }
+          })
+        }
+      >
+        <span className="flex items-center gap-1.5">
+          {key === 'retard' ? (
+            <ClockAlert aria-hidden="true" className="size-4" />
+          ) : (
+            <CirclePause aria-hidden="true" className="size-4" />
+          )}
+          {label}
+        </span>
+        <strong
+          className={cn(
+            'rounded-md px-1.5 tabular-nums',
+            count > 0 && (key === 'retard' ? 'bg-danger-soft' : 'bg-warning-soft'),
+          )}
+        >
+          {count}
+        </strong>
+      </button>
+    )
+  }
+
   return (
-    <div className="flex min-w-0 flex-col gap-4 sm:gap-5">
+    <div className="flex min-w-0 flex-col gap-4 pt-2">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-title3 sm:text-title2 font-semibold tracking-tight">Planning des travaux</h2>
+        <h2 className="text-headline sm:text-title2 font-semibold tracking-tight">Planning des travaux</h2>
         <div className="flex flex-wrap items-center gap-2 print:hidden">
-          {manage ? (
-            <>
-              <Button
-                size="sm"
-                className="rounded-full! max-sm:grow"
-                onClick={() => setPending({ kind: 'stage', stage: null })}
-              >
-                Nouvelle étape
-              </Button>
-              {all.length ? (
-                <Button
-                  size="sm"
-                  className="rounded-full! max-sm:grow"
-                  variant="secondary"
-                  onClick={() => setConfirming(true)}
-                >
-                  Recalculer
-                </Button>
-              ) : null}
-            </>
-          ) : null}
-          {optimizer && manage && all.length > 0 && (
-            <Button
-              size="sm"
-              className="rounded-full! max-sm:grow"
-              variant="secondary"
-              onClick={() => setOptimizing('delay')}
-            >
-              Signaler un retard
-            </Button>
-          )}
-          {optimizer && (all.length > 0 || !manage) && (
-            <Button
-              size="sm"
-              className="rounded-full! max-sm:grow"
-              variant="secondary"
-              onClick={() => setOptimizing('plan')}
-            >
-              {manage ? 'Optimiser le planning' : 'Historique des scénarios'}
-            </Button>
-          )}
-          {exports.length > 0 && (
+          {tools.length > 0 && (
             <Dropdown
-              label="Exporter"
-              trigger="Exporter"
-              triggerClassName={buttonClass('secondary', 'sm', 'rounded-full!')}
-              items={exports}
+              floating
+              label="Outils du planning"
+              trigger={
+                <>
+                  <SlidersHorizontal className="size-4" aria-hidden="true" />
+                  <span className="max-sm:hidden">Outils</span>{' '}
+                  <ChevronDown className="size-3.5 max-sm:hidden" aria-hidden="true" />
+                </>
+              }
+              triggerClassName={buttonClass('secondary', 'sm', 'max-sm:px-2!')}
+              items={tools}
             />
+          )}
+          {manage && (
+            <Button
+              size="sm"
+              aria-label="Nouvelle étape"
+              icon={<Plus className="size-4" aria-hidden="true" />}
+              onClick={() => setPending({ kind: 'stage', stage: null })}
+            >
+              <span className="max-sm:hidden">Nouvelle étape</span>
+              <span className="sm:hidden">Étape</span>
+            </Button>
           )}
         </div>
       </div>
-      <dl className="bg-surface rounded-card border-separator shadow-card grid grid-cols-2 gap-y-5 border py-5 sm:grid-cols-3 xl:grid-cols-6">
-        <Figure
-          label="Avancement"
-          progress={project.progress_available === false ? undefined : project.progress}
-          value={project.progress_available === false ? 'À planifier' : formatPercent(project.progress)}
-        />
-        <Figure
-          label="Tâches terminées"
-          value={`${leaves.filter((t) => t.status === 'terminee').length} / ${leaves.length}`}
-        />
-        <Figure label="Étapes vérifiées" value={`${completedStages.length} / ${project.stages.length}`} />
-        <Figure label="Fin prévue" value={formatDate(project.planned_end_date)} />
-        <Figure
-          label="Durée minimale"
-          value={
-            typeof path.data?.total_days === 'number' ? `${formatNumber(path.data.total_days)} j ouvrés` : '—'
-          }
-        />
-        <Figure label="Tâches en retard" value={String(late)} danger={late > 0} />
-      </dl>
-      {project.progress_available === false ? (
+      {all.length > 0 && (
+        <div className="bg-surface rounded-card border-separator grid grid-cols-2 items-center gap-y-3 border px-1 py-3 sm:px-2 lg:grid-cols-4">
+          <div className="px-3 sm:px-4">
+            <p className="text-footnote text-label-2">Avancement</p>
+            <p className="text-title3 font-semibold tabular-nums">
+              {project.progress_available === false ? 'À planifier' : formatPercent(project.progress)}
+            </p>
+            {project.progress_available !== false && (
+              <div className="bg-fill mt-1.5 h-1.5 overflow-hidden rounded-full">
+                <div className="bg-accent h-full rounded-full" style={{ width: `${project.progress}%` }} />
+              </div>
+            )}
+          </div>
+          <div className="border-separator border-l px-3 sm:px-4">
+            <p className="text-footnote text-label-2">Tâches terminées</p>
+            <p className="text-headline font-semibold tabular-nums">
+              {completed} / {leaves.length}
+            </p>
+            <p className="text-label-2 text-caption">
+              Étapes vérifiées · {completedStages.length}/{project.stages.length}
+            </p>
+          </div>
+          <div className="border-separator px-3 sm:px-4 lg:border-l">
+            <p className="text-footnote text-label-2">
+              {project.actual_end_date ? 'Fin réelle' : 'Fin prévue'}
+            </p>
+            <p className="text-headline font-semibold tabular-nums">
+              {formatDate(project.actual_end_date ?? project.planned_end_date)}
+            </p>
+            <p className="text-label-2 text-caption">
+              Durée minimale ·{' '}
+              <span>
+                {typeof path.data?.total_days === 'number'
+                  ? `${formatNumber(path.data.total_days)} j ouvrés`
+                  : '—'}
+              </span>
+            </p>
+          </div>
+          <div
+            role="group"
+            aria-label="Filtrer les tâches à surveiller"
+            className="border-separator grid border-l px-1 sm:px-2"
+          >
+            {alertFilter('retard', '1', late, 'En retard')}
+            {alertFilter('statut', 'bloquee', blocked, 'Bloquées')}
+          </div>
+        </div>
+      )}
+      {all.length > 0 && project.progress_available === false && (
         <Alert tone="info">
-          À planifier · indiquez une durée positive sur une tâche de travaux sans enfant. Le démarrage fixe
-          les durées de référence.
+          Indiquez une durée positive sur une tâche sans sous-tâche pour calculer l’avancement.
         </Alert>
-      ) : null}
-      <TabNav variant="segmented" label="Vues du planning" items={items} />
-      {all.length === 0 && (active !== 'tableau' || !firstStage) ? (
+      )}
+      <PlanningNavigation
+        items={items.map((item, i) => ({ ...item, group: views[i]?.group ?? 'Analyse' }))}
+      />
+      {estimates ? (
+        <ProjectEstimatesSection project={project} />
+      ) : all.length === 0 && (active !== 'tableau' || !firstStage) ? (
         <EmptyState
           title="Aucune tâche"
           description={
@@ -252,14 +326,32 @@ export function PlanningPage() {
         />
       ) : (
         <>
-          <PlanningToolbar
-            stages={project.stages}
-            params={params}
-            shown={kept.length}
-            total={all.length}
-            onChange={change}
-            onReset={reset}
-          />
+          {all.length > 0 && (
+            <PlanningToolbar
+              stages={project.stages}
+              params={params}
+              shown={kept.length}
+              total={all.length}
+              onChange={change}
+              onReset={reset}
+              exportMenu={
+                exports.length > 0 && (
+                  <Dropdown
+                    floating
+                    label="Exporter"
+                    trigger={
+                      <>
+                        <Download className="size-4" aria-hidden="true" />
+                        <span className="max-sm:hidden">Exporter</span>
+                      </>
+                    }
+                    triggerClassName={buttonClass('plain', 'sm')}
+                    items={exports}
+                  />
+                )
+              }
+            />
+          )}
           {path.isError ? <Alert tone="warning">{errorMessage(path.error)}</Alert> : null}
           {missing.length ? (
             <Alert tone="info" title="Chemin critique indisponible">
@@ -282,12 +374,13 @@ export function PlanningPage() {
               today={today}
               onOpen={(task) => setSheet(task.id)}
               onAction={setPending}
+              criticalTasks={path.data?.tasks}
+              onDelay={optimizer && manage ? (stage, task) => setDelayStage({ stage, task }) : undefined}
             />
           )}
         </>
       )}
-      {active === 'tableau' && <ProjectEstimatesSection project={project} />}
-      {project.status !== 'annule' && (manage || project.predictions.length > 0) ? (
+      {showProposals && (estimates || !readable || !all.length || awaitingReview) ? (
         <PredictionsSection project={project} />
       ) : null}
       {opened ? (
@@ -301,13 +394,21 @@ export function PlanningPage() {
           }}
         />
       ) : null}
-      {optimizer && optimizing && (
-        <OptimizationDialog
-          delay={optimizing === 'delay'}
-          key={id}
+      {optimizer && manage && delayStage && (
+        <StageDelayDialog
+          key={delayStage.task.id}
           project={project}
-          onClose={() => setOptimizing(null)}
+          stage={delayStage.stage}
+          task={delayStage.task}
+          onClose={() => setDelayStage(null)}
+          onOptimize={() => {
+            setDelayStage(null)
+            setOptimizing(true)
+          }}
         />
+      )}
+      {optimizer && optimizing && (
+        <OptimizationDialog key={id} project={project} onClose={() => setOptimizing(false)} />
       )}
       <PlanningDialogs project={project} pending={pending} onClose={() => setPending(null)} />
       <ConfirmDialog

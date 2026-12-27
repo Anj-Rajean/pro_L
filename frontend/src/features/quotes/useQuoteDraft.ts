@@ -23,7 +23,10 @@ const detailsSchema = z.object({
   engineer_phone: phoneSchema,
   site_address: optionalText(255).trim().min(1, 'Adresse obligatoire.'),
   site_city: optionalText(100).trim().min(1, 'Ville obligatoire.'),
-  site_region: z.string().trim().refine((v) => !v || MADAGASCAR_REGIONS.some((r) => r === v), 'Région inconnue.'),
+  site_region: z
+    .string()
+    .trim()
+    .refine((v) => !v || MADAGASCAR_REGIONS.some((r) => r === v), 'Région inconnue.'),
   description: optionalText(4000, true),
   characteristics: z.custom<Characteristics>().nullable().optional(),
 })

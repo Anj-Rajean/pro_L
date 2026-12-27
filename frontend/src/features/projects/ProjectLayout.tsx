@@ -27,14 +27,14 @@ import { useProjectAction } from './useProjectAction'
 const TABS = [
   ['', 'Vue générale', 'a'],
   ['planning', 'Travaux', 't'],
+  ['suivi', 'Suivi', 's'],
   ['materiaux', 'Matériaux', 'm'],
-  ['ouvriers', 'Ouvriers', 'o'],
   ['budget', 'Finances', 'f'],
   ['historique', 'Journal', 'j'],
   ['photos', 'Photos', 'p'],
   ['reception', 'Réception', 'r'],
 ] as const
-const internal = new Set(['materiaux', 'ouvriers', 'budget'])
+const internal = new Set(['materiaux', 'budget'])
 
 type Transition = 'demarrer' | 'suspendre' | 'reprendre' | 'terminer' | 'rouvrir'
 const TRANSITIONS: Record<string, { action: Transition; label: string; confirm: string }[]> = {
@@ -247,6 +247,9 @@ export function ProjectLayout() {
       destructive: true,
       separated: true,
     })
+  const canEditDates = project.can_manage && !(project.status === 'planifie' && !project.start_date)
+  const settingsLabel = project.status === 'planifie' ? 'Modifier les dates' : 'Paramètres'
+  if (planning && canEditDates) secondary.unshift({ label: settingsLabel, onSelect: () => setEditing(true) })
   const nextAction = project.closed_at
     ? 'Projet clôturé'
     : project.status === 'annule'
@@ -314,6 +317,11 @@ export function ProjectLayout() {
   )
   const shortcuts = (
     <div className="text-footnote flex flex-wrap items-center gap-x-5 gap-y-2 font-medium">
+      {planning && (
+        <Link className="text-accent" to={`/devis/${project.quote_id}`}>
+          Devis accepté
+        </Link>
+      )}
       <Link className="text-accent" to={base + '/documents'}>
         Documents
       </Link>
@@ -363,14 +371,16 @@ export function ProjectLayout() {
         actions={
           <div className="flex max-w-full flex-wrap items-center gap-2 max-lg:max-w-80 print:hidden [&>a]:rounded-full [&>button]:rounded-full">
             {primary}
-            {project.can_manage && !(project.status === 'planifie' && !project.start_date) ? (
+            {!planning && canEditDates ? (
               <Button variant="secondary" size="md" onClick={() => setEditing(true)}>
-                {project.status === 'planifie' ? 'Modifier les dates' : 'Paramètres'}
+                {settingsLabel}
               </Button>
             ) : null}
-            <Link to={`/devis/${project.quote_id}`} className={buttonClass('secondary')}>
-              Devis accepté
-            </Link>
+            {!planning && (
+              <Link to={`/devis/${project.quote_id}`} className={buttonClass('secondary')}>
+                Devis accepté
+              </Link>
+            )}
             {secondary.length ? (
               <Dropdown
                 label="Autres actions du projet"

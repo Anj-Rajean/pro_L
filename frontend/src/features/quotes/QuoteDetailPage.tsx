@@ -1,3 +1,4 @@
+import { QuoteSections, type QuoteSection } from './QuoteSections'
 import { quoteStatus } from './versions'
 import { useState } from 'react'
 import { Link, useNavigate, useParams, useLocation } from 'react-router'
@@ -160,7 +161,7 @@ export function QuoteDetailPage() {
   const location = useLocation()
   const candidate: unknown = (location.state as { returnTo?: unknown } | null)?.returnTo
   const returnTo = typeof candidate === 'string' && /^\/devis(?:\?|$)/.test(candidate) ? candidate : '/devis'
-  const [tab, setTab] = useState('Prestations')
+  const [tab, setTab] = useState<QuoteSection>('Prestations')
   const query = useQuote(id)
   const list = useQuotes()
   const navigate = useNavigate()
@@ -186,7 +187,7 @@ export function QuoteDetailPage() {
   const accepted = quote.status === 'accepte'
   const hasChanges = quote.amendments?.some((item) => item.status === 'accepte')
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-7xl min-w-0 flex-col gap-4">
       <Link
         to={returnTo}
         className="text-accent text-body inline-flex w-fit items-center gap-1 hover:underline"
@@ -234,57 +235,34 @@ export function QuoteDetailPage() {
         </Alert>
       ) : null}
       {quote.can_edit ? (
-        <SettingsSection
-          padded
-          title="Élaborer le devis"
-          description="Informations préremplies, prestations HT, conditions et aperçu du document."
-        >
+        <Card className="min-w-0 p-3 sm:p-5">
           <QuoteEditor
             key={quote.id}
             quote={quote}
+            onDelete={() => setConfirmDelete(true)}
             actions={(dirty) => (
-              <>
-                <Button
-                  variant={dirty ? 'secondary' : 'primary'}
-                  disabled={
-                    dirty ||
-                    !quote.lines.length ||
-                    quote.tax_rate == null ||
-                    quote.review_state === 'verification'
-                  }
-                  onClick={() => setConfirmSend(true)}
-                >
-                  Transmettre au client
-                </Button>
-                <Button variant="destructive-plain" onClick={() => setConfirmDelete(true)}>
-                  Supprimer le brouillon
-                </Button>
-              </>
+              <Button
+                variant={dirty ? 'secondary' : 'primary'}
+                disabled={
+                  dirty ||
+                  !quote.lines.length ||
+                  quote.tax_rate == null ||
+                  quote.review_state === 'verification'
+                }
+                onClick={() => setConfirmSend(true)}
+              >
+                Transmettre au client
+              </Button>
             )}
           />
-        </SettingsSection>
+        </Card>
       ) : (
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]">
           <div className="flex min-w-0 flex-col gap-5">
-            <nav
-              aria-label="Rubriques du devis"
-              className="bg-fill flex w-fit max-w-full gap-1 overflow-x-auto rounded-xl p-1"
-            >
-              {['Prestations', 'Conditions', 'Documents', 'Historique'].map((label) => (
-                <Button
-                  key={label}
-                  size="sm"
-                  variant="plain"
-                  className={tab === label ? 'bg-surface text-label rounded-lg shadow-sm' : 'text-label-2'}
-                  aria-pressed={tab === label}
-                  onClick={() => setTab(label)}
-                >
-                  {label}
-                </Button>
-              ))}
-            </nav>
+            <QuoteSections active={tab} onSelect={setTab} />
             {tab === 'Prestations' && (
               <>
+                {accepted && quote.can_answer_amendment && <QuoteAmendments quote={quote} />}
                 <QuoteLots quote={quote} />
                 {quote.details && (
                   <details className="border-separator border-t py-4">
@@ -296,7 +274,7 @@ export function QuoteDetailPage() {
                     </div>
                   </details>
                 )}
-                {accepted && <QuoteAmendments quote={quote} />}
+                {accepted && !quote.can_answer_amendment && <QuoteAmendments quote={quote} />}
               </>
             )}
             {tab === 'Conditions' &&
@@ -344,7 +322,9 @@ export function QuoteDetailPage() {
                   </>
                 )}
                 <OfferControls quote={quote} />
-                <PdfButton quote={quote} />
+                <div className="border-separator mt-1 grid border-t pt-3">
+                  <PdfButton quote={quote} />
+                </div>
               </div>
             </Card>
             {!accepted && <QuoteHouse quote={quote} />}
@@ -355,7 +335,7 @@ export function QuoteDetailPage() {
       <ConfirmDialog
         open={confirmSend}
         title="Transmettre le devis au client ?"
-        description={`Total : ${formatQuoteAr(quote.total)}. Le devis ne sera plus modifiable ; le client est prévenu par email.`}
+        description={`Le client recevra par email le devis de ${formatQuoteAr(quote.total)}. Vous ne pourrez plus modifier cette version.`}
         confirmLabel="Transmettre"
         onClose={() => setConfirmSend(false)}
         onConfirm={async () => {

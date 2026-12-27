@@ -4,14 +4,20 @@ import { engineerUser, project, renderAs } from '@/test/business'
 import { ReceptionPage } from './ReceptionPage'
 
 vi.mock('./useProjectContext', () => ({
-  useProjectContext: () => project({
-    status: 'termine',
-    handover: {
-      manage: true, owner: false, version: 1, revision: 1, history: [], reserves: [],
-      prepared_at: '2026-01-02T12:30:00Z',
-      appointment: { at: '2026-01-06T12:30:00Z', status:'confirmed', place:'Chantier', minutes:60 },
-    },
-  }),
+  useProjectContext: () =>
+    project({
+      status: 'termine',
+      handover: {
+        manage: true,
+        owner: false,
+        version: 1,
+        revision: 1,
+        history: [],
+        reserves: [],
+        prepared_at: '2026-01-02T12:30:00Z',
+        appointment: { at: '2026-01-06T12:30:00Z', status: 'confirmed', place: 'Chantier', minutes: 60 },
+      },
+    }),
 }))
 
 it('sépare les clés et leur justification et réinitialise la remise', async () => {

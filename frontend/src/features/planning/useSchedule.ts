@@ -25,7 +25,9 @@ export function useSchedule(projectId: string) {
         onSuccess: (project) => {
           const moved = project.tasks.find((t) => t.id === task.id)
           if (moved)
-            notify(`« ${moved.name} » : ${formatDate(moved.start_date)} → ${formatDate(moved.end_date)}`)
+            notify(
+              `« ${moved.name} » · Avant ${formatDate(task.start_date)} → ${formatDate(task.end_date)}. Après ${formatDate(moved.start_date)} → ${formatDate(moved.end_date)}`,
+            )
         },
         onError: (error) => notify(errorMessage(error), 'error'),
         onSettled: () => onDone?.(),

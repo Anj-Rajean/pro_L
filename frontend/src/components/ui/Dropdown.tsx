@@ -1,4 +1,12 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import {
+  useEffect,
+  useLayoutEffect,
+  useId,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react'
 
 import { cn } from '@/lib/cn'
 
@@ -20,6 +28,7 @@ export function Dropdown({
   align = 'end',
   header,
   triggerClassName,
+  floating = false,
 }: {
   trigger: ReactNode
   label: string
@@ -28,12 +37,37 @@ export function Dropdown({
   /** Contenu non interactif affiché en tête du menu (identité, contexte). */
   header?: ReactNode
   triggerClassName?: string
+  floating?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const menuId = useId()
   const buttonRef = useRef<HTMLButtonElement>(null)
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([])
   const containerRef = useRef<HTMLDivElement>(null)
+
+  const menuRef = useRef<HTMLDivElement>(null)
+  // Le menu reste visible même dans une table défilante ou sur la dernière ligne.
+  useLayoutEffect(() => {
+    const menu = menuRef.current
+    const trigger = buttonRef.current
+    if (!open || !floating || !menu || !trigger) return
+    const place = () => {
+      const rect = trigger.getBoundingClientRect()
+      const left = align === 'end' ? rect.right - menu.offsetWidth : rect.left
+      const below = window.innerHeight - rect.bottom
+      const top =
+        below < menu.offsetHeight + 8 && rect.top > below ? rect.top - menu.offsetHeight - 4 : rect.bottom + 4
+      menu.style.left = String(Math.max(8, Math.min(left, window.innerWidth - menu.offsetWidth - 8))) + 'px'
+      menu.style.top = String(Math.max(8, Math.min(top, window.innerHeight - menu.offsetHeight - 8))) + 'px'
+    }
+    place()
+    window.addEventListener('resize', place)
+    window.addEventListener('scroll', place, true)
+    return () => {
+      window.removeEventListener('resize', place)
+      window.removeEventListener('scroll', place, true)
+    }
+  }, [open, floating, align])
 
   useEffect(() => {
     if (!open) return
@@ -85,14 +119,17 @@ export function Dropdown({
       </button>
       {open ? (
         <div
+          ref={menuRef}
           id={menuId}
           role="menu"
           tabIndex={-1}
           aria-label={label}
           onKeyDown={onKeyDown}
           className={cn(
-            'animate-sheet-in bg-surface border-separator shadow-raised rounded-card absolute z-40 mt-2 min-w-56 border p-1.5',
-            align === 'end' ? 'right-0' : 'left-0',
+            'animate-sheet-in bg-surface border-separator shadow-raised rounded-card min-w-56 border p-1.5',
+            floating
+              ? 'fixed z-50 max-h-[calc(100dvh-1rem)] overflow-y-auto whitespace-normal'
+              : cn('absolute z-40 mt-2', align === 'end' ? 'right-0' : 'left-0'),
           )}
         >
           {header ? <div className="border-separator mb-1 border-b px-3 pt-2 pb-3">{header}</div> : null}

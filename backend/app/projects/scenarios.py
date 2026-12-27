@@ -70,6 +70,9 @@ def snapshot(db: Session, view: ProjectDetailOut) -> dict[str, Any]:
         state[key].sort(key=lambda row: row["id"])
     for task in state["tasks"]:
         task["depends_on"].sort()
+        # Les anciens instantanés ne contiennent pas cette clé en l’absence de retard.
+        if task.get("active_delay") is None:
+            task.pop("active_delay", None)
     return state
 
 

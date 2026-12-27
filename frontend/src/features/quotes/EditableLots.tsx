@@ -1,4 +1,17 @@
-import { ArrowDown, ArrowUp, ChevronDown, Copy, GripVertical, Plus, Trash2 } from 'lucide-react'
+import { Dropdown } from '@/components/ui/Dropdown'
+import {
+  Ellipsis,
+  Pencil,
+  BookOpen,
+  Sparkles,
+  ArrowDown,
+  ArrowUp,
+  ChevronDown,
+  Copy,
+  GripVertical,
+  Plus,
+  Trash2,
+} from 'lucide-react'
 import { useState } from 'react'
 import { useFieldArray, type UseFormReturn } from 'react-hook-form'
 import { Button } from '@/components/ui/Button'
@@ -166,41 +179,37 @@ export function EditableLots({
   }
 
   return (
-    <div className="grid min-w-0 gap-3 2xl:grid-cols-[12rem_minmax(0,1fr)]">
-      <nav aria-label="Lots du devis" className="flex flex-col gap-2 2xl:row-span-4">
-        <h3 className="font-semibold">Lots du devis</h3>
-        {lots.map((name) => (
-          <Button
-            key={name}
-            variant={target === name ? 'primary' : 'secondary'}
-            aria-pressed={target === name}
-            className="h-auto flex-col items-start text-left"
-            onClick={() => {
-              setActive(name)
-              expand(name)
-            }}
-          >
-            <span>{name}</span>
-            <span>{formatQuoteAr(quoteTotal(lines.filter((line) => line.category === name)))} HT</span>
-          </Button>
-        ))}
-      </nav>
-      <div className="flex flex-wrap items-end gap-2">
+    <div className="grid min-w-0 gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="font-semibold">
+          Lots du devis <span className="text-label-2 text-footnote">({lots.length})</span>
+        </h3>
+        <Button variant="plain" size="sm" icon={<Plus className="size-4" />} onClick={() => setEditing('')}>
+          Ajouter un lot
+        </Button>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
         <Select
           label="Lot actif"
+          hideLabel
           value={target}
-          onChange={(e) => setActive(e.target.value)}
-          options={lots.map((value) => ({ value, label: value }))}
-          className="max-w-full"
+          onChange={(e) => {
+            setActive(e.target.value)
+            expand(e.target.value)
+            setEditing(null)
+          }}
+          options={lots.map((value, i) => ({
+            value,
+            label: `${i + 1}. ${value}`,
+          }))}
+          className="max-w-full min-w-0 flex-1 max-sm:basis-full"
         />
-        <Button
-          variant="secondary"
-          icon={<Plus className="size-4" />}
-          onClick={() => addLines([newLine(target)])}
-        >
+        <Button icon={<Plus className="size-4" />} onClick={() => addLines([newLine(target)])}>
           Ajouter une ligne
         </Button>
         <Button
+          size="sm"
+          icon={<BookOpen className="size-4" />}
           variant="secondary"
           aria-expanded={panel === 'catalog'}
           onClick={() => setPanel(panel === 'catalog' ? null : 'catalog')}
@@ -208,14 +217,13 @@ export function EditableLots({
           Catalogue
         </Button>
         <Button
+          size="sm"
           variant="secondary"
+          icon={<Sparkles className="size-4" />}
           aria-expanded={panel === 'ml'}
           onClick={() => setPanel(panel === 'ml' ? null : 'ml')}
         >
           Comparer les estimations
-        </Button>
-        <Button variant="plain" onClick={() => setEditing('')}>
-          Ajouter un lot
         </Button>
       </div>
       {editing === '' && (
@@ -299,71 +307,59 @@ export function EditableLots({
                     <span className="text-label-2">({own.length})</span>
                   </button>
                   <strong className="mr-2 tabular-nums">{formatQuoteAr(subtotal)} HT</strong>
-                  <Button
-                    size="sm"
-                    variant="plain"
-                    aria-label={'Ajouter dans ' + name}
-                    onClick={() => {
-                      setActive(name)
-                      expand(name)
-                      append(newLine(name), { shouldFocus: false })
-                    }}
-                  >
-                    <Plus className="size-4" />
-                  </Button>
-                  <Button variant="plain" size="sm" onClick={() => setEditing(name)}>
-                    Renommer
-                  </Button>
-                  <Button
-                    variant="plain"
-                    size="sm"
-                    aria-label={'Monter ' + name}
-                    disabled={!i}
-                    onClick={() => shift(i, -1)}
-                  >
-                    <ArrowUp className="size-4" />
-                  </Button>
-                  <Button
-                    variant="plain"
-                    size="sm"
-                    aria-label={'Descendre ' + name}
-                    disabled={i === lots.length - 1}
-                    onClick={() => shift(i, 1)}
-                  >
-                    <ArrowDown className="size-4" />
-                  </Button>
-                  <Button
-                    variant="plain"
-                    size="sm"
-                    aria-label={'Dupliquer ' + name}
-                    onClick={() => {
-                      let n = 2
-                      let copy
-                      do {
-                        copy = name.slice(0, 52) + ' (' + String(n++) + ')'
-                      } while (lots.includes(copy))
-                      setLots([...lots, copy])
-                      setActive(copy)
-                      if (own.length)
-                        append(
-                          lines
-                            .filter((l) => l.category === name)
-                            .map((l) => ({ ...duplicate(l), category: copy })),
-                          { shouldFocus: false },
-                        )
-                    }}
-                  >
-                    <Copy className="size-4" />
-                  </Button>
-                  <Button
-                    variant="destructive-plain"
-                    size="sm"
-                    disabled={lots.length === 1}
-                    aria-label={'Supprimer ' + name}
-                    onClick={() => setDeleting(name)}
-                  >
-                    <Trash2 className="size-4" />
-                  </Button>
+                  <Dropdown
+                    floating
+                    label={`Actions du lot ${name}`}
+                    trigger={<Ellipsis className="size-5" />}
+                    items={[
+                      {
+                        label: 'Renommer',
+                        icon: <Pencil className="size-4" />,
+                        onSelect: () => setEditing(name),
+                      },
+                      {
+                        label: 'Dupliquer',
+                        icon: <Copy className="size-4" />,
+                        onSelect: () => {
+                          let n = 2
+                          let copy
+                          do {
+                            copy = name.slice(0, 52) + ' (' + String(n++) + ')'
+                          } while (lots.includes(copy))
+                          setLots([...lots, copy])
+                          setActive(copy)
+                          if (own.length)
+                            append(
+                              lines
+                                .filter((l) => l.category === name)
+                                .map((l) => ({ ...duplicate(l), category: copy })),
+                              { shouldFocus: false },
+                            )
+                        },
+                      },
+                      {
+                        label: 'Monter',
+                        icon: <ArrowUp className="size-4" />,
+                        disabled: !i,
+                        onSelect: () => shift(i, -1),
+                        separated: true,
+                      },
+                      {
+                        label: 'Descendre',
+                        icon: <ArrowDown className="size-4" />,
+                        disabled: i === lots.length - 1,
+                        onSelect: () => shift(i, 1),
+                      },
+                      {
+                        label: 'Supprimer le lot',
+                        icon: <Trash2 className="size-4" />,
+                        disabled: lots.length === 1,
+                        destructive: true,
+                        separated: true,
+                        onSelect: () => setDeleting(name),
+                      },
+                    ]}
+                  />
                 </div>
                 {editing === name && (
                   <LotName
@@ -433,40 +429,41 @@ export function EditableLots({
                               Saisir une autre unité
                             </Button>
                           )}
-                          <Button
-                            variant="plain"
-                            size="sm"
-                            aria-label={'Monter la ligne ' + String(ordinal)}
-                            disabled={previous === undefined}
-                            onClick={() => previous !== undefined && move(index, previous)}
-                          >
-                            <ArrowUp className="size-4" />
-                          </Button>
-                          <Button
-                            variant="plain"
-                            size="sm"
-                            aria-label={'Descendre la ligne ' + String(ordinal)}
-                            disabled={next === undefined}
-                            onClick={() => next !== undefined && move(index, next)}
-                          >
-                            <ArrowDown className="size-4" />
-                          </Button>
-                          <Button
-                            variant="plain"
-                            size="sm"
-                            aria-label={'Dupliquer la ligne ' + String(ordinal)}
-                            onClick={() => insert(index + 1, duplicate(line), { shouldFocus: false })}
-                          >
-                            <Copy className="size-4" />
-                          </Button>
-                          <Button
-                            variant="destructive-plain"
-                            size="sm"
-                            aria-label={'Retirer la ligne ' + String(ordinal)}
-                            onClick={() => setDeletingLine(fields[index]?.id ?? null)}
-                          >
-                            <Trash2 className="size-4" />
-                          </Button>
+                          <Dropdown
+                            floating
+                            label={`Actions de la ligne ${ordinal}`}
+                            trigger={<Ellipsis className="size-5" />}
+                            items={[
+                              {
+                                label: 'Dupliquer',
+                                icon: <Copy className="size-4" />,
+                                onSelect: () => insert(index + 1, duplicate(line), { shouldFocus: false }),
+                              },
+                              {
+                                label: 'Monter',
+                                icon: <ArrowUp className="size-4" />,
+                                disabled: previous === undefined,
+                                onSelect: () => {
+                                  if (previous !== undefined) move(index, previous)
+                                },
+                              },
+                              {
+                                label: 'Descendre',
+                                icon: <ArrowDown className="size-4" />,
+                                disabled: next === undefined,
+                                onSelect: () => {
+                                  if (next !== undefined) move(index, next)
+                                },
+                              },
+                              {
+                                label: 'Retirer la ligne',
+                                icon: <Trash2 className="size-4" />,
+                                destructive: true,
+                                separated: true,
+                                onSelect: () => setDeletingLine(fields[index]?.id ?? null),
+                              },
+                            ]}
+                          />
                         </div>
                         <div className="grid grid-cols-2 gap-2 @3xl:grid-cols-[2fr_0.7fr_1fr_1.25fr_1fr_0.8fr_1.2fr]">
                           <Input
