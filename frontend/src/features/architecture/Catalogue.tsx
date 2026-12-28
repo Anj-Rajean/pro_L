@@ -1,34 +1,29 @@
-import { Footprint } from './Footprint'
-import { SlidersHorizontal, ArrowUpRight } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
+
+import { Button, buttonClass } from '@/components/ui/Button'
 import { api } from '@/lib/api'
-import { Button } from '@/components/ui/Button'
-import { Input } from '@/components/ui/Input'
-import { Select } from '@/components/ui/Select'
+import { cn } from '@/lib/cn'
+
 import { AI_DEFAULT_REGION, v2Initial, v2Payload } from '../ai/aiDetails'
 import type { AiCatalog, AiProjectResult } from '../ai/types'
 import { formatAr } from '../business/labels'
-import { plans, preset, singleStorey } from './models'
+import { HouseThumbnail } from './HousePreview'
+import { plans, preset, selectedPlan, singleStorey, type Plan } from './models'
+import { RecordHouse } from './RecordHouse'
 
-const empty = { style: '', surface: '', beds: '', levels: '', budget: '' }
+/** Présentation des maisons : une seule en grand, en 3D, et les autres à portée de main. */
 export function Catalogue() {
-  const [filters, set] = useState(empty)
-  const [expanded, toggle] = useState(false)
-  const count = Object.values(filters).filter(Boolean).length
-  const [order, sort] = useState('default')
-  const [prices, save] = useState<Record<string, number>>({})
-  const [pending, wait] = useState('')
-  const [error, fail] = useState('')
-  const field = (key: keyof typeof filters) => ({
-    value: filters[key],
-    onChange: (e: { target: { value: string } }) => {
-      set({ ...filters, [key]: e.target.value })
-    },
-  })
-  async function estimate(p: (typeof plans)[number]) {
-    wait(p.name)
-    fail('')
+  const [plan, choose] = useState(() => selectedPlan('Imerina'))
+  const [changed, setChanged] = useState(false)
+  const [prices, setPrices] = useState<Record<string, number>>({})
+  const [pending, setPending] = useState('')
+  const [failed, setFailed] = useState('')
+  const price = prices[plan.name]
+
+  async function estimate(p: Plan) {
+    setPending(p.name)
+    setFailed('')
     try {
       const catalog = await api<AiCatalog>('/ai/catalog', { auth: false })
       const values = v2Initial(catalog, catalog.v2_detail_fields)
@@ -38,176 +33,98 @@ export function Catalogue() {
         auth: false,
         body: { ...preset(p, AI_DEFAULT_REGION), details: v2Payload(catalog, values) },
       })
-      save((old) => ({ ...old, [p.name]: result.cost_mga }))
+      setPrices((old) => ({ ...old, [p.name]: result.cost_mga }))
     } catch {
-      fail(p.name)
+      setFailed(p.name)
     } finally {
-      wait('')
+      setPending('')
     }
   }
-  const visible = plans.filter(
-    (p) =>
-      (!filters.style || p.style === filters.style) &&
-      (!filters.surface || p.surface <= +filters.surface) &&
-      p.beds >= +filters.beds &&
-      (!filters.levels || !singleStorey(p) || filters.levels === '1') &&
-      (!filters.budget || (prices[p.name] ?? Infinity) <= +filters.budget),
-  )
-  if (order === 'small') visible.sort((a, b) => a.surface - b.surface)
-  if (order === 'large') visible.sort((a, b) => b.surface - a.surface)
-  if (order === 'budget') visible.sort((a, b) => (prices[a.name] ?? Infinity) - (prices[b.name] ?? Infinity))
+
   return (
     <section
       id="modeles"
       data-spy="modeles"
       aria-labelledby="catalogue-title"
-      className="mx-auto max-w-7xl scroll-mt-24 px-5 py-16 sm:px-10 lg:py-24"
+      className="mx-auto max-w-6xl scroll-mt-14 px-5 pt-6 pb-20 sm:px-10 lg:pb-28"
     >
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h2 id="catalogue-title" className="atelier-heading">
-            Maisons à personnaliser
-          </h2>
-          <p className="text-label-2 mt-2">
-            Ouvrez une maison en 3D pour adapter ses dimensions et ses matériaux.
+      <h2 id="catalogue-title" className="sr-only">
+        Les cinq maisons
+      </h2>
+      <RecordHouse
+        card
+        interactive
+        record={{ ...preset(plan, 'Analamanga'), house_model: plan.name }}
+        className="h-72 w-full sm:h-[32rem]"
+      />
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-x-10 gap-y-5">
+        <div className="min-w-0" aria-live="polite">
+          <h3 key={plan.name} className={cn('text-title2 sm:text-title1 font-semibold', changed && 'unmask')}>
+            {plan.style}
+          </h3>
+          <p className="text-body text-label-2 mt-1">
+            {plan.surface} m² · {plan.beds} chambres ·{' '}
+            {singleStorey(plan) ? 'plain-pied' : 'jusqu’à 4 niveaux'}
           </p>
+          {price !== undefined ? (
+            <p className="unmask text-body mt-1 tabular-nums">Environ {formatAr(price)}</p>
+          ) : null}
         </div>
-        <div className="flex w-full items-center gap-2 sm:w-auto">
-          <Button
-            variant="secondary"
-            className="lg:hidden"
-            aria-controls="model-filters"
-            aria-expanded={expanded}
-            onClick={() => toggle(!expanded)}
-          >
-            <SlidersHorizontal size={16} />
-            Filtres{count > 0 && ' (' + String(count) + ')'}
-          </Button>
-          <Select
-            label="Trier les maisons"
-            className="min-w-0 flex-1"
-            hideLabel
-            value={order}
-            onChange={(e) => sort(e.target.value)}
-            options={[
-              { value: 'default', label: 'Sélection IOLTY' },
-              { value: 'small', label: 'Surface croissante' },
-              { value: 'large', label: 'Surface décroissante' },
-              { value: 'budget', label: 'Prix croissant' },
-            ]}
-          />
-        </div>
-      </div>
-      <div
-        id="model-filters"
-        className={`mt-5 gap-3 sm:grid-cols-2 lg:grid lg:grid-cols-5 ${expanded ? 'grid' : 'hidden'}`}
-      >
-        <Select
-          label="Style"
-          placeholder="Tous les styles"
-          options={plans.map((p) => ({ label: p.style, value: p.style }))}
-          {...field('style')}
-        />
-        <Input type="number" min={0} label="Surface maximale (m²)" {...field('surface')} />
-        <Input type="number" min={0} label="Chambres minimum" {...field('beds')} />
-        <Select
-          label="Niveaux"
-          placeholder="Tous"
-          options={['RDC', 'R+1', 'R+2', 'R+3'].map((label, i) => ({ value: String(i + 1), label }))}
-          {...field('levels')}
-        />
-        <Input type="number" min={0} label="Budget maximal (Ar)" {...field('budget')} />
-      </div>
-      <div className="my-5 flex flex-wrap items-center gap-x-4 gap-y-1">
-        <strong role="status" className="text-sm">
-          {visible.length} modèle{visible.length !== 1 ? 's' : ''} sur {plans.length}
-        </strong>
-        {count > 0 && (
-          <Button
-            variant="plain"
-            size="sm"
-            onClick={() => {
-              set(empty)
-            }}
-          >
-            Effacer les filtres
-          </Button>
-        )}
-        <p className="text-label-2 text-footnote">
-          Prix indicatifs par IA · Analamanga, finition standard. Le budget filtre les maisons déjà chiffrées.
-        </p>
-      </div>
-      {!visible.length && (
-        <div className="bg-surface-2 rounded-card px-5 py-8 text-center">
-          <h3 className="text-headline font-semibold">Aucune maison pour ces critères</h3>
-          <p className="text-label-2 mt-2">
-            {filters.budget
-              ? 'Retirez le plafond de budget pour découvrir et chiffrer d’autres maisons.'
-              : 'Essayez une surface plus grande ou moins de chambres.'}
-          </p>
-          {filters.budget && (
-            <Button className="mt-4" variant="secondary" onClick={() => set({ ...filters, budget: '' })}>
-              Retirer le budget
+        <div className="flex flex-wrap items-center gap-2 max-sm:w-full">
+          {price === undefined ? (
+            <Button
+              variant="plain"
+              size="lg"
+              className="max-sm:w-full"
+              disabled={!!pending}
+              loading={pending === plan.name}
+              onClick={() => void estimate(plan)}
+            >
+              Voir le prix
             </Button>
-          )}
+          ) : null}
+          <Link
+            to={`/simulation?modele=${plan.name}`}
+            className={buttonClass('primary', 'lg', 'max-sm:order-first max-sm:w-full')}
+          >
+            Adapter cette maison
+          </Link>
         </div>
-      )}
-      <div className="grid gap-x-6 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">
-        {visible.map((p) => (
-          <article key={p.name} className="model-plate relative flex min-w-0 flex-col">
-            <div className="relative">
-              <img
-                loading="lazy"
-                width="720"
-                height="480"
-                className="rounded-card w-full"
-                src={'/maisons/' + p.name + '.webp'}
-                alt=""
-              />
-              <span className="model-badge">{singleStorey(p) ? 'RDC uniquement' : 'RDC à R+3'}</span>
-            </div>
-            <div className="mt-3 flex items-center gap-3">
-              <Footprint plan={p} />
-              <div>
-                <h3>{p.style}</h3>
-                <p className="text-label-2 mt-1 text-sm">
-                  {p.surface} m² · {p.beds} chambre{p.beds > 1 ? 's' : ''}
-                </p>
-              </div>
-            </div>
-            <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-2">
-              <Link
-                className="text-accent after:rounded-card inline-flex min-h-11 items-center gap-1 font-semibold after:absolute after:inset-0 hover:underline focus-visible:after:ring-2"
-                to={'/simulation?modele=' + p.name}
-              >
-                Personnaliser <span className="sr-only">{p.style}</span>
-                <ArrowUpRight size={17} aria-hidden="true" />
-              </Link>
-              {prices[p.name] !== undefined ? (
-                <strong role="status" className="tabular-nums">
-                  {formatAr(prices[p.name])}
-                </strong>
-              ) : (
-                <Button
-                  className="relative"
-                  variant="secondary"
-                  size="sm"
-                  disabled={!!pending}
-                  loading={pending === p.name}
-                  onClick={() => void estimate(p)}
-                >
-                  Chiffrer
-                </Button>
-              )}
-            </div>
-            {error === p.name && (
-              <p role="alert" className="text-danger text-sm">
-                Estimation indisponible. Réessayez dans un instant.
-              </p>
-            )}
-          </article>
-        ))}
       </div>
+      {failed === plan.name ? (
+        <p role="alert" className="text-danger text-footnote mt-3">
+          Le prix ne s’affiche pas. Réessayez dans un instant.
+        </p>
+      ) : null}
+      <fieldset className="mt-12">
+        <legend className="sr-only">Maisons</legend>
+        <div className="grid grid-cols-5 gap-2 sm:gap-6">
+          {plans.map((p) => (
+            <label key={p.name} className="house-choice">
+              <input
+                type="radio"
+                name="maison"
+                value={p.name}
+                aria-label={p.style}
+                checked={p === plan}
+                onChange={() => {
+                  choose(p)
+                  setChanged(true)
+                }}
+                className="sr-only"
+              />
+              <HouseThumbnail plan={p} />
+              <span aria-hidden="true" className="text-footnote mt-2 hidden text-center sm:block">
+                {p.style}
+              </span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <p className="text-footnote text-label-2 mt-8">
+        Images indicatives, pas des plans validés.
+        {price !== undefined ? ' Prix estimé par IA, en Analamanga, finition standard.' : null}
+      </p>
     </section>
   )
 }

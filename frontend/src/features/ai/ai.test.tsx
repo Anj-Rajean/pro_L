@@ -52,9 +52,9 @@ describe('Estimation par IA', () => {
     expect(screen.getByText('23 ouvriers')).toBeInTheDocument()
     expect(screen.getByText(/main-d’œuvre 35 % du coût/)).toBeInTheDocument()
     const quantities = screen.getByRole('table', { name: 'Quantités de matériaux estimées' })
-    expect(within(quantities).getByRole('row', { name: /Ciment/ })).toHaveTextContent('671 sacs de 50 kg')
+    expect(within(quantities).getByRole('row', { name: /Ciment/ })).toHaveTextContent('668 sacs de 50 kg')
     const order = screen.getByRole('table', { name: 'Bon de commande' })
-    expect(within(order).getByRole('row', { name: /Total des barres/ })).toHaveTextContent('935 barres')
+    expect(within(order).getByRole('row', { name: /Total des barres/ })).toHaveTextContent('471 barres')
     expect(within(order).getByRole('row', { name: /^Sable/ })).toHaveTextContent('12 camions de 6 m³')
     const costs = screen.getByRole('table', { name: 'Coût des matériaux estimé' })
     expect(within(costs).getByRole('row', { name: /Total des matériaux/ })).toHaveTextContent(
@@ -99,7 +99,7 @@ describe('Estimation par IA', () => {
 
     await user.click(screen.getByRole('button', { name: 'Estimer' }))
     expect(await screen.findByLabelText(/Mur de soutènement/)).toHaveAccessibleDescription(
-      /terrain en pente demande un mur/,
+      /terrain en pente a besoin d’un mur/,
     )
     expect(wall).toHaveFocus()
     expect(scroll).toHaveBeenCalledWith({ block: 'center' })
@@ -158,7 +158,7 @@ describe('Estimation par IA', () => {
     await user.click(screen.getByRole('button', { name: 'Estimer la tâche' }))
     expect(await screen.findByText('48 h')).toBeInTheDocument()
     expect(body).toMatchObject({ task_type: 'T10', material_type: 'point électrique', stage_code: 'E04' })
-    expect(screen.getByText(/non couverte par ML06/)).toBeInTheDocument()
+    expect(screen.getByText(/ne peuvent pas être estimés/)).toBeInTheDocument()
     await user.selectOptions(screen.getByLabelText('Modèle d’estimation'), 'v03')
     expect(screen.queryByText('48 h')).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Estimer la tâche' }))
@@ -222,7 +222,7 @@ describe('Estimation par IA', () => {
     expect(results).toHaveTextContent('284,74 sacs × 41 000 Ar')
     expect(results).toHaveTextContent('11 674 400 Ar')
     expect(results).not.toHaveTextContent('258 584 000 Ar')
-    expect(results).not.toHaveTextContent('ml_complet_v1')
+    expect(results).not.toHaveTextContent('ml_complet_v2_mada')
   })
 
   it('conserve les quantités sans inventer de prix ni d’effectif', async () => {
@@ -235,8 +235,8 @@ describe('Estimation par IA', () => {
     const { user } = renderPage(<SimulationPage />, '/simulation')
     await user.click(await screen.findByRole('button', { name: 'Simuler mon projet' }))
     const results = await screen.findByRole('region', { name: 'Résultat de l’estimation' })
-    expect(results).toHaveTextContent('671 sacs de 50 kg')
-    expect(results).toHaveTextContent('Prix unitaires indisponibles')
+    expect(results).toHaveTextContent('668 sacs de 50 kg')
+    expect(results).toHaveTextContent('Nous n’avons pas les prix unitaires')
     expect(results).toHaveTextContent('Non estimée')
   })
 
@@ -337,7 +337,7 @@ describe('Estimation par IA', () => {
     await user.type(surface, '45')
     await user.selectOptions(screen.getByLabelText(/Matériau des murs/), 'parpaing_creux')
     await user.selectOptions(screen.getByLabelText(/^Zone$/), 'centre_urbain')
-    await user.click(screen.getByRole('link', { name: 'Voir la prédiction détaillée' }))
+    await user.click(screen.getByRole('link', { name: 'Voir la simulation détaillée' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/simulation/ia'))
     expect(await screen.findByLabelText(/Nature du sol/)).toHaveValue('laterite_ferme')
     expect(screen.getByLabelText(/Surface habitable/)).toHaveValue(45)
@@ -348,7 +348,7 @@ describe('Estimation par IA', () => {
     expect(await screen.findByLabelText(/Surface habitable/)).toHaveValue(45)
     expect(screen.getByLabelText(/Matériau des murs/)).toHaveValue('parpaing_creux')
     expect(screen.getByLabelText(/^Zone$/)).toHaveValue('centre_urbain')
-    await user.click(screen.getByRole('link', { name: 'Voir la prédiction détaillée' }))
+    await user.click(screen.getByRole('link', { name: 'Voir la simulation détaillée' }))
     expect(await screen.findByLabelText(/Nature du sol/)).toHaveValue('rocheux')
   })
 })

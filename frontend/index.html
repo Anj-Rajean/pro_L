@@ -2,7 +2,21 @@
 <html lang="fr">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/x-icon" href="/favicon.ico?v=2" sizes="16x16 32x32 48x48 64x64" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="/brand/icone-clair.svg"
+      sizes="any"
+      media="(prefers-color-scheme: light)"
+    />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="/brand/icone-sombre.svg"
+      sizes="any"
+      media="(prefers-color-scheme: dark)"
+    />
     <link rel="apple-touch-icon" href="/brand/app-nuit-180.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="light dark" />
@@ -35,6 +49,13 @@
     </script>
   </head>
   <body>
+    <!-- Thème sombre : rend transparent le fond quasi blanc des vignettes de maisons (`.house-thumb`). -->
+    <svg width="0" height="0" aria-hidden="true" style="position: absolute">
+      <filter id="detourer-maison" color-interpolation-filters="sRGB">
+        <feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  -4 -4 -4 0 11.4" />
+        <feComposite in2="SourceGraphic" operator="in" />
+      </filter>
+    </svg>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

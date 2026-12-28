@@ -112,7 +112,7 @@ export function Dropdown({
         aria-label={label}
         onClick={() => setOpen((v) => !v)}
         className={
-          triggerClassName ?? 'text-label-2 hover:bg-fill hover:text-label rounded-full p-2 max-md:p-3'
+          triggerClassName ?? 'text-label-2 hover:bg-fill hover:text-label rounded-lg p-2 max-md:p-3'
         }
       >
         {trigger}
@@ -129,7 +129,10 @@ export function Dropdown({
             'animate-sheet-in bg-surface border-separator shadow-raised rounded-card min-w-56 border p-1.5',
             floating
               ? 'fixed z-50 max-h-[calc(100dvh-1rem)] overflow-y-auto whitespace-normal'
-              : cn('absolute z-40 mt-2', align === 'end' ? 'right-0' : 'left-0'),
+              : cn(
+                  'absolute z-40 mt-2',
+                  align === 'end' ? 'right-0 origin-top-right' : 'left-0 origin-top-left',
+                ),
           )}
         >
           {header ? <div className="border-separator mb-1 border-b px-3 pt-2 pb-3">{header}</div> : null}

@@ -50,7 +50,6 @@ export function AppearancePage() {
                   setThemePreference(value)
                   notify(`Apparence : ${label.toLowerCase()}.`, 'success')
                 }}
-                className="size-4.5 accent-[var(--c-accent)]"
               />
             </label>
           ))}

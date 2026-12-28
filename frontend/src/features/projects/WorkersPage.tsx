@@ -14,7 +14,7 @@ export function WorkersPage() {
   return (
     <section className="grid gap-4">
       <h2 className="text-title3 font-semibold">Ouvriers par tâche</h2>
-      {!tasks.length && <p>Ajoutez une tâche au planning pour affecter un ouvrier.</p>}
+      {!tasks.length && <p>Ajoutez une tâche au planning, puis choisissez ses ouvriers.</p>}
       {tasks.map((task) => (
         <details className="border-separator bg-surface rounded-xl border p-4" key={task.id}>
           <summary className="cursor-pointer font-semibold">

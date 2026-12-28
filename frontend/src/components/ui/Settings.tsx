@@ -31,7 +31,7 @@ export function SettingsSection({
       ) : null}
       <div
         className={cn(
-          'rounded-card border-separator bg-surface shadow-card overflow-hidden border',
+          'rounded-card border-separator bg-surface overflow-hidden border',
           padded && 'p-4 sm:p-5',
         )}
       >
@@ -90,26 +90,17 @@ export function SecurityCard({
   action?: ReactNode
 }) {
   const tones = {
-    success: 'bg-success-soft text-success',
-    warning: 'bg-warning-soft text-warning',
-    neutral: 'bg-fill text-label-2',
+    success: 'text-success',
+    warning: 'text-warning',
+    neutral: 'text-label-2',
   }
   return (
-    <div className="rounded-card border-separator bg-surface shadow-card flex flex-col gap-4 border p-5 sm:flex-row sm:items-center">
-      <div className={cn('flex size-11 shrink-0 items-center justify-center rounded-full', tones[tone])}>
-        {icon}
-      </div>
+    <div className="rounded-card border-separator bg-surface flex flex-col gap-4 border p-5 sm:flex-row sm:items-center">
+      <div className={cn('shrink-0', tones[tone])}>{icon}</div>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="text-headline font-semibold">{title}</h2>
-          <span
-            className={cn(
-              'text-caption rounded-full px-2 py-0.5 font-semibold whitespace-nowrap',
-              tones[tone],
-            )}
-          >
-            {status}
-          </span>
+          <span className={cn('text-caption font-semibold whitespace-nowrap', tones[tone])}>{status}</span>
         </div>
         <p className="text-body text-label-2 mt-0.5">{description}</p>
       </div>
@@ -144,7 +135,7 @@ export function PageHeader({
         {eyebrow ? (
           <p className="text-footnote text-accent mb-1 font-semibold tabular-nums">{eyebrow}</p>
         ) : null}
-        <h1 className="text-title3 sm:text-title2 lg:text-title1 font-semibold tracking-tight">{title}</h1>
+        <h1 className="text-title3 sm:text-title2 lg:text-title1 font-bold tracking-tight">{title}</h1>
         {description ? <div className="text-body text-label-2 mt-2 max-w-prose">{description}</div> : null}
       </div>
       {actions ? <div className="flex shrink-0 flex-wrap gap-2">{actions}</div> : null}

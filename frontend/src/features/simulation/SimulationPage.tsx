@@ -1,21 +1,12 @@
 import { ConstructionHeader } from '../business/ConstructionForm'
 import { defaultPlan, selectedPlan, singleStorey } from '../architecture/models'
 import { HousePreview } from '../architecture/HousePreview'
-import {
-  ArrowLeft,
-  CalendarDays,
-  Calculator,
-  ClipboardList,
-  Layers3,
-  RotateCcw,
-  SlidersHorizontal,
-} from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type SyntheticEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 
-import { Button } from '@/components/ui/Button'
+import { Button, buttonClass } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
-import { Card } from '@/components/ui/Settings'
 import { Alert, ErrorState } from '@/components/ui/States'
 import { useToast } from '@/components/ui/Toast'
 import { api, ApiError } from '@/lib/api'
@@ -83,9 +74,9 @@ export function SimulationPage() {
           canRequest={can('demands.create')}
         />
       ) : (
-        <Card>
+        <div>
           <p className="text-body text-label-2">Chargement des modèles…</p>
-        </Card>
+        </div>
       )}
     </div>
   )
@@ -249,7 +240,7 @@ function SimulationForm({
   const onSubmit = (e: SyntheticEvent) => {
     e.preventDefault()
     if (!projectName.trim()) {
-      setProjectNameError('Saisissez un nom de projet.')
+      setProjectNameError('Donnez un nom au projet.')
       setTab('configuration')
       return
     }
@@ -271,40 +262,26 @@ function SimulationForm({
     }
   }
 
-  const standing = catalog.v2_choices.standing?.[values.standing ?? ''] ?? values.standing ?? '—'
   const tabs = [
-    { id: 'configuration', label: 'Configuration', icon: SlidersHorizontal },
-    { id: 'estimation', label: 'Estimation', icon: Calculator },
-    { id: 'planning', label: 'Planning', icon: CalendarDays },
-    { id: 'ressources', label: 'Ressources', icon: Layers3 },
+    { id: 'configuration', label: 'Configuration' },
+    { id: 'estimation', label: 'Estimation' },
+    { id: 'planning', label: 'Planning' },
+    { id: 'ressources', label: 'Ressources' },
   ] as const
 
   return (
     <>
-      {!ready ? <Alert tone="warning">Les modèles ne sont pas installés sur ce serveur.</Alert> : null}
+      {!ready ? <Alert tone="warning">La simulation n’est pas disponible sur ce serveur.</Alert> : null}
       <ConstructionHeader
-        category="Simulation"
         title="Simulation de construction"
-        description="Estimez le budget, la durée des travaux et les matériaux nécessaires pour votre maison."
-        metrics={[
-          ['Surface totale', `${values.surface_habitable_m2 || '—'} m²`],
-          [
-            'Niveaux',
-            values.nb_niveaux
-              ? values.nb_niveaux === '1'
-                ? 'RDC'
-                : `R+${Number(values.nb_niveaux) - 1}`
-              : '—',
-          ],
-          ['Standing', standing],
-        ]}
+        description="Décrivez votre maison. Voyez son prix, sa durée et ses matériaux."
       />
       <div
         role="tablist"
         aria-label="Résultats de la simulation"
-        className="border-separator bg-surface grid grid-cols-2 gap-1 rounded-2xl border p-1.5 sm:grid-cols-4"
+        className="border-separator flex gap-6 overflow-x-auto overflow-y-hidden border-b"
       >
-        {tabs.map(({ id, label: title, icon: Icon }) => (
+        {tabs.map(({ id, label: title }) => (
           <button
             key={id}
             type="button"
@@ -313,9 +290,8 @@ function SimulationForm({
             aria-controls={`simulation-${id}`}
             disabled={id !== 'configuration' && !result}
             onClick={() => setTab(id)}
-            className={`focus-visible:outline-accent flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-sm font-semibold transition-colors focus-visible:outline-2 ${tab === id ? 'bg-accent text-on-accent' : 'text-label-2 hover:bg-fill hover:text-label'} disabled:cursor-not-allowed disabled:opacity-40`}
+            className={`-mb-px min-h-11 border-b-2 font-medium whitespace-nowrap ${tab === id ? 'border-label text-label' : 'text-label-2 hover:text-label border-transparent'} disabled:cursor-not-allowed disabled:opacity-40`}
           >
-            <Icon className="size-4" aria-hidden="true" />
             {title}
           </button>
         ))}
@@ -345,20 +321,19 @@ function SimulationForm({
               projectName={projectName}
               onProjectNameChange={(name) => {
                 setProjectName(name)
-                setProjectNameError(name.trim() ? null : 'Saisissez un nom de projet.')
+                setProjectNameError(name.trim() ? null : 'Donnez un nom au projet.')
                 invalidate()
               }}
               projectNameError={projectNameError}
             />
-            <div className="order-first xl:sticky xl:top-24 xl:order-last">
+            <div className="order-first xl:sticky xl:top-20 xl:order-last">
               <HousePreview plan={plan} values={values} />
             </div>
           </div>
-          <div className="border-separator bg-surface rounded-2xl border p-5 shadow-sm sm:p-6">
+          <div className="border-label border-t pt-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <Button
                 variant="plain"
-                icon={<RotateCcw className="size-4" aria-hidden="true" />}
                 onClick={() => {
                   suggestBedrooms.current = true
                   setPlan(defaultPlan)
@@ -374,19 +349,18 @@ function SimulationForm({
               </Button>
               <Link
                 to={`/simulation/ia?${v2QueryString(values, plan.name)}`}
-                className="text-accent text-footnote font-medium hover:underline"
+                className="text-accent text-footnote inline-flex min-h-11 items-center font-medium hover:underline"
               >
-                Voir la prédiction détaillée
+                Voir la simulation détaillée
               </Link>
             </div>
-            <div className="border-separator mt-4 border-t pt-5">
+            <div className="mt-4">
               <button
                 type="submit"
                 disabled={busy}
                 aria-busy={busy}
-                className="bg-accent text-on-accent focus-visible:outline-accent flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-bold transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-wait disabled:opacity-60"
+                className={buttonClass('emphasis', 'lg', 'w-full disabled:cursor-wait')}
               >
-                <Calculator className="size-4" aria-hidden="true" />
                 {busy ? 'Simulation en cours…' : 'Simuler mon projet'}
               </button>
             </div>
@@ -405,12 +379,12 @@ function SimulationForm({
             tabIndex={-1}
             className="scroll-mt-28 focus:outline-none"
           >
-            <Card>
+            <div>
               <EstimateSummary result={result} surface={predictionInput.surface} />
               {canSave ? (
                 <div className="border-separator mt-6 border-t pt-6">
                   <p className="text-footnote text-label-2 mb-3">
-                    La sauvegarde conserve les caractéristiques et les paramètres du modèle utilisés.
+                    Vous retrouverez la maison et son estimation telles quelles.
                   </p>
                   <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
                     <Input
@@ -440,7 +414,7 @@ function SimulationForm({
                   </p>
                 </div>
               ) : null}
-            </Card>
+            </div>
           </div>
           <div
             id="simulation-planning"
@@ -449,18 +423,12 @@ function SimulationForm({
             style={{ display: tab === 'planning' ? undefined : 'none' }}
             className="grid gap-5"
           >
-            <div className="border-separator bg-surface rounded-2xl border p-5 shadow-sm sm:p-6">
-              <h2 className="text-headline font-bold">Planning prévisionnel</h2>
-              <p className="text-label-2 text-footnote mt-1">
-                Durées calculées par les modèles pour votre projet.
-              </p>
-            </div>
             {result.relational ? (
-              <div className="border-separator bg-surface rounded-2xl border p-5 shadow-sm sm:p-6">
+              <div>
                 <AiStagesTable relational={result.relational} />
               </div>
             ) : (
-              <Alert tone="info">Le détail des étapes n’est pas disponible pour cette configuration.</Alert>
+              <Alert tone="info">Nous n’avons pas le détail des étapes pour cette maison.</Alert>
             )}
           </div>
           <div
@@ -472,11 +440,7 @@ function SimulationForm({
             <MainMaterials materials={result.quantities} surface={predictionInput.surface} />
           </div>
           <div className="flex justify-end">
-            <Button
-              variant="secondary"
-              onClick={() => setTab('configuration')}
-              icon={<ClipboardList className="size-4" aria-hidden="true" />}
-            >
+            <Button variant="secondary" onClick={() => setTab('configuration')}>
               Modifier la configuration
             </Button>
           </div>

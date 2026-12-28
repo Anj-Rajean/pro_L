@@ -279,29 +279,26 @@ describe('Mise en relation', () => {
         return HttpResponse.json({ id: 'app-1' }, { status: 201 })
       }),
     ])
-    const field = await screen.findByLabelText(/Votre candidature/)
-    for (const value of [
-      'Modèle Compacte',
-      '120 m²',
-      '315 m²',
-      'Plain-pied',
-      '5',
-      'Briques cuites',
-      'Tôle',
-      'mars 2027',
-    ]) {
+    // La ligne suffit pour choisir ; le détail et la candidature s'ouvrent sur place.
+    const title = await screen.findByRole('button', { name: 'Maison à Ivato' })
+    expect(screen.getByText('Ivato, Analamanga · 120 m² · Plain-pied · début mars 2027')).toBeVisible()
+    expect(screen.queryByLabelText('Votre candidature')).not.toBeInTheDocument()
+    await user.click(title)
+    expect(title).toHaveAttribute('aria-expanded', 'true')
+    const field = screen.getByLabelText('Votre candidature')
+    for (const value of ['Compacte', '315 m²', '5', 'Briques cuites', 'Tôle', 'DEM-001']) {
       expect(screen.getByText(value)).toBeVisible()
     }
     expect(screen.getByRole('button', { name: 'Envoyer ma candidature' })).toBeDisabled()
     await user.type(field, message)
-    await user.click(screen.getByRole('button', { name: 'Enregistrées' }))
+    await user.click(screen.getByRole('link', { name: 'Enregistrées' }))
     expect(await screen.findByText(/Enregistrez une annonce/)).toBeVisible()
-    await user.click(screen.getByRole('button', { name: 'Toutes les opportunités' }))
-    expect(await screen.findByLabelText(/Votre candidature/)).toHaveValue(message)
+    await user.click(screen.getByRole('link', { name: 'Toutes' }))
+    expect(await screen.findByLabelText('Votre candidature')).toHaveValue(message)
     await user.click(screen.getByRole('button', { name: 'Envoyer ma candidature' }))
-    expect(await screen.findByText('Candidature : en attente')).toBeVisible()
+    expect(await screen.findByText('Candidature envoyée')).toBeVisible()
     expect(submitted).toEqual({ message })
-    await user.click(screen.getByRole('button', { name: 'Mes candidatures' }))
+    await user.click(screen.getByRole('link', { name: 'Mes candidatures' }))
     expect(await screen.findByRole('button', { name: 'Retirer ma candidature' })).toBeVisible()
   })
 
@@ -318,7 +315,8 @@ describe('Mise en relation', () => {
       }),
     ])
     expect(await screen.findByRole('button', { name: 'Accepter la prise en charge' })).toBeInTheDocument()
-    expect(screen.getByText('Caractéristiques du projet')).toBeVisible()
+    expect(screen.getByText('Ivato, Analamanga · 120 m² · Plain-pied · début mars 2027')).toBeVisible()
+    expect(screen.getByText('315 m²')).toBeVisible()
     expect(screen.getByText('Briques cuites')).toBeVisible()
     expect(screen.queryByRole('link', { name: 'Consulter le dossier' })).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Accepter la prise en charge' }))
@@ -328,6 +326,7 @@ describe('Mise en relation', () => {
         '/demandes/dem-1',
       ),
     )
+    expect(screen.getByText('Vous prenez en charge « Maison familiale ».')).toBeVisible()
     expect(decision).toEqual({ decision: 'accept' })
   })
 })

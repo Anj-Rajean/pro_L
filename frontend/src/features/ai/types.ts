@@ -1,4 +1,4 @@
-/** Réponses de l'API d'IA (backend/app/ai) : projet par ml_complet et ml02_v2, étapes et tâches par ML04 à ML06. */
+/** Réponses de l'API d'IA (backend/app/ai) : projet par ml_complet et ml02_v2, étapes et tâches par ML04 à ML07. */
 export interface AiCatalog {
   models: { code: string; name: string; available: boolean }[]
   building_types: Record<string, string>
@@ -16,7 +16,29 @@ export interface AiCatalog {
   task_stages: Record<string, string[]>
   task_materials: Record<string, string[]>
   ml06_tasks: string[]
+  /** Tâches dont ML07 donne la quantité totale. */
+  ml07_tasks: string[]
+  /** ML07 par « étape-tâche » : écart habituel (null : non mesuré) et données à demander. */
+  task_quantities: Record<string, { gap_percent: number | null; inputs: AiQuantityInput[] }>
+  /** Mesures du plan par tâche ; une clé « E03-T03 » l'emporte sur « T03 ». */
+  task_measurements: Record<string, AiMeasure[]>
   notice: string
+}
+
+export interface AiMeasure {
+  name: string
+  label: string
+  unit: string
+  maximum: number
+  whole: boolean
+  default: number | null
+  known: 'surface' | 'footprint' | null
+  hint: string | null
+}
+
+export interface AiQuantityInput extends AiMeasure {
+  /** Tâches du projet (« E02-T03 ») dont la quantité prévue donne déjà cette valeur. */
+  tasks: string[]
 }
 
 export interface AiMaterial {
@@ -108,6 +130,32 @@ export interface AiTaskResult {
   labour_hours: number
   duration_days: number
   materials: AiMaterial[] | null
+  cost?: AiTaskCost | null
+  warnings: string[]
+  notice: string
+}
+
+/** Calcul du serveur : heures et matériaux prédits × prix de référence. */
+export interface AiTaskCost {
+  labour_mga: number
+  materials_mga: number
+  total_mga: number
+  lines: (AiMaterial & { unit_price_mga: number; cost_mga: number })[]
+  unpriced: string[]
+  basis: string
+}
+
+/** ML07 : quantité pour tout le bâtiment et fourchette observée. */
+export interface AiQuantityResult {
+  unit: string
+  quantity: number
+  /** « devis » : estimation avec fourchette ; « metre » : calcul avec sa formule. */
+  method: 'devis' | 'metre'
+  low: number | null
+  high: number | null
+  /** Métré : la formule. Estimation : les données du bâtiment utilisées. */
+  formula: string | null
+  projects: number
   warnings: string[]
   notice: string
 }

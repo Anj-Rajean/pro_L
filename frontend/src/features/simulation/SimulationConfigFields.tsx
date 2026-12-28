@@ -6,6 +6,7 @@ import { Link } from 'react-router'
 
 import { RoomCountField } from '../business/RoomCountField'
 import { Input } from '@/components/ui/Input'
+import { choiceClass } from '@/components/ui/Button'
 
 import { V2Field } from '../ai/AiDetailsFields'
 import { StartMonthPicker } from '../ai/StartMonthPicker'
@@ -86,14 +87,14 @@ export function SimulationConfigFields({
       onChange={(next) => onChange(next, field)}
       error={
         field === 'nature_sol' && errors.mur_soutenement_m2
-          ? 'Pour cette pente, complétez les informations de soutènement dans le formulaire détaillé.'
+          ? 'Cette pente demande un mur de soutènement. Décrivez-le dans la simulation détaillée.'
           : errors[field]
       }
     />
   )
   return (
     <div className="grid gap-5">
-      <Section number="01" title="Informations générales">
+      <Section title="Informations générales">
         <div className="grid gap-5 md:grid-cols-2">
           <Input
             label="Nom du projet"
@@ -130,24 +131,8 @@ export function SimulationConfigFields({
                     type="button"
                     aria-pressed={selected}
                     onClick={() => change('nb_niveaux', String(index + 1))}
-                    className={`focus-visible:outline-accent flex min-h-20 flex-col items-center justify-center gap-1 rounded-xl border text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 ${selected ? 'border-accent bg-accent text-on-accent' : 'border-control bg-surface text-label-2 hover:border-accent hover:bg-accent-soft hover:text-accent'}`}
+                    className={choiceClass(selected)}
                   >
-                    <svg
-                      viewBox="0 0 32 32"
-                      className="size-8"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.6"
-                      strokeLinejoin="round"
-                      strokeLinecap="round"
-                      aria-hidden="true"
-                    >
-                      <path d="M4 29h24M13 29v-5h6v5" />
-                      <path d={`M7 29V${21 - index * 6}h18V29`} />
-                      {Array.from({ length: index }, (_, floor) => (
-                        <path key={floor} d="M11 18h3m4 0h3" transform={`translate(0 ${-floor * 6})`} />
-                      ))}
-                    </svg>
                     {label}
                   </button>
                 )
@@ -161,19 +146,15 @@ export function SimulationConfigFields({
           </fieldset>
           <fieldset className="md:col-span-2">
             <legend className="text-label-2 text-footnote mb-2 font-medium">Standing de construction</legend>
-            <div className="grid gap-2 sm:grid-cols-3">
+            <div className="flex flex-wrap gap-x-8">
               {Object.entries(catalog.v2_choices.standing ?? {}).map(([value, label]) => (
-                <label
-                  key={value}
-                  className={`border-separator flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold transition-colors ${values.standing === value ? 'border-accent bg-accent-soft text-accent' : 'hover:border-accent/50'}`}
-                >
+                <label key={value} className="flex min-h-11 cursor-pointer items-center gap-2">
                   <input
                     type="radio"
                     name="simulation-standing"
                     value={value}
                     checked={values.standing === value}
                     onChange={() => change('standing', value)}
-                    className="accent-[var(--c-accent)]"
                   />
                   {label}
                 </label>
@@ -188,26 +169,26 @@ export function SimulationConfigFields({
         </div>
       </Section>
 
-      <Section number="02" title="Construction et terrain">
+      <Section title="Construction et terrain">
         <div className="grid gap-5 md:grid-cols-2">
           {v2('materiau_mur_principal', 'Matériau des murs')}
           {v2('type_toiture', 'Toiture')}
           {v2('zone_urbaine_rurale', 'Zone')}
-          {v2('acces_chantier', 'Accès chantier')}
+          {v2('acces_chantier', 'Accès au chantier')}
           {v2('nature_sol', 'Nature du sol')}
-          {v2('distance_depot_materiaux_km', 'Distance d’approvisionnement (km)')}
+          {v2('distance_depot_materiaux_km', 'Distance du dépôt de matériaux (km)')}
         </div>
         {errors.mur_soutenement_m2 && (
           <Link
             className="text-accent mt-3 inline-block text-sm font-semibold underline"
             to={`/simulation/ia?${v2QueryString(values, plan.name)}`}
           >
-            Préciser le soutènement dans la simulation détaillée
+            Décrire le mur de soutènement
           </Link>
         )}
       </Section>
 
-      <Section number="03" title="Composition de la maison">
+      <Section title="Composition de la maison">
         <div className="grid gap-5 md:grid-cols-2">
           <RangeField
             catalog={catalog}
@@ -230,7 +211,7 @@ export function SimulationConfigFields({
         </div>
       </Section>
 
-      <Section number="04" title="Calendrier du chantier">
+      <Section title="Calendrier du chantier">
         <StartMonthPicker
           values={values}
           onChange={(next) => onChange(next, 'annee')}

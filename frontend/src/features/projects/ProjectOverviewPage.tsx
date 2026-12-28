@@ -5,6 +5,7 @@ import { Avatar } from '@/components/ui/Avatar'
 import type { ReactNode } from 'react'
 import { cn } from '@/lib/cn'
 import { Alert } from '@/components/ui/States'
+import { useAuth } from '@/lib/auth'
 import { formatDate, formatRelative, today as todayIso } from '@/lib/format'
 
 import { contractGap, milestonesOf } from '../business/journey'
@@ -67,6 +68,7 @@ function ProjectMetric({
 }
 
 export function ProjectOverviewPage() {
+  const { user } = useAuth()
   const project = useProjectContext()
   const photos = usePhotos(project.id)
   const milestones = milestonesOf(project, todayIso()).slice(0, 4)
@@ -164,7 +166,7 @@ export function ProjectOverviewPage() {
               {project.stages.length ? (
                 <StageTimeline project={project} />
               ) : (
-                <p className="text-body text-label-2">Le planning n’est pas encore établi.</p>
+                <p className="text-body text-label-2">Le planning n’est pas encore fait.</p>
               )}
               <Link to={`${base}/planning`} className={more}>
                 Voir le planning complet
@@ -173,7 +175,7 @@ export function ProjectOverviewPage() {
           </OverviewSection>
           <OverviewSection title="Dernières photos">
             {photos.isError ? (
-              <p className="text-body text-label-2">Les photos n’ont pas pu être chargées.</p>
+              <p className="text-body text-label-2">Les photos ne se chargent pas.</p>
             ) : latest.length ? (
               <div className="flex flex-col gap-4">
                 <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -193,7 +195,7 @@ export function ProjectOverviewPage() {
               </div>
             ) : (
               <p className="text-body text-label-2">
-                {photos.isPending ? 'Chargement des photos…' : 'Aucune photo pour le moment.'}
+                {photos.isPending ? 'Chargement des photos…' : 'Aucune photo pour l’instant.'}
               </p>
             )}
           </OverviewSection>
@@ -216,22 +218,24 @@ export function ProjectOverviewPage() {
               <p className="text-body text-label-2">Aucun jalon à venir.</p>
             )}
           </OverviewSection>
-          <OverviewSection title="Ingénieur responsable">
-            <div className="flex items-center gap-3">
-              <Avatar firstName={engineer.first_name} lastName={engineer.last_name} />
-              <div className="min-w-0">
-                <p className="text-body font-semibold">
-                  {engineer.first_name} {engineer.last_name}
-                </p>
-                <a
-                  href={`mailto:${engineer.email}`}
-                  className="text-accent text-footnote break-all hover:underline"
-                >
-                  {engineer.email}
-                </a>
+          {user?.role_kind !== 'ENGINEER' && (
+            <OverviewSection title="Ingénieur responsable">
+              <div className="flex items-center gap-3">
+                <Avatar firstName={engineer.first_name} lastName={engineer.last_name} />
+                <div className="min-w-0">
+                  <p className="text-body font-semibold">
+                    {engineer.first_name} {engineer.last_name}
+                  </p>
+                  <a
+                    href={`mailto:${engineer.email}`}
+                    className="text-accent text-footnote break-all hover:underline"
+                  >
+                    {engineer.email}
+                  </a>
+                </div>
               </div>
-            </div>
-          </OverviewSection>
+            </OverviewSection>
+          )}
           <OverviewSection title="Dossier">
             <ul className="flex flex-col gap-2">
               <li>

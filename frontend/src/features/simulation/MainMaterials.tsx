@@ -1,5 +1,3 @@
-import { Layers3 } from 'lucide-react'
-
 import type { AiMaterial } from '../ai/types'
 import { formatNumber } from '../business/labels'
 
@@ -18,26 +16,21 @@ const mainCodes = new Set([
 export function MainMaterials({ materials, surface }: { materials: AiMaterial[]; surface: number }) {
   const items = materials.filter((item) => mainCodes.has(item.code) && item.quantity > 0)
   return (
-    <section className="border-separator bg-surface rounded-2xl border p-5 shadow-sm sm:p-6">
-      <header className="mb-5 flex items-center gap-3">
-        <span className="bg-accent-soft text-accent grid size-11 shrink-0 place-items-center rounded-xl">
-          <Layers3 className="size-5" aria-hidden="true" />
-        </span>
-        <div>
-          <h2 id="main-materials-title" className="text-headline font-bold">
-            Matériaux principaux
-          </h2>
-          <p className="text-label-2 text-footnote">Gros œuvre et toiture pour {formatNumber(surface)} m²</p>
-        </div>
+    <section>
+      <header className="mb-5">
+        <h2 id="main-materials-title" className="text-headline font-bold">
+          Matériaux principaux
+        </h2>
+        <p className="text-label-2 text-footnote">Gros œuvre et toiture pour {formatNumber(surface)} m²</p>
       </header>
       {items.length ? (
         <table aria-labelledby="main-materials-title" className="w-full text-sm">
-          <thead className="bg-fill text-label-2 text-left">
+          <thead className="text-label-2 text-left">
             <tr>
-              <th scope="col" className="rounded-l-lg px-3 py-3 font-medium">
+              <th scope="col" className="py-3 pr-3 font-medium">
                 Matériau
               </th>
-              <th scope="col" className="rounded-r-lg px-3 py-3 text-right font-medium">
+              <th scope="col" className="py-3 pr-3 text-right font-medium">
                 Quantité estimée
               </th>
             </tr>
@@ -45,11 +38,11 @@ export function MainMaterials({ materials, surface }: { materials: AiMaterial[];
           <tbody>
             {items.map((item) => (
               <tr key={item.code} className="border-separator border-b last:border-0">
-                <th scope="row" className="px-3 py-4 text-left font-medium">
+                <th scope="row" className="py-4 pr-3 text-left font-medium">
                   {item.label}
                 </th>
-                <td className="px-3 py-4 text-right tabular-nums">
-                  <strong className="text-accent">{formatNumber(item.quantity)}</strong>{' '}
+                <td className="py-4 pr-3 text-right tabular-nums">
+                  <strong>{formatNumber(item.quantity)}</strong>{' '}
                   <span className="text-label-2">{item.unit}</span>
                 </td>
               </tr>
@@ -57,7 +50,7 @@ export function MainMaterials({ materials, surface }: { materials: AiMaterial[];
           </tbody>
         </table>
       ) : (
-        <p className="text-label-2 text-sm">Quantités indisponibles pour ce projet.</p>
+        <p className="text-label-2 text-sm">Nous n’avons pas les quantités pour ce projet.</p>
       )}
     </section>
   )

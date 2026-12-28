@@ -7,7 +7,6 @@ import { NotificationBell } from '@/features/notifications/NotificationBell'
 import { GlobalSearch } from '@/features/search/GlobalSearch'
 import { homePathFor, useAuth } from '@/lib/auth'
 import { cn } from '@/lib/cn'
-import { useEnter } from '@/lib/motion'
 
 import { Brand } from './Brand'
 import { SlimFooter } from './Footer'
@@ -26,10 +25,6 @@ export function AppShell() {
   const { user } = useAuth()
   const { pathname } = useLocation()
   const headerRef = useRef<HTMLElement>(null)
-  const mainRef = useEnter<HTMLElement>(
-    // Changer d'onglet dans un projet ne rejoue pas l'entrée de la page.
-    pathname.replace(/^(\/projets\/[^/]+)\/.*$/, '$1'),
-  )
   const menuButtonRef = useRef<HTMLButtonElement>(null)
   // Le menu ouvert est lié à la page où il a été ouvert : il se ferme dès que l'on navigue.
   const [menu, setMenu] = useState<{ name: string; at: string } | null>(null)
@@ -99,7 +94,7 @@ export function AppShell() {
             ref={menuButtonRef}
             type="button"
             onClick={() => setOpen(MOBILE)}
-            className="hover:bg-fill flex size-11 items-center justify-center rounded-full lg:hidden"
+            className="hover:bg-fill flex size-11 items-center justify-center rounded-lg lg:hidden"
             aria-label="Ouvrir le menu"
             aria-expanded={mobileOpen}
             aria-controls={mobileOpen ? 'menu-mobile' : undefined}
@@ -117,7 +112,6 @@ export function AppShell() {
       ) : null}
       {mobileOpen ? <MobileMenu onClose={() => setOpen(null)} /> : null}
       <main
-        ref={mainRef}
         id="contenu"
         inert={mobileOpen}
         className={cn(

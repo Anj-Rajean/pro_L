@@ -57,9 +57,9 @@
   --danger: light-dark(#b71c1c, #ff6b6b);
   --info: light-dark(#1d4ed8, #8ab4ff);
   --font-main: 'Inter Variable', Inter, sans-serif;
-  --radius-button: 24px;
-  --radius-input: 12px;
-  --radius-modal: 24px;
+  --radius-button: 8px;
+  --radius-input: 8px;
+  --radius-modal: 12px;
 
   /* Couleurs sémantiques communes aux composants et aux illustrations. */
   --c-background: var(--bg-main);
@@ -123,6 +123,8 @@
   --text-headline--line-height: 1.375rem;
   --text-title3: 1.375rem;
   --text-title3--line-height: 1.75rem;
+  --text-stat: 1.75rem;
+  --text-stat--line-height: 2.125rem;
   --text-title2: 1.5rem;
   --text-title2--line-height: 1.875rem;
   --text-title1: 2rem;
@@ -146,7 +148,9 @@
   --color-helmet: var(--brand-yellow);
   --color-night: var(--brand-night);
   --color-secondary: var(--bg-secondary);
+  --color-secondary-hover: color-mix(in srgb, var(--bg-secondary) 92%, var(--text-primary));
   --color-emphasis: light-dark(#191b1c, #ffffff);
+  --color-emphasis-hover: light-dark(#34383a, #e4e5e6);
   --color-on-emphasis: light-dark(#ffffff, #191b1c);
   --color-on-accent: var(--c-on-accent);
   --color-success: var(--c-success);
@@ -163,11 +167,15 @@
 
   /* Rayons cohérents */
   --radius-control: var(--radius-input);
-  --radius-card: 20px;
+  --radius-card: 8px;
   --radius-sheet: var(--radius-modal);
-  --radius-glass: 1.125rem;
+  --radius-glass: 8px;
+  --radius-lg: 8px;
+  --radius-xl: 8px;
+  --radius-2xl: 8px;
+  --radius-3xl: 8px;
 
-  --shadow-card: 0 4px 24px light-dark(rgb(0 0 0 / 4%), rgb(0 0 0 / 15%));
+  --shadow-card: 0 0 #0000;
   --shadow-raised: var(--shadow-md);
   --shadow-overlay: var(--shadow-lg);
 
@@ -176,6 +184,7 @@
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
   --animate-fade-in: fade-in 180ms var(--ease-standard);
   --animate-sheet-in: sheet-in 220ms var(--ease-standard);
+  --animate-confirm: confirm 320ms 120ms var(--ease-standard);
   --animate-toast-in: toast-in 240ms var(--ease-standard);
 
   /* Breakpoints : mobile 390, tablette 768, ordinateur 1440, grand écran 1920 */
@@ -201,6 +210,11 @@
     to {
       opacity: 1;
       transform: none;
+    }
+  }
+  @keyframes confirm {
+    50% {
+      transform: scale(1.2);
     }
   }
   @keyframes toast-in {
@@ -247,11 +261,57 @@
     border-radius: 8px;
   }
   ::selection {
-    background: var(--c-accent-soft);
+    background: var(--brand-yellow);
+    color: var(--brand-night);
+  }
+  /* Cases, boutons radio et curseurs natifs : même taille et vert de la marque partout. */
+  input {
+    accent-color: var(--c-accent);
+  }
+  :is(input[type='checkbox'], input[type='radio']) {
+    width: 1.25rem;
+    height: 1.25rem;
+    flex-shrink: 0;
+    vertical-align: middle;
   }
 }
 
 @layer components {
+  /* Le point du casque indique la position actuelle dans un parcours ou dans le temps. */
+  .current-dot,
+  .nav-current::after {
+    display: inline-block;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: var(--brand-yellow);
+    flex-shrink: 0;
+    pointer-events: none;
+  }
+
+  .nav-current::after {
+    content: '';
+    vertical-align: middle;
+    margin-left: 0.5rem;
+  }
+
+  /* Trait couleur casque : page active du menu, et signature des grands titres de marque. */
+  .nav-mark,
+  .helmet-line {
+    display: block;
+    border-radius: 1rem;
+    background: var(--brand-yellow);
+    pointer-events: none;
+  }
+  .nav-mark {
+    width: 1.25rem;
+    height: 0.1875rem;
+  }
+  .helmet-line {
+    width: 3rem;
+    height: 0.3125rem;
+  }
+
   /* Surface en verre : fond translucide, flou, bordure claire et reflet interne. */
   .glass {
     background: var(--glass-bg);
@@ -303,6 +363,31 @@
   --motion-reveal: 420ms;
   --motion-stagger: 55ms;
   --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+/* Texte découvert par un masque, sans bouger : réservé à ce qui vient d'être demandé. */
+@keyframes unmask {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+.unmask {
+  animation: unmask 280ms var(--motion-ease);
+}
+/* Bloc qui s'ouvre sur place ; la marge laisse voir le contour de focus. */
+.expand {
+  interpolate-size: allow-keywords;
+  height: auto;
+  overflow: clip;
+  overflow-clip-margin: 6px;
+  transition: height 220ms var(--motion-ease);
+}
+@starting-style {
+  .expand {
+    height: 0;
+  }
 }
 @keyframes land-rise {
   from {
@@ -495,16 +580,19 @@
   display: grid;
   place-items: center;
   background: var(--c-surface-2);
-  min-width: 2.45rem;
-  height: 2.65rem;
+  min-width: 2.5rem;
+  height: 2.5rem;
   border-radius: var(--radius-control);
   font-size: 0.875rem;
   cursor: pointer;
   padding-inline: 0.45rem;
 }
-.view-tools :is(button:hover, [aria-pressed='true']) {
-  background: var(--c-accent-soft);
-  color: var(--c-accent);
+.view-tools button:hover {
+  background: var(--c-fill-strong);
+}
+.view-tools [aria-pressed='true'] {
+  background: var(--c-label);
+  color: var(--c-background);
 }
 @media (max-width: 767px) {
   .studio > div {
@@ -548,17 +636,6 @@
 .studio input,
 .studio select {
   scroll-margin-block: 7rem;
-}
-.studio details label:has(input[type='checkbox']) {
-  display: inline-flex;
-  gap: 0.45rem;
-  align-items: center;
-  min-height: 2.75rem;
-}
-.studio input[type='checkbox'] {
-  width: 1rem;
-  height: 1rem;
-  accent-color: var(--c-accent);
 }
 .studio input[type='range'] {
   min-height: 1.8rem;
@@ -635,7 +712,7 @@
 }
 .atelier-copy h1 span {
   display: block;
-  color: var(--c-accent-hover);
+  color: var(--c-label-2);
 }
 .atelier-intro {
   max-width: 42ch;
@@ -657,25 +734,6 @@
   background: var(--c-surface-2);
   border-radius: 1.5rem;
 }
-.atelier-spread figcaption {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-top: 1.1rem;
-}
-.atelier-spread figcaption button {
-  display: grid;
-  place-items: center;
-  inline-size: 2.75rem;
-  block-size: 2.75rem;
-  background: var(--c-surface-2);
-  border-radius: 50%;
-  transition: background-color 180ms;
-}
-.atelier-spread figcaption button:hover {
-  background: var(--c-fill-strong);
-}
 .highlands {
   color: var(--c-label);
   display: block;
@@ -693,16 +751,6 @@
   letter-spacing: -0.048em;
   overflow-wrap: anywhere;
 }
-.atelier-landing > section h2[id$='-titre'] {
-  letter-spacing: -0.045em;
-  font-weight: 700;
-}
-.atelier-landing #commencer-titre {
-  color: inherit;
-}
-.atelier-landing > section:not(:first-child, :last-child) {
-  border-bottom: 1px solid var(--c-separator);
-}
 .footprint {
   color: var(--c-accent);
   flex: none;
@@ -710,33 +758,9 @@
   height: 2.4rem;
 }
 
-.model-plate {
-  min-width: 0;
-}
 .estimate-overview {
-  border-radius: var(--radius-card);
-  border: 1px solid var(--c-separator);
-}
-.model-badge {
-  position: absolute;
-  bottom: 0.75rem;
-  left: 0.75rem;
-  background: color-mix(in srgb, var(--c-surface) 80%, transparent);
-  backdrop-filter: blur(16px) saturate(145%);
-  border-radius: 2rem;
-  padding: 0.38rem 0.85rem;
-  font-size: 0.875rem;
-  font-weight: 600;
-}
-.estimate-overview {
-  background:
-    radial-gradient(
-      ellipse at top right,
-      color-mix(in srgb, var(--c-accent) 14%, transparent),
-      transparent 75%
-    ),
-    var(--c-surface-2);
-  padding: clamp(1rem, 3vw, 2rem);
+  border-bottom: 1px solid var(--c-separator);
+  padding-bottom: 1.25rem;
   color: var(--c-label);
 }
 .estimate-overview p {
@@ -745,21 +769,47 @@
   word-spacing: 0.07em;
   margin-block: 0.35rem;
 }
-.model-plate img {
-  border-radius: 1.1rem;
-  transition: filter 0.2s;
+/* Au doigt : un geste horizontal tourne la maison, un geste vertical fait défiler la page. */
+.house-canvas,
+.house-canvas * {
+  touch-action: pan-y !important;
 }
-.model-plate:has(a:hover) img {
-  filter: brightness(1.04);
+/* Choix d'une maison : la vignette retenue est pleine et soulignée, les autres s'effacent. */
+.house-choice {
+  display: block;
+  min-width: 0;
+  cursor: pointer;
+  padding-bottom: 0.625rem;
+  border-bottom: 2px solid transparent;
+  color: var(--c-label-2);
 }
-.model-plate h3 {
-  font: 600 1.15rem/1.25 var(--font-display);
-  letter-spacing: -0.04em;
+.house-choice img {
+  height: auto;
+  border-radius: 0.75rem;
+  opacity: 0.55;
+  transition: opacity 180ms;
+}
+.house-choice:hover img,
+.house-choice:has(:checked) img {
+  opacity: 1;
+}
+.house-choice:has(:checked) {
+  border-color: var(--c-label);
   color: var(--c-label);
 }
-.model-plate .footprint {
-  width: 2rem;
-  height: 2rem;
+.house-choice:has(:focus-visible) {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 4px;
+  border-radius: 0.5rem;
+}
+/* Les vignettes ont un fond clair opaque : il est détouré en sombre (filtre défini dans index.html). */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) img.house-thumb {
+    filter: url('#detourer-maison');
+  }
+}
+:root[data-theme='dark'] img.house-thumb {
+  filter: url('#detourer-maison');
 }
 .atelier-studio .studio summary {
   color: var(--c-label);
@@ -802,10 +852,6 @@
   padding: clamp(1rem, 2vw, 1.65rem);
 }
 .atelier-dashboard .atelier-metrics > a:hover,
-.office-link:hover,
-.office-link:focus-visible {
-  background: var(--c-surface-2);
-}
 .atelier-dashboard .atelier-metrics > :focus-visible {
   outline-offset: -3px;
 }
@@ -814,33 +860,6 @@
   line-height: 1.15;
   letter-spacing: -0.04em;
   font-weight: 700;
-}
-.atelier-welcome {
-  padding: clamp(1.25rem, 2.5vw, 2rem);
-}
-.office-index {
-  overflow: hidden;
-  border: 1px solid var(--c-separator);
-  border-radius: var(--radius-card);
-  background: var(--c-surface);
-}
-.office-index li + li {
-  border-top: 1px solid var(--c-separator);
-}
-.office-link {
-  position: relative;
-  display: grid;
-  align-items: center;
-  grid-template-columns: 2rem minmax(13rem, 1fr) 2fr;
-  gap: 1rem;
-  padding: 1.625rem 4rem 1.625rem 1.5rem;
-  transition: background-color 180ms;
-  outline-offset: -3px;
-}
-.office-link svg:last-child {
-  position: absolute;
-  right: 1.5rem;
-  top: calc(50% - 0.625rem);
 }
 @media (width < 64rem) {
   .atelier-spread {
@@ -885,17 +904,6 @@
   .atelier-actions a:first-child {
     padding-inline: 1rem;
     font-size: 0.875rem;
-  }
-  .office-link {
-    grid-template-columns: 1.75rem 1fr;
-    gap: 0.25rem 0.75rem;
-    padding: 1.25rem 2.75rem 1.25rem 1rem;
-  }
-  .office-link > div {
-    grid-row: span 2;
-  }
-  .office-link svg:last-child {
-    right: 1rem;
   }
 }
 /* En vue étroite, une tâche garde son titre, ses dates et ses actions sur la même fiche. */
@@ -962,6 +970,9 @@
     grid-area: 1 / 2 / 2 / 4;
   }
   .planning-list tr[data-empty] td[aria-hidden] {
+    display: none;
+  }
+  .planning-list tbody td:empty {
     display: none;
   }
   .planning-list td[data-start]::before {

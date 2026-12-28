@@ -3,10 +3,10 @@ import { type Browser, expect, type Page } from '@playwright/test'
 import { acceptTerms, fillLogin, PASSWORD, readSecret, typeOtp, uniqueEmail } from './fixtures'
 import { linkFrom, waitForEmail } from './mailpit'
 
-/** Date ISO (AAAA-MM-JJ) dans `days` jours. */
+/** Date ISO (AAAA-MM-JJ) dans `days` jours, à Madagascar (UTC+3) comme l'API. */
 export function inDays(days: number): string {
-  const d = new Date()
-  d.setDate(d.getDate() + days)
+  const d = new Date(Date.now() + 3 * 3_600_000)
+  d.setUTCDate(d.getUTCDate() + days)
   return d.toISOString().slice(0, 10)
 }
 

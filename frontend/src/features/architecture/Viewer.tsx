@@ -145,6 +145,7 @@ export function Viewer({ design }: { design: Design }) {
       <canvas
         ref={canvas}
         hidden={fallback}
+        role="img"
         aria-label="Perspective interactive de votre maison"
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId)

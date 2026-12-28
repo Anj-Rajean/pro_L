@@ -65,7 +65,7 @@ export type StatusDef = { label: string; tone: BadgeTone }
 export const DEMAND_STATUS: Record<string, StatusDef> = {
   soumise: { label: 'Soumise', tone: 'info' },
   affectee: { label: 'Ingénieur affecté', tone: 'accent' },
-  etude: { label: 'Étude en cours', tone: 'warning' },
+  etude: { label: 'Étude en cours', tone: 'info' },
   faisable: { label: 'Faisable', tone: 'success' },
   non_faisable: { label: 'Non faisable', tone: 'danger' },
   devis: { label: 'Devis transmis', tone: 'warning' },
@@ -89,7 +89,7 @@ export const QUOTE_STATUS: Record<string, StatusDef> = {
 export const PROJECT_STATUS: Record<string, StatusDef> = {
   annule: { label: 'Annulé', tone: 'danger' },
   planifie: { label: 'Planifié', tone: 'neutral' },
-  en_cours: { label: 'En cours', tone: 'accent' },
+  en_cours: { label: 'En cours', tone: 'info' },
   suspendu: { label: 'Suspendu', tone: 'warning' },
   termine: { label: 'Travaux achevés', tone: 'success' },
   receptionne: { label: 'Réceptionné', tone: 'success' },
@@ -98,7 +98,7 @@ export const PROJECT_STATUS: Record<string, StatusDef> = {
 
 export const TASK_STATUS: Record<string, StatusDef> = {
   a_faire: { label: 'À faire', tone: 'neutral' },
-  en_cours: { label: 'En cours', tone: 'accent' },
+  en_cours: { label: 'En cours', tone: 'info' },
   terminee: { label: 'Terminée', tone: 'success' },
   bloquee: { label: 'Bloquée', tone: 'danger' },
 }

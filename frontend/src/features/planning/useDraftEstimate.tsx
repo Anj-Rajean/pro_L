@@ -56,7 +56,7 @@ export function useDraftEstimate(
     )
     const id = draft.id ?? (created.length === 1 ? created[0]?.id : undefined)
     if (!id) {
-      notify('Enregistrement effectué. Ouvrez la fiche pour relancer l’estimation.', 'error')
+      notify('C’est enregistré. Ouvrez la fiche pour relancer l’estimation.', 'error')
       return onClose()
     }
     setSaving(true)
@@ -68,7 +68,7 @@ export function useDraftEstimate(
       void qc.invalidateQueries({ queryKey: estimateKey(project.id) })
       setReview({ project: updated, estimate })
     } catch (error) {
-      notify('Enregistrement effectué. Estimation non conservée. ' + errorMessage(error), 'error')
+      notify('C’est enregistré, sans l’estimation. ' + errorMessage(error), 'error')
       onClose()
     } finally {
       setSaving(false)
@@ -95,7 +95,7 @@ export function useDraftEstimate(
         title={blocked ?? 'Estimer la durée de l’étape'}
         disabled={!!blocked}
         onClick={toggle}
-        className="text-accent text-footnote hover:bg-accent-soft aria-expanded:bg-accent-soft disabled:text-label-3 inline-flex h-8 items-center gap-1 rounded-full px-2 font-medium transition-colors disabled:cursor-not-allowed disabled:hover:bg-transparent"
+        className="text-accent text-footnote hover:bg-accent-soft aria-expanded:bg-accent-soft disabled:text-label-3 inline-flex h-8 items-center gap-1 rounded-lg px-2 font-medium transition-colors disabled:cursor-not-allowed disabled:hover:bg-transparent"
       >
         <Sparkles aria-hidden="true" className="size-3.5" /> IA
       </button>
@@ -109,7 +109,7 @@ export function useDraftEstimate(
         {!stage && (
           <Button
             variant="plain"
-            className="rounded-full!"
+
             icon={<Sparkles className="size-4" aria-hidden="true" />}
             aria-expanded={blocked ? undefined : expanded}
             aria-describedby={blocked ? reasonId : undefined}
@@ -132,8 +132,8 @@ export function useDraftEstimate(
           <div className="mt-4 grid gap-3">
             <p className="text-label-2 text-footnote">
               {draft.kind === 'stage'
-                ? 'La durée estimée sert à comparer le planning. Les dates des tâches restent inchangées.'
-                : 'Enregistrez pour comparer la proposition au planning. Vous choisirez ensuite les valeurs à appliquer.'}
+                ? 'Pour comparer seulement. Les dates des tâches ne changent pas.'
+                : 'Enregistrez pour comparer. Vous choisirez ensuite ce que vous gardez.'}
             </p>
             <EstimateContent
               key={key}

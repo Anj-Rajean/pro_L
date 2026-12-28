@@ -61,8 +61,8 @@ export function TaskLinks({
       <legend className="sr-only">Tâches préalables</legend>
       <p className="text-footnote text-label-2">
         {task?.actual_start_date
-          ? 'Seuls les travaux terminés au plus tard au début réel peuvent être ajoutés.'
-          : 'Sans préalable, les travaux peuvent se dérouler en parallèle. Sinon, les travaux commencent le jour ouvré suivant la dernière fin prévue.'}
+          ? 'Seules les tâches finies au plus tard le jour du début réel peuvent être ajoutées.'
+          : 'Sans tâche préalable, celle-ci peut avancer en même temps que les autres. Sinon, elle commence le jour ouvré après la dernière.'}
       </p>
       {options.length ? (
         <div className="grid max-h-60 gap-3 overflow-y-auto">

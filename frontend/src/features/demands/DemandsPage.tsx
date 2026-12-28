@@ -35,7 +35,7 @@ function ActionLink({ action }: { action: NextAction }) {
       to={action.to}
       className={
         action.expected
-          ? buttonClass('primary', 'sm')
+          ? buttonClass('emphasis', 'sm')
           : 'text-accent inline-flex items-center font-semibold whitespace-nowrap hover:underline max-md:min-h-11'
       }
     >
@@ -243,7 +243,7 @@ export function DemandsPage() {
         }
         actions={
           can('demands.create') ? (
-            <Link to="/demandes/nouvelle" className={buttonClass('primary')}>
+            <Link to="/demandes/nouvelle" className={buttonClass('emphasis')}>
               Nouvelle demande
             </Link>
           ) : null

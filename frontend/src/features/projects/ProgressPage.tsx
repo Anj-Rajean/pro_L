@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router'
 
+import { Checkbox } from '@/components/ui/Checkbox'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { MetricCard, MetricGrid } from '@/components/ui/MetricCard'
@@ -49,7 +50,7 @@ function Curve({ points }: { points: Point[] }) {
   const first = points[0]
   const end = points[last]
   if (!selected || !first || !end || end.actual === null)
-    return <p>Renseignez les durées des travaux pour afficher la courbe.</p>
+    return <p>Donnez une durée aux tâches pour voir la courbe.</p>
   const x = (i: number) => (last ? (100 * i) / last : 100)
   return (
     <div className="space-y-3">
@@ -113,7 +114,7 @@ function Curve({ points }: { points: Point[] }) {
           </svg>
           {selected.actual !== null && (
             <span
-              className="bg-accent pointer-events-none absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full"
+              className="bg-helmet border-label pointer-events-none absolute size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2"
               style={{ left: String(x(index)) + '%', top: String(100 - selected.actual) + '%' }}
             />
           )}
@@ -122,7 +123,7 @@ function Curve({ points }: { points: Point[] }) {
       {last > 0 && (
         <>
           <input
-            className="w-full"
+            className="block w-full"
             aria-label="Parcourir les dates de la courbe"
             aria-valuetext={formatDate(selected.day)}
             type="range"
@@ -210,16 +211,17 @@ export function ProgressPage() {
             <SettingsSection
               padded
               title="Évolution des travaux"
-              description="Prévision en fin de journée ouvrée. Calcul sur les tâches actuelles, pondérées par leur durée de référence. Une date de référence manquante rend la prévision indisponible."
+              description="Le prévu est celui de la fin de journée. Une tâche longue compte plus qu’une courte, selon sa durée de référence. S’il manque une date de référence, le prévu ne s’affiche pas."
             >
               <Curve key={day} points={data.curve} />
             </SettingsSection>
             <SettingsSection padded title="Détail des tâches">
               <div className="mb-4 flex flex-wrap justify-between gap-3">
-                <label>
-                  <input type="checkbox" checked={issues} onChange={(e) => setIssues(e.target.checked)} />{' '}
-                  Retards et blocages uniquement
-                </label>
+                <Checkbox
+                  label="Retards et blocages uniquement"
+                  checked={issues}
+                  onChange={(e) => setIssues(e.target.checked)}
+                />
                 <Link className="text-accent" to={journal + '?jour=' + day}>
                   Journal du {formatDate(day)}
                 </Link>

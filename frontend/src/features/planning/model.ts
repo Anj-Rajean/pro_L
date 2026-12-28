@@ -48,6 +48,8 @@ export interface ViewProps {
   rows: Row[]
   today: number
   onOpen: (task: Task) => void
+  /** Tâche dont la fiche est ouverte : un jalon sélectionné prend le jaune du casque. */
+  selectedId?: string | null
   onAction: (action: PlanningAction) => void
   criticalTasks?: CriticalTask[] | undefined
   onDelay?: ((stage: Stage, task: Task) => void) | undefined

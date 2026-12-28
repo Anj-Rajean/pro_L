@@ -32,7 +32,7 @@ export type TaskEligibilityInput = Pick<
   | 'actual_start_date'
   | 'duration_days'
   | 'work_kind'
-> & { id?: string }
+> & { id?: string; daily_output?: number | null }
 
 /** Disponibilité d’une estimation selon les droits, les modèles et l’état de la cible. */
 export function useEstimateEligibility(project: ProjectDetail) {
@@ -41,27 +41,26 @@ export function useEstimateEligibility(project: ProjectDetail) {
   const history = useEstimates(project.id, access.writable)
   const canCreate = access.writable
   const blocked = !canCreate
-    ? 'Estimation réservée à l’ingénieur responsable.'
+    ? 'Seul l’ingénieur responsable peut estimer.'
     : catalog.isPending
-      ? 'Vérification des modèles en cours…'
+      ? 'Un instant…'
       : catalog.isError
-        ? 'Catalogue des modèles indisponible.'
+        ? 'L’estimation ne répond pas. Réessayez plus tard.'
         : null
 
   const taskEligibility = (task: TaskEligibilityInput) => {
     if (!canCreate) return { enabled: false, reason: blocked ?? undefined }
-    if (task.has_children)
-      return { enabled: false, reason: 'Les tâches parentes se composent de leurs sous-tâches.' }
+    if (task.has_children) return { enabled: false, reason: 'Estimez plutôt ses sous-tâches.' }
     if (task.archive_reason) return { enabled: false, reason: 'Tâche archivée.' }
     if (task.validated_at || task.progress >= 100 || task.status === 'terminee')
-      return { enabled: false, reason: 'Tâche terminée ou validée.' }
-    if (hasStarted(task)) return { enabled: false, reason: 'Estimation réservée aux tâches non démarrées.' }
+      return { enabled: false, reason: 'Cette tâche est terminée.' }
+    if (hasStarted(task)) return { enabled: false, reason: 'Cette tâche a déjà commencé.' }
     if (task.work_kind && task.work_kind !== 'work')
-      return { enabled: false, reason: 'Estimation réservée aux tâches de travaux.' }
+      return { enabled: false, reason: 'Seules les tâches de travaux s’estiment.' }
     if (task.duration_days === 0) return { enabled: false, reason: 'Un jalon n’a pas de durée à estimer.' }
     if (blocked) return { enabled: false, reason: blocked }
     const data = catalog.data
-    if (!data) return { enabled: false, reason: 'Catalogue des modèles indisponible.' }
+    if (!data) return { enabled: false, reason: 'L’estimation ne répond pas. Réessayez plus tard.' }
     if (!modelAvailable(data, 'ML05')) return { enabled: false, reason: 'Modèle ML05 indisponible.' }
     const remembered = task.id
       ? history.data?.find((estimate) => estimate.kind === 'task' && estimate.task_id === task.id)?.parameters
@@ -86,11 +85,11 @@ export function useEstimateEligibility(project: ProjectDetail) {
           (task) => task.stage_id === stage.id && !task.has_children && !task.archive_reason,
         )
       : []
-    if (!leaves.length) return { enabled: false, reason: 'Étape sans tâche à estimer.' }
+    if (!leaves.length) return { enabled: false, reason: 'Cette étape n’a pas de tâche à estimer.' }
     if (leaves.length > 5) return { enabled: false, reason: 'Le modèle ML04 couvre 1 à 5 tâches par étape.' }
     if (blocked) return { enabled: false, reason: blocked }
     const data = catalog.data
-    if (!data) return { enabled: false, reason: 'Catalogue des modèles indisponible.' }
+    if (!data) return { enabled: false, reason: 'L’estimation ne répond pas. Réessayez plus tard.' }
     if (!modelAvailable(data, 'ML04')) return { enabled: false, reason: 'Modèle ML04 indisponible.' }
     const remembered = stage
       ? history.data?.find((estimate) => estimate.kind === 'stage' && estimate.stage_id === stage.id)

@@ -17,11 +17,12 @@ import { formatNumber } from '../business/labels'
 import { useDemand } from '../business/queries'
 import type { ProjectDetail } from '../business/types'
 import { useAiCatalog } from '../ai/queries'
-import { AiMaterialsTable, AiNotices } from '../ai/AiResultParts'
+import { AiMaterialsTable, AiNotices, AiTaskCostTable } from '../ai/AiResultParts'
 import type { AiTaskResult, AiStageResult } from '../ai/types'
 import { useProjectAction } from '../projects/useProjectAction'
 import { useEstimateEligibility, type EstimateTarget } from './estimateEligibility'
 import { buildStageParameters, buildTaskParameters } from './estimateInputs'
+import { StageForecast } from './StageForecast'
 import { taskActions } from './taskActions'
 import { estimateKey, useEstimateAccess, useEstimates } from './useEstimates'
 
@@ -51,6 +52,7 @@ export function ProjectEstimatesSection({ project }: { project: ProjectDetail })
   if (!readable) return null
   return (
     <>
+      <StageForecast projectId={project.id} />
       <details className="bg-surface rounded-card border-separator shadow-card border px-5">
         <summary className="text-body hover:text-accent cursor-pointer py-4 font-semibold tracking-tight transition-colors">
           Historique des estimations{q.data ? ` (${q.data.length})` : ''}
@@ -59,7 +61,7 @@ export function ProjectEstimatesSection({ project }: { project: ProjectDetail })
           {q.isError ? <ErrorState error={q.error} onRetry={() => void q.refetch()} /> : null}
           {q.isPending && <PageSkeleton />}
           {q.data?.length === 0 && (
-            <p className="text-footnote text-label-2">Aucune estimation enregistrée pour ce projet.</p>
+            <p className="text-footnote text-label-2">Aucune estimation pour l’instant.</p>
           )}
           {q.data?.length ? (
             <ul className="divide-separator divide-y">
@@ -126,6 +128,7 @@ export type Draft = {
   workers?: number | null
   target_quantity?: number | null
   unit?: string | null
+  daily_output?: number | null
 }
 export type Calculation = { kind: Draft['kind']; parameters: Record<string, unknown> }
 
@@ -225,6 +228,7 @@ export function EstimateContent({
               draft.target_quantity !== undefined ? draft.target_quantity : (task?.target_quantity ?? null),
             unit: draft.unit !== undefined ? draft.unit : (task?.unit ?? null),
             planned_workers: draft.workers !== undefined ? draft.workers : (task?.planned_workers ?? null),
+            ...(draft.daily_output !== undefined && { daily_output: draft.daily_output }),
           }
         : task
           ? {
@@ -261,7 +265,10 @@ export function EstimateContent({
             remembered,
           })
         : { reason: 'Estimation indisponible.' }
-    : { reason: 'Catalogue des modèles indisponible.' }
+    : { reason: 'L’estimation ne répond pas. Réessayez plus tard.' }
+  // Prix de la région du projet ; à l’enregistrement, le serveur la reprend du dossier.
+  const taskRegion =
+    demand.data?.region && data?.regions.includes(demand.data.region) ? demand.data.region : null
   const loading = catalog.isPending || demand.isPending || history.isPending
   const calculationKey =
     selected && auto.parameters && !blocked
@@ -292,7 +299,7 @@ export function EstimateContent({
         if (onPreview) {
           const value = await api<AiTaskResult | AiStageResult>(`/ai/${body.kind}`, {
             method: 'POST',
-            body: body.parameters,
+            body: { ...body.parameters, ...(taskRegion && body.kind === 'task' && { region: taskRegion }) },
             signal: controller.signal,
           })
           controller.signal.throwIfAborted()
@@ -322,7 +329,7 @@ export function EstimateContent({
     return () => {
       controller.abort()
     }
-  }, [attempt, blocked, calculationKey, loading, onBusy, onPreview, project.id, qc, record])
+  }, [attempt, blocked, calculationKey, loading, onBusy, onPreview, project.id, qc, record, taskRegion])
   const pendingResult = !!calculationKey && !result && !error
   return (
     <div className="flex flex-col gap-5">
@@ -339,7 +346,7 @@ export function EstimateContent({
           <Alert>{error}</Alert>
           <Button
             variant="secondary"
-            className="rounded-full!"
+
             onClick={() => {
               setError(null)
               setResult(null)
@@ -381,10 +388,11 @@ export function EstimateContent({
               <AiMaterialsTable materials={result.materials} caption="Matériaux consommés" />
             ) : (
               <p className="text-body text-label-2">
-                Pas d’estimation de matériaux pour cette tâche (non couverte par ML06).
+                Les matériaux de cette tâche ne peuvent pas être estimés.
               </p>
             )
           ) : null}
+          {'cost' in result && result.cost ? <AiTaskCostTable cost={result.cost} /> : null}
           <AiNotices warnings={result.warnings} notice={result.notice} />
         </div>
       ) : auto.reason && !direct ? (
@@ -500,18 +508,17 @@ function EstimateReview({
       </div>
       <AiNotices warnings={result.warnings} notice={result.notice} />
       {e.kind === 'stage' && (
-        <Alert tone="info">
-          Cette durée sert à comparer le planning. Les durées des tâches et leurs dates restent inchangées.
-        </Alert>
+        <Alert tone="info">Pour comparer seulement. Vos durées et vos dates ne changent pas.</Alert>
       )}
       {'materials' in result && !result.materials && (
         <p className="text-footnote text-label-2">
-          Pas d’estimation de matériaux pour cette tâche (non couverte par ML06).
+          Les matériaux de cette tâche ne peuvent pas être estimés.
         </p>
       )}
       {materialResults.length ? (
         <AiMaterialsTable materials={materialResults} caption="Quantités prédites" />
       ) : null}
+      {'cost' in result && result.cost ? <AiTaskCostTable cost={result.cost} /> : null}
       {task &&
         project.materials
           .filter((m) => m.task_id === task.id)
@@ -626,7 +633,7 @@ function EstimateReview({
                 (takeWorkers && (!Number.isInteger(w) || w < 1 || w > 500)) ||
                 chosen.some((m) => !Number.isFinite(m.quantity) || m.quantity < 0)
               ) {
-                setError('Vérifiez les durées, effectifs et quantités retenus.')
+                setError('Vérifiez la durée, les ouvriers et les quantités.')
                 return
               }
               setError(null)
@@ -639,9 +646,7 @@ function EstimateReview({
                 {
                   onSuccess: () => {
                     void qc.invalidateQueries({ queryKey: estimateKey(project.id) })
-                    notify(
-                      'Prévisions appliquées. Les dates sont conservées ; vous pouvez recalculer le planning.',
-                    )
+                    notify('C’est appliqué. Les dates n’ont pas changé : recalculez le planning si besoin.')
                     onClose()
                   },
                   onError: (err) => setError(errorMessage(err)),
@@ -654,8 +659,7 @@ function EstimateReview({
         </>
       ) : e.kind === 'task' && e.status === 'proposed' ? (
         <Alert tone="info">
-          Consultation uniquement : l’application est réservée à une tâche non démarrée et à l’ingénieur
-          responsable.
+          Lecture seule. Seul l’ingénieur responsable peut appliquer, avant le début de la tâche.
         </Alert>
       ) : null}
     </section>

@@ -40,7 +40,10 @@ export function Field({
   const describedBy = [errorId, hintId, belowId].filter(Boolean).join(' ') || undefined
   return (
     <div className={cn('flex min-w-0 flex-col gap-1.5', className)}>
-      <div className="flex min-w-0 items-center justify-between gap-2">
+      {/* Libellé masqué : la ligne sort du flux, sinon le champ se décale de ses voisins. */}
+      <div
+        className={cn('flex min-w-0 items-center justify-between gap-2', hideLabel && !action && 'sr-only')}
+      >
         <label
           htmlFor={id}
           className={cn(
@@ -75,7 +78,7 @@ export function Field({
 }
 
 export const controlClass = cn(
-  'h-11 w-full rounded-control border border-control bg-surface px-3.5 text-body max-md:text-base text-label',
+  'h-10 max-md:h-11 w-full rounded-control border border-control bg-surface px-3 text-body max-md:text-base text-label',
   'placeholder:text-label-3 transition-[border-color,box-shadow] duration-150',
   'hover:border-label-3 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft',
   'aria-[invalid=true]:border-danger aria-[invalid=true]:focus:ring-danger-soft',

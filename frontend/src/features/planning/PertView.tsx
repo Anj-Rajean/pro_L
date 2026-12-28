@@ -15,7 +15,7 @@ export function PertView({ project, rows, onOpen }: ViewProps) {
   if (!nodes.length)
     return (
       <Alert tone="info" title="Réseau indisponible">
-        Renseignez la durée en jours ouvrés de toutes les tâches, ou élargissez les filtres.
+        Donnez une durée à chaque tâche, ou élargissez les filtres.
       </Alert>
     )
   const ids = nodes.map((n) => n.task.id)
@@ -34,7 +34,7 @@ export function PertView({ project, rows, onOpen }: ViewProps) {
   return (
     <div className="flex flex-col gap-3">
       <p className="text-footnote text-label-2">
-        En jours ouvrés depuis le début du projet. En rouge : chemin critique, sans marge.
+        En jours ouvrés depuis le début. Contour épais : un retard ici retarde tout le projet.
       </p>
       <div className="rounded-card border-separator bg-surface shadow-card max-h-[75dvh] overflow-auto border p-5">
         <div className="relative" style={{ width, height }}>
@@ -65,7 +65,7 @@ export function PertView({ project, rows, onOpen }: ViewProps) {
                   d={`M${x1},${y1} C${x1 + bend},${y1} ${x2 - bend},${y2} ${x2},${y2}`}
                   strokeWidth={hot ? 2 : 1.25}
                   markerEnd="url(#pert-fleche)"
-                  className={hot ? 'stroke-danger' : 'stroke-label-3'}
+                  className={hot ? 'stroke-label' : 'stroke-label-3'}
                 />
               )
             })}
@@ -82,7 +82,7 @@ export function PertView({ project, rows, onOpen }: ViewProps) {
                     aria-label={`${task.name}, durée ${n(c.duration_days)} j, au plus tôt ${n(c.early_start)} à ${n(c.early_finish)}, au plus tard ${n(c.late_start)} à ${n(c.late_finish)}, ${c.critical ? 'critique' : `marge ${n(c.total_float)} j`}${after.length ? `, après ${after.join(', ')}` : ''}`}
                     className={cn(
                       'bg-surface rounded-control hover:bg-surface-2 flex size-full flex-col border text-center tabular-nums',
-                      c.critical ? 'border-warning border-2' : 'border-control',
+                      c.critical ? 'border-label border-2' : 'border-control',
                     )}
                   >
                     <span className="text-caption border-separator grid w-full grid-cols-3 border-b py-1">

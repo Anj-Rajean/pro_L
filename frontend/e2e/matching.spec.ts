@@ -32,14 +32,15 @@ test('publication, candidature, confirmation et recherche assistée', async ({ p
   const title = `Annonce de construction ${suffix}`
   const path = await createDemand(client, title, /Je souhaite recevoir des candidatures/)
   await engineer.goto('/opportunites')
-  await engineer.getByLabel('Rechercher une opportunité').fill(title)
+  await engineer.getByLabel('Rechercher une annonce par titre').fill(title)
   await expect(engineer.getByRole('heading', { name: new RegExp(title) })).toBeVisible()
   await expect(engineer.getByText('Lot privé du client')).toHaveCount(0)
+  await engineer.getByRole('button', { name: title }).click()
   await engineer
     .getByRole('textbox', { name: /Votre candidature/ })
     .fill('Je suis disponible pour réaliser la visite et l’étude de ce terrain.')
   await engineer.getByRole('button', { name: 'Envoyer ma candidature' }).click()
-  await expect(engineer.getByText('Candidature : en attente')).toBeVisible()
+  await expect(engineer.getByText('Candidature envoyée')).toBeVisible()
   await client.reload()
   await client.getByRole('button', { name: 'Sélectionner et inviter' }).click()
   await expect(client.getByText(/Une invitation attend la réponse/)).toBeVisible()

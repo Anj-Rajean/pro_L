@@ -98,20 +98,73 @@ export function todosOf({ quotes, projects }: Pick<Records, 'quotes' | 'projects
   return [
     ...quotes.filter(awaitsAnswer).map((q) => ({
       key: q.id,
-      title: q.version > 1 ? `Nouvelle version du devis (V${q.version})` : 'Devis à examiner',
+      title: q.version > 1 ? 'Votre devis a été revu' : 'Votre devis est prêt',
       detail: `${q.request_title} · valable jusqu’au ${formatDate(q.valid_until)}`,
       label: 'Examiner le devis',
       to: `/devis/${q.id}`,
     })),
+    ...quotes
+      .filter((q) => q.can_answer_amendment)
+      .map((q) => ({
+        key: `avenant-${q.id}`,
+        title: 'Un avenant attend votre réponse',
+        detail: q.request_title,
+        label: 'Examiner l’avenant',
+        to: `/devis/${q.id}`,
+      })),
     ...projects
       .filter((p) => p.status === 'termine')
       .map((p) => ({
         key: p.id,
-        title: 'Réception des travaux à valider',
+        title: 'Vos travaux sont terminés',
         detail: p.name,
         label: 'Voir la réception',
         to: `/projets/${p.id}/reception`,
       })),
+  ]
+}
+
+/** Travail qui attend l'ingénieur : révisions, devis à finir, devis à établir, puis études. */
+export function engineerTodosOf({ demands, quotes }: Pick<Records, 'demands' | 'quotes'>): Todo[] {
+  const drafts = quotes.filter((q) => q.status === 'brouillon')
+  const drafted = new Set(drafts.map((q) => q.request_id))
+  const demandTodo = (d: DemandSummary, title: string, label: string, tab: string): Todo => ({
+    key: d.id,
+    title,
+    detail: d.title,
+    label,
+    to: `/demandes/${d.id}?onglet=${tab}`,
+  })
+  return [
+    ...quotes
+      .filter((q) => q.status === 'revision_demandee' && !drafted.has(q.request_id))
+      .map((q) => ({
+        key: q.id,
+        title: 'Le client demande une révision',
+        detail: q.request_title,
+        label: 'Lire ses remarques',
+        to: `/devis/${q.id}`,
+      })),
+    ...drafts.map((q) => ({
+      key: q.id,
+      title: q.review_state === 'pret' ? 'Devis prêt à transmettre' : 'Devis à terminer',
+      detail: q.request_title,
+      label: 'Ouvrir le devis',
+      to: `/devis/${q.id}`,
+    })),
+    ...demands
+      .filter((d) => d.status === 'faisable' && !quotes.some((q) => q.request_id === d.id))
+      .map((d) => demandTodo(d, 'Devis à établir', 'Établir le devis', 'devis')),
+    ...demands
+      .filter((d) => ['affectee', 'etude'].includes(d.status))
+      .map((d) =>
+        d.visit_planned_at
+          ? {
+              ...demandTodo(d, 'Étude à faire', 'Voir la visite', 'visite'),
+              detail: `${d.title} · visite le ${formatDateTime(d.visit_planned_at)}`,
+            }
+          : demandTodo(d, 'Visite à programmer', 'Programmer la visite', 'visite'),
+      ),
   ]
 }
 
@@ -162,7 +215,7 @@ export function upcomingOf(
       key: `jalon-${m.id}`,
       at: m.start_date ?? '',
       when: formatDate(m.start_date),
-      type: 'Jalon',
+      type: 'Étape clé',
       subject: m.name,
       to: `/projets/${detail?.id ?? ''}/planning`,
     })
@@ -176,7 +229,7 @@ export function upcomingOf(
         key: `fin-${p.id}`,
         at: p.planned_end_date,
         when: formatDate(p.planned_end_date),
-        type: 'Fin prévisionnelle des travaux',
+        type: 'Fin prévue des travaux',
         subject: p.name,
         to: `/projets/${p.id}`,
       })

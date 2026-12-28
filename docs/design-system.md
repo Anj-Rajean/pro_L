@@ -2,17 +2,19 @@
 
 L'interface suit les principes des **Apple Human Interface Guidelines** : clarté, hiérarchie par la typographie et l'espacement, retenue dans la couleur, profondeur légère, et retours immédiats à chaque action.
 
-Depuis décembre 2026, l'identité visuelle s'inspire du **« Liquid Glass » de macOS Tahoe**. Les couleurs de marque restent en aplats. La profondeur vient de la photographie, de la transparence et du flou des surfaces flottantes : capsule de navigation, barre supérieure, menus, carte de suivi. Les contenus (formulaires, tableaux, réglages) restent opaques pour rester lisibles.
+Depuis décembre 2026, l'interface est volontairement plate : texte noir sur fond clair, filets, marges larges, une seule action principale par écran. Pas de capsule flottante, de carte ombrée, de pastille d'état, de numéro décoratif, d'icône d'ornement, de dégradé ni de slogan. Seuls les menus déroulants et les fenêtres portent une ombre.
 
 > Le skill « Apple Design » de Claude Code n'était pas installé sur le poste de développement. Les principes des HIG publiques ont été appliqués directement ; aucun skill n'a été utilisé pour cela.
 
-**Aucune police propriétaire n'est distribuée.** L'application utilise trois polices libres sous licence SIL OFL 1.1 :
+**Une seule police : Inter**, libre (SIL OFL 1.1). Elle vient de `@fontsource-variable/inter`, est incluse dans le build et servie par l'application : aucun CDN, ce qui respecte la CSP `font-src 'self'`.
 
-- **Inter** pour l'interface ;
-- **Bricolage Grotesque** pour les titres de section (`font-display`) ;
-- **Orbitron** pour les titres de page (`h1`), les chiffres clés et les intitulés du pied de page (`font-tech`). Elle est trop large pour du texte courant.
+## Proportions et rôle des couleurs
 
-Elles viennent des paquets `@fontsource-variable/*` et sont incluses dans le build, puis servies par l'application elle-même : aucun CDN, ce qui respecte la CSP `font-src 'self'`. Le navigateur ne télécharge que les sous-ensembles Unicode nécessaires. Le repli est `system-ui`.
+Environ 75 % de neutres, 15 % d'anthracite, 8 % de vert et 2 % de jaune.
+
+- **Anthracite :** titres et actions qui créent, commencent ou ouvrent (`emphasis`).
+- **Vert :** actions métier (enregistrer, valider, envoyer), liens, sélection et progression. Jamais un titre.
+- **Jaune casque (`helmet`) :** casque du logo, animation de chargement, favicon, trait sous la page active, texte surligné, étape courante d'un parcours, point sélectionné d'un graphique, jalon sélectionné du planning et détails des illustrations. Jamais un bouton principal, un fond de carte, une barre de navigation, un titre, une série d'icônes ou une barre de progression. Texte posé dessus : `#111820`.
 
 ## Jetons (`frontend/src/styles/index.css`)
 
@@ -20,63 +22,71 @@ Les couleurs sont des variables CSS `--c-*` exposées à Tailwind 4 (`@theme`). 
 
 | Jeton | Clair | Sombre | Usage |
 |---|---|---|---|
-| `background` | `#fafafa` | `#000000` | Fond de page groupé |
-| `surface` | `#ffffff` | `#1c1c1e` | Cartes, dialogues, panneaux du menu |
-| `label` | `#18181b` | `#f5f5f7` | Texte principal |
-| `label-2` | `#525252` | `#c7c7cc` | Texte secondaire |
-| `label-3` | `#6b6b6b` | `#a1a1a6` | Légendes, métadonnées |
-| `accent` (vert pétrole) | `#0a7c6e` | `#3cc4ae` | Boutons, icônes, progression, liens, focus |
-| `on-accent` | `#ffffff` | `#04201c` | Texte sur `accent` |
-| `amber` / `orange` | `#f59e0b` / `#ff6b35` | idem | Accents décoratifs ponctuels ; jamais seuls pour porter une information |
-| `success` / `warning` / `danger` | `#14713a` / `#9a4408` / `#b71c1c` | `#4ade80` / `#fbbf24` / `#ff6b6b` | États, toujours accompagnés d'une icône ou d'un libellé |
+| `background` | `#fafafa` | `#111213` | Fond de page et navigation |
+| `surface` | `#ffffff` | `#1d1f20` | Cartes, dialogues, menus |
+| `surface-2` | `#f0f1f1` | `#252729` | Illustrations, zones neutres |
+| `secondary` | `#ebedec` | `#283730` | Boutons secondaires |
+| `separator` | `#e4e5e6` | `#383a3b` | Bordures |
+| `label` | `#191b1c` | `#f5f5f6` | Texte principal |
+| `label-2`, `label-3` | `#606569` | `#b9bcbe` | Texte secondaire |
+| `emphasis` | `#191b1c` | `#ffffff` | Boutons principaux |
+| `accent` | `#096e61` | `#3cc4ae` | Liens, boutons discrets, progression, focus |
+| `accent-hover` | `#08665b` | `#58d4bf` | Survol ; texte sur `accent-soft` |
+| `on-accent` | `#ffffff` | `#111820` | Texte sur `accent` |
+| `helmet` | `#ffb800` | idem | Touches de marque (voir ci-dessus) |
+| `night` | `#111820` | idem | Logo, illustrations |
+| `success` · `info` | `#14713a` · `#1d4ed8` | `#4ade80` · `#8ab4ff` | Terminé ou validé · en cours |
+| `warning` · `danger` | `#9a4408` · `#b71c1c` | `#fbbf24` · `#ff6b6b` | En attente · en retard ou refusé |
+
+Les états ont toujours un libellé. « Non commencé » est gris ; « Disponible » utilise le vert de la marque.
 
 **Contrastes calculés (WCAG 2.2, texte normal, minimum 4,5:1)** :
 
-- thème clair, sur `surface` : `label` 17,9, `label-2` 7,8, `label-3` 5,3, `accent` 5,1, `danger` 6,6, `success` 6,1, `warning` 6,6 ;
-- thème clair, sur `background` : `label-3` 5,1, `accent` 4,9, `danger` 6,3, `success` 5,8, `warning` 6,3 ;
-- texte blanc sur `accent` : 5,1 ;
-- section active (`accent` sur `accent-soft`, en gras) : 4,5 ;
-- thème sombre : `accent` 7,9 sur `surface` et 9,7 sur `background` ; `on-accent` sur `accent` 7,9 ; les autres jetons sombres sont inchangés (au-dessus de 5,3).
+- thème clair, sur `surface` : `label` 17,3, `label-2` 5,9, `accent` 6,2, `success` 6,1, `info` 6,7, `warning` 6,6, `danger` 6,6 ;
+- thème clair, sur `background` : `label-2` 5,6, `accent` 5,9 ; `on-accent` sur `accent` 6,2 ; `accent-hover` sur `accent-soft` 5,9 ;
+- thème sombre, sur `surface` : `label` 15,2, `label-2` 8,7, `accent` 7,6, `success` 9,5, `info` 7,9, `warning` 9,9, `danger` 6,0 ;
+- thème sombre, sur `background` : `label-2` 9,8, `accent` 8,7 ; `on-accent` sur `accent` 8,3 ; `accent-hover` sur `accent-soft` 7,6 ;
+- `night` sur `helmet` : 10,3.
 
 ### Verre (Liquid Glass)
 
 Le verre est défini par des variables CSS et appliqué avec les classes `.glass` et `.glass-strong` :
 
-| Variable | Clair | Rôle |
+| Variable | Valeur | Rôle |
 |---|---|---|
-| `--glass-bg` | `rgba(255,255,255,.42)` | Fond translucide (capsule, barre supérieure) |
-| `--glass-bg-strong` | `rgba(255,255,255,.88)` | Verre plus opaque, là où l'arrière-plan gênerait la lecture (menus, carte posée sur la photo) |
-| `--glass-filter` | `blur(18px) saturate(120%)` | Flou d'arrière-plan |
-| `--glass-filter-scrolled` | `blur(26px) saturate(130%)` | Flou un peu plus fort après défilement |
-| `--glass-border` | `1px solid rgba(255,255,255,.65)` | Bordure claire |
-| `--glass-shadow` | `0 10px 30px rgba(0,0,0,.10)`, `inset 0 1px 0 rgba(255,255,255,.75)` | Ombre portée et reflet interne |
-| `--glass-bg-fallback` | `rgba(250,250,250,.96)` | Fond opaque si `backdrop-filter` n'est pas pris en charge, ou si `prefers-reduced-transparency` est demandé |
-
-Le thème sombre a ses propres valeurs de verre.
+| `--glass-bg` | `surface` à 75 % | Capsule de navigation |
+| `--glass-bg-strong` | `surface` à 94 % | Menus et cartes posées sur une image |
+| `--glass-filter` | `blur(22px) saturate(160%)` | Flou d'arrière-plan |
+| `--glass-border` | `1px solid` `separator` | Bordure |
+| `--glass-bg-fallback` | `surface` | Fond opaque sans `backdrop-filter`, ou avec `prefers-reduced-transparency` |
 
 ### Apparence
 
 L'utilisateur choisit Clair, Sombre ou Système dans **Paramètres → Apparence**. Ce choix est une simple préférence d'affichage, enregistrée dans le `localStorage` sous la clé `iolty.apparence`. Aucune donnée d'authentification n'y est stockée. « Système » retire `data-theme` et laisse la main à `prefers-color-scheme`.
 
-| Typographie | Taille / interligne |
+| Typographie | Taille / graisse |
 |---|---|
-| `caption` | 12 / 16 px |
-| `footnote` | 13 / 18 px |
-| `body` | 15 / 22 px |
-| `headline` | 15 px, semi-gras |
-| `title3` · `title2` · `title1` · `large` | 20 · 24 · 30 · 34 px |
+| Titre d'accueil | 48 px / 700 |
+| Titre de page (`title1`) | 32 px / 700 |
+| Chiffre clé (`stat`) | 28 px / 700 |
+| Section (`title3`) | 22 px / 600 |
+| Titre de carte (`headline`) | 16 px / 600 |
+| Bouton · navigation | 14 px / 600 · 14 px / 500 |
+| Texte (`body`) | 15 px / 400 |
+| Secondaire (`footnote`) · légende (`caption`) | 13 px · 12 px |
 
-Rayons : `control` 12 px, `card` 20 px, `sheet` et `glass` 24 px. Ombres douces (`shadow-card`, `shadow-overlay`). Les mouvements de page (entrée, accueil, blocs révélés au défilement, pastille et menus) utilisent GSAP par `lib/motion.ts` ; fenêtres, listes et messages gardent des animations CSS brèves (`fade-in`, `sheet-in`, `toast-in`). Toutes sont désactivées si l'utilisateur a demandé `prefers-reduced-motion`.
+Rayons : 8 px partout, 12 px pour les fenêtres. Pas d'ombre sur les cartes ; `shadow-raised` et `shadow-overlay` pour ce qui passe au-dessus de la page. Les onglets sont soulignés et les états (`Badge`) sont du texte coloré, sans fond. Les mouvements de page (entrée, accueil, blocs révélés au défilement, pastille et menus) utilisent GSAP par `lib/motion.ts` ; fenêtres, listes et messages gardent des animations CSS brèves (`fade-in`, `sheet-in`, `toast-in`). Toutes sont désactivées si l'utilisateur a demandé `prefers-reduced-motion`.
 
 ## Composants (`frontend/src/components/ui`)
 
 | Composant | Points clés |
 |---|---|
-| `Button` | Variantes `primary`, `secondary`, `plain`, `destructive`, `destructive-plain` ; état `loading` (spinner et `aria-busy`) ; hauteurs 32, 40 et 48 px |
-| `Field`, `Input`, `Textarea`, `Select` | Libellé associé, aide et erreur liées par `aria-describedby` ; `aria-invalid` ; astérisque « obligatoire » exclu du nom accessible |
+| `Button` | Action principale en anthracite (`primary` et `emphasis` ont la même apparence), `secondary` (gris), `plain` (discret, texte vert), `destructive`, `destructive-plain` ; état `loading` (spinner et `aria-busy`) ; hauteurs 32 px (tableaux et barres d'outils), 40 px (partout ailleurs) et 48 px (accueil, simulation et connexion). `choiceClass` : choix en forme de bouton (niveaux, mois) |
+| `Field`, `Input`, `Textarea`, `Select` | Même hauteur que les boutons : 40 px, 44 px sous 768 px ; coins de 8 px ; libellé associé, aide et erreur liées par `aria-describedby` ; `aria-invalid` ; astérisque « obligatoire » exclu du nom accessible |
+| `SelectControl`, `SearchInput` | Liste et recherche sans libellé visible ; à utiliser à la place d'un `<select>` ou d'un `<input type="search">` nu |
 | `PasswordInput` | Bouton afficher/masquer ; jauge de robustesse annoncée ; règles non respectées listées |
 | `OTPInput` | Six chiffres, `autocomplete="one-time-code"`, collage d'un code avec espaces, validation automatique quand le code est complet |
-| `Checkbox`, `Switch` | Rôles natifs (`checkbox`, `switch`) |
+| `Checkbox`, `Switch` | Rôles natifs (`checkbox`, `switch`) ; cases et boutons radio de 20 px partout |
 | `Dialog`, `ConfirmDialog` | `<dialog>` natif (piège de focus, Échap), titre et description liés ; version non refermable pour l'affichage unique des codes de récupération |
 | `Dropdown` | `role="menu"`, flèches, Échap, Tab ; retour du focus au bouton |
 | `DataTable`, `Pagination` | En-têtes triables (`aria-sort`), colonnes masquables sur petit écran, plage annoncée (`aria-live`) |
@@ -87,6 +97,14 @@ Rayons : `control` 12 px, `card` 20 px, `sheet` et `glass` 24 px. Ombres douces 
 | `Toolbar`, `Segmented` | Recherche, filtres, tri et affichage d'une liste ; filtres gardés dans l'adresse |
 | `MetricCard`, `FactList`, `Timeline` | Chiffre clé, liste libellé / valeur, historique daté |
 | `Settings` | Sections, lignes et cartes de réglages dans le style des Réglages d'iOS et macOS |
+
+### Planning
+
+Gantt : barres vertes, étapes grises, chemin critique en anthracite, échéance dépassée en rouge, jalon sélectionné en jaune cerclé. Dans le PERT, le chemin critique a un contour épais. Le chemin critique n'est ni rouge ni jaune, pour ne pas se confondre avec un retard ou une sélection.
+
+### Illustrations
+
+Les vignettes `public/maisons/*.webp` ont un fond clair opaque. La classe `house-thumb` le détoure en thème sombre par un filtre SVG déclaré dans `index.html`.
 
 ## Accessibilité (WCAG 2.2 AA)
 
@@ -105,8 +123,8 @@ Mon espace, simulations, demandes, devis et projets utilisent jusqu'à 1440 px, 
 
 Points de contrôle testés par Playwright : **390 px** (téléphone), **768 px** (tablette), **1440 px** et **1920 px** (ordinateurs). Aucun défilement horizontal n'est toléré.
 
-- Le menu est la même capsule de verre flottante partout : pages publiques, connexion, espaces et administration (`GlassHeader`, `PublicHeader`, `TopNav`). Une pastille glisse sous la page active. À partir de 1024 px, les rubriques à plusieurs écrans (Comptes, Catalogue, Sécurité) ouvrent un petit panneau de verre, au survol, au clic ou au clavier (Échap le referme).
-- Jusqu'à 1023 px, la capsule garde le logo, le profil et un bouton qui ouvre un panneau de verre (`MobileMenu`).
+- Le menu est la même barre partout, sur toute la largeur, haute de 56 px, avec un filet dessous : pages publiques, connexion, espaces et administration (`GlassHeader`, `PublicHeader`, `TopNav`). Un trait jaune marque la page active. À partir de 1024 px, les rubriques à plusieurs écrans (Comptes, Catalogue, Sécurité) ouvrent un petit panneau, au survol, au clic ou au clavier (Échap le referme).
+- Jusqu'à 1023 px, la barre garde le logo, le profil et un bouton qui ouvre un panneau (`MobileMenu`).
 - Les tableaux masquent leurs colonnes secondaires sur les petits écrans ; la colonne principale garde les informations essentielles.
 - Les formulaires passent de deux colonnes à une seule.
 
@@ -121,23 +139,36 @@ Chaque écran a ses états de chargement, d'erreur et de liste vide.
 | Paramètres (menu du profil) | Vue d'ensemble, Profil (photo, téléphone, email), Profil professionnel (ingénieur), Apparence, Notifications (selon le rôle), Sécurité (mot de passe, MFA, historique), Sessions actives, Données et confidentialité, Informations légales. Navigation verticale à gauche ; sur mobile, la liste des sections puis chaque section en plein écran |
 | Administration | Tableau de bord, Utilisateurs (colonnes Nom, E-mail, Rôle, Statut, Actions ; « Inviter un ingénieur »), Fiche utilisateur, Invitations, Rôles, Permissions, Journal d'audit, Politique de sécurité, Documents juridiques |
 
+## Interactions
+
+Un mouvement répond à un geste ou montre un lien. Il ne décore jamais.
+
+- **Confirmation :** la coche du message de réussite bat une fois (`animate-confirm`).
+- **Même élément :** filtres et options s'ouvrent sur place (`.expand`), un menu grandit depuis son bouton.
+- **Icônes :** deux états d'un même bouton se fondent avec un léger flou (`SwapIcon`).
+- **Butée :** le zoom de la maison 3D dépasse un peu sa limite, puis y revient.
+- **Masque :** `.unmask` découvre un prix ou un nom que l'on vient de demander. Jamais un titre au défilement.
+- **Attention :** dans le Gantt, survoler une tâche, ou l'atteindre au clavier, efface celles qui ne lui sont pas liées.
+- **Fréquence :** menus et changements de page, vus sans cesse, n'ont pas d'animation d'entrée.
+- **Fitts :** les petits boutons (`sm`) gardent une zone cliquable de 40 px, 44 px sur mobile.
+- **Hick :** trois filtres de planning visibles, les autres sous « Plus de filtres ». Un filtre actif n'est jamais caché.
+- **Doherty :** depuis l'accueil, le code de l'application se charge dès que l'on vise un lien, avant le clic.
+
 ## Accueil public
 
 Code : `frontend/src/features/landing/` (`components`, `data`, `hooks`).
 
-- **Ordre :** héros, présentation, parcours en huit étapes, simulation, intelligence artificielle, démonstration (planning, vue d’ensemble, matériaux), suivi, espaces, questions, appel final. Chaque sujet n'est traité qu'une fois.
+- **Ordre :** question d'ouverture, cinq maisons, simulation courte, parcours en huit étapes, planning de démonstration, suivi, origine des chiffres, rôles, questions. Chaque sujet n'est traité qu'une fois. Titre à gauche, contenu à droite pour les sections de texte.
 - **Données :** tout vient d'un projet fictif (`data/demo.ts`), signalé comme exemple à l'écran. La démonstration reste dans le navigateur et n'écrit rien sur le serveur. Les vues du planning sont celles de l'application, en lecture seule.
 - **Simulation :** le formulaire court ouvre `/simulation` avec les valeurs saisies dans l'adresse ; l'estimation est faite par l'API, jamais par l'accueil.
-- **Intelligence artificielle :** chaque carte indique l'état réel (« Disponible », « Calcul par référentiel », « En préparation »). À mettre à jour quand un modèle entre en service.
-- **Polices :** Bricolage Grotesque pour les titres, Inter pour le texte.
+- **Intelligence artificielle :** la section « D'où viennent les chiffres » liste ce que l'application calcule, dit que les données d'entraînement sont synthétiques et garde la mention obligatoire. À mettre à jour quand un modèle entre en service ou en sort.
 - **Mouvements :** classes `a-rise`, `a-grow`, `a-draw` et `a-fade`, jouées une fois quand leur bloc `.play` devient visible. Avec `prefers-reduced-motion`, l'état final s'affiche directement.
 - **Chargement :** les autres pages (`routes/pages.ts`) et les démonstrations du planning sont chargées à la demande.
-- **Maisons :** dessinées en SVG à partir de volumes (`data/house.ts`, `components/House.tsx`), un modèle contemporain par partie : `villa` (héros), `patio`, `cube`, `pilotis` et `longere` (présentation), `terrasses` (parcours), `brique` (suivi), `etages` (appel final). Celle de la simulation suit les niveaux, la surface, la structure et la toiture choisis.
-- **Photo :** « Panorama modernes Wohnhaus Kilver » (recadrée), TUBS, Wikimedia Commons, domaine public. Le pied de page la crédite.
+- **Maisons :** les cinq modèles 3D de `features/architecture`, les mêmes qu'à la simulation. Le suivi utilise le dessin SVG (`components/House.tsx`), dont les parties apparaissent selon l'avancement.
 
 ## Logo et pied de page
 
-- **Logo :** monochrome et sans fond, il suit la couleur du texte. Les menus n'affichent que le casque (`<Brand compact />`) ; le logo avec texte sert sur les écrans de connexion, les conditions et le pied de page.
+- **Logo :** casque jaune, lettres nuit en clair et blanches en sombre (`public/brand/`). Les menus de l'application n'affichent que le symbole (`<Brand compact />`, 20 px), le menu public le logo réduit (`<Brand small />`, 64 × 20 px) ; la zone cliquable reste de 44 px. En taille normale, le logo avec texte sert sur les écrans de connexion, les conditions et le pied de page.
 - **Pied de page :** `Footer` (liens complets) sur les pages publiques ; `SlimFooter` (copyright et liens légaux) dans l'application et sur les écrans de connexion.
 
 ## Règles d'usage reprises du skill « ui-ux-pro-max »
@@ -150,5 +181,5 @@ Le skill [ui-ux-pro-max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill
 - Badges et montants jamais coupés sur deux lignes. Sur mobile, les tableaux de devis et de matériaux regroupent les détails sous le nom pour garder le montant visible.
 - Référence (`DEM-00001`) au-dessus du titre de page (`eyebrow` de `PageHeader`), jamais dans le titre. Pas de code de règle de gestion (RG…) à l'écran.
 - Champs en 16 px sous 768 px, pour éviter le zoom automatique d'iOS.
-- Photo d'accueil en WebP ; polices en `font-display: swap`.
+- Vignettes des maisons en WebP ; polices en `font-display: swap`.
 - Curseur main sur les boutons actifs ; défilement doux, désactivé avec `prefers-reduced-motion`.

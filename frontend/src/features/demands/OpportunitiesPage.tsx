@@ -1,46 +1,45 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import {
-  Bookmark,
-  Compass,
-  Flag,
-  Inbox,
-  House,
-  MapPin,
-  RefreshCw,
-  Search,
-  Send,
-  Sparkles,
-} from 'lucide-react'
-import { useState } from 'react'
+import { Bookmark, ChevronDown } from 'lucide-react'
+import { useId, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 
 import { Button, buttonClass } from '@/components/ui/Button'
-import { Input, Textarea } from '@/components/ui/Input'
-import { Card, PageHeader } from '@/components/ui/Settings'
-import { Alert } from '@/components/ui/States'
+import { Textarea } from '@/components/ui/Input'
+import { paramTabs } from '@/components/ui/paramTabs'
+import { PageHeader } from '@/components/ui/Settings'
+import { Alert, EmptyState } from '@/components/ui/States'
+import { TabNav } from '@/components/ui/TabNav'
+import { Toolbar } from '@/components/ui/Toolbar'
 import { api } from '@/lib/api'
+import { cn } from '@/lib/cn'
 import { formatDate, formatDateTime } from '@/lib/format'
 import { errorMessage } from '@/lib/forms'
+import { useDebounced } from '@/lib/useDebounced'
+import { useUrlParams } from '@/lib/useUrlParams'
 
+import { RecordHouse } from '../architecture/RecordHouse'
 import { constructionLabel, finishLabel, formatNumber, levelsLabel, roofLabel } from '../business/labels'
 import { monthLabel } from './demandMonth'
 import { MatchingConversation } from './MatchingConversation'
 import { INVITATION_LABELS, type Invitation, type ProjectFeatures } from './matchingTypes'
 
-const views = [
-  ['all', 'Toutes les opportunités', Compass, 'Aucune annonce disponible pour le moment.'],
-  ['compatible', 'Compatibles', Sparkles, 'Aucune annonce compatible pour le moment.'],
-  ['favorites', 'Enregistrées', Bookmark, 'Enregistrez une annonce pour la retrouver ici.'],
-  ['applications', 'Mes candidatures', Send, 'Vous n’avez pas encore envoyé de candidature.'],
+const VIEWS = [
+  { key: 'all', label: 'Toutes', empty: 'Aucune annonce pour le moment.' },
+  { key: 'compatible', label: 'Compatibles', empty: 'Aucune annonce compatible pour le moment.' },
+  { key: 'favorites', label: 'Enregistrées', empty: 'Enregistrez une annonce pour la retrouver ici.' },
+  { key: 'applications', label: 'Mes candidatures', empty: 'Vous n’avez pas encore envoyé de candidature.' },
 ] as const
 
-const statuses: Record<string, string> = {
-  pending: 'en attente',
-  selected: 'sélection provisoire',
-  confirmed: 'prise en charge confirmée',
-  withdrawn: 'retirée',
-  rejected: 'refusée',
+const APPLICATION_LABELS: Record<string, string> = {
+  pending: 'Candidature envoyée',
+  selected: 'Sélection provisoire',
+  confirmed: 'Prise en charge confirmée',
+  withdrawn: 'Candidature retirée',
+  rejected: 'Candidature refusée',
 }
+
+const PAGE_SIZE = 20
+const MIN_MESSAGE = 20
 
 interface Opportunity extends ProjectFeatures {
   created_at: string
@@ -53,366 +52,233 @@ interface Opportunity extends ProjectFeatures {
   application_id?: string | null
 }
 
-function ProjectDetails({ project }: { project: ProjectFeatures }) {
-  const facts = [
-    ['Surface habitable', `${formatNumber(project.surface)} m²`],
-    ['Terrain', project.land_area != null ? `${formatNumber(project.land_area)} m²` : 'Non précisé'],
-    ['Niveaux', levelsLabel(project.levels)],
+interface Action {
+  /** Ligne concernée : l'attente et l'erreur s'affichent sur elle. */
+  id: string
+  path: string
+  body?: unknown
+  method?: 'POST' | 'PUT' | 'DELETE'
+}
+
+/** Ce qui décide d'ouvrir une annonce ou non : le lieu, la taille et la date. */
+function summary(city: string, project: ProjectFeatures | null) {
+  return [
+    project?.region && project.region !== city ? `${city}, ${project.region}` : city,
+    project && `${formatNumber(project.surface)} m²`,
+    project && levelsLabel(project.levels),
+    project?.desired_start && `début ${monthLabel(project.desired_start)}`,
+  ]
+    .filter(Boolean)
+    .join(' · ')
+}
+
+/** Le reste du projet, sans répéter la ligne de résumé ni montrer ce qui manque. */
+function ProjectFacts({ project, extra = [] }: { project: ProjectFeatures; extra?: [string, string][] }) {
+  const facts: [string, string][] = [
+    ...(project.house_model ? [['Modèle', project.house_model] as [string, string]] : []),
+    ...(project.land_area != null
+      ? [['Terrain', `${formatNumber(project.land_area)} m²`] as [string, string]]
+      : []),
     ['Pièces', String(project.rooms)],
     ['Structure', constructionLabel(project.construction_type)],
     ['Toiture', roofLabel(project.roof_type)],
     ['Finition', finishLabel(project.finish_level)],
-    ['Début souhaité', project.desired_start ? monthLabel(project.desired_start) : 'Non précisé'],
-  ] as const
-
+    ...extra,
+  ]
   return (
-    <div className="bg-fill @container rounded-2xl p-4">
-      <h3 className="flex flex-wrap items-center gap-2 text-sm font-semibold">
-        <House aria-hidden="true" className="text-accent size-4" />
-        Caractéristiques du projet
-        {project.house_model && (
-          <span className="text-accent text-footnote">Modèle {project.house_model}</span>
-        )}
-      </h3>
-      <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-3 @2xl:grid-cols-4">
-        {facts.map(([label, value]) => (
-          <div key={label}>
-            <dt className="text-label-2 text-footnote">{label}</dt>
-            <dd className="text-sm font-medium">{value}</dd>
-          </div>
-        ))}
-      </dl>
+    <dl className="grid grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-4">
+      {facts.map(([label, value]) => (
+        <div key={label} className="min-w-0">
+          <dt className="text-footnote text-label-2">{label}</dt>
+          <dd className="text-body wrap-anywhere">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+function House({ project, className }: { project: ProjectFeatures; className: string }) {
+  return (
+    <div aria-hidden="true" className={cn('shrink-0', className)}>
+      <RecordHouse card record={project} className="size-full" />
     </div>
   )
 }
 
-export function OpportunitiesPage() {
-  const client = useQueryClient()
-  const [view, setView] = useState<(typeof views)[number][0]>('all')
-  const [q, setQ] = useState('')
-  const [showHistory, setShowHistory] = useState(false)
-  const [page, setPage] = useState(1)
-  const [messages, setMessages] = useState<Record<string, string>>({})
-  const opportunities = useQuery({
-    refetchInterval: 30000,
-    queryKey: ['opportunities', view, q, page],
-    queryFn: () => api<Opportunity[]>('/matching/opportunities', { query: { view, q, page } }),
-  })
-  const invitations = useQuery({
-    refetchInterval: 30000,
-    queryKey: ['matching', 'invitations'],
-    queryFn: () => api<Invitation[]>('/matching/invitations'),
-  })
-  const action = useMutation({
-    mutationFn: ({
-      path,
-      body,
-      method = 'POST',
-    }: {
-      path: string
-      body?: unknown
-      method?: 'POST' | 'PUT' | 'DELETE'
-    }) => api(path, { method, body }),
-    onSuccess: async () => {
-      await client.invalidateQueries()
-    },
-  })
-  const pending = invitations.data?.filter((row) => row.status === 'pending') ?? []
-  const previous = invitations.data?.filter((row) => row.status !== 'pending') ?? []
-  const refreshing = opportunities.isFetching || invitations.isFetching
+/** Une réponse est attendue : l'invitation passe avant les annonces. */
+function PendingInvitation({
+  row,
+  busy,
+  error,
+  onRespond,
+}: {
+  row: Invitation
+  busy: boolean
+  error: ReactNode
+  onRespond: (decision: 'accept' | 'decline') => void
+}) {
   return (
-    <div className="@container flex min-w-0 flex-col gap-5">
-      <PageHeader
-        title="Opportunités "
-        description="Trouvez un projet et suivez vos candidatures. Les coordonnées du client sont accessibles après confirmation de la prise en charge."
-        actions={
-          <Button
-            variant="secondary"
-            size="sm"
-            loading={refreshing}
-            icon={<RefreshCw aria-hidden="true" className="size-4" />}
-            onClick={() => {
-              void opportunities.refetch()
-              void invitations.refetch()
-            }}
-          >
-            Actualiser
-          </Button>
-        }
-      />
-      {opportunities.error || invitations.error || action.error ? (
-        <Alert>{errorMessage(opportunities.error ?? invitations.error ?? action.error)}</Alert>
-      ) : null}
-      <Card className="grid gap-3 sm:p-5">
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="bg-accent-soft text-accent grid size-9 place-items-center rounded-xl">
-            <Inbox className="size-5" aria-hidden="true" />
-          </span>
-          <h2 className="font-semibold">Invitations reçues</h2>
-          {invitations.data && (
-            <span className="text-footnote text-label-2 ml-auto">
-              {pending.length ? `${pending.length} en attente` : 'Aucune en attente'}
-            </span>
-          )}
+    <article className="border-separator flex flex-col gap-6 border-b pb-8">
+      <div className="flex items-center gap-6">
+        <div className="min-w-0 flex-1">
+          <h3 className="text-title2 font-semibold tracking-tight wrap-anywhere">{row.title}</h3>
+          <p className="text-body text-label-2 mt-1 wrap-anywhere">{summary(row.city, row.features)}</p>
+          {row.expires_at ? (
+            <p className="text-body mt-1">Répondez avant le {formatDateTime(row.expires_at)}.</p>
+          ) : null}
         </div>
-        {pending.map((row) => (
-          <article key={row.id} className="border-separator border-t pt-4 [overflow-wrap:anywhere]">
-            <h3 className="text-headline font-semibold">{row.title}</h3>
-            <p className="text-label-2 text-sm">
-              {row.city}
-              {row.features?.region && `, ${row.features.region}`}
-              {row.expires_at && ` · Réponse attendue avant le ${formatDateTime(row.expires_at)}`}
-            </p>
-            {row.features && (
-              <div className="mt-3">
-                <ProjectDetails project={row.features} />
-              </div>
-            )}
-            <MatchingConversation requestId={row.request_id} engineerId={row.engineer_id} />
-            <div className="flex flex-wrap gap-2">
-              <Button
-                className="h-auto min-h-11 py-2 whitespace-normal"
-                disabled={action.isPending}
-                onClick={() =>
-                  action.mutate({
-                    path: `/matching/invitations/${row.id}/respond`,
-                    body: { decision: 'accept' },
-                  })
-                }
-              >
-                Accepter la prise en charge
-              </Button>
-              <Button
-                variant="secondary"
-                disabled={action.isPending}
-                onClick={() =>
-                  action.mutate({
-                    path: `/matching/invitations/${row.id}/respond`,
-                    body: { decision: 'decline' },
-                  })
-                }
-              >
-                Refuser
-              </Button>
-            </div>
-          </article>
-        ))}
-        {(showHistory ? previous : previous.slice(0, 2)).map((row) => (
-          <div
-            key={row.id}
-            className="border-separator flex flex-wrap items-center justify-between gap-3 border-t pt-3 text-sm"
-          >
-            <div className="min-w-0 [overflow-wrap:anywhere]">
-              <h3 className="font-medium">
-                {row.title} · {row.city}
-              </h3>
-              <p className="text-label-2">{INVITATION_LABELS[row.status] ?? 'Invitation clôturée'}</p>
-            </div>
-            {['accepted', 'legacy'].includes(row.status) && (
-              <Link className={buttonClass('plain', 'sm')} to={`/demandes/${row.request_id}`}>
-                Consulter le dossier
-              </Link>
-            )}
-          </div>
-        ))}
-        {previous.length > 2 && (
-          <Button
-            variant="plain"
-            size="sm"
-            aria-expanded={showHistory}
-            onClick={() => setShowHistory(!showHistory)}
-          >
-            {showHistory ? 'Réduire l’historique' : `Voir tout l’historique (${previous.length})`}
-          </Button>
-        )}
-      </Card>
-      <div className="grid gap-3">
-        <div
-          className="bg-fill grid grid-cols-2 gap-1 rounded-2xl p-1 @3xl:flex"
-          role="group"
-          aria-label="Vue des opportunités"
-        >
-          {views.map(([value, label, Icon]) => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={view === value}
-              className={`flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl px-2 py-2 text-sm font-medium transition-colors @3xl:flex-auto ${view === value ? 'bg-surface text-accent shadow-card' : 'text-label-2 hover:bg-surface/60'}`}
-              onClick={() => {
-                setView(value)
-                setPage(1)
-              }}
-            >
-              <Icon className="hidden size-4 shrink-0 @md:block" aria-hidden="true" />
-              {label}
-            </button>
-          ))}
-        </div>
-        <div className="relative">
-          <Search
-            className="text-label-3 pointer-events-none absolute top-3 left-4 size-5"
-            aria-hidden="true"
-          />
-          <Input
-            label="Rechercher une opportunité"
-            hideLabel
-            type="search"
-            maxLength={100}
-            placeholder="Rechercher par titre"
-            className="[&_input]:pl-12"
-            value={q}
-            onChange={(event) => {
-              setQ(event.target.value)
-              setPage(1)
-            }}
-          />
-        </div>
+        {row.features ? <House project={row.features} className="h-32 w-48 max-sm:hidden" /> : null}
       </div>
-      {opportunities.isPending && (
-        <p role="status" className="text-label-2 text-center">
-          Chargement des opportunités…
-        </p>
-      )}
-      <div className="grid gap-4 empty:hidden @3xl:grid-cols-2">
-        {opportunities.data?.map((row) => {
-          const message = messages[row.id] ?? ''
-          const remaining = 20 - message.trim().length
-          return (
-            <Card
-              key={row.id}
-              className="shadow-card flex min-w-0 flex-col gap-4 [overflow-wrap:anywhere] sm:p-5"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="text-footnote text-label-2">
-                    {row.reference} · {formatDate(row.created_at)}
-                  </p>
-                  <h2 className="text-headline mt-1 font-semibold">{row.title}</h2>
+      {row.features ? <ProjectFacts project={row.features} /> : null}
+      {error}
+      <div className="flex flex-wrap gap-3">
+        <Button className="max-sm:w-full" disabled={busy} onClick={() => onRespond('accept')}>
+          Accepter la prise en charge
+        </Button>
+        <Button
+          variant="secondary"
+          className="max-sm:w-full"
+          disabled={busy}
+          onClick={() => onRespond('decline')}
+        >
+          Refuser
+        </Button>
+      </div>
+      <div className="-my-4">
+        <MatchingConversation requestId={row.request_id} engineerId={row.engineer_id} />
+      </div>
+    </article>
+  )
+}
+
+function OpportunityRow({
+  row,
+  open,
+  onToggle,
+  message,
+  onMessage,
+  action,
+  busy,
+  error,
+}: {
+  row: Opportunity
+  open: boolean
+  onToggle: () => void
+  message: string
+  onMessage: (value: string) => void
+  action: (action: Action) => void
+  busy: boolean
+  error: ReactNode
+}) {
+  const id = useId()
+  const remaining = MIN_MESSAGE - message.trim().length
+  return (
+    <li className="border-separator border-t first:border-0">
+      <article>
+        <div className="group relative flex items-center gap-4 py-4 sm:gap-6">
+          <House project={row} className="h-16 w-20 sm:h-20 sm:w-28" />
+          <div className="min-w-0 flex-1">
+            <h2 className="text-headline font-semibold wrap-anywhere">
+              {/* Toute la ligne ouvre l'annonce ; le signet reste cliquable au-dessus. */}
+              <button
+                type="button"
+                aria-expanded={open}
+                aria-controls={open ? id : undefined}
+                onClick={onToggle}
+                className="text-left group-hover:underline after:absolute after:inset-0 after:content-['']"
+              >
+                {row.title}
+              </button>
+            </h2>
+            <p className="text-body text-label-2 mt-0.5 wrap-anywhere">{summary(row.city, row)}</p>
+            {row.application_status ? (
+              <p role="status" className="text-body mt-0.5 font-medium">
+                {APPLICATION_LABELS[row.application_status] ?? 'Candidature clôturée'}
+              </p>
+            ) : null}
+          </div>
+          <button
+            type="button"
+            aria-label={row.favorite ? 'Retirer des annonces enregistrées' : 'Enregistrer'}
+            title={row.favorite ? 'Retirer des annonces enregistrées' : 'Enregistrer'}
+            disabled={busy}
+            onClick={() =>
+              action({
+                id: row.id,
+                path: `/matching/opportunities/${row.id}/favorite`,
+                method: row.favorite ? 'DELETE' : 'PUT',
+              })
+            }
+            className="text-label-2 hover:text-label relative z-10 grid size-11 shrink-0 place-items-center"
+          >
+            <Bookmark aria-hidden="true" className="size-5" fill={row.favorite ? 'currentColor' : 'none'} />
+          </button>
+          <ChevronDown
+            aria-hidden="true"
+            className={cn(
+              'text-label-3 size-4 shrink-0 transition-transform max-sm:hidden',
+              open && 'rotate-180',
+            )}
+          />
+        </div>
+        {error}
+        {open ? (
+          <div id={id} className="expand">
+            <div className="flex flex-col gap-6 pt-2 pb-8 sm:pl-34">
+              <ProjectFacts
+                project={row}
+                extra={[
+                  ['Publiée le', formatDate(row.created_at)],
+                  ['Référence', row.reference],
+                ]}
+              />
+              {!row.application_status ? (
+                <div className="flex max-w-2xl flex-col gap-3">
+                  <Textarea
+                    label="Votre candidature"
+                    rows={4}
+                    minLength={MIN_MESSAGE}
+                    maxLength={2000}
+                    hint={
+                      remaining > 0
+                        ? `Votre expérience et vos disponibilités, en ${MIN_MESSAGE} caractères au moins.`
+                        : 'Le client lira ce message avant de choisir.'
+                    }
+                    value={message}
+                    onChange={(event) => onMessage(event.target.value)}
+                  />
+                  <Button
+                    className="self-start max-sm:w-full"
+                    disabled={busy || remaining > 0}
+                    onClick={() =>
+                      action({
+                        id: row.id,
+                        path: `/matching/opportunities/${row.id}/apply`,
+                        body: { message: message.trim() },
+                      })
+                    }
+                  >
+                    Envoyer ma candidature
+                  </Button>
                 </div>
+              ) : row.application_status === 'pending' && row.application_id ? (
                 <Button
-                  variant={row.favorite ? 'secondary' : 'plain'}
-                  className="text-accent size-11 shrink-0 p-0"
-                  aria-label={row.favorite ? 'Retirer des favoris' : 'Enregistrer'}
-                  title={row.favorite ? 'Retirer des favoris' : 'Enregistrer'}
-                  disabled={action.isPending}
+                  variant="secondary"
+                  className="self-start max-sm:w-full"
+                  disabled={busy}
                   onClick={() =>
-                    action.mutate({
-                      path: `/matching/opportunities/${row.id}/favorite`,
-                      method: row.favorite ? 'DELETE' : 'PUT',
-                    })
+                    action({ id: row.id, path: `/matching/applications/${row.application_id}/withdraw` })
                   }
                 >
-                  <Bookmark
-                    aria-hidden="true"
-                    className="size-5"
-                    fill={row.favorite ? 'currentColor' : 'none'}
-                  />
+                  Retirer ma candidature
                 </Button>
-              </div>
-              <p className="text-label-2 flex items-center gap-1.5 text-sm">
-                <MapPin className="text-accent size-4 shrink-0" aria-hidden="true" />
-                {row.city}
-                {row.region && `, ${row.region}`}
-              </p>
-              <ProjectDetails project={row} />
-              <div className="border-separator mt-auto grid gap-3 border-t pt-4">
-                {row.application_status ? (
-                  <>
-                    <p
-                      role="status"
-                      className="bg-accent-soft text-accent w-fit rounded-full px-3 py-1.5 text-sm font-medium"
-                    >
-                      Candidature : {statuses[row.application_status] ?? 'clôturée'}
-                    </p>
-                    {row.application_status === 'pending' && row.application_id && (
-                      <Button
-                        variant="secondary"
-                        disabled={action.isPending}
-                        onClick={() =>
-                          action.mutate({ path: `/matching/applications/${row.application_id}/withdraw` })
-                        }
-                      >
-                        Retirer ma candidature
-                      </Button>
-                    )}
-                  </>
-                ) : (
-                  <>
-                    <Textarea
-                      label={`Votre candidature pour ${row.reference}`}
-                      rows={3}
-                      minLength={20}
-                      maxLength={2000}
-                      placeholder="Présentez votre expérience et vos disponibilités…"
-                      hint={
-                        remaining > 0
-                          ? `Encore ${remaining} caractère${remaining === 1 ? '' : 's'} minimum`
-                          : `${message.length} / 2 000 caractères`
-                      }
-                      value={message}
-                      onChange={(event) => setMessages({ ...messages, [row.id]: event.target.value })}
-                    />
-                    <Button
-                      icon={<Send className="size-4" aria-hidden="true" />}
-                      className="h-auto min-h-11 py-2 whitespace-normal"
-                      disabled={action.isPending || remaining > 0}
-                      onClick={() =>
-                        action.mutate({
-                          path: `/matching/opportunities/${row.id}/apply`,
-                          body: { message: message.trim() },
-                        })
-                      }
-                    >
-                      Envoyer ma candidature
-                    </Button>
-                  </>
-                )}
-                <ReportOpportunity requestId={row.id} />
-              </div>
-            </Card>
-          )
-        })}
-      </div>
-      {opportunities.data?.length === 0 && (
-        <Card className="text-label-2 flex flex-col items-center gap-3 text-center">
-          <Compass className="text-accent size-8" aria-hidden="true" />
-          <p role="status">
-            {page > 1
-              ? 'Aucune autre opportunité.'
-              : q
-                ? 'Aucun titre ne correspond à votre recherche.'
-                : views.find(([value]) => value === view)?.[3]}
-          </p>
-          {q && (
-            <Button
-              variant="plain"
-              onClick={() => {
-                setQ('')
-                setPage(1)
-              }}
-            >
-              Effacer la recherche
-            </Button>
-          )}
-        </Card>
-      )}
-      {(page > 1 || opportunities.data?.length === 20) && (
-        <div className="flex flex-wrap items-center justify-center gap-3 text-sm">
-          <Button size="sm" variant="secondary" disabled={page === 1} onClick={() => setPage(page - 1)}>
-            Précédent
-          </Button>
-          <span>Page {page}</span>
-          <Button
-            size="sm"
-            variant="secondary"
-            disabled={opportunities.data?.length !== 20}
-            onClick={() => setPage(page + 1)}
-          >
-            Suivant
-          </Button>
-        </div>
-      )}
-    </div>
+              ) : null}
+              <ReportOpportunity requestId={row.id} />
+            </div>
+          </div>
+        ) : null}
+      </article>
+    </li>
   )
 }
 
@@ -423,37 +289,236 @@ function ReportOpportunity({ requestId }: { requestId: string }) {
     mutationFn: () =>
       api(`/matching/opportunities/${requestId}/report`, { method: 'POST', body: { message: reason } }),
   })
+  if (report.isSuccess)
+    return (
+      <p role="status" className="text-footnote text-label-2">
+        Signalement transmis à la modération.
+      </p>
+    )
   return (
-    <div className="grid gap-3">
-      <Button
-        variant="plain"
-        size="sm"
-        className="text-label-2 justify-self-center"
-        icon={<Flag className="size-3.5" aria-hidden="true" />}
+    <div className="flex max-w-2xl flex-col items-start gap-3">
+      <button
+        type="button"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
+        className="text-footnote text-label-2 hover:text-label min-h-11 hover:underline"
       >
         Signaler l’annonce
-      </Button>
+      </button>
       {open ? (
         <>
-          <Textarea
-            label="Motif du signalement"
-            minLength={20}
-            maxLength={2000}
-            value={reason}
-            onChange={(event) => setReason(event.target.value)}
-          />
+          <div className="w-full">
+            <Textarea
+              label="Motif du signalement"
+              hint={`${MIN_MESSAGE} caractères au moins.`}
+              minLength={MIN_MESSAGE}
+              maxLength={2000}
+              value={reason}
+              onChange={(event) => setReason(event.target.value)}
+            />
+          </div>
+          {report.error ? <Alert>{errorMessage(report.error)}</Alert> : null}
           <Button
-            disabled={reason.trim().length < 20 || report.isPending || report.isSuccess}
+            variant="secondary"
+            disabled={reason.trim().length < MIN_MESSAGE || report.isPending}
             onClick={() => report.mutate()}
           >
             Transmettre le signalement
           </Button>
-          {report.error ? <Alert>{errorMessage(report.error)}</Alert> : null}
-          {report.isSuccess ? <p>Signalement transmis à la modération.</p> : null}
         </>
       ) : null}
+    </div>
+  )
+}
+
+function InvitationHistory({ rows }: { rows: Invitation[] }) {
+  const [all, setAll] = useState(false)
+  if (!rows.length) return null
+  return (
+    <section aria-label="Invitations passées">
+      <h2 className="text-title3 mb-2 font-semibold tracking-tight">Invitations passées</h2>
+      <ul>
+        {(all ? rows : rows.slice(0, 2)).map((row) => (
+          <li
+            key={row.id}
+            className="border-separator flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t py-4 first:border-0"
+          >
+            <div className="min-w-0 wrap-anywhere">
+              <h3 className="text-body font-semibold">{row.title}</h3>
+              <p className="text-footnote text-label-2 mt-0.5">
+                {row.city} · {INVITATION_LABELS[row.status] ?? 'Invitation clôturée'}
+              </p>
+            </div>
+            {['accepted', 'legacy'].includes(row.status) ? (
+              <Link className={buttonClass('secondary', 'sm')} to={`/demandes/${row.request_id}`}>
+                Consulter le dossier
+              </Link>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+      {rows.length > 2 ? (
+        <button
+          type="button"
+          aria-expanded={all}
+          onClick={() => setAll(!all)}
+          className="text-body text-accent min-h-11 font-medium hover:underline"
+        >
+          {all ? 'Réduire' : `Tout voir (${rows.length})`}
+        </button>
+      ) : null}
+    </section>
+  )
+}
+
+export function OpportunitiesPage() {
+  const client = useQueryClient()
+  const [params, update] = useUrlParams()
+  const [opened, setOpened] = useState<string | null>(null)
+  const [answered, setAnswered] = useState<string | null>(null)
+  const [messages, setMessages] = useState<Record<string, string>>({})
+  const q = params.get('q') ?? ''
+  const search = useDebounced(q)
+  const page = Math.max(1, Math.trunc(Number(params.get('page'))) || 1)
+  // Changer d'onglet ramène à la première page.
+  const base = new URLSearchParams(params)
+  base.delete('page')
+  const { items } = paramTabs(base, 'vue', VIEWS)
+  const view = VIEWS.find(({ key }) => key === params.get('vue')) ?? VIEWS[0]
+  const setQ = (value: string) =>
+    update((next) => {
+      next.delete('page')
+      if (value) next.set('q', value)
+      else next.delete('q')
+    })
+  const setPage = (value: number) =>
+    update((next) => {
+      if (value > 1) next.set('page', String(value))
+      else next.delete('page')
+    })
+
+  const opportunities = useQuery({
+    refetchInterval: 30000,
+    queryKey: ['opportunities', view.key, search, page],
+    queryFn: () =>
+      api<Opportunity[]>('/matching/opportunities', { query: { view: view.key, q: search, page } }),
+    // Pendant une recherche, la liste reste en place jusqu'aux nouveaux résultats.
+    placeholderData: (previous, query) => (query?.queryKey[1] === view.key ? previous : undefined),
+  })
+  const invitations = useQuery({
+    refetchInterval: 30000,
+    queryKey: ['matching', 'invitations'],
+    queryFn: () => api<Invitation[]>('/matching/invitations'),
+  })
+  const action = useMutation({
+    mutationFn: ({ path, body, method = 'POST' }: Action) => api(path, { method, body }),
+    onSuccess: async () => {
+      await client.invalidateQueries()
+    },
+  })
+  const errorFor = (id: string) =>
+    action.error && action.variables.id === id ? <Alert>{errorMessage(action.error)}</Alert> : null
+
+  const all = invitations.data ?? []
+  const pending = all.filter((row) => row.status === 'pending')
+  const accepted = all.find((row) => row.id === answered && row.status === 'accepted')
+  const previous = all.filter((row) => row.status !== 'pending' && row !== accepted)
+  const rows = opportunities.data
+  const loadError = opportunities.error ?? invitations.error
+
+  return (
+    <div className="flex min-w-0 flex-col gap-10">
+      <PageHeader
+        title="Opportunités"
+        description="Des clients cherchent un ingénieur. Leurs coordonnées s’affichent une fois la prise en charge confirmée."
+      />
+      {loadError ? <Alert>{errorMessage(loadError)}</Alert> : null}
+      {accepted ? (
+        <div role="status" className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
+          <p className="text-title3 min-w-0 font-semibold tracking-tight wrap-anywhere">
+            Vous prenez en charge « {accepted.title} ».
+          </p>
+          <Link className={buttonClass('primary')} to={`/demandes/${accepted.request_id}`}>
+            Consulter le dossier
+          </Link>
+        </div>
+      ) : null}
+      {pending.length ? (
+        <section aria-label="Invitations reçues" className="flex flex-col gap-8">
+          <h2 className="text-body text-label-2">
+            {pending.length > 1 ? `${pending.length} clients vous ont choisi` : 'Un client vous a choisi'}
+          </h2>
+          {pending.map((row) => (
+            <PendingInvitation
+              key={row.id}
+              row={row}
+              busy={action.isPending}
+              error={errorFor(row.id)}
+              onRespond={(decision) => {
+                setAnswered(row.id)
+                action.mutate({
+                  id: row.id,
+                  path: `/matching/invitations/${row.id}/respond`,
+                  body: { decision },
+                })
+              }}
+            />
+          ))}
+        </section>
+      ) : null}
+      <section aria-label="Annonces" className="flex flex-col gap-4">
+        <TabNav label="Filtrer les annonces" items={items} />
+        <Toolbar search={q} onSearch={setQ} placeholder="Rechercher une annonce par titre" />
+        {opportunities.isPending ? (
+          <p role="status" className="text-body text-label-2 py-8">
+            Chargement des annonces…
+          </p>
+        ) : rows?.length ? (
+          <ul>
+            {rows.map((row) => (
+              <OpportunityRow
+                key={row.id}
+                row={row}
+                open={opened === row.id}
+                onToggle={() => setOpened(opened === row.id ? null : row.id)}
+                message={messages[row.id] ?? ''}
+                onMessage={(value) => setMessages({ ...messages, [row.id]: value })}
+                action={action.mutate}
+                busy={action.isPending}
+                error={errorFor(row.id)}
+              />
+            ))}
+          </ul>
+        ) : rows ? (
+          <EmptyState
+            title={page > 1 ? 'Aucune autre annonce.' : q ? 'Aucun titre ne correspond.' : view.empty}
+            action={
+              q ? (
+                <Button variant="secondary" onClick={() => setQ('')}>
+                  Effacer la recherche
+                </Button>
+              ) : undefined
+            }
+          />
+        ) : null}
+        {page > 1 || rows?.length === PAGE_SIZE ? (
+          <nav aria-label="Pages" className="text-body flex items-center justify-center gap-4">
+            <Button size="sm" variant="secondary" disabled={page === 1} onClick={() => setPage(page - 1)}>
+              Précédent
+            </Button>
+            <span>Page {page}</span>
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={rows?.length !== PAGE_SIZE}
+              onClick={() => setPage(page + 1)}
+            >
+              Suivant
+            </Button>
+          </nav>
+        ) : null}
+      </section>
+      <InvitationHistory rows={previous} />
     </div>
   )
 }

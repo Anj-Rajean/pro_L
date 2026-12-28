@@ -19,7 +19,7 @@ export function ProjectEditDialog({ id, onClose }: { id: string; onClose: () => 
       onClose={onClose}
       title="Paramètres du projet"
       size="lg"
-      description="Le début reste modifiable tant que les travaux n’ont pas démarré."
+      description="Vous pouvez changer le début tant que les travaux n’ont pas commencé."
     >
       {query.isPending ? (
         <PageSkeleton />
@@ -45,7 +45,7 @@ export function ProjectCancelDialog({ project, onClose }: { project: ProjectSumm
       open
       onClose={onClose}
       title={`Annuler ${project.reference} ?`}
-      description="L’annulation est définitive. Le devis, les données du projet et son historique restent consultables."
+      description="C’est définitif. Vous pourrez toujours relire le devis, le projet et son historique."
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>

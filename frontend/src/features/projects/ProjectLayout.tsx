@@ -76,30 +76,28 @@ const TRANSITIONS: Record<string, { action: Transition; label: string; confirm: 
     {
       action: 'demarrer',
       label: 'Démarrer les travaux',
-      confirm: 'Le client est prévenu du démarrage. La date de début ne pourra plus changer.',
+      confirm: 'Le client sera prévenu. La date de début ne pourra plus changer.',
     },
   ],
   en_cours: [
     {
       action: 'suspendre',
       label: 'Suspendre',
-      confirm: 'La saisie d’avancement sera bloquée jusqu’à la reprise.',
+      confirm: 'Vous ne pourrez plus noter l’avancement jusqu’à la reprise.',
     },
     {
       action: 'terminer',
       label: 'Déclarer les travaux achevés',
       confirm:
-        'Les travaux obligatoires doivent être achevés et vérifiés. Vous pourrez préparer la réception.',
+        'Tous les travaux obligatoires doivent être finis et vérifiés. Vous passerez ensuite à la réception.',
     },
   ],
-  suspendu: [
-    { action: 'reprendre', label: 'Reprendre les travaux', confirm: 'Le client est prévenu de la reprise.' },
-  ],
+  suspendu: [{ action: 'reprendre', label: 'Reprendre les travaux', confirm: 'Le client sera prévenu.' }],
   termine: [
     {
       action: 'rouvrir',
       label: 'Rouvrir les travaux',
-      confirm: 'Le projet redevient modifiable. Le client est prévenu que des travaux restent à faire.',
+      confirm: 'Vous pourrez de nouveau modifier le projet. Le client saura qu’il reste des travaux.',
     },
   ],
 }
@@ -165,7 +163,7 @@ function TransitionDialog({
         {error ? <Alert>{error}</Alert> : null}
         {incomplete.length > 0 && (
           <Alert tone="warning" title={`Planning incomplet (${incomplete.length})`}>
-            <p>Ces tâches ne compteront ni dans la fin prévisionnelle ni dans le chemin critique.</p>
+            <p>Ces tâches ne compteront ni dans la fin prévue ni dans le chemin critique.</p>
             <ul className="max-h-40 list-disc overflow-y-auto pl-5">
               {incomplete.map((t) => (
                 <li key={t.id}>
@@ -267,7 +265,7 @@ export function ProjectLayout() {
   // Fitts : une seule action principale, adaptée à l'état et aux prérequis du projet.
   if (project.can_receive || project.can_close)
     primary = (
-      <Link to={`${base}/reception`} className={buttonClass()}>
+      <Link to={`${base}/reception`} className={buttonClass('emphasis')}>
         {project.can_receive ? 'Réceptionner les travaux' : 'Clôturer le projet'}
       </Link>
     )
@@ -277,7 +275,7 @@ export function ProjectLayout() {
         primary = <Button onClick={() => setEditing(true)}>Définir le début prévu</Button>
       else if (project.tasks.length === 0)
         primary = !planning && (
-          <Link to={`${base}/planning`} className={buttonClass()}>
+          <Link to={`${base}/planning`} className={buttonClass('emphasis')}>
             Établir le planning
           </Link>
         )
@@ -289,7 +287,7 @@ export function ProjectLayout() {
         <Button onClick={() => setUpdating(true)}>Mettre à jour l’avancement</Button>
       ) : (
         !planning && (
-          <Link to={`${base}/planning`} className={buttonClass()}>
+          <Link to={`${base}/planning`} className={buttonClass('emphasis')}>
             Ouvrir le planning
           </Link>
         )
@@ -325,20 +323,22 @@ export function ProjectLayout() {
           : project.handover?.dispute
             ? 'Corriger le dossier contesté'
             : project.handover?.delivery && !project.handover.accepted_at
-              ? 'Décision du client attendue'
+              ? 'Le client doit répondre'
               : project.status === 'planifie'
                 ? project.tasks.length === 0
-                  ? 'Établir le planning du projet'
-                  : 'Valider le démarrage des travaux'
+                  ? 'Faire le planning'
+                  : 'Démarrer les travaux'
                 : project.status === 'en_cours'
                   ? project.work_blockers?.length
-                    ? 'Terminer ou vérifier les tâches restantes'
+                    ? 'Finir ou vérifier les dernières tâches'
                     : project.progress < 100
                       ? 'Mettre à jour l’avancement'
                       : 'Préparer la réception'
                   : project.status === 'termine'
-                    ? 'Finaliser la réception et la clôture'
-                    : 'Consulter les prochaines actions du dossier'
+                    ? 'Finir la réception et clôturer'
+                    : 'Voir la suite'
+  const waitsForClient =
+    !!project.handover?.delivery && !project.handover.accepted_at && !project.handover.dispute
   const summary = (
     <>
       {current && (
@@ -378,11 +378,9 @@ export function ProjectLayout() {
           <p className="text-footnote text-accent mb-1 font-medium">Prochaine action</p>
           <p className="text-headline font-semibold tracking-tight">{nextAction}</p>
         </div>
-        {primary ? (
+        {primary && (waitsForClient || user?.role_kind !== 'ENGINEER') ? (
           <span className="text-footnote text-label-2">
-            {project.handover?.delivery && !project.handover.accepted_at && !project.handover.dispute
-              ? 'Client'
-              : 'Ingénieur responsable'}
+            {waitsForClient ? 'Client' : 'Ingénieur responsable'}
           </span>
         ) : null}
       </div>
@@ -444,7 +442,7 @@ export function ProjectLayout() {
           </span>
         }
         actions={
-          <div className="flex max-w-full flex-wrap items-center gap-2 max-lg:max-w-80 print:hidden [&>a]:rounded-full [&>button]:rounded-full">
+          <div className="flex max-w-full flex-wrap items-center gap-2 print:hidden">
             {primary}
             {!planning && canEditDates ? (
               <Button variant="secondary" size="md" onClick={() => setEditing(true)}>
@@ -460,7 +458,7 @@ export function ProjectLayout() {
               <Dropdown
                 label="Autres actions du projet"
                 trigger={<Ellipsis className="size-5" />}
-                triggerClassName={buttonClass('secondary', 'md', 'rounded-full! px-3!')}
+                triggerClassName={buttonClass('secondary', 'md', 'px-3!')}
                 items={secondary}
               />
             ) : null}
@@ -481,14 +479,15 @@ export function ProjectLayout() {
         summary
       )}
       {project.status === 'annule' ? (
-        <Alert tone="warning" title="Projet annulé — consultation uniquement">
+        <Alert tone="warning" title="Projet annulé, en lecture seule">
           <p>{project.cancellation_reason}</p>
           <p className="text-footnote mt-2">
-            Annulé le {formatDateTime(project.cancelled_at ?? null)}. Le devis et l’historique sont conservés.
+            Annulé le {formatDateTime(project.cancelled_at ?? null)}. Le devis et l’historique restent
+            lisibles.
           </p>
         </Alert>
       ) : null}
-      <div className="bg-background sticky top-20 z-10 min-w-0">
+      <div className="bg-background sticky top-14 z-10 min-w-0">
         <TabNav
           label="Rubriques du projet"
           items={groups.map((t) => ({
@@ -500,7 +499,6 @@ export function ProjectLayout() {
       </div>
       {tab && tab.pages.length > 1 && groups.includes(tab) && (
         <TabNav
-          variant="segmented"
           label={`Pages de la rubrique ${tab.label}`}
           items={tab.pages.map((p) => ({ label: p.label, to: href(p.key), active: p.key === current }))}
         />

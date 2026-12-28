@@ -71,7 +71,7 @@ export function AccessDeniedPage() {
         </StatusIcon>
       }
     >
-      <Link to={user ? homePathFor(user) : '/'} className={buttonClass('primary', 'lg', 'w-full')}>
+      <Link to={user ? homePathFor(user) : '/'} className={buttonClass('emphasis', 'lg', 'w-full')}>
         Retour à mon espace
       </Link>
     </AuthLayout>
@@ -90,7 +90,7 @@ export function NotFoundPage() {
         </StatusIcon>
       }
     >
-      <Link to={user ? homePathFor(user) : '/'} className={buttonClass('primary', 'lg', 'w-full')}>
+      <Link to={user ? homePathFor(user) : '/'} className={buttonClass('emphasis', 'lg', 'w-full')}>
         Retour à l’accueil
       </Link>
     </AuthLayout>

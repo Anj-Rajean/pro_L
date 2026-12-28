@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 
@@ -96,8 +97,11 @@ export function V2FieldSection({
   values,
   onChange,
   errors = {},
+  children,
 }: {
   title: string
+  /** Champs placés avant ceux du catalogue. */
+  children?: ReactNode
   fields: string[]
   catalog: AiCatalog
   values: V2Values
@@ -107,6 +111,7 @@ export function V2FieldSection({
   return (
     <fieldset className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       <legend className="text-headline mb-3 font-semibold">{title}</legend>
+      {children}
       {fields.map((field) => (
         <V2Field
           key={field}
@@ -146,7 +151,7 @@ export function AiDetailsFields({
     >
       <summary className="text-headline cursor-pointer font-semibold">Détails du projet</summary>
       <p className="text-footnote text-label-2 mt-2">
-        Ils sont préremplis avec la maison de référence du modèle d’IA : modifiez ceux que vous connaissez.
+        Ils viennent d’une maison type. Changez ceux que vous connaissez.
       </p>
       <div className="mt-4 grid gap-5 sm:grid-cols-3">
         {Object.keys(values).map((field) => (

@@ -74,8 +74,8 @@ describe('Prochains événements', () => {
     expect(events.map((e) => e.type)).toEqual([
       'Visite technique',
       'Fin de validité du devis',
-      'Jalon',
-      'Fin prévisionnelle des travaux',
+      'Étape clé',
+      'Fin prévue des travaux',
     ])
   })
 })

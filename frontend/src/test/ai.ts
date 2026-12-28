@@ -1,5 +1,5 @@
 /** Catalogue de l'IA tel que renvoyé par GET /ai/catalog (valeurs copiées de backend/app/ai/v2_catalog.py). */
-import type { AiCatalog, AiProjectResult } from '@/features/ai/types'
+import type { AiCatalog, AiMeasure, AiProjectResult } from '@/features/ai/types'
 
 const v2 = {
   v2_choices: {
@@ -151,9 +151,21 @@ const v2 = {
   ],
 } as const
 
+const measure = (name: string, label: string, unit: string, over: Partial<AiMeasure> = {}): AiMeasure => ({
+  name,
+  label,
+  unit,
+  maximum: 10_000,
+  whole: false,
+  default: null,
+  known: null,
+  hint: null,
+  ...over,
+})
+
 export function aiCatalog(): AiCatalog {
   return {
-    models: ['ml_complet', 'ml02_v2', 'relationnel', 'ML04', 'ML05', 'ML06'].map((code) => ({
+    models: ['ml_complet', 'ml02_v2', 'relationnel', 'ML04', 'ML05', 'ML06', 'ML07'].map((code) => ({
       code,
       name: code,
       available: true,
@@ -171,6 +183,14 @@ export function aiCatalog(): AiCatalog {
     task_stages: { T03: ['E02', 'E03'], T10: ['E04'] },
     task_materials: { T03: ['béton armé M25'], T10: ['point électrique'] },
     ml06_tasks: ['T03'],
+    ml07_tasks: [],
+    task_quantities: {},
+    task_measurements: {
+      'E03-T03': [
+        measure('slab_area', 'Surface des dalles', 'm²', { known: 'surface' }),
+        measure('slab_thickness', 'Épaisseur des dalles', 'm'),
+      ],
+    },
     notice: 'Estimation indicative.',
   }
 }
@@ -185,21 +205,21 @@ export function aiResult(over: Partial<AiProjectResult> = {}): AiProjectResult {
     duration_total_days: 212,
     duration_months: 7.1,
     quantities: [
-      { code: 'total_ciment_sacs_50kg', label: 'Ciment', unit: 'sacs de 50 kg', quantity: 671 },
-      { code: 'total_fer_beton_kg', label: 'Fer à béton', unit: 'kg', quantity: 5103.37 },
-      { code: 'total_briques_cuites_pcs', label: 'Briques cuites', unit: 'pièces', quantity: 26911 },
+      { code: 'total_ciment_sacs_50kg', label: 'Ciment', unit: 'sacs de 50 kg', quantity: 668 },
+      { code: 'total_fer_beton_kg', label: 'Fer à béton', unit: 'kg', quantity: 2561.21 },
+      { code: 'total_briques_cuites_pcs', label: 'Briques cuites', unit: 'pièces', quantity: 26527 },
     ],
     purchase_order: {
       rebars: [
-        { diameter: 'HA6', usage: 'cadres / étriers', weight_kg: 765.5, bars: 293 },
-        { diameter: 'HA8', usage: 'chaînages', weight_kg: 1275.8, bars: 274 },
-        { diameter: 'HA10', usage: 'poteaux / dalles', weight_kg: 1786.2, bars: 246 },
-        { diameter: 'HA12', usage: 'poutres / fondations', weight_kg: 1275.8, bars: 122 },
+        { diameter: 'HA6', usage: 'cadres / étriers', weight_kg: 384.2, bars: 147 },
+        { diameter: 'HA8', usage: 'chaînages', weight_kg: 640.3, bars: 138 },
+        { diameter: 'HA10', usage: 'poteaux / dalles', weight_kg: 896.4, bars: 124 },
+        { diameter: 'HA12', usage: 'poutres / fondations', weight_kg: 640.3, bars: 62 },
       ],
-      total_bars: 935,
+      total_bars: 471,
       sand_trucks: 12,
       gravel_trucks: 9,
-      tile_glue_bags: 45,
+      tile_glue_bags: 25,
     },
     labour: {
       workers: 23,
@@ -344,7 +364,7 @@ export function aiResult(over: Partial<AiProjectResult> = {}): AiProjectResult {
     },
     adaptations: [],
     warnings: [],
-    model_version: 'ml_complet_v1',
+    model_version: 'ml_complet_v2_mada',
     notice: 'Estimation indicative.',
     ...over,
   }

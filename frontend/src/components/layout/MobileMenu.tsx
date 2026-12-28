@@ -19,7 +19,7 @@ export function MobileMenu({ onClose }: { onClose: () => void }) {
         role="dialog"
         aria-modal="true"
         aria-label="Menu"
-        className="glass glass-strong relative mx-auto max-h-[calc(100dvh-1.5rem)] max-w-5xl overflow-y-auto overscroll-contain rounded-[1.75rem] p-1.5"
+        className="bg-surface border-separator shadow-raised relative mx-auto max-h-[calc(100dvh-1.5rem)] max-w-5xl overflow-y-auto overscroll-contain rounded-xl border p-1.5"
       >
         <CloseButton
           // Le focus entre dans la boîte de dialogue à son ouverture.
@@ -43,7 +43,7 @@ export function MobileMenu({ onClose }: { onClose: () => void }) {
                       className={({ isActive }) =>
                         cn(
                           'text-body block rounded-2xl px-4 py-3 font-medium',
-                          isActive ? 'bg-accent-soft text-accent font-semibold' : 'hover:bg-fill',
+                          isActive ? 'nav-current bg-fill text-label font-semibold' : 'hover:bg-fill',
                         )
                       }
                     >

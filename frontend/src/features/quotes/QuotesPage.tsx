@@ -1,15 +1,13 @@
-import { Input } from '@/components/ui/Input'
+import { FileText } from 'lucide-react'
 import { useState } from 'react'
-import { FileText, CalendarRange } from 'lucide-react'
-import { Link, useNavigate, useLocation } from 'react-router'
+import { Link } from 'react-router'
 
 import { Button, buttonClass } from '@/components/ui/Button'
-import { cardClass, cardHover } from '@/components/ui/card'
-import { DataTable, type Column } from '@/components/ui/DataTable'
-import { PageHeader } from '@/components/ui/Settings'
+import { Input } from '@/components/ui/Input'
+import { Select, SelectControl } from '@/components/ui/Select'
 import { PageSkeleton } from '@/components/ui/Skeleton'
 import { EmptyState, ErrorState } from '@/components/ui/States'
-import { NoMatch, Toolbar, ToolbarSelect } from '@/components/ui/Toolbar'
+import { NoMatch, SearchInput } from '@/components/ui/Toolbar'
 import { useAuth } from '@/lib/auth'
 import { cn } from '@/lib/cn'
 import { formatDate } from '@/lib/format'
@@ -17,11 +15,9 @@ import { includesAll } from '@/lib/text'
 import { useUrlParams } from '@/lib/useUrlParams'
 
 import { formatQuoteAr } from './amounts'
-import { QUOTE_STATUS } from '../business/labels'
+import { QUOTE_STATUS, statusOf } from '../business/labels'
 import { useQuotes } from '../business/queries'
-import { StatusBadge } from '../business/StatusBadge'
 import type { Quote } from '../business/types'
-import { PdfButton } from './PdfButton'
 import { FILTERS, quoteStatus } from './versions'
 
 const filters = {
@@ -51,118 +47,52 @@ function priority(q: Quote, client: boolean) {
   return 4
 }
 
-function QuoteCard({ quote }: { quote: Quote }) {
-  const location = useLocation()
-  const returnTo = location.pathname + location.search
-  const pending = FILTERS.examiner.test(quote)
+/** Une ligne par devis : le projet, le montant, l’état. Le reste se lit dans le devis. */
+function QuoteRow({ quote, returnTo }: { quote: Quote; returnTo: string }) {
+  const { can } = useAuth()
+  const isClient = can('quotes.respond')
+  const waiting = FILTERS.examiner.test(quote)
+  // Chacun connaît déjà son propre nom ; la supervision voit les deux.
+  const people = isClient
+    ? [quote.engineer_name]
+    : can('quotes.manage_assigned')
+      ? [quote.client_name]
+      : [quote.client_name, quote.engineer_name]
+  const link = { to: `/devis/${quote.id}`, state: { returnTo } }
   return (
-    <article className={cn(cardClass, cardHover, 'flex h-full flex-col gap-4 p-5')}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-footnote text-label-2 tabular-nums">
-          {quote.reference} · version {quote.version}
-        </span>
-        <StatusBadge map={QUOTE_STATUS} status={quoteStatus(quote)} />
-      </div>
-      <div className="min-w-0">
-        <h2 className="text-headline font-semibold break-words">
-          <Link to={`/devis/${quote.id}`} state={{ returnTo }} className="hover:text-accent">
-            {quote.request_title}
-          </Link>
-        </h2>
-        <p className="text-footnote text-label-2">
-          Demande{' '}
-          <Link to={`/demandes/${quote.request_id}`} className="text-accent underline">
-            {quote.request_reference}
-          </Link>{' '}
-          · {quote.engineer_name}
-        </p>
-      </div>
-      <p className="text-title2 font-semibold tabular-nums">
-        {formatQuoteAr(quote.revised_total_ttc ?? quote.total)}
-      </p>
-      <dl className="text-footnote text-label-2 grid grid-cols-2 gap-2">
-        <div>
-          <dt>Transmis le</dt>
-          <dd className="text-label">{formatDate(quote.sent_at)}</dd>
+    <article className="hover:bg-fill/40 relative -mx-4 flex flex-wrap items-center gap-x-8 gap-y-4 px-4 py-6 transition-colors motion-reduce:transition-none sm:rounded-xl">
+      <div className="flex min-w-0 flex-1 items-baseline justify-between gap-6 max-sm:basis-full">
+        <div className="min-w-0">
+          <h2 className="text-headline font-semibold tracking-tight wrap-anywhere">
+            <Link {...link} className="after:absolute after:inset-0">
+              {quote.request_title}
+            </Link>
+          </h2>
+          <p className="text-footnote text-label-2 mt-1">{[quote.reference, ...people].join(' · ')}</p>
         </div>
-        <div>
-          <dt>Valable jusqu’au</dt>
-          <dd className="text-label">{formatDate(quote.valid_until)}</dd>
+        <div className="shrink-0 text-right">
+          <p className="text-headline font-semibold whitespace-nowrap tabular-nums">
+            {formatQuoteAr(quote.revised_total_ttc ?? quote.total)}
+          </p>
+          <p className="text-footnote text-label-2 mt-1">
+            {statusOf(QUOTE_STATUS, quoteStatus(quote)).label}
+            {waiting && quote.status === 'envoye' && (
+              <span className="block">jusqu’au {formatDate(quote.valid_until)}</span>
+            )}
+          </p>
         </div>
-      </dl>
-      <div className="mt-auto flex flex-wrap gap-2">
-        <Link
-          to={`/devis/${quote.id}`}
-          state={{ returnTo }}
-          className={buttonClass(pending ? 'primary' : 'secondary', 'sm')}
-        >
-          {quote.can_answer_amendment
-            ? 'Examiner l’avenant'
-            : pending
-              ? 'Examiner le devis'
-              : 'Consulter le devis'}
+      </div>
+      {isClient && waiting && (
+        <Link {...link} className={buttonClass('primary', 'md', 'relative z-1 max-sm:w-full')}>
+          {quote.can_answer_amendment ? 'Examiner l’avenant' : 'Examiner le devis'}
         </Link>
-        <PdfButton quote={quote} size="sm" />
-        {quote.project_id ? (
-          <Link to={`/projets/${quote.project_id}`} className={buttonClass('plain', 'sm')}>
-            Accéder au projet
-          </Link>
-        ) : null}
-      </div>
+      )}
     </article>
   )
 }
 
-function QuoteLink({ quote }: { quote: Quote }) {
-  const location = useLocation()
-  return (
-    <Link
-      to={`/devis/${quote.id}`}
-      state={{ returnTo: location.pathname + location.search }}
-      className="text-accent font-semibold whitespace-nowrap hover:underline"
-    >
-      {quote.reference}
-    </Link>
-  )
-}
-
-const COLUMNS: Column<Quote>[] = [
-  {
-    key: 'reference',
-    header: 'Devis',
-    cell: (q) => (
-      <>
-        <QuoteLink quote={q} />
-        <span className="text-label-2 text-footnote block wrap-anywhere md:hidden">{q.request_title}</span>
-        <span className="block whitespace-nowrap tabular-nums sm:hidden">
-          {formatQuoteAr(q.revised_total_ttc ?? q.total)}
-        </span>
-      </>
-    ),
-  },
-  { key: 'request', header: 'Demande', cell: (q) => q.request_title, hideBelow: 'md' },
-  { key: 'engineer', header: 'Ingénieur', cell: (q) => q.engineer_name, hideBelow: 'lg' },
-  { key: 'created', header: 'Émis le', cell: (q) => formatDate(q.created_at), hideBelow: 'md' },
-  { key: 'client', header: 'Client', cell: (q) => q.client_name, hideBelow: 'lg' },
-  {
-    key: 'total',
-    header: 'Montant',
-    cell: (q) => (
-      <span className="whitespace-nowrap tabular-nums">{formatQuoteAr(q.revised_total_ttc ?? q.total)}</span>
-    ),
-    hideBelow: 'sm',
-  },
-  {
-    key: 'status',
-    header: 'Statut',
-    cell: (q) => <StatusBadge map={QUOTE_STATUS} status={quoteStatus(q)} />,
-  },
-  { key: 'valid', header: 'Valable jusqu’au', cell: (q) => formatDate(q.valid_until), hideBelow: 'md' },
-]
-
 export function QuotesPage() {
   const { can } = useAuth()
-  const navigate = useNavigate()
   const query = useQuotes()
   const [params, update] = useUrlParams()
   const isClient = can('quotes.respond')
@@ -173,13 +103,16 @@ export function QuotesPage() {
   const q = params.get('q') ?? ''
   const from = params.get('du') ?? ''
   const until = params.get('au') ?? ''
-  const [dates, setDates] = useState(!!(from || until))
   const setFilter = (key: string, value: string) =>
     update((next) => {
       next.delete('page')
       if (value) next.set(key, value)
       else next.delete(key)
     })
+  // Un état sans aucun devis n’est pas proposé.
+  const shown = groups
+    .flatMap((g) => g.keys)
+    .filter((key) => key === 'tous' || key === active || all.some(filters[key].test))
   const labelFor = (key: Filter) =>
     key === 'examiner' && !isClient ? 'En attente du client' : filters[key].label
   const countFor = (key: Filter) => all.filter(filters[key].test).length
@@ -188,33 +121,19 @@ export function QuotesPage() {
     next.delete('page')
     if (key === 'tous') next.delete('statut')
     else next.set('statut', key)
-    const label = labelFor(key)
-    const count = countFor(key)
     return (
       <Link
         key={key}
-        aria-label={label}
         aria-current={active === key ? 'page' : undefined}
         preventScrollReset
         to={`?${next.toString()}`}
         className={cn(
-          'text-footnote flex min-h-9 items-center justify-between gap-2 rounded-lg px-2.5 font-medium max-md:min-h-11',
-          active === key
-            ? 'bg-accent-soft text-accent-hover font-semibold'
-            : 'text-label-2 hover:bg-fill hover:text-label',
+          'text-body flex min-h-11 items-center gap-1.5',
+          active === key ? 'text-label font-semibold' : 'text-label-2 hover:text-label',
         )}
       >
-        {label}
-        <span
-          className={cn(
-            'text-caption rounded-md px-1.5 py-0.5 tabular-nums',
-            count > 0 && (isClient ? key === 'examiner' : key === 'revision')
-              ? 'bg-warning-soft text-warning'
-              : 'bg-fill',
-          )}
-        >
-          {count}
-        </span>
+        {labelFor(key)}
+        {key !== 'tous' && <span className="text-footnote tabular-nums">{countFor(key)}</span>}
       </Link>
     )
   }
@@ -233,6 +152,8 @@ export function QuotesPage() {
       ),
   )
   const sort = params.get('tri') ?? 'priorite'
+  const [options, setOptions] = useState(!!(from || until) || sort !== 'priorite')
+  const filtered = !!(q || from || until) || active !== 'tous' || sort !== 'priorite'
   rows.sort((a, b) => {
     if (sort === 'reference') return a.reference.localeCompare(b.reference)
     if (sort === 'montant') return (b.revised_total_ttc ?? b.total) - (a.revised_total_ttc ?? a.total)
@@ -247,17 +168,10 @@ export function QuotesPage() {
   const reset = () =>
     update((next) => ['q', 'statut', 'du', 'au', 'tri', 'page'].forEach((key) => next.delete(key)))
   return (
-    <div className="flex min-w-0 flex-col gap-4">
-      <PageHeader
-        title={isClient ? 'Mes devis' : 'Devis'}
-        description={
-          sort !== 'priorite'
-            ? undefined
-            : isClient
-              ? 'Les devis et avenants à examiner apparaissent en premier.'
-              : 'Les demandes de révision et les devis prêts à transmettre apparaissent en premier.'
-        }
-      />
+    <div className="mx-auto flex w-full max-w-4xl min-w-0 flex-col gap-8 pb-10">
+      <h1 className="text-title1 sm:text-large font-semibold tracking-tight">
+        {isClient ? 'Mes devis' : 'Devis'}
+      </h1>
       {query.isError ? (
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />
       ) : query.isPending ? (
@@ -268,8 +182,8 @@ export function QuotesPage() {
           title="Aucun devis"
           description={
             isClient
-              ? 'Votre ingénieur établit le devis après l’étude technique de votre demande.'
-              : 'Un devis s’établit depuis une demande déclarée faisable.'
+              ? 'Votre ingénieur le prépare après avoir étudié votre demande.'
+              : 'Ouvrez une demande faisable pour établir le premier.'
           }
           action={
             <Link to="/demandes" className={buttonClass('secondary')}>
@@ -279,110 +193,95 @@ export function QuotesPage() {
         />
       ) : (
         <>
-          <nav
-            aria-label="Filtrer les devis"
-            className="bg-surface border-separator rounded-card grid gap-3 border p-3 md:flex md:flex-wrap md:gap-5"
-          >
-            <select
-              aria-label="Statut du devis"
-              className="text-body w-full min-w-0 bg-transparent py-2 md:hidden"
-              value={active}
-              onChange={(e) => setFilter('statut', e.target.value === 'tous' ? '' : e.target.value)}
-            >
-              {groups.map((g) => (
-                <optgroup label={g.name} key={g.name}>
-                  {g.keys.map((key) => (
+          <div className="grid gap-4">
+            <div role="search" className="flex items-center gap-3">
+              <SearchInput
+                label="Rechercher un devis"
+                value={q}
+                onChange={(e) => setFilter('q', e.target.value)}
+                className="flex-1"
+              />
+              <Button
+                variant="secondary"
+                aria-expanded={options}
+                aria-controls="quote-options"
+                onClick={() => setOptions(!options)}
+              >
+                Tri et dates
+              </Button>
+            </div>
+            <div id="quote-options" hidden={!options}>
+              <div className="grid gap-4 pb-2 sm:grid-cols-3">
+                <Select
+                  label="Trier les devis"
+                  value={sort}
+                  onChange={(e) => setFilter('tri', e.target.value === 'priorite' ? '' : e.target.value)}
+                  options={[
+                    { value: 'priorite', label: 'Par priorité' },
+                    { value: 'recent', label: 'Les plus récents' },
+                    { value: 'montant', label: 'Montant décroissant' },
+                    { value: 'reference', label: 'Référence' },
+                  ]}
+                />
+                <Input
+                  label="Émis à partir du"
+                  type="date"
+                  value={from}
+                  max={until || undefined}
+                  onChange={(e) => setFilter('du', e.target.value)}
+                />
+                <Input
+                  label="Émis jusqu’au"
+                  type="date"
+                  value={until}
+                  min={from}
+                  onChange={(e) => setFilter('au', e.target.value)}
+                />
+              </div>
+            </div>
+            {(all.length > 1 || active !== 'tous') && (
+              <nav aria-label="Filtrer les devis">
+                <SelectControl
+                  aria-label="Statut du devis"
+                  className="md:hidden"
+                  value={active}
+                  onChange={(e) => setFilter('statut', e.target.value === 'tous' ? '' : e.target.value)}
+                >
+                  {shown.map((key) => (
                     <option value={key} key={key}>
                       {labelFor(key)} ({countFor(key)})
                     </option>
                   ))}
-                </optgroup>
-              ))}
-            </select>
-            {groups.map((group) => (
-              <div
-                key={group.name}
-                role="group"
-                aria-label={group.name}
-                className="hidden min-w-0 md:block md:flex-1"
-              >
-                <p className="text-caption text-label-2 mb-1 px-2.5 font-medium">{group.name}</p>
-                <div className="grid grid-cols-2 gap-1 md:flex md:flex-wrap">
-                  {group.keys.map(filterLink)}
-                </div>
-              </div>
-            ))}
-          </nav>
-          <Toolbar search={q} onSearch={(value) => setFilter('q', value)} placeholder="Rechercher un devis">
-            <ToolbarSelect
-              label="Trier les devis"
-              value={sort}
-              onChange={(value) => setFilter('tri', value)}
-              options={[
-                { value: 'priorite', label: 'Par priorité' },
-                { value: 'recent', label: 'Les plus récents' },
-                { value: 'montant', label: 'Montant décroissant' },
-                { value: 'reference', label: 'Référence' },
-              ]}
-            />
-            <Button
-              icon={<CalendarRange className="size-4" aria-hidden="true" />}
-              variant={from || until ? 'primary' : 'secondary'}
-              aria-expanded={dates}
-              onClick={() => setDates(!dates)}
-            >
-              {from || until ? 'Dates filtrées' : 'Dates'}
-            </Button>
-            {rows.length > 0 && (q || from || until || active !== 'tous' || sort !== 'priorite') && (
-              <Button variant="plain" size="sm" onClick={reset}>
+                </SelectControl>
+                <div className="hidden flex-wrap gap-x-6 md:flex">{shown.map(filterLink)}</div>
+              </nav>
+            )}
+          </div>
+          {from && until && from > until && (
+            <p role="alert" className="text-danger">
+              La date de fin est avant la date de début.
+            </p>
+          )}
+          <div className={cn('flex items-center justify-between gap-3', !filtered && 'sr-only')}>
+            <p role="status" className="text-footnote text-label-2">
+              {rows.length} devis{rows.length !== all.length && ` sur ${all.length}`}
+            </p>
+            {filtered && rows.length > 0 && (
+              <Button variant="plain" size="sm" className="-mr-3" onClick={reset}>
                 Réinitialiser
               </Button>
             )}
-          </Toolbar>
-          {dates && (
-            <div className="bg-surface border-separator rounded-card grid gap-3 border p-4 sm:grid-cols-2">
-              <Input
-                label="Émis à partir du"
-                type="date"
-                value={from}
-                max={until || undefined}
-                onChange={(e) => setFilter('du', e.target.value)}
-              />
-              <Input
-                label="Émis jusqu’au"
-                type="date"
-                value={until}
-                min={from}
-                onChange={(e) => setFilter('au', e.target.value)}
-              />
-            </div>
-          )}
-          {from && until && from > until && (
-            <p role="alert" className="text-danger">
-              La fin de la période précède son début.
-            </p>
-          )}
-          <p role="status" className="text-footnote text-label-2">
-            {rows.length} devis{rows.length !== all.length && ` sur ${all.length}`}
-          </p>
+          </div>
           {rows.length === 0 ? (
             <NoMatch onReset={reset} />
-          ) : isClient ? (
-            <ul className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+          ) : (
+            <ul aria-label="Devis" className="divide-separator divide-y">
               {visibleRows.map((quote) => (
-                <li key={quote.id} className="min-w-0">
-                  <QuoteCard quote={quote} />
+                <li key={quote.id}>
+                  <QuoteRow quote={quote} returnTo={returnTo} />
                 </li>
               ))}
             </ul>
-          ) : (
-            <DataTable
-              caption="Devis"
-              columns={COLUMNS}
-              rows={visibleRows}
-              rowKey={(quote) => quote.id}
-              onRowClick={(quote) => void navigate(`/devis/${quote.id}`, { state: { returnTo } })}
-            />
           )}
           {pageCount > 1 && (
             <nav
@@ -401,7 +300,7 @@ export function QuotesPage() {
                 Précédent
               </Button>
               <span>
-                Page {page} sur {pageCount} · {rows.length} devis
+                Page {page} sur {pageCount}
               </span>
               <Button
                 variant="secondary"

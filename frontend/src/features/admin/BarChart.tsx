@@ -69,8 +69,8 @@ export function BarChart({
               >
                 <span
                   className={cn(
-                    'bg-accent block w-full max-w-4 rounded-t-sm transition-opacity',
-                    active !== null && active !== i && 'opacity-55',
+                    'block w-full max-w-4 rounded-t-sm transition-colors',
+                    active === i ? 'bg-helmet ring-label ring-1' : 'bg-accent',
                   )}
                   style={{ height: d.value === 0 ? 0 : `max(2px, ${(d.value / max) * 100}%)` }}
                 />

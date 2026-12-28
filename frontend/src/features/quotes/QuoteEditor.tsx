@@ -10,7 +10,7 @@ import { Input, Textarea } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { Alert } from '@/components/ui/States'
 import type { Quote, QuoteDetails } from '../business/types'
-import { netAmount, quoteFinancials } from './amounts'
+import { formatQuoteAr, netAmount, quoteFinancials } from './amounts'
 import { QuoteDocumentDetails, QuoteFinancialSummary, QuoteTerms } from './QuoteDocument'
 import { QuoteLots } from './QuoteLots'
 import { EditableLots } from './EditableLots'
@@ -84,15 +84,9 @@ export function QuoteEditor({
     >
       <div className="border-separator flex flex-wrap items-center justify-between gap-3 border-b pb-3">
         <div className="min-w-0">
-          <p className="text-body font-medium wrap-anywhere">
-            {values.details?.client_name || quote.client_name} ·{' '}
-            {values.details?.engineer_name || quote.engineer_name}
-            {values.details?.site_city && ' · ' + values.details.site_city}
-            {values.details?.characteristics &&
-              ' · ' + String(values.details.characteristics.surface) + ' m²'}
-          </p>
-          <p className="text-footnote text-label-2 mt-1">
-            Émis le {formatDate(quote.created_at)} · Valable jusqu’au {formatDate(values.valid_until)}
+          <p className="text-body text-label-2 wrap-anywhere">
+            Pour {values.details?.client_name || quote.client_name}. Valable jusqu’au{' '}
+            {formatDate(values.valid_until)}.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -116,185 +110,183 @@ export function QuoteEditor({
         }}
       />
       {error && <Alert>{error}</Alert>}
-      <div className="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_19rem]">
-        <div className="min-w-0">
-          <div hidden={previewing}>
-            <div className="grid gap-4">
-              <div hidden={tab !== 'Prestations'} className="grid gap-4">
-                <Button
-                  variant="plain"
-                  size="sm"
-                  icon={<ChevronDown className={details ? 'size-4 rotate-180' : 'size-4'} />}
-                  className="w-fit"
-                  aria-expanded={details}
-                  onClick={() => setDetails(!details)}
-                >
-                  Informations
-                </Button>
-                {details ? (
-                  values.details ? (
-                    <div className="flex flex-col gap-5">
-                      <p className="text-body text-label-2">
-                        Informations préremplies du dossier. Les corrections restent propres à cette version
-                        du devis.
-                      </p>
-                      <div className="grid gap-4 sm:grid-cols-2">
-                        {DETAIL_FIELDS.map((f) => (
-                          <Input
-                            key={f.key}
-                            label={f.label}
-                            error={formState.errors.details?.[f.key]?.message}
-                            {...register(`details.${f.key}`)}
-                          />
-                        ))}
-                      </div>
-                      <Textarea
-                        label="Objet et description des travaux"
-                        rows={4}
-                        error={formState.errors.details?.description?.message}
-                        {...register('details.description')}
-                      />
-                    </div>
-                  ) : (
+      <div className="min-w-0">
+        <div hidden={previewing}>
+          <div className="grid gap-4">
+            <div hidden={tab !== 'Prestations'} className="grid gap-4">
+              <Button
+                variant="plain"
+                size="sm"
+                icon={<ChevronDown className={details ? 'size-4 rotate-180' : 'size-4'} />}
+                className="-ml-3 w-fit"
+                aria-expanded={details}
+                onClick={() => setDetails(!details)}
+              >
+                Informations
+              </Button>
+              {details ? (
+                values.details ? (
+                  <div className="flex flex-col gap-5">
                     <p className="text-body text-label-2">
-                      Les coordonnées de ce devis historique sont consultables dans le dossier d’origine.
+                      Repris du dossier. Vos corrections ne changent que ce devis.
                     </p>
-                  )
-                ) : null}
-
-                <EditableLots quote={quote} form={form} values={values} />
-              </div>
-              {tab === 'Conditions' ? (
-                <div className="flex flex-col gap-6">
-                  <h3 className="font-semibold">TVA et remise</h3>
-                  <div className="grid gap-4 sm:grid-cols-3">
-                    <Input
-                      label="TVA (%)"
-                      type="number"
-                      step="0.01"
-                      min={0}
-                      max={100}
-                      hint="Taux proposé à la création, ajustable pour ce devis."
-                      error={formState.errors.tax_rate?.message}
-                      {...register('tax_rate', { valueAsNumber: true })}
-                    />
-                    <Select label="Type de remise" options={KINDS} {...register('discount_kind')} />
-                    <Input
-                      label={values.discount_kind === 'amount' ? 'Remise (Ar HT)' : 'Remise (%)'}
-                      type="number"
-                      step="0.01"
-                      error={formState.errors.discount_value?.message}
-                      {...register('discount_value', { valueAsNumber: true })}
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      {DETAIL_FIELDS.map((f) => (
+                        <Input
+                          key={f.key}
+                          label={f.label}
+                          error={formState.errors.details?.[f.key]?.message}
+                          {...register(`details.${f.key}`)}
+                        />
+                      ))}
+                    </div>
+                    <Textarea
+                      label="Objet et description des travaux"
+                      rows={4}
+                      error={formState.errors.details?.description?.message}
+                      {...register('details.description')}
                     />
                   </div>
-                  <h3 className="font-semibold">Acompte</h3>
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <Select label="Type d’acompte" options={KINDS} {...register('deposit_kind')} />
-                    <Input
-                      label={
-                        values.deposit_kind === 'amount' ? 'Acompte demandé (Ar TTC)' : 'Acompte demandé (%)'
-                      }
-                      type="number"
-                      step="0.01"
-                      error={formState.errors.deposit_value?.message}
-                      {...register('deposit_value', { valueAsNumber: true })}
-                    />
-                  </div>
-                  <h3 className="font-semibold">Validité et calendrier</h3>
-                  <div className="grid gap-4 sm:grid-cols-3">
-                    <Input
-                      label="Valable jusqu’au"
-                      type="date"
-                      error={formState.errors.valid_until?.message}
-                      {...register('valid_until')}
-                    />
-                    <Input
-                      label="Début proposé"
-                      type="date"
-                      error={formState.errors.proposed_start?.message}
-                      {...register('proposed_start')}
-                    />
-                    <Input
-                      label="Fin estimée"
-                      type="date"
-                      error={formState.errors.proposed_end?.message}
-                      {...register('proposed_end')}
-                    />
-                  </div>
-                  <h3 className="font-semibold">Conditions du devis</h3>
-                  <Textarea
-                    label="Conditions et remarques"
-                    rows={4}
-                    error={formState.errors.notes?.message}
-                    {...register('notes')}
-                  />
-
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    {TERM_KEYS.map((key) => (
-                      <Textarea
-                        key={key}
-                        label={TERM_LABELS[key]}
-                        maxLength={2000}
-                        {...register(`terms.${key}`)}
-                      />
-                    ))}
-                  </div>
-                </div>
+                ) : (
+                  <p className="text-body text-label-2">
+                    Ce devis est ancien : les coordonnées sont dans la demande.
+                  </p>
+                )
               ) : null}
+
+              <EditableLots quote={quote} form={form} values={values} />
             </div>
-          </div>
-          {tab === 'Documents' && !previewing && (
-            <div className="grid gap-3">
-              <h3 className="font-semibold">Document du devis enregistré</h3>
-              <p>Le PDF reprend les prestations, les montants et les conditions de la dernière sauvegarde.</p>
-              <div className="flex flex-wrap gap-2">
-                <PdfButton quote={quote} preview disabled={pending} />
-                <PdfButton quote={quote} disabled={pending} />
+            {tab === 'Conditions' ? (
+              <div className="flex flex-col gap-6">
+                <h3 className="font-semibold">TVA et remise</h3>
+                <div className="grid gap-4 sm:grid-cols-3">
+                  <Input
+                    label="TVA (%)"
+                    type="number"
+                    step="0.01"
+                    min={0}
+                    max={100}
+                    hint="Vous pouvez le changer pour ce devis."
+                    error={formState.errors.tax_rate?.message}
+                    {...register('tax_rate', { valueAsNumber: true })}
+                  />
+                  <Select label="Type de remise" options={KINDS} {...register('discount_kind')} />
+                  <Input
+                    label={values.discount_kind === 'amount' ? 'Remise (Ar HT)' : 'Remise (%)'}
+                    type="number"
+                    step="0.01"
+                    error={formState.errors.discount_value?.message}
+                    {...register('discount_value', { valueAsNumber: true })}
+                  />
+                </div>
+                <h3 className="font-semibold">Acompte</h3>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Select label="Type d’acompte" options={KINDS} {...register('deposit_kind')} />
+                  <Input
+                    label={
+                      values.deposit_kind === 'amount' ? 'Acompte demandé (Ar TTC)' : 'Acompte demandé (%)'
+                    }
+                    type="number"
+                    step="0.01"
+                    error={formState.errors.deposit_value?.message}
+                    {...register('deposit_value', { valueAsNumber: true })}
+                  />
+                </div>
+                <h3 className="font-semibold">Validité et calendrier</h3>
+                <div className="grid gap-4 sm:grid-cols-3">
+                  <Input
+                    label="Valable jusqu’au"
+                    type="date"
+                    error={formState.errors.valid_until?.message}
+                    {...register('valid_until')}
+                  />
+                  <Input
+                    label="Début proposé"
+                    type="date"
+                    error={formState.errors.proposed_start?.message}
+                    {...register('proposed_start')}
+                  />
+                  <Input
+                    label="Fin estimée"
+                    type="date"
+                    error={formState.errors.proposed_end?.message}
+                    {...register('proposed_end')}
+                  />
+                </div>
+                <h3 className="font-semibold">Conditions du devis</h3>
+                <Textarea
+                  label="Conditions et remarques"
+                  rows={4}
+                  error={formState.errors.notes?.message}
+                  {...register('notes')}
+                />
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {TERM_KEYS.map((key) => (
+                    <Textarea
+                      key={key}
+                      label={TERM_LABELS[key]}
+                      maxLength={2000}
+                      {...register(`terms.${key}`)}
+                    />
+                  ))}
+                </div>
+                {!previewing && <QuoteFinancialSummary quote={preview} />}
               </div>
-              {pending && (
-                <p className="text-footnote text-label-2">
-                  Enregistrez les modifications pour accéder au PDF.
-                </p>
-              )}
-            </div>
-          )}
-          {tab === 'Historique' && !previewing && (
-            <div className="grid gap-4">
-              {versionsQuery.isError ? (
-                <Alert>Impossible de charger les versions du devis.</Alert>
-              ) : (
-                <QuoteHistory quote={quote} versions={versions} />
-              )}
-              {older.length > 0 && <QuoteComparison quote={quote} older={older} />}
-            </div>
-          )}
-          {previewing && (
-            <>
-              <QuoteDocumentDetails quote={preview} />
-              <QuoteLots quote={preview} />
-              <QuoteTerms quote={preview} />
-              {pending && <p>Enregistrez le brouillon pour consulter le PDF de cette version.</p>}
-            </>
-          )}
+            ) : null}
+          </div>
         </div>
-        <aside
-          aria-label="Résumé du devis"
-          className="bg-surface-2 min-w-0 rounded-xl p-4 xl:sticky xl:top-24"
-        >
-          <QuoteFinancialSummary quote={preview} editing />
-          <p className="text-footnote mt-3">{values.lines.length} prestation(s)</p>
-        </aside>
+        {tab === 'Documents' && !previewing && (
+          <div className="grid gap-3">
+            <h3 className="font-semibold">Document du devis enregistré</h3>
+            <p>Le PDF montre le dernier brouillon enregistré.</p>
+            <div className="flex flex-wrap gap-2">
+              <PdfButton quote={quote} preview disabled={pending} />
+              <PdfButton quote={quote} disabled={pending} />
+            </div>
+            {pending && <p className="text-footnote text-label-2">Enregistrez pour ouvrir le PDF.</p>}
+          </div>
+        )}
+        {tab === 'Historique' && !previewing && (
+          <div className="grid gap-4">
+            {versionsQuery.isError ? (
+              <Alert>Impossible de charger les versions du devis.</Alert>
+            ) : (
+              <QuoteHistory quote={quote} versions={versions} />
+            )}
+            {older.length > 0 && <QuoteComparison quote={quote} older={older} />}
+          </div>
+        )}
+        {previewing && (
+          <div className="mx-auto grid max-w-3xl gap-10">
+            <div>
+              <QuoteLots quote={preview} />
+              <QuoteFinancialSummary quote={preview} />
+            </div>
+            <QuoteTerms quote={preview} />
+            <QuoteDocumentDetails quote={preview} />
+            {pending && <p>Enregistrez le brouillon pour ouvrir le PDF.</p>}
+          </div>
+        )}
       </div>
-      <div className="border-separator bg-surface sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-2 border-t py-3">
-        <span role="status" className="text-footnote text-label-2">
-          {isPending
-            ? 'Enregistrement…'
-            : error
-              ? 'Échec de l’enregistrement'
-              : dirty
-                ? 'Modifications non enregistrées'
-                : 'Brouillon enregistré'}
-        </span>
+      <div className="border-separator bg-background sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-2 border-t py-3">
+        <div>
+          <p className="text-title3 font-semibold tabular-nums" aria-live="polite">
+            Total : {formatQuoteAr(finances.total_ttc)}
+          </p>
+          {!Number.isFinite(values.tax_rate) ? (
+            <p className="text-footnote text-label-2">TVA à renseigner</p>
+          ) : null}
+          <span role="status" className="text-footnote text-label-2">
+            {isPending
+              ? 'Enregistrement…'
+              : error
+                ? 'Échec de l’enregistrement'
+                : dirty
+                  ? 'Modifications non enregistrées'
+                  : 'Brouillon enregistré'}
+          </span>
+        </div>
         <div className="max-sm:[&>button]:text-footnote flex flex-wrap gap-2 max-sm:w-full max-sm:[&>button]:flex-1 max-sm:[&>button]:px-2 max-sm:[&>button]:whitespace-normal">
           <Button
             variant={dirty ? 'primary' : 'secondary'}
@@ -308,9 +300,7 @@ export function QuoteEditor({
         </div>
       </div>
       {pending ? (
-        <p className="text-footnote text-label-2">
-          Enregistrez le brouillon avant de le transmettre au client.
-        </p>
+        <p className="text-footnote text-label-2">Enregistrez avant de transmettre au client.</p>
       ) : null}
     </form>
   )

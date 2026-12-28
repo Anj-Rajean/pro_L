@@ -1,7 +1,7 @@
 import { formatDate } from '@/lib/format'
-import type { AiTaskResult } from '../ai/types'
+import type { AiQuantityResult, AiTaskResult } from '../ai/types'
 import { formatNumber } from '../business/labels'
-import { validateQuantity, type TaskSuggestionBase } from './estimateInputs'
+import { isWholeUnit, validateQuantity, type TaskSuggestionBase } from './estimateInputs'
 
 export type SuggestionField = 'duration_days' | 'planned_workers' | 'target_quantity' | 'unit' | 'finish_date'
 
@@ -18,6 +18,7 @@ export type TaskAiParameters = {
   work_quantity: number
   workers: number
   hours_per_day: number
+  daily_output?: number
 }
 
 export type SuggestionRequestContext = {
@@ -41,6 +42,31 @@ const workersLabel = (workers: number) => `${workers} ${workers === 1 ? 'ouvrier
 const daysLabel = (days: number) => `${formatNumber(days)} ${days === 1 ? 'jour ouvré' : 'jours ouvrés'}`
 const formatQuantity = (value: number) => quantityFormat.format(value)
 
+/** Quantité ML07, toujours affichée avec sa fourchette, ou métré affiché avec sa formule. */
+export function resolveQuantity(
+  result: AiQuantityResult,
+  measuredQuantity: number | null,
+): SuggestedValue | { reason: string } {
+  const text = `${formatQuantity(result.quantity)} ${result.unit}`
+  if (measuredQuantity != null && result.quantity < measuredQuantity)
+    return {
+      reason: `La quantité suggérée (${text}) est inférieure au relevé déjà réalisé (${formatQuantity(measuredQuantity)} ${result.unit}).`,
+    }
+  return {
+    value: result.quantity,
+    label: text,
+    detail: [
+      result.low != null &&
+        result.high != null &&
+        `Pour tout le bâtiment, entre ${formatQuantity(result.low)} et ${formatQuantity(result.high)} ${result.unit}.`,
+      result.formula && `${result.formula}.`,
+      ...result.warnings,
+    ]
+      .filter(Boolean)
+      .join(' '),
+  }
+}
+
 export function prepareTaskSuggestion({
   base,
   field,
@@ -60,17 +86,14 @@ export function prepareTaskSuggestion({
       immediate: {
         value: base.unit,
         label: base.unit,
-        detail: base.unitMatches
-          ? 'L’unité renseignée correspond déjà au modèle.'
-          : 'Unité attendue par le modèle pour cette tâche.',
+        detail: base.unitMatches ? 'L’unité est déjà la bonne.' : 'L’unité à utiliser pour cette tâche.',
       },
     }
   }
 
   const checked = validateQuantity(base)
   if (field === 'target_quantity') {
-    if (!base.unitMatches)
-      return { field, reason: `Indiquez l’unité du modèle (${base.unit}) pour estimer la quantité.` }
+    if (!base.unitMatches) return { field, reason: `Mettez l’unité ${base.unit} pour estimer la quantité.` }
   } else if ('reason' in checked) return { field, reason: checked.reason }
 
   if ((field === 'target_quantity' || field === 'planned_workers') && (!durationValue || durationValue <= 0))
@@ -78,7 +101,13 @@ export function prepareTaskSuggestion({
   if (field === 'finish_date' && !start) return { field, reason: 'Indiquez d’abord un début prévu.' }
 
   // Sans métré, estimer le rendement sur 100 unités pour limiter l’effet de l’arrondi des heures.
-  const probeQuantity = 'quantity' in checked ? checked.quantity : 100
+  // Avec un rendement saisi, dix jours de travail donnent une durée valable pour toute unité.
+  const probeQuantity =
+    field === 'target_quantity' && base.dailyOutput != null
+      ? Math.max(1, Math.round(base.dailyOutput * 10))
+      : 'quantity' in checked
+        ? checked.quantity
+        : 100
   return {
     field,
     request: {
@@ -90,6 +119,7 @@ export function prepareTaskSuggestion({
         work_quantity: probeQuantity,
         workers: base.workers,
         hours_per_day: base.hoursPerDay,
+        ...(base.dailyOutput != null && { daily_output: base.dailyOutput }),
       },
       duration: durationValue,
       workers: base.workers,
@@ -118,7 +148,7 @@ export function resolveTaskSuggestion({
   if (field === 'duration_days') {
     const value = Math.round(result.duration_days * 100) / 100
     if (!Number.isFinite(value) || value <= 0 || value > 1000)
-      return { reason: 'Durée estimée hors de la plage autorisée (1 000 jours ouvrés).' }
+      return { reason: 'Durée estimée trop longue (plus de 1 000 jours ouvrés).' }
     return {
       value,
       label: daysLabel(value),
@@ -129,9 +159,9 @@ export function resolveTaskSuggestion({
   if (field === 'planned_workers') {
     if (context.duration == null) return { reason: 'Durée prévue manquante.' }
     const needed = result.labour_hours / (context.duration * context.hoursPerDay)
-    if (!Number.isFinite(needed) || needed <= 0) return { reason: 'Suggestion impossible avec ces valeurs.' }
+    if (!Number.isFinite(needed) || needed <= 0) return { reason: 'Rien à proposer avec ces valeurs.' }
     const value = Math.max(1, Math.ceil(needed - 1e-9))
-    if (value > 500) return { reason: 'L’effectif nécessaire dépasse 500 ouvriers.' }
+    if (value > 500) return { reason: 'Il faudrait plus de 500 ouvriers.' }
     return {
       value,
       label: workersLabel(value),
@@ -142,11 +172,10 @@ export function resolveTaskSuggestion({
   if (field === 'target_quantity') {
     if (context.duration == null) return { reason: 'Durée prévue manquante.' }
     const perUnit = result.labour_hours / context.probeQuantity
-    if (!Number.isFinite(perUnit) || perUnit <= 0)
-      return { reason: 'Suggestion impossible avec ces valeurs.' }
+    if (!Number.isFinite(perUnit) || perUnit <= 0) return { reason: 'Rien à proposer avec ces valeurs.' }
     let value = (context.duration * context.workers * context.hoursPerDay) / perUnit
-    if (!Number.isFinite(value) || value <= 0) return { reason: 'Suggestion impossible avec ces valeurs.' }
-    if (base.unit === 'points') {
+    if (!Number.isFinite(value) || value <= 0) return { reason: 'Rien à proposer avec ces valeurs.' }
+    if (isWholeUnit(base.unit)) {
       value = Math.max(1, Math.round(value))
     } else {
       value = Math.round(value * 1000) / 1000

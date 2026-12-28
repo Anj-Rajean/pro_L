@@ -5,6 +5,7 @@ import { cn } from '@/lib/cn'
 import { passwordStrength } from '@/lib/validation'
 
 import { Field, controlClass } from './Field'
+import { SwapIcon } from './SwapIcon'
 
 export interface PasswordInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> {
   label: string
@@ -72,11 +73,7 @@ export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(fu
             aria-label={visible ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
             aria-pressed={visible}
           >
-            {visible ? (
-              <EyeOff className="size-4.5" aria-hidden="true" />
-            ) : (
-              <Eye className="size-4.5" aria-hidden="true" />
-            )}
+            <SwapIcon on={visible} from={<Eye className="size-4.5" />} to={<EyeOff className="size-4.5" />} />
           </button>
         </div>
       )}

@@ -1,7 +1,6 @@
 import { Fragment } from 'react'
 import { Link, useSearchParams } from 'react-router'
 
-import { GridBackground } from '@/components/layout/GridBackground'
 import { Breadcrumb } from '@/components/ui/Breadcrumb'
 import { buttonClass } from '@/components/ui/Button'
 import { cardClass } from '@/components/ui/card'
@@ -25,7 +24,6 @@ export function CompareSimulationsPage() {
   const sims = [...ids].flatMap((id) => query.data.filter((s) => s.id === id)).slice(0, MAX_COMPARED)
   return (
     <div className="flex flex-col gap-6">
-      <GridBackground />
       <Breadcrumb
         items={[
           { label: 'Mon espace', to: '/espace' },
@@ -35,14 +33,14 @@ export function CompareSimulationsPage() {
       />
       <PageHeader
         title="Comparer les simulations"
-        description="Les lignes surlignées diffèrent. La moins chère n’est pas toujours la mieux adaptée à votre besoin."
+        description="Les différences sont surlignées. La moins chère n’est pas toujours la bonne."
       />
       {sims.length < 2 ? (
         <EmptyState
           title="Choisissez au moins deux simulations"
-          description="Cochez « Comparer » sur les simulations de votre choix, trois au maximum."
+          description="Cochez « Comparer » sur deux ou trois simulations."
           action={
-            <Link to="/simulations" className={buttonClass()}>
+            <Link to="/simulations" className={buttonClass('emphasis')}>
               Mes simulations
             </Link>
           }
@@ -125,7 +123,7 @@ export function CompareSimulationsPage() {
                         <Link
                           to={`/demandes/nouvelle?simulation=${s.id}`}
                           aria-label={`Créer une demande avec ${simulationName(s)}`}
-                          className={buttonClass('primary', 'sm')}
+                          className={buttonClass('emphasis', 'sm')}
                         >
                           Créer une demande
                         </Link>

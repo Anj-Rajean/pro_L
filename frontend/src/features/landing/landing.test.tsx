@@ -45,26 +45,41 @@ describe('Accueil', () => {
         .filter((h) => h.id.endsWith('-titre'))
         .map((h) => h.textContent),
     ).toEqual([
-      'Tout votre projet. Au même endroit.',
-      'De votre première idée à votre nouvelle maison.',
-      'Votre projet commence ici.',
-      'L’intelligence au service de votre construction.',
-      'Découvrez IOLTY en action.',
-      'Votre chantier, même à distance.',
-      'Une plateforme. Des expériences adaptées.',
-      'Vos questions, nos réponses.',
-      'Votre future maison commence aujourd’hui.',
+      'Avec vos dimensions',
+      'Comment ça se passe',
+      'Le planning, comme dans l’application',
+      'Suivre le chantier de loin',
+      'D’où viennent les chiffres',
+      'Qui fait quoi',
+      'Questions fréquentes',
     ])
   })
 
   it('présente les cinq maisons et relie chaque aperçu à son configurateur', async () => {
     const { user } = open()
     const link = await screen.findByRole('link', { name: 'Adapter cette maison' })
-    for (const name of ['Imerina', 'Sava', 'Nosy', 'Compacte', 'Fihavanana', 'Imerina']) {
+    const choices = screen.getAllByRole('radio', { name: /^(Maison|Villa)/ })
+    expect(choices).toHaveLength(5)
+    expect(screen.getByRole('radio', { name: 'Maison traditionnelle malgache' })).toBeChecked()
+    for (const choice of choices) {
+      await user.click(choice)
+      const name = choice.getAttribute('value') ?? ''
       expect(link).toHaveAttribute('href', '/simulation?modele=' + name)
-      expect(document.querySelector('#accueil [data-model]')).toHaveAttribute('data-model', name)
-      await user.click(screen.getByRole('button', { name: 'Maison suivante' }))
+      expect(document.querySelector('#modeles [data-model]')).toHaveAttribute('data-model', name)
     }
+  })
+
+  it('le prix d’une maison ne s’affiche qu’à la demande et reste attaché à elle', async () => {
+    server.use(http.post('/api/v1/ai/simulation', () => HttpResponse.json(aiResult())))
+    const { user } = open()
+    await user.click(await screen.findByRole('button', { name: 'Voir le prix' }))
+    expect(await screen.findByText(/^Environ /)).toBeInTheDocument()
+    expect(screen.getByText(/Prix estimé par IA/)).toBeInTheDocument()
+    await user.click(screen.getByRole('radio', { name: 'Villa moderne' }))
+    expect(screen.queryByText(/^Environ /)).not.toBeInTheDocument()
+    server.use(http.post('/api/v1/ai/simulation', () => new HttpResponse(null, { status: 503 })))
+    await user.click(screen.getByRole('button', { name: 'Voir le prix' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Le prix ne s’affiche pas.')
   })
   it('les liens internes mènent à des sections existantes', async () => {
     const { container } = open()
@@ -74,19 +89,15 @@ describe('Accueil', () => {
     for (const href of anchors) expect(container.querySelector(href.slice(1)), href).not.toBeNull()
   })
 
-  it('parcours : chaque étape a son texte et son aperçu', async () => {
-    const { user } = open()
-    const journey = await section(/De votre première idée/)
-    const preview = journey.getByTestId('apercu-etape')
-    const seen = new Set<string>()
+  it('parcours : les huit étapes dans l’ordre, chacune avec son explication', async () => {
+    open()
+    const journey = await section(/Comment ça se passe/)
+    const steps = journey.getAllByRole('listitem')
+    expect(steps).toHaveLength(8)
     for (const [i, step] of JOURNEY.entries()) {
-      const button = journey.getByRole('button', { name: `Étape 0${i + 1} : ${step.name}` })
-      await user.click(button)
-      expect(button).toHaveAttribute('aria-current', 'step')
-      expect(preview.querySelector('svg')).toHaveAttribute('data-stage', String(step.house))
-      seen.add(preview.textContent)
+      expect(steps[i]).toHaveTextContent(step.name)
+      expect(steps[i]).toHaveTextContent(step.text)
     }
-    expect(seen.size).toBe(8)
   })
 
   it('simulation : bloque les valeurs hors modèle puis transmet les chambres au seuil exact', async () => {
@@ -172,18 +183,22 @@ describe('Accueil', () => {
     })
   })
 
-  it('intelligence artificielle : état réel des modèles et mention obligatoire', async () => {
+  it('intelligence artificielle : ce qui est calculé, origine des données et mention obligatoire', async () => {
     open()
-    const ai = await section(/L’intelligence au service/)
-    expect(ai.getAllByText('Disponible')).toHaveLength(2)
-    expect(ai.getAllByText('Calcul par référentiel')).toHaveLength(3)
-    expect(ai.getAllByText('En préparation')).toHaveLength(1)
+    const ai = await section(/D’où viennent les chiffres/)
+    expect(ai.getAllByRole('term').map((t) => t.textContent)).toEqual([
+      'Prix et durée des travaux',
+      'Matériaux de la maison',
+      'Durée de chaque étape',
+      'Ouvriers et matériaux d’une tâche',
+    ])
+    expect(ai.getByText(/synthétiques/)).toBeInTheDocument()
     expect(ai.getByText(/ne remplacent pas l’expertise/)).toBeInTheDocument()
   })
 
   it('planning : cinq vues des mêmes tâches, au clic et au clavier', async () => {
     const { user } = open()
-    const planning = await section(/IOLTY en action/)
+    const planning = await section(/Le planning, comme/)
     expect(await planning.findByRole('list', { name: 'Diagramme de Gantt' })).toBeInTheDocument()
     await user.click(planning.getByRole('tab', { name: 'Tableau' }))
     expect(planning.getByRole('table')).toHaveTextContent('Murs de l’étage')
@@ -199,23 +214,20 @@ describe('Accueil', () => {
 
   it('suivi et profils : le contenu suit la sélection', async () => {
     const { user, container } = open()
-    const tracking = await section(/Votre chantier/)
+    const tracking = await section(/Suivre le chantier/)
     await user.click(tracking.getByRole('tab', { name: '100 %' }))
     expect(tracking.getByRole('tabpanel')).toHaveTextContent('Maison terminée')
     expect(container.querySelector('#suivi svg[data-stage]')).toHaveAttribute('data-stage', '5')
 
-    const spaces = await section(/Une plateforme/)
-    expect(spaces.getByRole('link', { name: 'Créer mon compte' })).toHaveAttribute('href', '/inscription')
-    await user.click(spaces.getByRole('tab', { name: 'Ingénieur' }))
-    expect(spaces.getByText(/sur invitation/)).toBeInTheDocument()
-    expect(spaces.queryByRole('link', { name: 'Créer mon compte' })).not.toBeInTheDocument()
-    await user.click(spaces.getByRole('tab', { name: 'Administrateur' }))
-    expect(spaces.queryByRole('link')).not.toBeInTheDocument()
+    const roles = await section(/Qui fait quoi/)
+    expect(roles.getByRole('link', { name: 'Créer mon compte' })).toHaveAttribute('href', '/inscription')
+    expect(roles.getByRole('heading', { name: 'Votre ingénieur' })).toBeInTheDocument()
+    expect(roles.getByText(/sur invitation/)).toBeInTheDocument()
   })
 
   it('démonstration : filtres, pages et réinitialisation, sans appel au serveur', async () => {
     const { user } = open()
-    const demo = await section(/IOLTY en action/)
+    const demo = await section(/Le planning, comme/)
     await user.click(await demo.findByRole('tab', { name: 'Planning' }))
     await user.type(demo.getByRole('searchbox'), 'peinture')
     expect(demo.getByRole('button', { name: /^Peinture/ })).toBeInTheDocument()
@@ -232,7 +244,7 @@ describe('Accueil', () => {
 
   it('questions fréquentes et menu mobile', async () => {
     const { user, router } = open()
-    const faq = await section(/Vos questions/)
+    const faq = await section(/Questions fréquentes/)
     const question = faq.getByText(/Puis-je effectuer une simulation/)
     await user.click(question)
     expect(question.closest('details')).toHaveAttribute('open')

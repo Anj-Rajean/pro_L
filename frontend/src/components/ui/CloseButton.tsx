@@ -4,14 +4,14 @@ import type { Ref } from 'react'
 import { cn } from '@/lib/cn'
 import './CloseButton.css'
 
-/** Pastille rouge de fermeture des fenêtres macOS (croix toujours visible : pas de survol au doigt). */
+/** Pastille neutre de fermeture : le rouge reste réservé aux actions destructives. */
 export function CloseDot() {
   return (
     <span
       aria-hidden="true"
-      className="flex size-4 items-center justify-center rounded-full border border-[#d9382f] bg-[#ff5f57] text-[#5c0700] transition-[filter] group-hover:brightness-90 group-active:brightness-75"
+      className="bg-secondary text-label group-hover:bg-secondary-hover flex size-7 items-center justify-center rounded-full transition-colors"
     >
-      <X className="size-2.5" strokeWidth={3.5} />
+      <X className="size-4" strokeWidth={2} />
     </span>
   )
 }

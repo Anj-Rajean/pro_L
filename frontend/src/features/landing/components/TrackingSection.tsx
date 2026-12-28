@@ -1,9 +1,7 @@
-import { Camera, Check, Clock } from 'lucide-react'
 import { useState } from 'react'
 
 import { HOUSE, MODELS } from '../data/house'
 import { House } from './House'
-import { panelClass } from './styles'
 import { Example, Section, TabPanel, Tabs } from './ui'
 
 const STATES = {
@@ -32,7 +30,7 @@ const STATES = {
     house: HOUSE.finie,
     name: 'Maison terminée',
     tasks: 'Toutes les tâches sont terminées',
-    gap: 'Travaux achevés',
+    gap: 'Il reste la réception',
     news: ['Vérifications finales effectuées', 'Réception à valider par le client'],
   },
 }
@@ -46,57 +44,36 @@ export function TrackingSection() {
     <Section
       id="suivi"
       spy="fonctionnalites"
-      title="Votre chantier, même à distance."
-      text="Retrouvez l’évolution de votre construction, les photographies des travaux et les informations communiquées par votre ingénieur."
-      className="bg-surface border-separator border-y"
+      title="Suivre le chantier de loin"
+      text="L’ingénieur note l’avancement et ajoute des photos. Vous les retrouvez dans votre espace. Exemple à quatre moments :"
+      aside
     >
-      <div className="mt-12 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-        <img
-          src="/images/maison-moderne.webp"
-          alt="Maison contemporaine blanche à toit plat, avec bardage en bois"
-          width={1000}
-          height={1000}
-          loading="lazy"
-          decoding="async"
-          className="h-64 w-full rounded-[1.5rem] object-cover sm:h-96 lg:h-full lg:max-h-[38rem]"
-        />
-        <div className={`${panelClass} p-5 sm:p-8`}>
-          <Tabs
-            id="chantier"
-            label="Avancement du chantier"
-            value={value}
-            options={OPTIONS}
-            onChange={setValue}
-          />
-          {/* La maison reste montée : ses parties apparaissent en transition d'un état à l'autre. */}
-          <House model={MODELS.traditional} stage={state.house} className="mx-auto my-4 h-52 sm:h-64" />
-          <TabPanel id="chantier" value={value} className="min-h-52">
-            <h3 className="text-title3 font-semibold">{state.name}</h3>
-            <div className="mt-4 grid grid-cols-1 gap-6 sm:grid-cols-2">
-              <ul className="text-body flex flex-col gap-3">
-                <li className="flex gap-2.5">
-                  <Check className="text-accent mt-0.5 size-4.5 shrink-0" aria-hidden="true" /> {state.tasks}
-                </li>
-                <li className="flex gap-2.5">
-                  <Clock className="text-accent mt-0.5 size-4.5 shrink-0" aria-hidden="true" /> {state.gap}
-                </li>
-              </ul>
-              <div>
-                <p className="text-footnote text-label-2 mb-2 flex items-center gap-2 font-medium">
-                  <Camera className="size-4" aria-hidden="true" /> Activités récentes
-                </p>
-                <ul className="text-body divide-separator divide-y">
-                  {state.news.map((item) => (
-                    <li key={item} className="py-1.5">
-                      {item}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-          </TabPanel>
-          <Example>Données d’exemple. Les pourcentages sont illustratifs.</Example>
-        </div>
+      <Tabs
+        id="chantier"
+        label="Avancement du chantier"
+        value={value}
+        options={OPTIONS}
+        onChange={setValue}
+      />
+      {/* La maison reste montée : ses parties apparaissent en transition d'un état à l'autre. */}
+      <div className="mt-6 grid items-center gap-8 sm:grid-cols-2">
+        <House model={MODELS.traditional} stage={state.house} className="h-56 sm:h-72" />
+        <TabPanel id="chantier" value={value} className="sm:min-h-52">
+          <h3 className="text-title3 font-semibold">{state.name}</h3>
+          <p className="text-label-2 mt-1">
+            {state.tasks}. {state.gap}.
+          </p>
+          <ul className="border-separator divide-separator mt-4 divide-y border-y">
+            {state.news.map((item) => (
+              <li key={item} className="py-2.5">
+                {item}
+              </li>
+            ))}
+          </ul>
+        </TabPanel>
+      </div>
+      <div className="mt-4">
+        <Example>Données d’exemple. Les pourcentages sont illustratifs.</Example>
       </div>
     </Section>
   )

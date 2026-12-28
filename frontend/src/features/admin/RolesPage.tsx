@@ -162,7 +162,11 @@ export function RolesPage() {
         description="Chaque utilisateur possède un rôle ; chaque rôle regroupe des permissions."
         actions={
           manage ? (
-            <Button icon={<Plus className="size-4.5" aria-hidden="true" />} onClick={() => setCreating(true)}>
+            <Button
+              variant="emphasis"
+              icon={<Plus className="size-4.5" aria-hidden="true" />}
+              onClick={() => setCreating(true)}
+            >
               Nouveau rôle
             </Button>
           ) : null

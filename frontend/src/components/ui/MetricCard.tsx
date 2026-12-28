@@ -21,21 +21,16 @@ export function MetricCard({
   to?: string
   danger?: boolean
 }) {
-  const className =
-    'rounded-card border-separator bg-surface shadow-card flex min-w-0 flex-col gap-2 border p-4 sm:p-5'
+  const className = 'rounded-card border-separator bg-surface flex min-w-0 flex-col gap-2 border p-4 sm:p-5'
   const content = (
     <>
       <span className="text-footnote text-label-2 flex items-center justify-between gap-2">
         {label}
-        {icon ? (
-          <span className="bg-accent-soft text-accent flex size-8 items-center justify-center rounded-full">
-            {icon}
-          </span>
-        ) : null}
+        {icon ? <span className="text-label-2">{icon}</span> : null}
       </span>
       <span
         className={cn(
-          'text-title3 sm:text-title2 font-semibold tracking-tight break-words tabular-nums',
+          'text-title3 sm:text-stat font-bold tracking-tight break-words tabular-nums',
           danger && 'text-danger',
         )}
       >
@@ -53,9 +48,21 @@ export function MetricCard({
   )
 }
 
-export function MetricGrid({ children, label }: { children: ReactNode; label: string }) {
+/** `wide` : une colonne sur mobile, pour des montants qui ne tiennent pas sur une demi-largeur. */
+export function MetricGrid({
+  children,
+  label,
+  wide,
+}: {
+  children: ReactNode
+  label: string
+  wide?: boolean
+}) {
   return (
-    <section aria-label={label} className="atelier-metrics grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <section
+      aria-label={label}
+      className={cn('atelier-metrics grid gap-3 lg:grid-cols-4', wide ? 'sm:grid-cols-2' : 'grid-cols-2')}
+    >
       {children}
     </section>
   )

@@ -140,7 +140,7 @@ test.describe.serial('Administration et MFA', () => {
     await typeOtp(page, await readSecret(page))
     await page.getByLabel('J’ai conservé mes codes en lieu sûr.').check()
     await page.getByRole('button', { name: 'Continuer' }).click()
-    await expect(page.getByText('Vérification professionnelle en cours')).toBeVisible()
+    await expect(page.getByText('Nous vérifions votre profil')).toBeVisible()
     await expect(page.getByRole('link', { name: 'Devis' })).toHaveCount(0)
 
     const adminContext = await browser.newContext()

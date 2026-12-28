@@ -47,19 +47,25 @@ migrations et les tests font foi.
 - Les E2E créent leur propre administrateur via `app.cli create-admin` ; aucun compte par défaut.
   Les commandes QA (`backend/qa`) refusent une base dont le nom ne finit pas par `_qa`.
 
-## Prédictions et planning (ML04–ML06)
+## Prédictions et planning (ML04–ML07)
 
 - Modèles dans `models/ml_complet/` par défaut ; `ML_MODELS_DIR` surcharge (`/opt/models` dans
   l'image Docker). Chargés par `app/ai/predictor.py` avec scikit-learn 1.10.0, LightGBM 4.7.0 et
   xgboost 3.4.1. Modèle absent/illisible → 503 `model_unavailable`, jamais de repli sur des règles.
-- `app/ai/router.py` ne fait que calculer (`/ai/stage`, `/ai/task`, `/ai/project`, `/ai/simulation`) :
+- `app/ai/router.py` ne fait que calculer (`/ai/stage`, `/ai/task`, `/ai/quantity`,
+  `/ai/project`, `/ai/simulation`) :
   aucune tâche, étape ou dépense n'y est créée. Les estimations conservées et appliquées au dossier
   vivent dans `app/projects/estimates.py`, routes `GET/POST /projects/{id}/estimates` et
   `POST /projects/{id}/estimates/{estimate_id}/apply`. La proposition globale de planning
   (`POST /projects/{id}/planning/propose`) reste un flux distinct.
 - ML04 = durée d'étape (comparaison avec le planning, jamais répartie entre les tâches) ; ML05 =
-  main-d'œuvre ; ML06 = matériaux. Préremplir les informations connues du projet (surface, région,
+  main-d'œuvre ; ML06 = matériaux ; ML07 = quantité
+  (formules de métier, `app/ai/quantities.py`). Réentraînement : `make ml-train`, qui se termine par
+  `ml_amelioration/entrainement/installer.py` (recale ML03, ML05, ML07 et le modèle relationnel).
+  Au-delà de 20 % d'écart, l'UI ouvre le métré avant ML07. Préremplir les informations connues du projet (surface, région,
   niveaux, dates, effectif) et ne demander que les entrées ML manquantes.
+- Métré du plan (`app/ai/takeoff.py`) et rendement saisi (`daily_output`) sont des calculs demandés par
+  l'ingénieur, présentés comme tels : jamais un repli automatique quand ML05 ou ML07 manque.
 - Lecture réservée à l'ingénieur responsable ou à `projects.read_all`. Création : `tasks.create`.
   Application : `tasks.update` + `predictions.validate`, en une transaction. Refus 409 si la tâche a
   commencé, possède des sous-tâches, est déjà appliquée ou si son instantané a changé

@@ -59,7 +59,8 @@ Le client n’accède ni aux prédictions ni à leur provenance technique.
 | ML03 | Même fichier `ml_complet` | Quantités globales par matériau avec unité |
 | ML04 | Étape E02 à E05, tâches, quantités par unité, bâtiment et contexte | Durée en jours pour comparer le planning |
 | ML05 | Tâche, matériau, quantité d’ouvrage, effectif et horaires | Heures-personnes, puis durée théorique |
-| ML06 | Tâches compatibles T03 à T09 et T12 | Consommations par matériau et unité |
+| ML06 | Toutes les tâches sauf terrassement, remblai et électricité | Consommations par matériau et unité |
+| ML07 | Tâche, étape, surface, niveaux et, selon la tâche, une grandeur liée (fouilles, béton, murs, portes, WC) | Quantité indicative du bâtiment, avec fourchette |
 
 Le modèle complémentaire `ml02_v2` chiffre les matériaux. Les estimations des tâches
 restent dans le planning et ne s’ajoutent jamais aux quantités globales du devis.

@@ -5,14 +5,15 @@ import { cn } from '@/lib/cn'
 export type BadgeTone = 'neutral' | 'accent' | 'info' | 'success' | 'warning' | 'danger'
 
 const tones: Record<BadgeTone, string> = {
-  neutral: 'bg-fill text-label-2',
-  accent: 'bg-accent-soft text-accent-hover',
-  info: 'bg-info-soft text-info',
-  success: 'bg-success-soft text-success',
-  warning: 'bg-warning-soft text-warning',
-  danger: 'bg-danger-soft text-danger',
+  neutral: 'text-label-2',
+  accent: 'text-accent-hover',
+  info: 'text-info',
+  success: 'text-success',
+  warning: 'text-warning',
+  danger: 'text-danger',
 }
 
+/** État en toutes lettres : la couleur l'accompagne, sans fond ni contour. */
 export function Badge({
   tone = 'neutral',
   children,
@@ -25,7 +26,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        'text-caption inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-semibold whitespace-nowrap',
+        'text-caption inline-flex items-center gap-1 font-semibold whitespace-nowrap',
         tones[tone],
         className,
       )}

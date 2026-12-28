@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { Input, Textarea } from '@/components/ui/Input'
-import { SettingsSection } from '@/components/ui/Settings'
 import { Alert } from '@/components/ui/States'
 import { useToast } from '@/components/ui/Toast'
 import { formatDate } from '@/lib/format'
@@ -47,7 +46,7 @@ export function OfferControls({ quote }: { quote: Quote }) {
       <ConfirmDialog
         open={withdraw}
         title="Retirer cette offre ?"
-        description="Le client pourra encore consulter cette version. Il ne pourra plus l’accepter."
+        description="Le client pourra encore la lire, mais plus l’accepter."
         destructive
         confirmLabel="Retirer"
         onClose={() => setWithdraw(false)}
@@ -84,10 +83,11 @@ export function QuoteAmendments({ quote }: { quote: Quote }) {
   const amendments = quote.amendments ?? []
   if (!quote.can_amend && !amendments.length) return null
   return (
-    <SettingsSection title="Avenants" padded>
+    <section>
+      <h2 className="text-title3 mb-4 font-semibold tracking-tight">Avenants</h2>
       <div className="grid gap-4">
         {amendments.map((a) => (
-          <article className="border-separator grid gap-2 border-t pt-3" key={a.id}>
+          <article className="border-separator text-body grid gap-2 border-t pt-4" key={a.id}>
             <h4>
               {formatDate(a.created_at)} · {statuses[a.status]}
             </h4>
@@ -152,7 +152,7 @@ export function QuoteAmendments({ quote }: { quote: Quote }) {
               />
               <Input
                 label="Variation du prix HT (Ar)"
-                hint="Utilisez un nombre négatif pour une réduction et zéro si le prix reste identique."
+                hint="Négatif si le prix baisse, 0 s’il ne change pas."
                 type="number"
                 step="0.01"
                 required
@@ -194,6 +194,6 @@ export function QuoteAmendments({ quote }: { quote: Quote }) {
           </p>
         </ConfirmDialog>
       )}
-    </SettingsSection>
+    </section>
   )
 }

@@ -22,7 +22,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Che
           type="checkbox"
           aria-invalid={error ? true : undefined}
           aria-describedby={errorId}
-          className="mt-0.5 size-5 shrink-0 cursor-pointer rounded-md accent-[var(--c-accent)]"
+          className="mt-px cursor-pointer disabled:cursor-not-allowed"
           {...rest}
         />
         <label htmlFor={inputId} className="text-body text-label cursor-pointer">

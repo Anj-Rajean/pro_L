@@ -23,7 +23,7 @@ export function HouseThumbnail({ plan }: { plan: Plan }) {
       src={`/maisons/${plan.name}.webp`}
       alt={plan.style}
       loading="lazy"
-      className="h-full w-full object-contain"
+      className="house-thumb h-full w-full object-contain"
     />
   )
 }
@@ -127,15 +127,10 @@ export function HousePreview({
       </div>
     )
   return (
-    <div
-      ref={host}
-      className="bg-surface border-separator overflow-hidden rounded-2xl border shadow-sm"
-      data-testid="apercu-maison"
-      data-model={plan.name}
-    >
-      <div className="bg-surface-2 relative h-64 sm:h-80">{scene}</div>
-      <p className="text-footnote text-label-2 p-3 text-center">
-        <span>Illustration indicative</span> · Ne constitue pas un plan architectural validé.
+    <div ref={host} className="min-w-0" data-testid="apercu-maison" data-model={plan.name}>
+      <div className="bg-surface-2 relative h-64 overflow-hidden rounded-3xl sm:h-96">{scene}</div>
+      <p className="text-footnote text-label-2 mt-3 text-center">
+        <span>Illustration indicative</span>, pas un plan validé.
       </p>
     </div>
   )

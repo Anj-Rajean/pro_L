@@ -12,6 +12,7 @@ import {
 import { useState } from 'react'
 
 import { MatchingConversation } from './MatchingConversation'
+import { Select } from '@/components/ui/Select'
 import { Avatar } from '@/components/ui/Avatar'
 import { Input } from '@/components/ui/Input'
 import { Button } from '@/components/ui/Button'
@@ -54,10 +55,10 @@ export function ModeCards({
               disabled={disabled}
               aria-pressed={selected}
               onClick={() => onChange(mode.value)}
-              className={`focus-visible:outline-accent relative flex items-start gap-3 rounded-2xl border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 @2xl:flex-col ${selected ? 'border-accent bg-accent-soft' : 'border-separator hover:bg-fill'}`}
+              className={`focus-visible:outline-accent relative flex items-start gap-3 rounded-2xl border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 @2xl:flex-col ${selected ? 'border-label bg-surface' : 'border-control bg-surface hover:border-label'}`}
             >
               <span
-                className={`grid size-9 shrink-0 place-items-center rounded-xl ${selected ? 'bg-accent text-on-accent' : 'bg-fill text-label-2'}`}
+                className={`grid size-9 shrink-0 place-items-center rounded-xl ${selected ? 'bg-label text-background' : 'bg-fill text-label-2'}`}
               >
                 <Icon className="size-5" aria-hidden="true" />
               </span>
@@ -67,7 +68,7 @@ export function ModeCards({
               </span>
               <span
                 aria-hidden="true"
-                className={`absolute top-4 right-4 grid size-5 place-items-center rounded-full border ${selected ? 'bg-accent border-accent text-on-accent' : 'border-label-3'}`}
+                className={`absolute top-4 right-4 grid size-5 place-items-center rounded-full border ${selected ? 'bg-label border-label text-background' : 'border-label-3'}`}
               >
                 {selected && <Check className="size-3.5" strokeWidth={3} />}
               </span>
@@ -252,7 +253,7 @@ export function MatchingSection({
                 </h3>
                 {publicationStatus && (
                   <span
-                    className={`text-footnote rounded-full px-3 py-1 font-medium ${publicationStatus === 'published' ? 'bg-success-soft text-success' : 'bg-fill text-label-2'}`}
+                    className={`text-footnote rounded-lg px-3 py-1 font-medium ${publicationStatus === 'published' ? 'bg-success-soft text-success' : 'bg-fill text-label-2'}`}
                   >
                     {publicationLabels[publicationStatus] ?? 'Publication à vérifier'}
                   </span>
@@ -416,21 +417,13 @@ export function AdminRecommendation({ requestId }: { requestId: string }) {
       {engineers.error || recommend.error ? (
         <Alert>{errorMessage(engineers.error ?? recommend.error)}</Alert>
       ) : null}
-      <label>
-        Ingénieur
-        <select
-          aria-label="Ingénieur"
-          value={engineerId}
-          onChange={(event) => setEngineerId(event.target.value)}
-        >
-          <option value="">Choisir un professionnel</option>
-          {engineers.data?.map((row) => (
-            <option key={row.id} value={row.id}>
-              {row.name}
-            </option>
-          ))}
-        </select>
-      </label>
+      <Select
+        label="Ingénieur"
+        placeholder="Choisir un professionnel"
+        value={engineerId}
+        onChange={(event) => setEngineerId(event.target.value)}
+        options={(engineers.data ?? []).map((row) => ({ value: row.id, label: row.name }))}
+      />
       <Button disabled={!engineerId || recommend.isPending} onClick={() => recommend.mutate()}>
         Proposer au client
       </Button>

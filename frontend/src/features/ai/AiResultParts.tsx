@@ -1,9 +1,17 @@
+import { Checkbox } from '@/components/ui/Checkbox'
 import { MetricCard, MetricGrid } from '@/components/ui/MetricCard'
 import { Alert } from '@/components/ui/States'
 
 import { formatAr, formatNumber } from '../business/labels'
 import { aiDurationDetail } from './aiDetails'
-import type { AiMaterial, AiMaterialCosts, AiProjectResult, AiPurchaseOrder, AiRelational } from './types'
+import type {
+  AiMaterial,
+  AiMaterialCosts,
+  AiProjectResult,
+  AiPurchaseOrder,
+  AiRelational,
+  AiTaskCost,
+} from './types'
 
 /** Avertissements et rappel : l'estimation est indicative. */
 export function AiNotices({ warnings, notice }: { warnings: string[]; notice: string }) {
@@ -44,6 +52,50 @@ export function AiMaterialsTable({ materials, caption }: { materials: AiMaterial
         ))}
       </tbody>
     </table>
+  )
+}
+
+/** Coût indicatif d'une tâche ; les matériaux sans prix connu sont nommés. */
+export function AiTaskCostTable({ cost }: { cost: AiTaskCost }) {
+  const rows: [string, number][] = [
+    ['Main-d’œuvre', cost.labour_mga],
+    ...cost.lines.map((l): [string, number] => [
+      `${l.label} · ${formatNumber(l.quantity)} ${l.unit}`,
+      l.cost_mga,
+    ]),
+  ]
+  return (
+    <div>
+      <table className="text-body w-full">
+        <caption className="text-headline mb-2 text-left font-semibold">Coût indicatif</caption>
+        <thead className="sr-only">
+          <tr>
+            <th scope="col">Poste</th>
+            <th scope="col">Montant</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(([label, amount]) => (
+            <tr key={label} className="border-separator border-b">
+              <th scope="row" className="py-2 text-left font-normal">
+                {label}
+              </th>
+              <td className="py-2 text-right tabular-nums">{formatAr(amount)}</td>
+            </tr>
+          ))}
+          <tr>
+            <th scope="row" className="py-2 text-left font-semibold">
+              {cost.unpriced.length ? 'Total partiel' : 'Total'}
+            </th>
+            <td className="py-2 text-right font-semibold tabular-nums">{formatAr(cost.total_mga)}</td>
+          </tr>
+        </tbody>
+      </table>
+      {cost.unpriced.length ? (
+        <p className="text-footnote mt-1">Sans prix, donc non compté : {cost.unpriced.join(', ')}.</p>
+      ) : null}
+      <p className="text-footnote text-label-2 mt-1">{cost.basis}</p>
+    </div>
   )
 }
 
@@ -161,7 +213,7 @@ export function AiCostItemsTable({ relational }: { relational: AiRelational }) {
         </tbody>
       </table>
       <p className="text-footnote text-label-2 mt-1">
-        Calculés par un second modèle (relationnel) : son total peut différer du coût estimé plus haut.
+        Ce détail vient d’un second calcul. Son total peut différer du coût affiché plus haut.
       </p>
     </div>
   )
@@ -265,11 +317,7 @@ export function AiStageMaterialsTable({ relational }: { relational: AiRelational
 
 /** Résultat des modèles : coût, durées, ouvriers, quantités, bon de commande, coût des matériaux, saisie traduite. */
 function ResultPanel({ children }: { children: ReactNode }) {
-  return (
-    <section className="border-separator bg-surface min-w-0 overflow-x-auto rounded-2xl border p-5 shadow-sm sm:p-6">
-      {children}
-    </section>
-  )
+  return <section className="border-label min-w-0 overflow-x-auto border-t pt-5">{children}</section>
 }
 
 export function AiEstimateView({ result }: { result: AiProjectResult }) {
@@ -294,6 +342,10 @@ export function AiEstimateView({ result }: { result: AiProjectResult }) {
           />
         ) : null}
       </MetricGrid>
+      <p className="text-footnote text-label-2 px-1">
+        Estimés : coût, durées et quantités. Calculés à partir de ces estimations :{' '}
+        {result.labour ? 'effectif et bon de commande' : 'bon de commande'}.
+      </p>
       {result.labour ? <p className="text-footnote text-label-2 px-1">{result.labour.basis}</p> : null}
       <div className="grid items-start gap-5 lg:grid-cols-2">
         <ResultPanel>
@@ -325,7 +377,7 @@ export function AiEstimateView({ result }: { result: AiProjectResult }) {
       ) : null}
       {result.adaptations.length > 0 ? (
         <ResultPanel>
-          <h3 className="text-headline font-semibold">Comment votre saisie a été traduite</h3>
+          <h3 className="text-headline font-semibold">Comment vos réponses ont été lues</h3>
           <ul className="text-body mt-1 list-disc pl-5">
             {result.adaptations.map((a) => (
               <li key={a}>{a}</li>
@@ -349,15 +401,11 @@ export function CompareV03({
   onChange: (checked: boolean) => void
 }) {
   return (
-    <label className="text-body flex min-h-11 cursor-pointer items-center gap-3">
-      <input
-        type="checkbox"
-        className="size-5 shrink-0"
-        checked={checked}
-        onChange={(e) => onChange(e.target.checked)}
-      />
-      Comparer avec V03 (expérimental)
-    </label>
+    <Checkbox
+      label="Comparer avec V03 (expérimental)"
+      checked={checked}
+      onChange={(e) => onChange(e.target.checked)}
+    />
   )
 }
 
@@ -365,7 +413,7 @@ export function V03Comparison({ result }: { result: AiProjectResult }) {
   const comparison = result.v03
   if (!comparison) return null
   return (
-    <section className="bg-accent-soft mb-5 flex flex-col gap-3 rounded-xl p-4">
+    <section className="border-label mb-5 flex flex-col gap-3 border-t pt-5">
       <h3 className="text-headline font-semibold">Comparaison expérimentale V03</h3>
       <p>
         Référence : {formatAr(result.cost_mga)} · {formatNumber(result.duration_months)} mois

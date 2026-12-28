@@ -38,25 +38,13 @@ test('découverte : toutes les sections, puis la simulation avec les valeurs sai
   expect(errors).toEqual([])
 })
 
-test('parcours : huit étapes, au clic puis au défilement', async ({ page }) => {
+test('parcours : huit étapes lisibles sans clic ni défilement forcé', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 })
-  await page.goto('/')
-  const journey = region(page, /De votre première idée/)
-  for (let i = 1; i <= 8; i++) {
-    const button = journey.getByRole('button', { name: `Étape 0${i} :` })
-    await button.click()
-    await expect(button).toHaveAttribute('aria-current', 'step')
-    await expect(journey.getByRole('listitem').nth(i - 1)).toBeInViewport()
-  }
-  // Retour en arrière à la molette : l'étape suit le défilement, sans le bloquer.
-  await page.mouse.move(300, 450)
-  const fourth = journey.getByRole('heading', { name: 'Comprenez votre budget.' })
-  await expect(async () => {
-    await page.mouse.wheel(0, -120)
-    await page.waitForTimeout(250) // défilement fluide : attendre la fin du cran avant de mesurer
-    expect((await fourth.boundingBox())?.y).toBeGreaterThan(300)
-  }).toPass({ intervals: [400] })
-  await expect(journey.getByRole('button', { name: 'Étape 04 :' })).toHaveAttribute('aria-current', 'step')
+  await page.goto('/#parcours')
+  const steps = region(page, /Comment ça se passe/).getByRole('listitem')
+  await expect(steps).toHaveCount(8)
+  await expect(steps.first()).toBeInViewport()
+  await expect(steps.last()).toBeInViewport()
 })
 
 test('planning et démonstration : vues, tâche, filtres et réinitialisation', async ({ page }) => {
@@ -65,7 +53,7 @@ test('planning et démonstration : vues, tâche, filtres et réinitialisation', 
     if (r.method() !== 'GET' && !r.url().endsWith('/auth/refresh')) writes.push(r.url())
   })
   await page.goto('/#fonctionnalites')
-  const demo = region(page, /IOLTY en action/)
+  const demo = region(page, /Le planning, comme/)
   for (const view of ['Tableau', 'Calendrier', 'Kanban', 'CPM', 'Gantt']) {
     await demo.getByRole('tab', { name: view }).click()
     await expect(demo.getByRole('tab', { name: view })).toHaveAttribute('aria-selected', 'true')
@@ -101,8 +89,9 @@ test('clavier et réduction des animations', async ({ page }) => {
   await page.keyboard.press('Tab')
   await expect(page.getByRole('link', { name: 'Aller au contenu' })).toBeFocused()
   // La maison est terminée d'emblée et aucun contenu n'attend une animation.
-  await expect(page.locator('#accueil [data-model]').first()).toHaveAttribute('data-model', 'Imerina')
-  await page.getByRole('button', { name: 'Maison suivante' }).click()
+  await expect(page.locator('#modeles [data-model]').first()).toHaveAttribute('data-model', 'Imerina')
+  await page.getByRole('radio', { name: 'Maison traditionnelle malgache' }).focus()
+  await page.keyboard.press('ArrowRight')
   await expect(page.getByRole('link', { name: 'Adapter cette maison' })).toHaveAttribute(
     'href',
     '/simulation?modele=Sava',
@@ -110,10 +99,10 @@ test('clavier et réduction des animations', async ({ page }) => {
   expect(
     await page.evaluate<number>('document.getAnimations().filter((a) => a.playState === "paused").length'),
   ).toBe(0)
-  const tab = region(page, /Une plateforme/).getByRole('tab', { name: 'Client' })
+  const tab = region(page, /Suivre le chantier/).getByRole('tab', { name: '60 %' })
   await tab.focus()
   await page.keyboard.press('ArrowRight')
-  await expect(region(page, /Une plateforme/).getByRole('tabpanel')).toContainText('sur invitation')
+  await expect(region(page, /Suivre le chantier/).getByRole('tabpanel')).toContainText('Maison terminée')
 })
 
 test('maison compacte, niveaux et surface totale du simulateur IA', async ({ page }) => {

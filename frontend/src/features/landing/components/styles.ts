@@ -6,13 +6,13 @@ import { cn } from '@/lib/cn'
 export const order = (i: number) => ({ '--i': i }) as CSSProperties
 
 const cta =
-  'group text-body inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-6 font-semibold transition-[background-color,border-color,scale] duration-[180ms] active:scale-[0.98]'
+  'group text-sm inline-flex min-h-12 items-center justify-center gap-2 rounded-lg px-6 font-semibold transition-colors duration-[180ms]'
 export const ctaClass = {
-  primary: cn(cta, 'bg-accent text-on-accent hover:bg-accent-hover'),
-  secondary: cn(cta, 'border-separator-strong bg-surface text-label hover:border-label-3 border'),
-  onGreen: cn(cta, 'bg-white text-[#075f55] hover:bg-[#e6f2f0]'),
-  outlineOnGreen: cn(cta, 'border border-white/60 text-white hover:bg-white/10'),
+  primary: cn(cta, 'bg-emphasis text-on-emphasis hover:bg-emphasis-hover'),
+  secondary: cn(cta, 'bg-secondary text-label hover:bg-secondary-hover'),
+  onNight: cn(cta, 'text-night bg-white hover:bg-white/85'),
+  outlineOnNight: cn(cta, 'border border-white/60 text-white hover:bg-white/10'),
 }
 
 /** Surface des aperçus de l'application. */
-export const panelClass = 'border-separator bg-surface rounded-card border shadow-card'
+export const panelClass = 'border-separator bg-surface rounded-card border'

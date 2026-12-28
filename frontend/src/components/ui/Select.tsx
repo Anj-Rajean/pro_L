@@ -5,6 +5,24 @@ import { cn } from '@/lib/cn'
 
 import { Field, controlClass } from './Field'
 
+/** Liste native et son chevron, identiques partout. `className` règle la largeur. */
+export const SelectControl = forwardRef<
+  HTMLSelectElement,
+  SelectHTMLAttributes<HTMLSelectElement> & { children: ReactNode }
+>(function SelectControl({ className, children, ...rest }, ref) {
+  return (
+    <div className={cn('relative', className)}>
+      <select ref={ref} className={cn(controlClass, 'appearance-none truncate pr-9')} {...rest}>
+        {children}
+      </select>
+      <ChevronDown
+        className="text-label-3 pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2"
+        aria-hidden="true"
+      />
+    </div>
+  )
+})
+
 export interface SelectOption {
   value: string
   label: string
@@ -37,26 +55,14 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
       below={below}
     >
       {(field) => (
-        <div className="relative">
-          <select
-            ref={ref}
-            className={cn(controlClass, 'appearance-none pr-10')}
-            required={required}
-            {...field}
-            {...rest}
-          >
-            {placeholder !== undefined ? <option value="">{placeholder}</option> : null}
-            {options.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-          <ChevronDown
-            className="text-label-3 pointer-events-none absolute top-1/2 right-3.5 size-4 -translate-y-1/2"
-            aria-hidden="true"
-          />
-        </div>
+        <SelectControl ref={ref} required={required} {...field} {...rest}>
+          {placeholder !== undefined ? <option value="">{placeholder}</option> : null}
+          {options.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </SelectControl>
       )}
     </Field>
   )

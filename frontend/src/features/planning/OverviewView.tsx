@@ -73,7 +73,7 @@ function Comparison({
       <div aria-hidden="true" className="bg-fill relative h-2.5 rounded-full">
         <div className="bg-accent h-full rounded-full" style={{ width: `${real}%` }} />
         <div
-          className="bg-label absolute -top-1 h-4.5 w-0.5 rounded-full"
+          className="bg-label ring-surface absolute -top-0.5 h-3.5 w-0.5 rounded-full ring-1"
           style={{ left: `calc(${expected}% - 1px)` }}
         />
       </div>
@@ -107,7 +107,7 @@ export function OverviewView({ project, rows, today, onOpen }: ViewProps) {
       <SettingsSection
         padded
         title="Prévu et réalisé"
-        description="Le trait indique le temps écoulé au début du jour sur le calendrier actuel. L’onglet Suivi compare le réalisé à la fin de journée du planning de référence."
+        description="Le trait montre où nous devrions en être ce matin, d’après le planning actuel. L’onglet Suivi compare au planning de référence."
         className="lg:col-span-2"
       >
         <ul className="flex flex-col gap-4">
@@ -132,14 +132,14 @@ export function OverviewView({ project, rows, today, onOpen }: ViewProps) {
       <SettingsSection title="En cours et à venir sous 14 jours">
         <TaskList rows={soon} empty="Rien de prévu sous 14 jours." onOpen={onOpen} />
       </SettingsSection>
-      <SettingsSection title="Jalons" description="Tâches de durée nulle : points de contrôle du chantier.">
+      <SettingsSection title="Jalons" description="Les moments à ne pas manquer.">
         <TaskList rows={milestones} empty="Aucun jalon." onOpen={onOpen} />
       </SettingsSection>
       {compared.length ? (
         <SettingsSection
           padded
           title="Écarts sur les dates de fin"
-          description="En jours calendaires. Fin réelle, ou aujourd’hui si l’échéance est dépassée."
+          description="En jours calendaires, jusqu’à la fin réelle ou jusqu’à aujourd’hui."
           className="lg:col-span-2"
         >
           <div className="overflow-x-auto">

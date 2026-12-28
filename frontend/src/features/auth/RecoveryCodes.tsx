@@ -1,7 +1,8 @@
-import { Copy, Download, Printer } from 'lucide-react'
+import { Check, Copy, Download, Printer } from 'lucide-react'
 import { useState } from 'react'
 
 import { Button } from '@/components/ui/Button'
+import { SwapIcon } from '@/components/ui/SwapIcon'
 import { useToast } from '@/components/ui/Toast'
 
 /** Affichage unique des codes de récupération, avec copie, téléchargement et impression. */
@@ -46,7 +47,7 @@ export function RecoveryCodesPanel({ codes }: { codes: string[] }) {
           variant="secondary"
           size="sm"
           onClick={() => void copy()}
-          icon={<Copy className="size-4" aria-hidden="true" />}
+          icon={<SwapIcon on={copied} from={<Copy className="size-4" />} to={<Check className="size-4" />} />}
         >
           {copied ? 'Copiés' : 'Copier'}
         </Button>

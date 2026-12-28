@@ -1,4 +1,4 @@
-import { ArrowRight, Calculator, ClipboardList, FileText, HardHat, ShieldCheck } from 'lucide-react'
+import { ShieldCheck } from 'lucide-react'
 import { Link } from 'react-router'
 
 import { PageHeader } from '@/components/ui/Settings'
@@ -6,53 +6,14 @@ import { useAuth } from '@/lib/auth'
 import { useProfile } from '@/features/account/queries'
 
 import { ClientDashboard } from './ClientDashboard'
+import { EngineerDashboard } from './EngineerDashboard'
 
-interface Tile {
-  icon: typeof Calculator
-  title: string
-  text: string
-  to: string
-  permission: string
-}
-
-const ENGINEER_TILES: Tile[] = [
-  {
-    icon: ClipboardList,
-    title: 'Demandes attribuées',
-    text: 'Études techniques à réaliser.',
-    to: '/demandes',
-    permission: 'demands.read_assigned',
-  },
-  {
-    icon: FileText,
-    title: 'Devis',
-    text: 'Devis en préparation et envoyés.',
-    to: '/devis',
-    permission: 'quotes.manage_assigned',
-  },
-  {
-    icon: HardHat,
-    title: 'Projets',
-    text: 'Planning, étapes et tâches des chantiers.',
-    to: '/projets',
-    permission: 'projects.read_assigned',
-  },
-  {
-    icon: Calculator,
-    title: 'Simulation',
-    text: 'Estimation rapide pour un client.',
-    to: '/simulation',
-    permission: 'simulations.run',
-  },
-]
-
-/** Espace d'accueil : tableau de bord du client, accès aux modules pour l'ingénieur. */
+/** Espace d'accueil : ce qui attend la personne, puis où en sont ses projets. */
 export function SpacePage() {
-  const { user, can } = useAuth()
+  const { user } = useAuth()
   const profile = useProfile()
   if (!user) return null
   const client = user.role_kind === 'CLIENT'
-  const tiles = ENGINEER_TILES.filter((t) => can(t.permission))
   const notice = !user.mfa_enabled ? (
     <Link
       to="/compte/securite"
@@ -62,49 +23,35 @@ export function SpacePage() {
       Protégez votre compte avec la double authentification.
     </Link>
   ) : null
+  const verification = profile.data?.engineer_profile?.verification_status
   return (
-    <div className="atelier-dashboard flex flex-col gap-8">
-      {client ? null : (
-        <>
-          <PageHeader title={`Bonjour, ${user.first_name}`} />
-          {notice}
-        </>
-      )}
+    <div className="atelier-dashboard mx-auto flex w-full max-w-4xl min-w-0 flex-col gap-12 pb-10">
+      {client ? null : <PageHeader title={`Bonjour, ${user.first_name}`} />}
       {client ? (
         <ClientDashboard firstName={user.first_name} notice={notice} />
-      ) : profile.data?.engineer_profile?.verification_status !== 'verified' ? (
-        <div className="rounded-card border-separator border p-6">
-          <h2 className="text-headline font-semibold">Vérification professionnelle en cours</h2>
-          <p className="mt-2">
-            Votre compte est actif. Les missions, études, devis et projets seront disponibles après validation
-            de votre profil.
+      ) : verification !== 'verified' ? (
+        <div>
+          <h2 className="text-title3 font-semibold tracking-tight">
+            {verification === 'rejected'
+              ? 'Votre dossier a été refusé'
+              : verification === 'suspended'
+                ? 'Votre vérification est suspendue'
+                : 'Nous vérifions votre profil'}
+          </h2>
+          {verification === 'rejected' ? (
+            <p className="mt-2">{profile.data?.engineer_profile?.verification_reason}</p>
+          ) : null}
+          <p className="text-label-2 mt-2">
+            Les missions, devis et projets s’ouvriront dès que votre profil sera validé.
           </p>
-          {profile.data?.engineer_profile?.verification_status === 'rejected' ? (
-            <p className="mt-2">Dossier refusé : {profile.data.engineer_profile.verification_reason}</p>
-          ) : null}
-          {profile.data?.engineer_profile?.verification_status === 'suspended' ? (
-            <p className="mt-2">Votre vérification professionnelle est suspendue.</p>
-          ) : null}
           <Link className="text-accent mt-4 inline-block font-semibold" to="/compte/profil-professionnel">
-            Consulter mon profil professionnel
+            Voir mon profil professionnel
           </Link>
         </div>
       ) : (
-        <ul className="office-index">
-          {tiles.map(({ icon: Icon, title, text, to }) => (
-            <li key={title}>
-              <Link to={to} className="office-link group">
-                <div className="flex items-center justify-between">
-                  <Icon className="text-accent size-6" aria-hidden="true" />
-                  <ArrowRight className="text-label-3 group-hover:text-accent size-5" aria-hidden="true" />
-                </div>
-                <h2 className="text-headline font-semibold">{title}</h2>
-                <p className="text-label-2 text-sm">{text}</p>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <EngineerDashboard />
       )}
+      {client ? null : notice}
     </div>
   )
 }

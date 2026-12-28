@@ -50,7 +50,7 @@ export function RoomCountField({
             {...props}
             name={name}
             ref={inputRef}
-            className={controlClass + ' font-semibold tabular-nums'}
+            className={controlClass + ' tabular-nums'}
             type="number"
             inputMode="numeric"
             min={min}
@@ -62,10 +62,7 @@ export function RoomCountField({
         )}
       </Field>
       {uniform && parsed > 0 && !error && !unavailable && (
-        <p
-          className="bg-accent-soft text-accent text-footnote mt-3 rounded-xl px-3 py-2 font-semibold tabular-nums"
-          aria-live="polite"
-        >
+        <p className="text-label-2 text-footnote mt-2 tabular-nums" aria-live="polite">
           {roomCalculation(Number(total), levels, unit)}
         </p>
       )}
@@ -77,7 +74,7 @@ export function RoomCountField({
         <>
           <input
             aria-label={'Ajuster ' + label.toLowerCase()}
-            className="mt-3 w-full cursor-pointer accent-[var(--c-accent)]"
+            className="mt-3 w-full cursor-pointer"
             type="range"
             min={min}
             max={max}

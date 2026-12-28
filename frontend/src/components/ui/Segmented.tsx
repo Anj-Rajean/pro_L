@@ -15,7 +15,11 @@ export function Segmented<T extends string>({
   onChange: (value: T) => void
 }) {
   return (
-    <div role="group" aria-label={label} className="bg-fill flex rounded-full p-1">
+    <div
+      role="group"
+      aria-label={label}
+      className="border-separator bg-surface flex h-10 rounded-lg border p-0.5 max-md:h-11"
+    >
       {options.map((option) => (
         <button
           key={option.value}
@@ -23,8 +27,8 @@ export function Segmented<T extends string>({
           aria-pressed={option.value === value}
           onClick={() => onChange(option.value)}
           className={cn(
-            'text-footnote flex min-h-8 items-center gap-1.5 rounded-full px-3.5 font-semibold max-md:min-h-10',
-            option.value === value ? 'bg-surface text-label shadow-sm' : 'text-label-2 hover:text-label',
+            'text-footnote flex items-center gap-1.5 rounded-md px-3 font-semibold transition-colors',
+            option.value === value ? 'bg-fill text-label' : 'text-label-2 hover:text-label',
           )}
         >
           {option.icon}

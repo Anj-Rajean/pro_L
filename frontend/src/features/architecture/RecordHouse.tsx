@@ -76,9 +76,7 @@ export function RecordHouse({
   }
   return (
     <div className={cn('min-w-0', className)}>
-      <p className="text-label-2 text-footnote mb-2">
-        {record.house_model ? plan.style : 'Aperçu selon les caractéristiques'}
-      </p>
+      {record.house_model ? <p className="text-body mb-3 font-semibold">{plan.style}</p> : null}
       <HousePreview plan={plan} values={values} existing landArea={record.land_area ?? 0} />
     </div>
   )

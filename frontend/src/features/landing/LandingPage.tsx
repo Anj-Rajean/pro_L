@@ -8,10 +8,8 @@ import { PublicHeader } from '@/components/layout/PublicHeader'
 import { AISection } from './components/AISection'
 import { ConstructionJourney } from './components/ConstructionJourney'
 import { FAQSection } from './components/FAQSection'
-import { FinalCTA } from './components/FinalCTA'
 import { HeroSection } from './components/HeroSection'
 import { InteractiveDemo } from './components/InteractiveDemo'
-import { ProductOverview } from './components/ProductOverview'
 import { SimulationPreview } from './components/SimulationPreview'
 import { TrackingSection } from './components/TrackingSection'
 import { UserSpacesSection } from './components/UserSpacesSection'
@@ -19,8 +17,27 @@ import { useActiveSection } from './hooks/useActiveSection'
 
 const SITE_URL = import.meta.env.VITE_SITE_URL as string | undefined
 
+/** Le code de l'application arrive dès que l'on vise un lien, avant le clic. */
+function usePreload() {
+  useEffect(() => {
+    const events = ['pointerover', 'focusin', 'touchstart'] as const
+    const stop = () => {
+      for (const name of events) document.removeEventListener(name, load)
+    }
+    function load(event: Event) {
+      if (!(event.target instanceof Element) || !event.target.closest('a[href^="/"]:not([href*="#"])')) return
+      stop()
+      // Un échec réseau ici est sans effet : la page se charge normalement au clic.
+      import('@/routes/pages').catch(() => undefined)
+    }
+    for (const name of events) document.addEventListener(name, load, { passive: true })
+    return stop
+  }, [])
+}
+
 /** Page d'accueil publique. */
 export function LandingPage() {
+  usePreload()
   const section = useActiveSection()
   const { hash, key } = useLocation()
 
@@ -42,17 +59,15 @@ export function LandingPage() {
       <main className="atelier-landing" id="contenu">
         <HeroSection />
         <Catalogue />
-        <ProductOverview />
-        <ConstructionJourney />
         <SimulationPreview />
-        <AISection />
+        <ConstructionJourney />
         <InteractiveDemo />
         <TrackingSection />
+        <AISection />
         <UserSpacesSection />
         <FAQSection />
-        <FinalCTA />
       </main>
-      <Footer note="Photo : TUBS, Wikimedia Commons, domaine public" />
+      <Footer />
     </div>
   )
 }

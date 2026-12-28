@@ -235,6 +235,7 @@ export function InvitationsPage() {
         description="Ingénieurs et administrateurs rejoignent IOLTY sur invitation."
         actions={
           <Button
+            variant="emphasis"
             icon={<MailPlus className="size-4.5" aria-hidden="true" />}
             onClick={() => setParam('nouvelle', '1')}
           >

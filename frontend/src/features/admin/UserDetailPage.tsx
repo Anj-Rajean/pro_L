@@ -219,7 +219,7 @@ export function UserDetailPage() {
       <header className="flex flex-col gap-4 sm:flex-row sm:items-center">
         <Avatar firstName={u.first_name} lastName={u.last_name} src={u.avatar_url} size="lg" />
         <div className="min-w-0 flex-1">
-          <h1 className="text-title3 sm:text-title2 font-bold">
+          <h1 className="text-title3 sm:text-title2 lg:text-title1 font-bold">
             {u.first_name} {u.last_name}
           </h1>
           <p className="text-body text-label-2">{u.email}</p>

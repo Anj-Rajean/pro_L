@@ -141,16 +141,19 @@ describe('Routeur de l’application', () => {
     expect(
       await screen.findByRole('heading', {
         level: 1,
-        name: 'Construisez votre maison. Maîtrisez chaque étape.',
+        name: 'Combien coûtera votre maison ?',
       }),
     ).toBeInTheDocument()
     const main = within(screen.getByRole('main'))
     const header = within(screen.getByRole('banner'))
-    for (const link of main.getAllByRole('link', { name: 'Simuler mon projet' }))
-      expect(link).toHaveAttribute('href', '/simulation')
+    expect(main.getByRole('link', { name: 'Adapter cette maison' })).toHaveAttribute(
+      'href',
+      expect.stringMatching(/^\/simulation\?modele=/),
+    )
+    expect(main.getByRole('button', { name: 'Simuler mon projet' })).toBeInTheDocument()
     expect(header.getByRole('link', { name: 'Connexion' })).toHaveAttribute('href', '/connexion')
     expect(header.getByRole('link', { name: 'Commencer' })).toHaveAttribute('href', '/inscription')
-    expect(main.getByRole('link', { name: 'Créer un compte' })).toHaveAttribute('href', '/inscription')
+    expect(main.getByRole('link', { name: 'Créer mon compte' })).toHaveAttribute('href', '/inscription')
     expect(header.getByRole('link', { name: 'Fonctionnalités' })).toHaveAttribute('href', '/#fonctionnalites')
   })
 
@@ -404,12 +407,12 @@ describe('Modules métier : accès et navigation', () => {
       ),
     )
     renderRoutes(routes, '/espace')
-    expect(await screen.findByRole('link', { name: /Projets en cours/ })).toHaveAttribute(
+    expect(await screen.findByRole('link', { name: 'Voir la simulation' })).toHaveAttribute(
       'href',
-      '/projets?statut=en_cours',
+      expect.stringMatching(/^\/simulations\/.+/),
     )
     expect(screen.getByRole('link', { name: 'Nouvelle simulation' })).toHaveAttribute('href', '/simulation')
-    expect(screen.queryByRole('link', { name: /Devis à examiner/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Examiner le devis' })).not.toBeInTheDocument()
     expect(asked.sort()).toEqual(['projects', 'simulations'])
   })
 })

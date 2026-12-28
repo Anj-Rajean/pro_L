@@ -143,7 +143,7 @@ export function PermissionsPage() {
                     <label className="rounded-control hover:bg-fill/60 flex cursor-pointer items-start gap-3 px-2 py-2">
                       <input
                         type="checkbox"
-                        className="mt-0.5 size-5 shrink-0 accent-[var(--c-accent)]"
+                        className="mt-0.5"
                         checked={draft.has(p.code)}
                         disabled={!editable || locked}
                         onChange={() => toggle(p.code)}

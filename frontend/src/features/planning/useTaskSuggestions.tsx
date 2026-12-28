@@ -4,10 +4,12 @@ import { useState } from 'react'
 
 import { api, ApiError } from '@/lib/api'
 import { errorMessage } from '@/lib/forms'
-import type { AiTaskResult } from '../ai/types'
-import type { TaskSuggestionBase } from './estimateInputs'
+import type { AiMeasure, AiQuantityResult, AiTaskResult } from '../ai/types'
+import type { QuantitySource, TaskSuggestionBase } from './estimateInputs'
+import { SuggestionInputs } from './SuggestionInputs'
 import {
   prepareTaskSuggestion,
+  resolveQuantity,
   resolveTaskSuggestion,
   type SuggestionField,
   type TaskAiParameters,
@@ -28,6 +30,11 @@ type Options = {
   workerCount: number | null
   available: boolean
   base: TaskSuggestionBase | undefined
+  /** Ce que ML07 utilise pour cette tâche ; null s’il ne la couvre pas. */
+  quantity: QuantitySource | null
+  /** Mesures du plan utiles à cette tâche, préremplies avec ce que le projet connaît. */
+  measures: (AiMeasure & { initial: number | null })[]
+  setDailyOutput: (value: number | null) => void
   reason: string | undefined
   duration: number | null
   start: string
@@ -37,16 +44,42 @@ type Options = {
   accept: (field: SuggestionField, value: number | string) => void
 }
 
-async function suggest(field: SuggestionField, options: Options, signal: AbortSignal) {
+type Measurements = Record<string, number>
+
+/** Au-delà de cet écart habituel (%), le plan passe avant l’estimation. */
+const MAX_GAP = 20
+
+type Quantity = { method: 'plan'; measurements: Measurements } | { method: 'estimate'; inputs: Measurements }
+
+async function suggest(field: SuggestionField, options: Options, quantity: Quantity, signal: AbortSignal) {
   const { base, duration, start, projectId, measuredQuantity } = options
   if (!base) throw new Error('Suggestion indisponible.')
+  if (field === 'target_quantity' && base.unitMatches && (quantity.method === 'plan' || options.quantity))
+    return resolveQuantity(
+      await api<AiQuantityResult>('/ai/quantity', {
+        method: 'POST',
+        signal,
+        body: {
+          task_type: base.taskType,
+          stage_code: base.stageCode,
+          ...(quantity.method === 'plan'
+            ? { measurements: quantity.measurements }
+            : {
+                surface_m2: options.quantity?.surface,
+                num_floors: options.quantity?.levels,
+                inputs: quantity.inputs,
+              }),
+        },
+      }),
+      measuredQuantity,
+    )
   if (
     field !== 'planned_workers' &&
     field !== 'unit' &&
     options.workerCount != null &&
     options.workerCount !== base.workers
   )
-    return { reason: 'Le modèle accepte un effectif de 1 à 200 personnes.' }
+    return { reason: 'De 1 à 200 ouvriers.' }
   const prepared = prepareTaskSuggestion({ base, field, duration, start })
   if ('reason' in prepared) return prepared
   if ('immediate' in prepared) return prepared.immediate
@@ -58,7 +91,9 @@ async function suggest(field: SuggestionField, options: Options, signal: AbortSi
     result = await predict(context.parameters)
   } catch (error) {
     // ML05 estime les heures indépendamment de l’équipe. L’API borne la durée à 0,1–1 000 jours.
+    // Avec un rendement saisi, l’équipe ne change pas la durée : inutile de réessayer.
     if (
+      base.dailyOutput != null ||
       !(error instanceof ApiError && error.code === 'invalid_duration') ||
       (field !== 'planned_workers' && field !== 'target_quantity')
     )
@@ -79,14 +114,41 @@ async function suggest(field: SuggestionField, options: Options, signal: AbortSi
 
 export function useTaskSuggestions(options: Options) {
   const { available, base, reason, accept } = options
-  const key = JSON.stringify(options)
+  const inputs = JSON.stringify(options)
+  // Changer le rendement recalcule la proposition sans la refermer.
+  const key = JSON.stringify({ ...options, base: base && { ...base, dailyOutput: null } })
+  const [entered, setEntered] = useState<{
+    key: string
+    method?: Quantity['method']
+    plan?: Measurements
+    inputs?: Measurements
+  }>({ key })
+  const saved = entered.key === key ? entered : { key }
+  const source = options.quantity
+  const planFirst = !!source && options.measures.length > 0 && (source.gap == null || source.gap > MAX_GAP)
+  const method = saved.method ?? (planFirst ? 'plan' : 'estimate')
+  const unknown = source?.inputs.filter((input) => input.initial == null) ?? []
+  const known = Object.fromEntries(
+    (source?.inputs ?? []).flatMap((input) => (input.initial == null ? [] : [[input.name, input.initial]])),
+  )
+  const quantity: Quantity | null =
+    method === 'plan'
+      ? saved.plan
+        ? { method, measurements: saved.plan }
+        : null
+      : unknown.length && !saved.inputs
+        ? null
+        : { method, inputs: { ...known, ...saved.inputs } }
   const [selection, select] = useState<{ key: string; field: SuggestionField } | null>(null)
   if (selection && selection.key !== key) select(null)
   const active = selection?.key === key ? selection.field : null
+  // Une quantité attend d’abord les données que le projet ne contient pas.
+  const waiting = active === 'target_quantity' && !!base?.unitMatches && !quantity
   const query = useQuery({
-    queryKey: ['task-suggestion', key, active],
-    enabled: !!active,
-    queryFn: ({ signal }) => active && suggest(active, options, signal),
+    queryKey: ['task-suggestion', inputs, active, quantity],
+    enabled: !!active && !waiting,
+    queryFn: ({ signal }) =>
+      active && suggest(active, options, quantity ?? { method: 'estimate', inputs: {} }, signal),
     retry: false,
     gcTime: 0,
   })
@@ -95,6 +157,8 @@ export function useTaskSuggestions(options: Options) {
     if (!available) return {}
     const lockedUnit = field === 'unit' && options.measuredQuantity != null
     const open = active === field
+    const calculated =
+      base?.dailyOutput != null || (field === 'target_quantity' && quantity?.method === 'plan')
     return {
       action: (
         <button
@@ -106,42 +170,98 @@ export function useTaskSuggestions(options: Options) {
             lockedUnit ? 'Unité fixée par le relevé du chantier.' : (reason ?? `Suggérer · ${labels[field]}`)
           }
           onClick={() => select(open ? null : { key, field })}
-          className="text-accent text-footnote hover:bg-accent-soft aria-expanded:bg-accent-soft disabled:text-label-3 inline-flex h-8 items-center gap-1 rounded-full px-2 font-medium transition-colors disabled:cursor-not-allowed disabled:hover:bg-transparent"
+          className="text-accent text-footnote hover:bg-accent-soft aria-expanded:bg-accent-soft disabled:text-label-3 inline-flex h-8 items-center gap-1 rounded-lg px-2 font-medium transition-colors disabled:cursor-not-allowed disabled:hover:bg-transparent"
         >
           <Sparkles aria-hidden="true" className="size-3.5" /> IA
         </button>
       ),
       below: open && (
-        <div
-          className="text-footnote text-label-2 border-accent/40 mt-1 grid gap-1 border-l-2 pl-3"
-          aria-live="polite"
-        >
-          {query.isError ? (
-            errorMessage(query.error)
-          ) : !value ? (
-            'Calcul en cours…'
-          ) : 'reason' in value ? (
-            value.reason
-          ) : (
+        <div className="text-footnote text-label-2 border-accent/40 mt-1 grid gap-1 border-l-2 pl-3">
+          <div className="grid gap-1" aria-live="polite">
+            {waiting ? null : query.isError ? (
+              errorMessage(query.error)
+            ) : !value ? (
+              'Calcul en cours…'
+            ) : 'reason' in value ? (
+              value.reason
+            ) : (
+              <>
+                <p>
+                  <strong className="text-accent tabular-nums">{value.label}</strong>
+                  {field !== 'unit' && <span> · {calculated ? 'calculé' : 'estimé'}</span>}
+                </p>
+                <p>{value.detail}</p>
+                <div className="flex flex-wrap gap-x-4 font-medium">
+                  <button
+                    type="button"
+                    className="text-accent py-2"
+                    onClick={() => {
+                      accept(field, value.value)
+                      select(null)
+                    }}
+                  >
+                    Accepter
+                  </button>
+                  <button type="button" className="py-2" onClick={() => select(null)}>
+                    Ignorer
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+          {field === 'target_quantity' && base?.unitMatches && (
             <>
-              <strong className="text-accent tabular-nums">{value.label}</strong>
-              <p>{value.detail}</p>
-              <div className="flex flex-wrap gap-x-4 font-medium">
+              {method === 'plan' ? (
+                <SuggestionInputs
+                  key={`plan ${key}`}
+                  open="Calculer avec les mesures du plan"
+                  fields={options.measures.map((m) => ({ ...m, initial: saved.plan?.[m.name] ?? m.initial }))}
+                  active={!!saved.plan}
+                  startOpen
+                  onChange={(values) => values && setEntered({ ...saved, method, plan: values })}
+                />
+              ) : (
+                unknown.length > 0 && (
+                  <SuggestionInputs
+                    key={`estimate ${key}`}
+                    open="Estimer la quantité"
+                    fields={unknown.map((m) => ({ ...m, initial: saved.inputs?.[m.name] ?? null }))}
+                    active={!!saved.inputs}
+                    startOpen
+                    onChange={(values) => values && setEntered({ ...saved, method, inputs: values })}
+                  />
+                )
+              )}
+              {options.measures.length > 0 && (
                 <button
                   type="button"
-                  className="text-accent py-2"
-                  onClick={() => {
-                    accept(field, value.value)
-                    select(null)
-                  }}
+                  className="text-accent justify-self-start py-2 font-medium"
+                  onClick={() => setEntered({ ...saved, method: method === 'plan' ? 'estimate' : 'plan' })}
                 >
-                  Accepter
+                  {method === 'plan' ? 'Voir une estimation' : 'Calculer avec les mesures du plan'}
                 </button>
-                <button type="button" className="py-2" onClick={() => select(null)}>
-                  Ignorer
-                </button>
-              </div>
+              )}
             </>
+          )}
+          {field === 'duration_days' && base && (
+            <SuggestionInputs
+              key={key}
+              open="Utiliser le rendement de l’équipe"
+              reset="Revenir à l’estimation"
+              fields={[
+                {
+                  name: 'daily_output',
+                  label: 'Quantité faite par jour',
+                  unit: base.unit,
+                  maximum: 1_000_000,
+                  whole: false,
+                  initial: base.dailyOutput,
+                  hint: `Par toute l’équipe (${base.workers} ${base.workers === 1 ? 'ouvrier' : 'ouvriers'}).`,
+                },
+              ]}
+              active={base.dailyOutput != null}
+              onChange={(values) => options.setDailyOutput(values?.daily_output ?? null)}
+            />
           )}
         </div>
       ),

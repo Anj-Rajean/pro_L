@@ -4,7 +4,6 @@ import { planFor } from '../architecture/recordPlan'
 import { Calculator, LayoutGrid, List, Scale } from 'lucide-react'
 import { Link } from 'react-router'
 
-import { GridBackground } from '@/components/layout/GridBackground'
 import { buttonClass } from '@/components/ui/Button'
 import { cardClass, cardHover } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/Checkbox'
@@ -134,7 +133,7 @@ function SimulationCard({
               Voir les résultats
             </Link>
             {canRequest ? (
-              <Link to={`/demandes/nouvelle?simulation=${sim.id}`} className={buttonClass('primary', 'sm')}>
+              <Link to={`/demandes/nouvelle?simulation=${sim.id}`} className={buttonClass('emphasis', 'sm')}>
                 Créer une demande
               </Link>
             ) : null}
@@ -195,13 +194,12 @@ export function MySimulationsPage() {
   })
   return (
     <div className="flex flex-col gap-6">
-      <GridBackground />
       <PageHeader
         title="Mes simulations"
-        description="Explorez différentes configurations pour votre future maison et retrouvez vos estimations."
+        description="Les maisons que vous avez imaginées, et leur prix estimé."
         actions={
           all.length ? (
-            <Link to="/simulation" className={buttonClass('primary')}>
+            <Link to="/simulation" className={buttonClass('emphasis')}>
               Nouvelle simulation
             </Link>
           ) : null
@@ -215,9 +213,9 @@ export function MySimulationsPage() {
         <EmptyState
           icon={<Calculator className="size-8" aria-hidden="true" />}
           title="Aucune simulation"
-          description="Estimez le coût de votre maison en quelques secondes."
+          description="Décrivez votre maison, voyez ce qu’elle coûterait."
           action={
-            <Link to="/simulation" className={buttonClass('primary')}>
+            <Link to="/simulation" className={buttonClass('emphasis')}>
               Commencer une simulation
             </Link>
           }
@@ -325,7 +323,6 @@ export function MySimulationsPage() {
                   cell: (s) => (
                     <input
                       type="checkbox"
-                      className="accent-accent size-5"
                       aria-label={`Comparer ${simulationName(s)}`}
                       checked={compared.includes(s.id)}
                       disabled={!compared.includes(s.id) && compared.length >= MAX_COMPARED}
@@ -365,7 +362,7 @@ export function MySimulationsPage() {
                 {compared.length > 1 ? (
                   <Link
                     to={`/simulations/comparer?ids=${compared.join(',')}`}
-                    className={buttonClass('primary', 'sm')}
+                    className={buttonClass('emphasis', 'sm')}
                   >
                     <Scale className="size-4" aria-hidden="true" />
                     Comparer

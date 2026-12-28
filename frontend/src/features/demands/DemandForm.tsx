@@ -221,14 +221,8 @@ export function DemandForm({
       {progressive && (
         <>
           <ConstructionHeader
-            category="Demande"
             title="Nouvelle demande de construction"
             description="Décrivez votre projet et choisissez comment trouver un ingénieur pour l’étudier."
-            metrics={[
-              ['Surface totale', Number.isFinite(surface) ? formatNumber(surface) + ' m²' : '—'],
-              ['Niveaux', levels === 1 ? 'RDC' : 'R+' + String(levels - 1)],
-              ['Standing', finishLabel(finish)],
-            ]}
           />
           <ol
             ref={stepRef}
@@ -245,7 +239,7 @@ export function DemandForm({
                   className={cn(
                     'focus-visible:outline-accent flex h-full min-h-12 w-full flex-col items-center justify-center gap-1.5 rounded-xl px-0.5 py-2.5 text-xs leading-tight font-medium transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 sm:flex-row sm:gap-2 sm:px-3 sm:text-sm',
                     index === step
-                      ? 'bg-accent text-on-accent font-semibold'
+                      ? 'bg-emphasis text-on-emphasis font-semibold'
                       : index < step
                         ? 'text-accent hover:bg-accent-soft cursor-pointer'
                         : 'text-label-2',
@@ -275,7 +269,7 @@ export function DemandForm({
         }
       >
         <div className="grid min-w-0 gap-5">
-          <ConstructionSection number="01" title="Votre projet">
+          <ConstructionSection title="Votre projet">
             <div className="grid gap-5">
               {simulations?.length ? (
                 <Select
@@ -342,7 +336,7 @@ export function DemandForm({
               />
             </div>
           </ConstructionSection>
-          <ConstructionSection number="02" title="Terrain">
+          <ConstructionSection title="Terrain">
             <div className="grid gap-5 sm:grid-cols-2">
               <Select
                 label="Région"
@@ -464,7 +458,7 @@ export function DemandForm({
               />
             </div>
           </ConstructionSection>
-          <ConstructionSection number="03" title="Caractéristiques de la maison">
+          <ConstructionSection title="Caractéristiques de la maison">
             <CharacteristicsFields
               showRegion={false}
               model={model}
@@ -654,7 +648,7 @@ export function DemandForm({
             Continuer
           </Button>
         ) : (
-          <Button key="submit" type="submit" size="lg" loading={formState.isSubmitting}>
+          <Button key="submit" type="submit" loading={formState.isSubmitting}>
             {submitLabel}
           </Button>
         )}

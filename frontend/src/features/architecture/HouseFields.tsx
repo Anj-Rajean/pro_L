@@ -48,7 +48,7 @@ export function AreaField({
       {slider && (
         <input
           aria-label="Ajuster surface habitable par niveau"
-          className="mt-3 w-full cursor-pointer accent-[var(--c-accent)]"
+          className="mt-3 w-full cursor-pointer"
           type="range"
           min={Math.ceil(40 / levels)}
           max={Math.floor(500 / levels)}
@@ -56,10 +56,7 @@ export function AreaField({
           onChange={(e) => update(e.target.value)}
         />
       )}
-      <p
-        aria-live="polite"
-        className="bg-accent-soft text-accent text-footnote mt-2 rounded-xl px-3 py-2 font-semibold tabular-nums"
-      >
+      <p aria-live="polite" className="text-label-2 text-footnote mt-2 tabular-nums">
         Surface habitable totale ·{' '}
         {area
           ? `${Number(area).toLocaleString('fr-FR')} × ${levels} = ${total.toLocaleString('fr-FR')} m²`

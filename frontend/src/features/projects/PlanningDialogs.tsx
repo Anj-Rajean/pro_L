@@ -63,11 +63,7 @@ function StageDialog({
       title={stage ? `Modifier l’étape « ${stage.name} »` : 'Nouvelle étape'}
       footer={
         <>
-          <Button variant="plain" className="text-label-2!" onClick={onClose}>
-            Annuler
-          </Button>
           <Button
-            className="px-6!"
             loading={action.isPending || estimate.saving || estimate.calculating}
             type="submit"
             form="stage-form"
@@ -113,9 +109,6 @@ function StageDialog({
           value={name}
           onChange={(e) => setName(e.target.value)}
         />
-        <p className="text-label-2 text-footnote">
-          Les dates, la durée et l’avancement sont calculés à partir des tâches.
-        </p>
         {stage && estimate.durationAction && (
           <div>
             <div className="text-footnote flex items-center gap-2">
@@ -188,7 +181,7 @@ export function PlanningDialogs({
         description={
           pending?.kind === 'delete-stage' && !project.tasks.some((t) => t.stage_id === pending.stage.id)
             ? 'Cette étape est vide.'
-            : 'Les sous-tâches seront supprimées. Réaffectez les ressources et les dépendances avant de continuer. En présence de relevés ou photos, archivez la tâche depuis sa fiche.'
+            : 'Ses sous-tâches seront supprimées aussi. Déplacez d’abord ses ressources et ses dépendances. Si elle a des relevés ou des photos, archivez-la depuis sa fiche.'
         }
         confirmLabel="Supprimer"
         destructive

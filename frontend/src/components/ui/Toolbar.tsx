@@ -1,8 +1,30 @@
 import { Search } from 'lucide-react'
-import type { ReactNode } from 'react'
+import type { InputHTMLAttributes, ReactNode } from 'react'
+
+import { cn } from '@/lib/cn'
 
 import { Button } from './Button'
+import { controlClass } from './Field'
+import { SelectControl } from './Select'
 import { EmptyState } from './States'
+
+/** Champ de recherche, identique dans les listes, les devis et la recherche globale. */
+export function SearchInput({
+  label,
+  className,
+  ...rest
+}: Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> & { label: string }) {
+  return (
+    <label className={cn('relative block min-w-0', className)}>
+      <span className="sr-only">{label}</span>
+      <Search
+        aria-hidden="true"
+        className="text-label-3 pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
+      />
+      <input type="search" placeholder={label} {...rest} className={cn(controlClass, 'pl-9')} />
+    </label>
+  )
+}
 
 /** Barre d'outils d'une liste : recherche à gauche, filtres et affichage à la suite. */
 export function Toolbar({
@@ -18,20 +40,12 @@ export function Toolbar({
 }) {
   return (
     <div role="search" className="flex flex-wrap items-center gap-3">
-      <label className="relative min-w-56 flex-1 max-sm:basis-full">
-        <span className="sr-only">{placeholder}</span>
-        <Search
-          aria-hidden="true"
-          className="text-label-3 pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
-        />
-        <input
-          type="search"
-          value={search}
-          placeholder={placeholder}
-          onChange={(e) => onSearch(e.target.value)}
-          className="border-control bg-surface text-body hover:border-label-3 focus:border-accent focus:ring-accent-soft h-10 w-full rounded-full border pr-4 pl-9 transition-[border-color,box-shadow] duration-150 focus:ring-2 focus:outline-none max-md:h-11"
-        />
-      </label>
+      <SearchInput
+        label={placeholder}
+        value={search}
+        onChange={(e) => onSearch(e.target.value)}
+        className="min-w-56 flex-1 max-sm:basis-full"
+      />
       {children}
     </div>
   )
@@ -50,18 +64,18 @@ export function ToolbarSelect({
   options: { value: string; label: string }[]
 }) {
   return (
-    <select
+    <SelectControl
       aria-label={label}
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      className="border-control bg-surface text-body hover:border-label-3 focus:border-accent focus:ring-accent-soft h-10 max-w-full rounded-full border px-3.5 transition-[border-color,box-shadow] duration-150 focus:ring-2 focus:outline-none max-md:h-11 max-sm:flex-1"
+      className="max-w-full max-sm:flex-1"
     >
       {options.map((o) => (
         <option key={o.value} value={o.value}>
           {o.label}
         </option>
       ))}
-    </select>
+    </SelectControl>
   )
 }
 

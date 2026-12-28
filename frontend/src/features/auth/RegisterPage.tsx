@@ -142,7 +142,7 @@ export function RegisterPage() {
             ).map(([value, label, Icon]) => (
               <label
                 key={value}
-                className="text-label-2 has-checked:bg-surface has-checked:text-accent has-checked:shadow-card has-focus-visible:ring-accent relative flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl text-sm font-semibold transition-colors has-focus-visible:ring-2"
+                className="text-label-2 has-checked:bg-surface has-checked:text-label has-focus-visible:ring-accent relative flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl text-sm font-semibold transition-colors has-focus-visible:ring-2"
               >
                 <Icon className="size-5" aria-hidden="true" />
                 {label}

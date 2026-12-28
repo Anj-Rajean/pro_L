@@ -13,7 +13,7 @@ import {
 } from 'three'
 import type { OrbitControls as Controls } from 'three-stdlib'
 import { RotateCcw, Minus, Plus } from 'lucide-react'
-import { prefersReducedMotion } from '@/lib/motion'
+import { gsap, prefersReducedMotion } from '@/lib/motion'
 import { mesh } from './geometry'
 import { layout, type Design } from './models'
 
@@ -162,27 +162,63 @@ function Model({ design }: { design: Design }) {
   )
 }
 
+const MIN_ZOOM = 7
+const MAX_ZOOM = 54
+const STRETCH = 0.12
+
 export default function HouseScene({ design }: { design: Design }) {
   const controls = useRef<Controls>(null)
+  const spring = useRef<gsap.core.Tween>(null)
   useEffect(() => {
     controls.current?.reset()
   }, [design.plan])
+  useEffect(
+    () => () => {
+      spring.current?.kill()
+    },
+    [],
+  )
+  /** Le zoom dépasse un peu sa limite, puis y revient : on sent le bout au lieu d'un bouton muet. */
+  function settle() {
+    const c = controls.current
+    if (!c) return
+    const limit = MathUtils.clamp(c.object.zoom, MIN_ZOOM, MAX_ZOOM)
+    if (limit === c.object.zoom) return
+    spring.current?.kill()
+    spring.current = gsap.to(c.object, {
+      zoom: limit,
+      duration: prefersReducedMotion() ? 0 : 0.35,
+      ease: 'power3.out',
+      onUpdate: () => {
+        c.object.updateProjectionMatrix()
+        c.dispatchEvent({ type: 'change', target: c })
+      },
+    })
+  }
   function zoom(factor: number) {
     const c = controls.current
     if (!c) return
-    c.object.zoom = MathUtils.clamp(c.object.zoom * factor, 7, 54)
+    spring.current?.kill()
+    c.object.zoom = MathUtils.clamp(
+      c.object.zoom * factor,
+      MIN_ZOOM * (1 - STRETCH),
+      MAX_ZOOM * (1 + STRETCH),
+    )
     c.object.updateProjectionMatrix()
     c.dispatchEvent({ type: 'change', target: c })
+    settle()
   }
   return (
     <>
       <Canvas
+        className="house-canvas"
         orthographic
         camera={{ position: [14, 11, 23], zoom: 15, near: 0.1, far: 120 }}
         shadows={{ type: PCFShadowMap }}
         dpr={[1, 1.5]}
         frameloop="demand"
         gl={{ antialias: true, toneMapping: NoToneMapping }}
+        role="img"
         aria-label="Maison 3D interactive, glissez pour tourner et pincez pour zoomer"
       >
         <hemisphereLight intensity={1.8} color="#fffaf4" groundColor="#bfcee1" />
@@ -202,12 +238,13 @@ export default function HouseScene({ design }: { design: Design }) {
           ref={controls}
           enablePan={false}
           enableDamping={!prefersReducedMotion()}
-          minZoom={7}
-          maxZoom={54}
+          minZoom={MIN_ZOOM * (1 - STRETCH)}
+          maxZoom={MAX_ZOOM * (1 + STRETCH)}
+          onEnd={settle}
           maxPolarAngle={Math.PI * 0.49}
         />
       </Canvas>
-      <div className="bg-surface absolute right-2 bottom-2 flex rounded-xl shadow-sm">
+      <div className="absolute right-2 bottom-2 flex">
         {(
           [
             [Minus, 'Réduire', 0.8],
@@ -217,7 +254,7 @@ export default function HouseScene({ design }: { design: Design }) {
         ).map(([Icon, label, factor]) => (
           <button
             type="button"
-            className="text-label hover:text-accent grid size-11 place-items-center"
+            className="text-label-2 hover:text-label hover:bg-fill grid size-11 place-items-center rounded-lg"
             key={label}
             aria-label={label}
             onClick={() => (factor ? zoom(factor) : controls.current?.reset())}

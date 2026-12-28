@@ -176,7 +176,7 @@ const PREVIEWS: Record<JourneyId, () => ReactNode> = {
   suivi: () => (
     <>
       <Head title="Avancement">
-        <Badge tone="accent">En cours</Badge>
+        <Badge tone="info">En cours</Badge>
       </Head>
       <Bar value={75} />
       <div className="mt-4">

@@ -6,8 +6,9 @@ import { Select } from '@/components/ui/Select'
 import { Alert } from '@/components/ui/States'
 import { errorMessage } from '@/lib/forms'
 import { formatNumber } from '../business/labels'
-import { AiMaterialsTable, AiNotices } from '../ai/AiResultParts'
+import { AiMaterialsTable, AiNotices, AiTaskCostTable } from '../ai/AiResultParts'
 import { modelAvailable } from './estimateEligibility'
+import { isWholeUnit } from './estimateInputs'
 import {
   MONTHS,
   optionalNumber,
@@ -153,8 +154,7 @@ export function TaskTool({ catalog, defaults, predict, onEdit, planned, stageCod
         <div>
           <h2 className="text-headline font-semibold">Une tâche : main-d’œuvre et matériaux</h2>
           <p className="text-footnote text-label-2">
-            Modèles ML05 (heures de travail) et ML06 (matériaux consommés). Vérifiez la quantité, l’effectif
-            et les heures par jour avant le calcul.
+            Vérifiez la quantité, le nombre d’ouvriers et les heures par jour.
           </p>
         </div>
         {error ? <Alert>{error}</Alert> : null}
@@ -177,7 +177,7 @@ export function TaskTool({ catalog, defaults, predict, onEdit, planned, stageCod
             {values.work_quantity && unit ? values.work_quantity + ' ' + unit + ' · ' : ''}
             {values.workers} ouvriers · {values.hours_per_day} h/jour
           </p>
-          {!defaults.workers && <p>Effectif proposé par défaut, à confirmer.</p>}
+          {!defaults.workers && <p>Nombre proposé. Mettez le vôtre.</p>}
           <Button
             type="button"
             variant="plain"
@@ -228,9 +228,9 @@ export function TaskTool({ catalog, defaults, predict, onEdit, planned, stageCod
               label={`Quantité de travaux (${unit})`}
               type="number"
               inputMode="decimal"
-              min={unit === 'points' ? 1 : 0.01}
+              min={isWholeUnit(unit) ? 1 : 0.01}
               max={10_000_000}
-              step={unit === 'points' ? 1 : 'any'}
+              step={isWholeUnit(unit) ? 1 : 'any'}
               required
               value={values.work_quantity}
               onChange={set('work_quantity')}
@@ -281,10 +281,9 @@ export function TaskTool({ catalog, defaults, predict, onEdit, planned, stageCod
             <Alert tone="warning">Modèle {missingModel} indisponible : estimation impossible.</Alert>
           )}
           <Button
-            className="rounded-full!"
             type="submit"
             disabled={unsupported || !!missingModel}
-            fullWidth
+            className="ml-auto flex"
             loading={busy}
           >
             Estimer la tâche
@@ -305,9 +304,10 @@ export function TaskTool({ catalog, defaults, predict, onEdit, planned, stageCod
             <AiMaterialsTable materials={result.materials} caption="Matériaux consommés" />
           ) : (
             <p className="text-body text-label-2">
-              Pas d’estimation de matériaux pour cette tâche (non couverte par ML06).
+              Les matériaux de cette tâche ne peuvent pas être estimés.
             </p>
           )}
+          {result.cost ? <AiTaskCostTable cost={result.cost} /> : null}
           <AiNotices warnings={result.warnings} notice={result.notice} />
         </div>
       ) : null}
@@ -386,8 +386,7 @@ export function StageTool({ catalog, defaults, predict, onEdit }: ToolProps) {
         <div>
           <h2 className="text-headline font-semibold">Une étape : durée</h2>
           <p className="text-footnote text-label-2">
-            Modèle ML04 · Les quantités prévues sont additionnées par unité, hors tâches parentes et
-            archivées. Vérifiez les totaux avant le calcul.
+            Les quantités des tâches sont additionnées par unité. Vérifiez les totaux.
           </p>
         </div>
         {error ? <Alert>{error}</Alert> : null}
@@ -438,7 +437,7 @@ export function StageTool({ catalog, defaults, predict, onEdit }: ToolProps) {
               type="number"
               min={1}
               max={5}
-              hint="Modèle prévu pour 1 à 5 tâches ; une étape plus grande reste à planifier manuellement."
+              hint="De 1 à 5 tâches. Au-delà, planifiez l’étape vous-même."
               required
               value={values.tasks}
               onChange={set('tasks')}
@@ -535,7 +534,7 @@ export function StageTool({ catalog, defaults, predict, onEdit }: ToolProps) {
           {missingModel && (
             <Alert tone="warning">Modèle {missingModel} indisponible : estimation impossible.</Alert>
           )}
-          <Button className="rounded-full!" type="submit" disabled={!!missingModel} fullWidth loading={busy}>
+          <Button type="submit" disabled={!!missingModel} className="ml-auto flex" loading={busy}>
             Estimer l’étape
           </Button>
         </div>

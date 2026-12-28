@@ -14,8 +14,8 @@ import { suggestedBedrooms, useInvalidFieldFocus, v2Errors } from '../../ai/aiDe
 import { useAiCatalog } from '../../ai/queries'
 import type { AiCatalog } from '../../ai/types'
 import { FINISH_LEVELS } from '../../business/labels'
-import { ctaClass, panelClass } from './styles'
-import { Arrow, Section } from './ui'
+import { ctaClass } from './styles'
+import { Section } from './ui'
 
 const DEFAULTS = {
   surface_habitable_m2: '120',
@@ -87,20 +87,15 @@ export function SimulationPreview() {
     void navigate(`/simulation?${params.toString()}`)
   }
   return (
-    <Section
-      id="simulation"
-      title="Votre projet commence ici."
-      text="Indiquez les dimensions de votre maison pour estimer son coût et la durée des travaux."
-    >
+    <Section id="simulation" title="Avec vos dimensions">
       <form
         ref={formRef}
         noValidate
         onSubmit={onSubmit}
         aria-label="Commencer une simulation"
-        className={`${panelClass} mt-12 grid grid-cols-1 overflow-hidden lg:grid-cols-2`}
+        className="grid grid-cols-1 gap-x-12 gap-y-10 lg:grid-cols-2"
       >
-        <div className="p-5 sm:p-8">
-          <h3 className="text-title3 mb-5 font-semibold">Votre future maison</h3>
+        <div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <HouseSelect
               plan={plan}
@@ -159,14 +154,11 @@ export function SimulationPreview() {
             <Select label="Localisation" options={REGIONS} placeholder="Non précisée" {...field('region')} />
           </div>
           <button type="submit" className={`${ctaClass.primary} mt-7 max-sm:w-full`}>
-            Simuler mon projet <Arrow />
+            Simuler mon projet
           </button>
         </div>
-        <div className="bg-background border-separator flex flex-col p-5 max-lg:border-t sm:p-8 lg:border-l">
-          <h3 className="text-title3 font-semibold">Aperçu du projet</h3>
-          <div className="my-auto py-4">
-            <HousePreview plan={plan} values={values} />
-          </div>
+        <div className="max-lg:order-first">
+          <HousePreview plan={plan} values={values} />
         </div>
       </form>
     </Section>

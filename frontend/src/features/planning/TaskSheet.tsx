@@ -182,15 +182,15 @@ export function TaskSheet({
         {manage && (
           <p className="text-footnote text-label-2">
             {task.validated_at
-              ? 'Travaux vérifiés. L’historique reste disponible.'
+              ? 'Travaux vérifiés.'
               : task.progress >= 100
-                ? 'Travaux terminés. Vérifiez le résultat avant de le valider.'
+                ? 'Travaux terminés. Contrôlez-les, puis validez.'
                 : task.status === 'bloquee'
-                  ? 'Levez le blocage pour reprendre la saisie de l’avancement.'
+                  ? 'Levez le blocage pour noter l’avancement.'
                   : task.has_children
-                    ? 'Les dates et l’avancement dépendent des sous-tâches.'
+                    ? 'Ses dates et son avancement suivent les sous-tâches.'
                     : !actions.pending
-                      ? 'Travaux commencés. La durée prévue reste ajustable.'
+                      ? 'Travaux commencés. Vous pouvez encore changer la durée.'
                       : null}
           </p>
         )}
@@ -198,7 +198,7 @@ export function TaskSheet({
           <div className="flex flex-col gap-1.5">
             <Button
               variant="secondary"
-              className="h-auto min-h-11 rounded-full py-2"
+              className="h-auto min-h-11 rounded-lg py-2"
               icon={<Sparkles className="size-4" aria-hidden="true" />}
               disabled={!taskEstimate.enabled}
               aria-describedby={taskEstimate.enabled ? undefined : estimateReasonId}
@@ -214,7 +214,7 @@ export function TaskSheet({
             ) : null}
           </div>
         ) : null}
-        <div className="grid grid-cols-2 gap-2 [&>button]:h-auto [&>button]:min-h-11 [&>button]:rounded-full [&>button]:py-2 [&>button]:whitespace-normal">
+        <div className="grid grid-cols-2 gap-2 [&>button]:h-auto [&>button]:min-h-11 [&>button]:rounded-lg [&>button]:py-2 [&>button]:whitespace-normal">
           <Button
             variant={track ? 'primary' : 'secondary'}
             className={!manage && !actions.block ? 'col-span-2' : undefined}
@@ -261,7 +261,7 @@ export function TaskSheet({
           <details>
             <summary className="cursor-pointer">Retirer du périmètre</summary>
             <p className="text-footnote">
-              L’archivage définitif conserve les relevés et retire la tâche du calcul des travaux.
+              C’est définitif. Les relevés restent, mais la tâche ne compte plus dans les travaux.
             </p>
             <Input label="Motif de l’archivage" value={reason} onChange={(e) => setReason(e.target.value)} />
             <Button

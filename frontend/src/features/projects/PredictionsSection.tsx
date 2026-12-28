@@ -115,7 +115,7 @@ function ReviewDialog({
       open
       onClose={onClose}
       title="Examiner la proposition"
-      description="Les prédictions ne sont utilisées qu’après votre validation."
+      description="Rien n’est utilisé sans votre accord."
       size="lg"
       footer={
         <>
@@ -132,13 +132,13 @@ function ReviewDialog({
         {error ? <Alert>{error}</Alert> : null}
         <ProposalSummary prediction={prediction} />
         <Checkbox
-          label="Appliquer au projet (créer les étapes, les tâches datées, les dépendances et les matériaux)"
+          label="Créer les étapes, les tâches, leurs dates et les matériaux dans le projet"
           description={
             hasTasks
-              ? 'Le projet a déjà des tâches : la proposition ne peut être que validée, pas appliquée.'
+              ? 'Le projet a déjà des tâches. Vous pouvez valider la proposition, pas l’appliquer.'
               : project.start_date
                 ? undefined
-                : 'Renseignez d’abord la date de début du projet.'
+                : 'Choisissez d’abord la date de début du projet.'
           }
           checked={apply}
           disabled={hasTasks}
@@ -184,7 +184,7 @@ function PlanningDialog({ project, onClose }: { project: ProjectDetail; onClose:
       { ai_parameters: { region, materiau_mur_principal, type_toiture, details } },
       {
         onSuccess: () => {
-          notify('Proposition de planning générée.')
+          notify('La proposition est prête.')
           onClose()
         },
         onError: (e) => setError(errorMessage(e)),
@@ -197,7 +197,7 @@ function PlanningDialog({ project, onClose }: { project: ProjectDetail; onClose:
       onClose={onClose}
       title="Détails pour le planning IA"
       size="lg"
-      description="Vérifiez ces valeurs proposées avant de générer le planning. La région de la demande est utilisée lorsqu’elle est renseignée."
+      description="Vérifiez ces valeurs avant de créer le planning. La région est celle de la demande, si elle y figure."
       footer={
         <Button onClick={submit} loading={propose.isPending} disabled={!catalog.data}>
           Générer le planning
@@ -205,7 +205,7 @@ function PlanningDialog({ project, onClose }: { project: ProjectDetail; onClose:
       }
     >
       {error ? <Alert>{error}</Alert> : null}
-      {catalog.isError ? <Alert>Les modèles sont indisponibles. Réessayez plus tard.</Alert> : null}
+      {catalog.isError ? <Alert>L’estimation ne répond pas. Réessayez plus tard.</Alert> : null}
       {catalog.data ? (
         <AiDetailsFields
           catalog={catalog.data}
@@ -230,7 +230,7 @@ export function PredictionsSection({ project }: { project: ProjectDetail }) {
     <SettingsSection
       padded
       title="Prédiction du planning"
-      description="Le module de prédiction propose étapes, durées, effectifs et matériaux à partir des caractéristiques de la maison."
+      description="À partir de la maison, IOLTY propose les étapes, les durées, les ouvriers et les matériaux."
     >
       <div className="flex flex-col gap-4">
         {project.predictions.map((p) => (

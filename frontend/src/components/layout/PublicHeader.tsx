@@ -1,8 +1,9 @@
-import { ArrowRight, Menu } from 'lucide-react'
+import { Menu } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router'
 
 import { CloseDot } from '@/components/ui/CloseButton'
+import { SwapIcon } from '@/components/ui/SwapIcon'
 import { cn } from '@/lib/cn'
 import { homePathFor, useAuth } from '@/lib/auth'
 import { useEnter } from '@/lib/motion'
@@ -12,15 +13,15 @@ import { GlassHeader, NavPill } from './GlassHeader'
 import { navItemClass } from './navItem'
 
 const LINKS = [
+  { to: '/#modeles', id: 'modeles', label: 'Maisons' },
   { to: '/#fonctionnalites', id: 'fonctionnalites', label: 'Fonctionnalités' },
   { to: '/#parcours', id: 'parcours', label: 'Comment ça marche' },
-  { to: '/#modeles', id: 'modeles', label: 'Modèles' },
   { to: '/simulation', id: 'simulation', label: 'Simulation' },
   { to: '/#a-propos', id: 'a-propos', label: 'À propos' },
 ]
 const actionClass =
-  'group bg-accent text-on-accent hover:bg-accent-hover text-footnote inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 font-semibold whitespace-nowrap transition-colors lg:min-h-9'
-const panelItem = 'text-body hover:bg-fill block rounded-2xl px-4 py-3 font-medium'
+  'bg-emphasis text-on-emphasis hover:bg-emphasis-hover inline-flex text-sm min-h-11 items-center gap-1.5 rounded-lg px-4 font-semibold whitespace-nowrap transition-colors lg:min-h-9'
+const panelItem = 'text-body hover:bg-fill block rounded-lg px-4 py-3 font-medium'
 
 function Panel({ active, onClose }: { active: string | null; onClose: () => void }) {
   const { user } = useAuth()
@@ -29,7 +30,7 @@ function Panel({ active, onClose }: { active: string | null; onClose: () => void
     <ul
       ref={ref}
       id="menu-public"
-      className="glass glass-strong absolute inset-x-0 top-full mt-2 rounded-[1.5rem] p-2 lg:hidden"
+      className="bg-surface border-separator shadow-raised absolute inset-x-0 top-full border-b p-2 lg:hidden"
     >
       {LINKS.map((link) => (
         <li key={link.id}>
@@ -37,7 +38,7 @@ function Panel({ active, onClose }: { active: string | null; onClose: () => void
             to={link.to}
             onClick={onClose}
             aria-current={active === link.id ? 'location' : undefined}
-            className={panelItem}
+            className={cn(panelItem, active === link.id && 'nav-current bg-fill text-label font-semibold')}
           >
             {link.label}
           </Link>
@@ -60,10 +61,9 @@ export function PublicHeader({ section }: { section?: string | null }) {
   const { pathname } = useLocation()
   const [open, setOpen] = useState(false)
   const active = section ?? (pathname === '/simulation' ? 'simulation' : null)
-  const ref = useEnter<HTMLElement>(undefined, { y: -12, duration: 0.4 })
   return (
-    <GlassHeader ref={ref} wide strong>
-      <Brand className="shrink-0" />
+    <GlassHeader wide>
+      <Brand className="ml-2 shrink-0" small />
       <nav aria-label="Navigation principale" className="mx-auto hidden lg:block">
         <ul className="relative flex items-center">
           <NavPill active={active} />
@@ -95,23 +95,19 @@ export function PublicHeader({ section }: { section?: string | null }) {
             )}
             <Link to="/inscription" className={actionClass}>
               Commencer
-              <ArrowRight
-                className="size-3.5 transition-transform group-hover:translate-x-[3px]"
-                aria-hidden="true"
-              />
             </Link>
           </>
         )}
       </div>
       <button
         type="button"
-        className="text-label hover:bg-fill group flex size-11 items-center justify-center rounded-full lg:hidden"
+        className="text-label hover:bg-fill group flex size-11 items-center justify-center rounded-lg lg:hidden"
         aria-label={open ? 'Fermer le menu' : 'Ouvrir le menu'}
         aria-expanded={open}
         aria-controls={open ? 'menu-public' : undefined}
         onClick={() => setOpen((v) => !v)}
       >
-        {open ? <CloseDot /> : <Menu className="size-5" aria-hidden="true" />}
+        <SwapIcon on={open} from={<Menu className="size-5" />} to={<CloseDot />} />
       </button>
       {open ? <Panel active={active} onClose={() => setOpen(false)} /> : null}
     </GlassHeader>

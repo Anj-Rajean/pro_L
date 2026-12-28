@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { ProjectDetail } from '@/features/business/types'
 import { ApiError } from '@/lib/api'
-import type { AiStageResult, AiTaskResult } from '../ai/types'
+import type { AiQuantityInput, AiStageResult, AiTaskResult } from '../ai/types'
 import {
   adminUser,
   clientUser,
@@ -22,7 +22,9 @@ import {
 } from '@/test/business'
 import { aiCatalog } from '@/test/ai'
 
+import { AiTaskCostTable } from '../ai/AiResultParts'
 import { StageTool, TaskTool } from './EstimateForms'
+import { buildTaskParameters } from './estimateInputs'
 import { ProjectEstimateDialog, ProjectEstimatesSection, type ProjectEstimate } from './ProjectEstimates'
 
 const TASK_RESULT: AiTaskResult = {
@@ -91,6 +93,16 @@ const site = (over: Partial<ProjectDetail> = {}) =>
     ...over,
   })
 
+/** ML07 couvre le bétonnage du gros œuvre, avec cet écart habituel (%). */
+const quantityCatalog = (
+  gap_percent: number | null,
+  inputs: AiQuantityInput[] = [],
+): ReturnType<typeof aiCatalog> => ({
+  ...aiCatalog(),
+  ml07_tasks: ['T03'],
+  task_quantities: { 'E03-T03': { gap_percent, inputs } },
+})
+
 const handlers = (estimates: ProjectEstimate[] = [], previews?: { task: unknown[]; stage: unknown[] }) => [
   http.get('/api/v1/projects/p-1/estimates', () => HttpResponse.json(estimates)),
   http.post('/api/v1/ai/task', async ({ request }) => {
@@ -144,6 +156,25 @@ const openTask = async (data = site(), extra = handlers()) => {
 }
 
 describe('Estimations du planning', () => {
+  it('reconnaît l’appareil nommé et refuse un nombre décimal', () => {
+    const base = aiCatalog()
+    const catalog = {
+      ...base,
+      tasks: { ...base.tasks, T16: 'Équipements sanitaires' },
+      task_units: { ...base.task_units, T16: 'unités' },
+      task_stages: { ...base.task_stages, T16: ['E05'] },
+      task_materials: { ...base.task_materials, T16: ['WC', 'lavabo', 'évier'] },
+    }
+    const build = (target_quantity: number) =>
+      buildTaskParameters({
+        catalog,
+        project: site(),
+        task: { name: 'Équipements sanitaires : lavabos', target_quantity, unit: 'u' },
+      })
+    expect(build(3).parameters).toMatchObject({ task_type: 'T16', material_type: 'lavabo' })
+    expect(build(1.5).reason).toMatch(/nombre entier/)
+  })
+
   it('réserve la section à l’ingénieur responsable ou aux lecteurs globaux', async () => {
     const first = renderAs(
       clientUser(),
@@ -188,8 +219,305 @@ describe('Estimations du planning', () => {
         work_quantity: 27,
         workers: 6,
         hours_per_day: 8,
+        region: 'Analamanga',
       },
     ])
+  })
+
+  it('propose la quantité du bâtiment par ML07 avec sa fourchette', async () => {
+    const bodies: unknown[] = []
+    const { user } = renderAs(
+      engineerUser(),
+      '/projets/p-1/planning',
+      '/projets/:id/planning',
+      <Harness project={site({ surface: 150 })} />,
+      [
+        ...handlers(),
+        http.get('/api/v1/ai/catalog', () => HttpResponse.json(quantityCatalog(15))),
+        http.post('/api/v1/ai/quantity', async ({ request }) => {
+          bodies.push(await request.json())
+          return HttpResponse.json({
+            unit: 'm³',
+            quantity: 42,
+            method: 'devis',
+            low: 21,
+            high: 84,
+            formula: 'D’après : surface bâtie 150 m², 1 niveau',
+            projects: 6,
+            warnings: ['Ordre de grandeur tiré de 6 devis malgaches.'],
+            notice: 'Indicatif.',
+          })
+        }),
+      ],
+    )
+    await user.click(await screen.findByRole('button', { name: 'Actions de la tâche Bétonnage' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Modifier' }))
+    const form = within(await screen.findByRole('dialog', { name: /Modifier « Bétonnage »/ }))
+    await user.click(form.getByRole('button', { name: 'Plus d’options' }))
+    await user.click(await form.findByRole('button', { name: 'IA · quantité prévue' }))
+    expect(await form.findByText(/entre 21 et 84 m³.*surface bâtie 150 m².*6 devis malgaches/)).toBeVisible()
+    expect(form.getByText('· estimé')).toBeVisible()
+    expect(form.getByLabelText('Quantité prévue')).toHaveValue(27)
+    await user.click(form.getByRole('button', { name: 'Accepter' }))
+    expect(form.getByLabelText('Quantité prévue')).toHaveValue(42)
+    expect(bodies).toEqual([
+      { task_type: 'T03', stage_code: 'E03', surface_m2: 150, num_floors: 1, inputs: {} },
+    ])
+  })
+
+  it('demande la donnée inconnue, ou la reprend d’une autre tâche du projet', async () => {
+    const concrete: AiQuantityInput = {
+      name: 'foundation_concrete',
+      label: 'Volume de béton des fondations',
+      unit: 'm³',
+      maximum: 10_000,
+      whole: false,
+      default: null,
+      known: null,
+      hint: null,
+      tasks: ['E02-T03'],
+    }
+    const bodies: unknown[] = []
+    const open = async (current: ProjectDetail) => {
+      const view = renderAs(
+        engineerUser(),
+        '/projets/p-1/planning',
+        '/projets/:id/planning',
+        <Harness project={current} />,
+        [
+          ...handlers(),
+          http.get('/api/v1/ai/catalog', () => HttpResponse.json(quantityCatalog(15, [concrete]))),
+          http.post('/api/v1/ai/quantity', async ({ request }) => {
+            bodies.push(await request.json())
+            return HttpResponse.json({
+              unit: 'm³',
+              quantity: 42,
+              method: 'devis',
+              low: 21,
+              high: 84,
+              formula: null,
+              projects: 9,
+              warnings: [],
+              notice: '',
+            })
+          }),
+        ],
+      )
+      await view.user.click(await screen.findByRole('button', { name: 'Actions de la tâche Bétonnage' }))
+      await view.user.click(screen.getByRole('menuitem', { name: 'Modifier' }))
+      const form = within(await screen.findByRole('dialog', { name: /Modifier « Bétonnage »/ }))
+      await view.user.click(form.getByRole('button', { name: 'Plus d’options' }))
+      await view.user.click(await form.findByRole('button', { name: 'IA · quantité prévue' }))
+      return { ...view, form }
+    }
+    const first = await open(site({ surface: 150 }))
+    const field = first.form.getByLabelText('Volume de béton des fondations (m³)')
+    expect(first.form.queryByText('Calcul en cours…')).not.toBeInTheDocument()
+    expect(bodies).toEqual([])
+    await first.user.type(field, '15{Enter}')
+    await first.form.findByText(/entre 21 et 84 m³/)
+    expect(bodies.at(-1)).toMatchObject({ inputs: { foundation_concrete: 15 } })
+    first.unmount()
+
+    const base = site({ surface: 150 })
+    const second = await open({
+      ...base,
+      stages: [...base.stages, { ...base.stages[0]!, id: 's-0', name: 'Fondations', position: 0 }],
+      tasks: [
+        ...base.tasks,
+        task({
+          id: 't-0',
+          name: 'Bétonnage des semelles',
+          stage_id: 's-0',
+          target_quantity: 12,
+          unit: 'm³',
+        }),
+      ],
+    })
+    await second.form.findByText(/entre 21 et 84 m³/)
+    expect(second.form.queryByLabelText('Volume de béton des fondations (m³)')).not.toBeInTheDocument()
+    expect(bodies.at(-1)).toMatchObject({ inputs: { foundation_concrete: 12 } })
+  })
+
+  it('commence par les mesures du plan quand l’estimation est trop incertaine', async () => {
+    const bodies: unknown[] = []
+    const { user } = renderAs(
+      engineerUser(),
+      '/projets/p-1/planning',
+      '/projets/:id/planning',
+      <Harness project={site({ surface: 150 })} />,
+      [
+        ...handlers(),
+        http.get('/api/v1/ai/catalog', () => HttpResponse.json(quantityCatalog(30))),
+        http.post('/api/v1/ai/quantity', async ({ request }) => {
+          const body = (await request.json()) as { measurements?: object }
+          bodies.push(body)
+          return HttpResponse.json({
+            unit: 'm³',
+            projects: body.measurements ? 0 : 6,
+            warnings: ['À vérifier.'],
+            notice: '',
+            ...(body.measurements
+              ? { quantity: 30, method: 'metre', low: null, high: null, formula: '150 m² × 0,2 m' }
+              : { quantity: 42, method: 'devis', low: 21, high: 84, formula: null }),
+          })
+        }),
+      ],
+    )
+    await user.click(await screen.findByRole('button', { name: 'Actions de la tâche Bétonnage' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Modifier' }))
+    const form = within(await screen.findByRole('dialog', { name: /Modifier « Bétonnage »/ }))
+    await user.click(form.getByRole('button', { name: 'Plus d’options' }))
+    await user.click(await form.findByRole('button', { name: 'IA · quantité prévue' }))
+    // Écart habituel de 30 % : rien n’est estimé tant que l’ingénieur ne le demande pas.
+    expect(form.queryByText('Calcul en cours…')).not.toBeInTheDocument()
+    expect(bodies).toEqual([])
+    expect(form.getByLabelText('Surface des dalles (m²)')).toHaveValue(150)
+    const thickness = form.getByLabelText('Épaisseur des dalles (m)')
+    await user.type(thickness, '-1{Enter}')
+    expect(form.getByText(/Valeur positive/)).toBeVisible()
+    await user.clear(thickness)
+    // Entrée calcule sans enregistrer la tâche.
+    await user.type(thickness, '0.2{Enter}')
+    expect(await form.findByText('150 m² × 0,2 m. À vérifier.')).toBeVisible()
+    expect(form.getByText('· calculé')).toBeVisible()
+    await user.click(form.getByRole('button', { name: 'Voir une estimation' }))
+    await form.findByText(/entre 21 et 84 m³/)
+    await user.click(form.getByRole('button', { name: 'Calculer avec les mesures du plan' }))
+    await user.click(await form.findByRole('button', { name: 'Accepter' }))
+    expect(form.getByLabelText('Quantité prévue')).toHaveValue(30)
+    expect(bodies[0]).toEqual({
+      task_type: 'T03',
+      stage_code: 'E03',
+      measurements: { slab_area: 150, slab_thickness: 0.2 },
+    })
+  })
+
+  it('utilise le rendement de l’équipe pour la durée et l’estimation', async () => {
+    const previews = { task: [] as unknown[], stage: [] as unknown[] }
+    const { user } = renderAs(
+      engineerUser(),
+      '/projets/p-1/planning',
+      '/projets/:id/planning',
+      <Harness project={site()} />,
+      handlers([], previews),
+    )
+    await user.click(await screen.findByRole('button', { name: 'Actions de la tâche Bétonnage' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Modifier' }))
+    const form = within(await screen.findByRole('dialog', { name: /Modifier « Bétonnage »/ }))
+    await user.click(await form.findByRole('button', { name: 'IA · durée' }))
+    await form.findByRole('button', { name: 'Accepter' })
+    expect(previews.task.at(-1)).not.toHaveProperty('daily_output')
+    await user.click(form.getByRole('button', { name: 'Utiliser le rendement de l’équipe' }))
+    await user.click(form.getByRole('button', { name: 'Calculer' }))
+    expect(form.getByText('Indiquez cette valeur.')).toBeVisible()
+    await user.type(form.getByLabelText('Quantité faite par jour (m³)'), '9')
+    await user.click(form.getByRole('button', { name: 'Calculer' }))
+    await waitFor(() => expect(previews.task.at(-1)).toMatchObject({ daily_output: 9 }))
+    // La proposition reste ouverte, et l’estimation complète reprend le même rendement.
+    expect(form.getByLabelText('Quantité faite par jour (m³)')).toHaveValue(9)
+    const before = previews.task.length
+    await user.click(form.getByRole('button', { name: 'Estimation IA' }))
+    await waitFor(() => expect(previews.task.length).toBeGreaterThan(before))
+    expect(previews.task.at(-1)).toMatchObject({ daily_output: 9 })
+    // Un autre effectif : le rendement de l’ancienne équipe ne vaut plus.
+    const workers = form.getByLabelText('Effectif prévu')
+    await user.clear(workers)
+    await user.type(workers, '3')
+    await user.click(form.getByRole('button', { name: 'IA · durée' }))
+    await waitFor(() => expect(previews.task.at(-1)).toMatchObject({ workers: 3 }))
+    expect(previews.task.at(-1)).not.toHaveProperty('daily_output')
+  })
+
+  it('reprend le rendement conservé pour la même équipe seulement', () => {
+    const parameters = (workers: number, daily_output?: number | null) =>
+      buildTaskParameters({
+        catalog: aiCatalog(),
+        project: site(),
+        task: {
+          name: 'Bétonnage',
+          stage_id: 's-1',
+          target_quantity: 27,
+          unit: 'm³',
+          planned_workers: workers,
+          ...(daily_output !== undefined && { daily_output }),
+        },
+        remembered: { task_type: 'T03', stage_code: 'E03', workers: 6, daily_output: 9 },
+      }).parameters
+    expect(parameters(6)).toMatchObject({ daily_output: 9 })
+    expect(parameters(3)).not.toHaveProperty('daily_output')
+    expect(parameters(6, null)).not.toHaveProperty('daily_output')
+  })
+
+  it('affiche le coût indicatif et nomme les matériaux sans prix', () => {
+    render(
+      <AiTaskCostTable
+        cost={{
+          labour_mga: 300_000,
+          materials_mga: 287_000,
+          total_mga: 587_000,
+          lines: [
+            { code: 'c', label: 'Ciment', unit: 'kg', quantity: 350, unit_price_mga: 820, cost_mga: 287_000 },
+          ],
+          unpriced: ['Eau'],
+          basis: 'Prix indicatifs 2026.',
+        }}
+      />,
+    )
+    expect(screen.getByRole('row', { name: /Total partiel 587\s000 Ar/ })).toBeVisible()
+    expect(screen.getByText('Sans prix, donc non compté : Eau.')).toBeVisible()
+  })
+
+  it('charge la prévision par étape à l’ouverture seulement', async () => {
+    let calls = 0
+    const { user } = renderAs(
+      engineerUser(),
+      '/projets/p-1/planning',
+      '/projets/:id/planning',
+      <ProjectEstimatesSection project={site()} />,
+      [
+        ...handlers(),
+        http.get('/api/v1/projects/p-1/stage-forecast', () => {
+          calls++
+          return HttpResponse.json({
+            stages: [
+              {
+                stage_id: 's-1',
+                name: 'Gros œuvre',
+                sources: ['Charpente et couverture'],
+                days: 85,
+                planned_days: 60,
+                materials: [{ code: 'MAT_TOL', name: 'Tôle', unit: 'm²', quantity: 98, cost_mga: 3_528_000 }],
+                materials_cost_mga: 3_528_000,
+              },
+              {
+                stage_id: 's-2',
+                name: 'Réception et clôture',
+                sources: [],
+                days: null,
+                planned_days: null,
+                materials: [],
+                materials_cost_mga: 0,
+              },
+            ],
+            unmatched: [{ label: 'VRD', days: 13 }],
+            calendar_days: 190,
+            costs: [{ label: 'Gros œuvre', amount_mga: 164_000_000 }],
+            total_mga: 258_000_000,
+            assumptions: ['Nature du sol : Latérite ferme'],
+            warnings: [],
+            model_version: 'v1',
+            notice: 'Indicatif.',
+          })
+        }),
+      ],
+    )
+    expect(calls).toBe(0)
+    await user.click(await screen.findByText('Prévision par étape'))
+    expect(await screen.findByRole('row', { name: /Gros œuvre.*60 j.*85 j/ })).toBeInTheDocument()
+    expect(screen.getByText('Non estimée')).toBeInTheDocument()
+    expect(screen.getByText(/VRD \(13 j\)/)).toBeInTheDocument()
+    expect(calls).toBe(1)
   })
 
   it('propose une valeur à la fois et ne change que le champ accepté', async () => {
@@ -210,6 +538,7 @@ describe('Estimations du planning', () => {
     await user.click(screen.getByRole('menuitem', { name: 'Modifier' }))
     const form = within(await screen.findByRole('dialog', { name: /Modifier « Bétonnage »/ }))
     const click = async (name: string) => user.click(await form.findByRole('button', { name }))
+    await click('Plus d’options')
     const duration = form.getByLabelText('Durée (jours ouvrés)')
     const workers = form.getByLabelText('Effectif prévu')
     const quantity = form.getByLabelText('Quantité prévue')
@@ -261,6 +590,7 @@ describe('Estimations du planning', () => {
     )
     await user.click(await screen.findByRole('button', { name: 'Ajouter une tâche à Gros œuvre' }))
     await user.type(screen.getByLabelText('Nom'), 'Bétonnage')
+    await user.click(screen.getByRole('button', { name: 'Plus d’options' }))
     await user.click(screen.getByRole('button', { name: 'IA · unité de mesure' }))
     const unit = screen.getByLabelText('Unité de mesure')
     expect(unit).toHaveValue('')
@@ -301,6 +631,7 @@ describe('Estimations du planning', () => {
     )
     await user.click(await screen.findByRole('button', { name: 'Ajouter une tâche à Gros œuvre' }))
     await user.type(screen.getByLabelText('Nom'), name)
+    await user.click(screen.getByRole('button', { name: 'Plus d’options' }))
     await user.type(screen.getByLabelText('Quantité prévue'), '19')
     await user.type(screen.getByLabelText('Unité de mesure'), 'm³')
     await user.click(screen.getByRole('button', { name: 'Estimation IA' }))
@@ -351,7 +682,7 @@ describe('Estimations du planning', () => {
     await user.clear(duration)
     await user.type(duration, '0')
     await user.click(within(dialog).getByRole('button', { name: 'Valider et appliquer les prévisions' }))
-    expect(screen.getByText('Vérifiez les durées, effectifs et quantités retenus.')).toBeInTheDocument()
+    expect(screen.getByText('Vérifiez la durée, les ouvriers et les quantités.')).toBeInTheDocument()
 
     await user.clear(duration)
     await user.type(duration, '2.5')
@@ -513,7 +844,7 @@ describe('Estimations du planning', () => {
       target_id: 's-1',
       parameters: previews.stage[0],
     })
-    expect(screen.getByText(/Cette durée sert à comparer le planning/)).toBeInTheDocument()
+    expect(screen.getByText(/Pour comparer seulement/)).toBeInTheDocument()
     expect(screen.getByText(/Durée du planning de cette étape/)).toBeInTheDocument()
     expect(
       screen.queryByRole('button', { name: 'Valider et appliquer les prévisions' }),
@@ -553,11 +884,11 @@ describe('Estimations du planning', () => {
     const buttons = await screen.findAllByRole('button', { name: 'Consulter l’estimation' })
     await user.click(buttons[0]!)
     expect(screen.getByText(/Valeurs retenues : 2.5 j/)).toBeInTheDocument()
-    expect(screen.queryByText(/Consultation uniquement/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Lecture seule/)).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Fermer la fenêtre' }))
 
     await user.click(buttons[1]!)
-    expect(screen.getByText(/Consultation uniquement/)).toBeInTheDocument()
+    expect(screen.getByText(/Lecture seule/)).toBeInTheDocument()
   })
 
   it.each([
@@ -598,7 +929,7 @@ describe('Estimations du planning', () => {
       name: /Modifier l’étape « Gros œuvre »/,
     })
     const button = within(dialog).getByRole('button', { name: 'IA · durée' })
-    expect(await within(dialog).findByText('Étape sans tâche à estimer.')).toBeVisible()
+    expect(await within(dialog).findByText('Cette étape n’a pas de tâche à estimer.')).toBeVisible()
     expect(button).toBeDisabled()
   })
 
@@ -680,7 +1011,7 @@ describe('Outils d’estimation', () => {
     )
     await user.selectOptions(screen.getByLabelText('Type de tâche du modèle'), 'T03')
     await user.click(screen.getByRole('button', { name: 'Estimer la tâche' }))
-    expect(await screen.findByText(/Pas d’estimation de matériaux/)).toBeInTheDocument()
+    expect(await screen.findByText(/ne peuvent pas être estimés/)).toBeInTheDocument()
   })
 
   it('désactive les outils quand le modèle requis manque', () => {

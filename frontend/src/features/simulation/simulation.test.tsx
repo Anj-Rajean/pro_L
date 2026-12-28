@@ -72,7 +72,7 @@ describe('Simulation publique', () => {
     if (!monthLabel) throw new Error('Libellé du mois absent.')
     await user.click(months.getByRole('button', { name: monthLabel }))
     expect(months.getByRole('button', { name: monthLabel })).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByRole('status')).toHaveTextContent(/résultats seront indicatifs/)
+    expect(screen.getByRole('status')).toHaveTextContent(/le résultat est moins sûr/)
     expect(screen.queryByText('Paramètres complémentaires')).toBeNull()
     expect(screen.queryByText('Hauteur sous plafond')).toBeNull()
     expect(screen.queryByText('Zone cyclonique')).toBeNull()
@@ -92,12 +92,12 @@ describe('Simulation publique', () => {
       }),
     )
     const { user } = renderPage(<SimulationPage />, '/simulation')
-    expect(await screen.findByText('125 m²')).toBeInTheDocument()
+    expect(await screen.findByText(/= 125 m²|· 125 m²/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'R+3' })).toHaveAttribute('aria-pressed', 'true')
     fireEvent.change(screen.getByRole('slider', { name: 'Ajuster surface habitable par niveau' }), {
       target: { value: '45' },
     })
-    expect(screen.getByText('180 m²')).toBeInTheDocument()
+    expect(screen.getByText(/= 180 m²/)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'R+2' }))
     expect(screen.getByRole('button', { name: 'R+2' })).toHaveAttribute('aria-pressed', 'true')
     await user.click(screen.getByRole('radio', { name: 'Standard' }))
@@ -111,7 +111,7 @@ describe('Simulation publique', () => {
     expect(screen.getByRole('table', { name: 'Planning par étape' })).toBeInTheDocument()
     await user.click(screen.getByRole('tab', { name: 'Ressources' }))
     const materials = screen.getByRole('table', { name: 'Matériaux principaux' })
-    expect(materials).toHaveTextContent('671 sacs de 50 kg')
+    expect(materials).toHaveTextContent('668 sacs de 50 kg')
     expect(materials).toHaveTextContent('Fer à béton')
     expect(materials).not.toHaveTextContent('Peinture')
     expect(screen.queryByText(/Bon de commande|Matériaux par étape|Main-d’œuvre/)).toBeNull()
@@ -236,9 +236,9 @@ describe('Simulation publique', () => {
     const soil = screen.getByLabelText(/Nature du sol/)
     await user.selectOptions(soil, 'pente_forte')
     expect(soil).toHaveAccessibleDescription(/soutènement/)
-    expect(screen.getByRole('link', { name: /Préciser le soutènement/ }).getAttribute('href')).toContain(
-      'nature_sol=pente_forte',
-    )
+    expect(
+      screen.getByRole('link', { name: /Décrire le mur de soutènement/ }).getAttribute('href'),
+    ).toContain('nature_sol=pente_forte')
     await user.click(screen.getByRole('button', { name: 'Simuler mon projet' }))
     expect(calls).toBe(0)
   })
@@ -254,7 +254,7 @@ describe('Simulation publique', () => {
     expect(bedrooms).toHaveAttribute('max', '5')
     expect(bathrooms).toHaveAttribute('max', '4')
     fireEvent.change(bedrooms, { target: { value: '6' } })
-    expect(bedrooms).toHaveAccessibleDescription(/maximum 5 chambres/)
+    expect(bedrooms).toHaveAccessibleDescription(/Pas plus de 5 chambres/)
     fireEvent.change(bedrooms, { target: { value: '3' } })
     fireEvent.change(bathrooms, { target: { value: '2' } })
     const surface = screen.getByLabelText(/Surface habitable/)

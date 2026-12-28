@@ -2,6 +2,7 @@ import { Search } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useMatch } from 'react-router'
 
+import { SearchInput } from '@/components/ui/Toolbar'
 import { Dialog } from '@/components/ui/Dialog'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { ErrorState } from '@/components/ui/States'
@@ -100,16 +101,14 @@ function SearchResults({ onClose }: { onClose: () => void }) {
   const count = groups.reduce((n, g) => n + g.items.length, 0)
   return (
     <div className="flex min-h-64 flex-col gap-4">
-      <input
-        type="search"
+      <SearchInput
+        label="Rechercher"
         // Ouvrir la recherche, c'est vouloir écrire.
         // eslint-disable-next-line jsx-a11y/no-autofocus
         autoFocus
-        aria-label="Rechercher"
         placeholder="Nom, référence ou ville"
         value={q}
         onChange={(e) => setQ(e.target.value)}
-        className="rounded-control border-control bg-surface text-body h-11 w-full border px-3"
       />
       <p role="status" className="sr-only">
         {q.trim() ? `${count} résultat${count > 1 ? 's' : ''}` : ''}
@@ -173,7 +172,7 @@ export function GlobalSearch() {
         onClick={() => setOpen(true)}
         title="Rechercher (Ctrl+K)"
         aria-label="Rechercher dans l’application"
-        className="hover:bg-fill flex size-11 items-center justify-center rounded-full"
+        className="hover:bg-fill flex size-11 items-center justify-center rounded-lg"
       >
         <Search className="size-5" aria-hidden="true" />
       </button>

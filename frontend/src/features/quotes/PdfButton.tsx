@@ -1,7 +1,7 @@
 import { FileDown, Eye } from 'lucide-react'
 import { useState } from 'react'
 
-import { Button, type ButtonSize } from '@/components/ui/Button'
+import { Button, type ButtonSize, type ButtonVariant } from '@/components/ui/Button'
 import { useToast } from '@/components/ui/Toast'
 import { apiBlob } from '@/lib/api'
 import { saveBlob } from '@/lib/download'
@@ -15,11 +15,13 @@ export function PdfButton({
   size,
   preview = false,
   disabled = false,
+  variant = 'secondary',
 }: {
   quote: Pick<Quote, 'id' | 'reference'>
   size?: ButtonSize
   preview?: boolean
   disabled?: boolean
+  variant?: ButtonVariant
 }) {
   const { notify } = useToast()
   const [busy, setBusy] = useState(false)
@@ -40,7 +42,7 @@ export function PdfButton({
   }
   return (
     <Button
-      variant="secondary"
+      variant={variant}
       size={size}
       loading={busy}
       disabled={disabled || busy}

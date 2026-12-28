@@ -66,6 +66,26 @@ Contrôle d'accès : une ressource invisible pour l'utilisateur renvoie **404** 
 
 Dans **Projet → Travaux**, le formulaire d’estimation d’une étape (ML04) ou d’une tâche (ML05 et, si applicable, ML06) propose le choix du modèle. L’historique conserve les paramètres et l’empreinte des fichiers utilisés. Seule une estimation de tâche peut être appliquée, sur validation explicite. Les [exports V03](../models/v3_models/README.md) sont entraînés sur simulations ; les rendements de tâche reflètent un barème, pas des mesures sur chantier.
 
+**Tâches couvertes** : ML05 connaît dix-neuf types de tâches (T01 à T19), V03 seulement les douze premiers. ML07 (`POST /ai/quantity`) propose la quantité d'une tâche pour tout le bâtiment avec une formule de métier recalée sur des devis malgaches (`app/ai/quantities.py`), son écart habituel et une fourchette. `GET /ai/catalog` publie par étape et tâche cet écart et les données à demander (`task_quantities`). Surface et niveaux viennent du projet ; une quantité déjà prévue dans une autre tâche (fouilles, béton, murs, enduit) est reprise. Il ne reste à saisir que l'inconnu, par exemple le nombre de portes ; une donnée manquante renvoie `incomplete_measurements`. Au-delà de 20 % d'écart, ou sans écart mesuré, l'interface ouvre d'abord les mesures du plan et l'estimation reste accessible.
+
+**Calculé ou estimé** : l'interface l'écrit à côté de chaque proposition.
+
+| Donnée | Origine |
+|---|---|
+| Prix, durées, quantités, coûts par poste, durée des étapes | Estimés (ML01, ML02, ML03, modèle relationnel, ML04) |
+| Heures d'une tâche ; matériaux d'une tâche ; quantité d'une tâche | Estimées (ML05 ; ML06 ; ML07) |
+| Quantité avec les mesures du plan ; durée avec le rendement de l'équipe | Calculées, sans modèle |
+| Coûts des tâches et des matériaux par étape, bon de commande, effectif moyen | Calculés à partir de quantités ou de montants estimés |
+
+**Métré et rendement saisis** : l'ingénieur peut remplacer ces deux prédictions par ses propres données, toujours facultatives.
+
+- *Mesures du plan* (`measurements` de `POST /ai/quantity`) : la quantité devient un calcul géométrique, affiché avec sa formule et sans fourchette (`method: "metre"`). Les mesures demandées dépendent de la tâche et de l'étape ; elles sont définies dans `app/ai/takeoff.py` et publiées par `GET /ai/catalog` (`task_measurements`). Une saisie incomplète renvoie `incomplete_measurements`, une quantité nulle ou négative `invalid_measurements`. La plomberie (T11) et les appareils sanitaires (T16) se comptent directement. Seuls les ouvrages mesurés comptent, sans pertes. La formule n'est pas conservée avec la tâche.
+- *Rendement de l'équipe* (`daily_output` de `POST /ai/task` et des estimations) : quantité faite par jour par toute l'équipe. Durée = quantité ÷ rendement ; heures = durée × ouvriers × heures par jour. ML05 n'est pas utilisé et n'est pas cité dans l'historique ; ML06 donne toujours les matériaux. L'interface oublie ce rendement si l'effectif ou le type de travaux change.
+
+**Coût d'une tâche** : un calcul, pas un modèle. Les heures sont multipliées par le salaire journalier du référentiel, les matériaux par les prix régionaux du modèle relationnel. Un matériau sans prix connu est nommé et le total est dit partiel. L'application d'une estimation n'enregistre aucun prix.
+
+**Prévision par étape** : `GET /projects/{id}/stage-forecast` rapproche par leur nom les quatorze étapes du modèle relationnel de celles du projet, études comprises. La lecture ne modifie rien. Elle est refusée sans région ou hors de 45 à 500 m² ; la réception reste sans prévision.
+
 Les nouvelles simulations utilisent les modèles entraînés `ml_complet` (prix, durées, quantités), `ml02_v2` (coûts des matériaux) et le modèle relationnel (coûts par poste, durées et matériaux par étape). Elles ne reviennent jamais au calcul par règles : modèle indisponible → erreur 503 ; détails manquants ou projet hors domaine → erreur explicite. Les modèles sont entraînés sur des données synthétiques, avec leurs limites affichées dans l'estimation.
 
 L'écran envoie les mêmes caractéristiques et `ai_parameters` à la prévisualisation et à l'enregistrement. Les détails, la version du modèle et le résultat sont conservés dans `predictions.resources`. Modification, duplication et nouvelle estimation reprennent ces détails. Renommer ne recalcule rien. Les anciennes simulations restent consultables ; une ancienne simulation sans détails IA doit être recréée depuis le formulaire pour être recalculée.
@@ -198,7 +218,7 @@ Ces lignes couvrent 65 opérations ; trois autres sont décrites dans l'espace d
 | Chemin | Écran | Accès |
 |---|---|---|
 | `/simulation` | Simulation publique ; enregistrement pour le client | Public |
-| `/espace` | Client : compteurs, projet principal, décisions attendues, parcours, prochaines dates, activité. Ingénieur : accès aux modules | Client ou ingénieur |
+| `/espace` | Client : décisions attendues, puis projet principal (sinon parcours de la demande, sinon dernière simulation) et trois prochaines dates. Ingénieur : études et devis à traiter, puis chantiers, ceux en retard d’abord | Client ou ingénieur |
 | `/simulations`, `/simulations/:id`, `/simulations/comparer` | Liste filtrée ; détail en cinq onglets, résumé imprimable ; comparaison de trois simulations au plus | `simulations.run` |
 | `/demandes`, `/demandes/nouvelle`, `/demandes/:id`, `/demandes/:id/modifier` | Liste par statut, formulaire (pré-rempli depuis une simulation), détail en onglets : résumé (et affectation), caractéristiques, visite, étude, devis, historique | Client, ingénieur ou supervision |
 | `/devis`, `/devis/:id` | Liste par statut ; éditeur de lignes avec catalogue et total en direct ; prestations par lot, réponse du client, écarts entre versions, échanges ; PDF | Client ou ingénieur |
@@ -294,9 +314,11 @@ Le formulaire transmet `start_date` et `duration_days` pour prévisualiser le d�
 ### Optimiser le planning sous contraintes
 
 Dans **Projet → Planning → Outils → Optimiser le planning**, l’ingénieur responsable doté de
-`tasks.update` peut simuler plusieurs hypothèses. Le bouton **Reprendre les paramètres**
+`tasks.update` peut simuler plusieurs hypothèses. Le bouton **Modifier les réglages**
 permet de réexaminer un scénario après une absence ou une saisie d’avancement.
-Les anciennes dates apparaissent sous les propositions du Gantt. La comparaison reste
+L’écran demande la priorité et seulement les informations inconnues : effectif, frais en mode coût,
+date de reprise d’un retard signalé. Le résultat annonce la date de fin et les tâches à
+déplacer. Le Gantt replié montre les anciennes dates sous les propositions. La comparaison reste
 consultable sur un dossier verrouillé.
 
 | Action | Route | Effet |
@@ -321,11 +343,11 @@ Le recalcul CPM classique reste indépendant.
 - **Équipe**. Seuls les besoins numériques validés des tâches élémentaires consomment la
   capacité du projet. Le planning appliqué fournit la capacité initiale. À défaut,
   l’ingénieur la saisit. Les coûts des affectations restent inclus dans les indicateurs.
-  Une simulation peut comparer jusqu’à cinq effectifs sans changer les durées ML.
 - **Incidents**. Une date de reprise, un motif et éventuellement un matériau du chantier
   bornent le début ou la reprise d’une tâche. Les réductions temporaires d’effectif se
   cumulent sur les jours concernés. Le scénario conserve ces contraintes et les périodes
-  de mobilisation. L’interface reprend celles du dernier scénario appliqué.
+  de mobilisation. L’interface ne transmet que les retards ouverts dans le suivi ; les réductions d’effectif,
+  dates verrouillées, délais techniques et date limite restent disponibles par l’API.
   Si la capacité bloque le planning, un second calcul de cinq secondes recherche un
   effectif suffisant en conservant toutes les autres contraintes.
 - **Objectifs**. Par défaut, la durée minimale prime puis le pic d’effectif restant.
@@ -361,6 +383,16 @@ la version du devis. Une version envoyée est figée ; une révision crée une n
 L’administrateur règle le taux de TVA proposé dans le catalogue des prestations. Le réglage initial
 est vide : l’ingénieur doit choisir explicitement un taux avant transmission, y compris zéro.
 Un changement de réglage ne modifie aucun devis existant.
+
+La liste des devis affiche une ligne par devis : projet, montant et état. Seul un devis ou un avenant à
+examiner par le client porte un bouton. Les états sans devis ne sont pas proposés dans les filtres ; le
+PDF, la demande et le projet s’ouvrent depuis le devis.
+
+Le devis transmis se lit comme un document, sur une seule colonne : prestations, total aligné sous les
+montants, conditions, puis décision du client. Il n’y a pas de récapitulatif latéral. Les informations
+du projet et l’historique des versions sont repliés à la fin. Dans l’éditeur, le total reste dans la
+barre du bas ; la remise, la description, le lot et la prestation du catalogue d’une ligne sont dans
+« Plus d’options ».
 
 Les montants suivent cet ordre : somme des lignes HT arrondies au centime, remise en pourcentage ou
 en ariary sur le HT, TVA sur le HT net, total TTC, acompte en pourcentage ou en ariary sur le TTC.
@@ -402,11 +434,19 @@ Les routes GET `/projects/{project_id}/progress-report` et `/projects/{project_i
 
 ### Préremplissage de l’optimisation
 
-À l’ouverture de **Travaux → Outils → Optimiser le planning**, l’effectif du chantier est prioritaire. Si la capacité est inconnue, le formulaire propose celle du dernier scénario, puis celle d’une estimation validée ou le besoin maximal d’une tâche restante. Ce dernier chiffre est une suggestion à vérifier. La date de livraison prévue peut devenir une contrainte en cochant « Imposer cette date de fin ».
+À l’ouverture de **Travaux → Outils → Optimiser le planning**, l’effectif du chantier est repris et affiché ; « Modifier l’effectif » permet de le changer. S’il est inconnu, le formulaire propose celui du dernier scénario, puis celui d’une estimation validée ou le besoin maximal d’une tâche restante. Ce dernier chiffre est une suggestion à vérifier.
 
-Le formulaire reprend les paramètres du dernier scénario appliqué ou, à défaut, les hypothèses de la dernière simulation. « Reprendre les paramètres » permet de choisir un autre scénario. Les réductions d’effectif et les reprises expirées sont écartées. Les autres effectifs déjà simulés sont disponibles en un clic.
+La priorité et les frais viennent du dernier scénario appliqué ou, à défaut, du dernier calcul. « Modifier les réglages » repart d’un scénario choisi. Les autres contraintes d’un ancien scénario (absences, dates verrouillées, délais techniques, date limite) ne sont pas reprises.
 
-Un retard ouvert dans **Suivi** préremplit la tâche et le motif. La date de reprise peut être récupérée d’une simulation du même signalement. Si elle est inconnue, l’ingénieur la précise ou retire cette contrainte de sa simulation. Les tâches bloquées restent figées. La résolution d’un retard invalide les propositions antérieures, même à pourcentage inchangé.
+Un retard ouvert dans **Suivi** est pris en compte avec son motif et sa date de reprise. La date peut venir d’un calcul antérieur du même signalement. Si elle est inconnue, c’est la seule information demandée. Les tâches bloquées restent figées. La résolution d’un retard invalide les propositions antérieures, même à pourcentage inchangé.
+
+### Tableau et formulaires du planning
+
+Le tableau ne montre que ce qui sort de l’ordinaire : une priorité n’apparaît que si elle n’est pas « Normale », un écart que s’il n’est pas nul. Les matériaux d’une tâche se consultent dans sa fiche.
+
+Le formulaire d’une tâche affiche le nom, la durée et l’effectif prévu. Le début est proposé d’après le projet et les tâches préalables ; les dates calculées sont affichées avant l’enregistrement. **Plus d’options** regroupe les tâches préalables, le début, le mode de calcul du calendrier, la quantité, la priorité, le responsable, le repère personnel, la description et le déplacement de la tâche. Les valeurs repliées sont conservées, et une erreur dans l’une d’elles rouvre la section.
+
+La saisie d’avancement propose la date du jour ; **Modifier la date** permet de saisir un constat antérieur.
 
 ### Signaler un retard sur une tâche
 

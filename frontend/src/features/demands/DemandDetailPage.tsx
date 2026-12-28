@@ -117,7 +117,7 @@ function Summary({ demand, isClient }: { demand: DemandDetail; isClient: boolean
           {pending && isClient ? (
             <div className="rounded-control bg-warning-soft flex flex-wrap items-center justify-between gap-3 p-4">
               <p className="text-body font-semibold">Un devis attend votre réponse.</p>
-              <Link to={`/devis/${pending.id}`} className={buttonClass('primary', 'sm')}>
+              <Link to={`/devis/${pending.id}`} className={buttonClass('emphasis', 'sm')}>
                 Examiner le devis
               </Link>
             </div>

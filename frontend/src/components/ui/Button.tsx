@@ -4,22 +4,43 @@ import { cn } from '@/lib/cn'
 
 import { Spinner } from './Spinner'
 
-export type ButtonVariant = 'primary' | 'secondary' | 'plain' | 'destructive' | 'destructive-plain'
+export type ButtonVariant =
+  'emphasis' | 'primary' | 'secondary' | 'plain' | 'destructive' | 'destructive-plain'
 export type ButtonSize = 'sm' | 'md' | 'lg'
 
+/**
+ * Une seule apparence pour l'action principale : `primary` et `emphasis` sont identiques.
+ * Le vert reste réservé aux liens, aux boutons discrets (`plain`) et à la progression.
+ */
+const main = 'bg-emphasis text-on-emphasis hover:bg-emphasis-hover'
+
 const variants: Record<ButtonVariant, string> = {
-  primary: 'bg-accent text-on-accent hover:bg-accent-hover shadow-sm',
-  secondary: 'bg-fill text-label hover:bg-fill-strong',
+  emphasis: main,
+  primary: main,
+  secondary: 'bg-secondary text-label hover:bg-secondary-hover',
   plain: 'text-accent hover:bg-accent-soft hover:text-accent-hover',
-  destructive: 'bg-danger text-on-danger hover:opacity-90 shadow-card',
+  destructive: 'bg-danger text-on-danger hover:opacity-90',
   'destructive-plain': 'text-danger hover:bg-danger-soft',
 }
 
 /** Sous 768 px, toutes les tailles gardent une cible tactile d'au moins 44 px. */
 const sizes: Record<ButtonSize, string> = {
-  sm: 'h-8 max-md:h-11 max-md:min-w-11 px-3 text-footnote gap-1.5',
-  md: 'h-10 max-md:h-11 px-4 text-body gap-2',
-  lg: 'h-12 px-5 text-headline gap-2',
+  // La zone cliquable déborde de 4 px en haut et en bas : 40 px à viser pour 32 px visibles.
+  sm: "relative after:absolute after:inset-x-0 after:-inset-y-1 after:content-[''] h-8 max-md:h-11 max-md:min-w-11 px-3 text-footnote gap-1.5",
+  md: 'h-10 max-md:h-11 px-4 text-sm gap-2',
+  lg: 'h-12 px-6 text-sm gap-2',
+}
+
+/** Choix à cocher en forme de bouton : niveau, mois… Même hauteur et même contour que les champs. */
+export function choiceClass(selected: boolean, className?: string): string {
+  return cn(
+    'h-10 max-md:h-11 rounded-control border px-2 text-sm font-medium transition-colors duration-150',
+    'disabled:cursor-not-allowed disabled:opacity-50',
+    selected
+      ? 'border-label bg-label text-background'
+      : 'border-control bg-surface enabled:hover:border-label',
+    className,
+  )
 }
 
 export function buttonClass(
@@ -28,9 +49,9 @@ export function buttonClass(
   className?: string,
 ): string {
   return cn(
-    'inline-flex items-center justify-center rounded-full font-semibold whitespace-nowrap select-none',
-    'transition-[background-color,opacity,transform] duration-150 active:scale-[0.98]',
-    'disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100',
+    'inline-flex items-center justify-center rounded-lg font-semibold whitespace-nowrap select-none',
+    'transition-[background-color,opacity] duration-150',
+    'disabled:cursor-not-allowed disabled:opacity-50',
     variants[variant],
     sizes[size],
     className,

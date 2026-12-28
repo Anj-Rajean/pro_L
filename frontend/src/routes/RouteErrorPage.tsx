@@ -23,7 +23,7 @@ export function RouteErrorPage() {
         </StatusIcon>
       }
     >
-      <Button fullWidth size="lg" onClick={() => window.location.assign('/')}>
+      <Button variant="emphasis" fullWidth size="lg" onClick={() => window.location.assign('/')}>
         Retour à l’accueil
       </Button>
     </AuthLayout>

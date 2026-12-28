@@ -139,7 +139,7 @@ export function PhotosPage() {
   const upload = async (file: File) => {
     setError(null)
     if (!taskId) return setError('Choisissez la tâche concernée.')
-    if (file.size > 8 * 1024 * 1024) return setError('Photo trop volumineuse (8 Mo maximum).')
+    if (file.size > 8 * 1024 * 1024) return setError('Photo trop lourde (8 Mo au maximum).')
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type))
       return setError('Formats acceptés : JPEG, PNG ou WebP.')
     const form = new FormData()
@@ -208,7 +208,7 @@ export function PhotosPage() {
         ) : photos.isError ? (
           <ErrorState error={photos.error} onRetry={() => void photos.refetch()} />
         ) : !photos.data.length ? (
-          <p className="text-body text-label-2">Aucune photo pour le moment.</p>
+          <p className="text-body text-label-2">Aucune photo pour l’instant.</p>
         ) : (
           <>
             <div className="flex flex-wrap gap-3">

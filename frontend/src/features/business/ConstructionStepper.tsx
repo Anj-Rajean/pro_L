@@ -14,7 +14,7 @@ const STATE_TEXT: Record<StepState, string> = {
 
 const DOT: Record<StepState, string> = {
   done: 'bg-accent border-accent text-on-accent',
-  current: 'border-accent bg-surface',
+  current: 'border-label bg-helmet',
   todo: 'border-separator-strong bg-surface',
   skipped: 'border-separator-strong bg-surface text-label-3 border-dashed',
   stopped: 'bg-danger border-danger text-on-danger',
@@ -51,7 +51,7 @@ export function ConstructionStepper({ steps, label }: { steps: Step[]; label: st
               )}
             >
               {state === 'done' ? <Check className="size-4" /> : null}
-              {state === 'current' ? <span className="bg-accent size-2.5 rounded-full" /> : null}
+              {state === 'current' ? <span className="bg-night size-2 rounded-full" /> : null}
               {state === 'skipped' ? <Minus className="size-3.5" /> : null}
               {state === 'stopped' ? <X className="size-4" /> : null}
             </span>

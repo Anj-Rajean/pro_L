@@ -185,6 +185,18 @@ export function PlanningPage() {
       onSelect: () => setConfirming(true),
     })
 
+  /** Active ou retire le filtre d'un compteur, dans une vue qui affiche les tâches filtrées. */
+  function toggleFilter(key: 'retard' | 'statut', value: string) {
+    update((next) => {
+      if (params.get(key) === value) next.delete(key)
+      else {
+        next.set(key, value)
+        next.delete('sous')
+        if (estimates || active === 'pert') next.delete('vue')
+      }
+    })
+  }
+
   function alertFilter(key: 'retard' | 'statut', value: string, count: number, label: string) {
     const selected = params.get(key) === value
     return (
@@ -192,7 +204,6 @@ export function PlanningPage() {
         key={key}
         type="button"
         aria-pressed={selected}
-        aria-label={`${label} ${count}`}
         disabled={!selected && count === 0}
         className={cn(
           'text-footnote enabled:hover:bg-fill flex min-h-8 items-center justify-between gap-2 rounded-lg px-2 text-left max-md:min-h-11',
@@ -200,16 +211,7 @@ export function PlanningPage() {
           !count && !selected && 'text-label-2',
           count > 0 && (key === 'retard' ? 'text-danger' : 'text-warning'),
         )}
-        onClick={() =>
-          update((next) => {
-            if (selected) next.delete(key)
-            else {
-              next.set(key, value)
-              next.delete('sous')
-              if (estimates || active === 'pert') next.delete('vue')
-            }
-          })
-        }
+        onClick={() => toggleFilter(key, value)}
       >
         <span className="flex items-center gap-1.5">
           {key === 'retard' ? (
@@ -218,7 +220,7 @@ export function PlanningPage() {
             <CirclePause aria-hidden="true" className="size-4" />
           )}
           {label}
-        </span>
+        </span>{' '}
         <strong
           className={cn(
             'rounded-md px-1.5 tabular-nums',
@@ -254,6 +256,7 @@ export function PlanningPage() {
           {manage && (
             <Button
               size="sm"
+              variant="emphasis"
               aria-label="Nouvelle étape"
               icon={<Plus className="size-4" aria-hidden="true" />}
               onClick={() => setPending({ kind: 'stage', stage: null })}
@@ -282,11 +285,11 @@ export function PlanningPage() {
             <button
               type="button"
               aria-pressed={params.get('statut') === 'terminee'}
-              aria-label={`Afficher les tâches terminées : ${completed} sur ${leaves.length}`}
               className="text-headline hover:text-accent font-semibold tabular-nums max-md:min-h-11"
-              onClick={() => change('statut', params.get('statut') === 'terminee' ? '' : 'terminee')}
+              onClick={() => toggleFilter('statut', 'terminee')}
             >
               {completed} / {leaves.length}
+              <span className="sr-only"> tâches terminées, filtrer</span>
             </button>
             <p className="text-label-2 text-caption">
               Étapes vérifiées · {completedStages.length}/{project.stages.length}
@@ -330,9 +333,7 @@ export function PlanningPage() {
         </div>
       )}
       {all.length > 0 && project.progress_available === false && (
-        <Alert tone="info">
-          Indiquez une durée positive sur une tâche sans sous-tâche pour calculer l’avancement.
-        </Alert>
+        <Alert tone="info">Donnez une durée à une tâche pour voir l’avancement.</Alert>
       )}
       <PlanningNavigation
         items={items.map((item, i) => ({ ...item, group: views[i]?.group ?? 'Analyse' }))}
@@ -344,8 +345,8 @@ export function PlanningPage() {
           title="Aucune tâche"
           description={
             manage
-              ? 'Dans le tableau, utilisez le bouton « + » d’une étape pour ajouter une tâche. Créez d’abord une étape si nécessaire.'
-              : 'Le planning n’est pas encore établi.'
+              ? 'Créez une étape, puis ajoutez ses tâches avec « + ».'
+              : 'Le planning n’est pas encore fait.'
           }
         />
       ) : (
@@ -369,7 +370,7 @@ export function PlanningPage() {
                         <span className="max-sm:hidden">Exporter</span>
                       </>
                     }
-                    triggerClassName={buttonClass('plain', 'sm')}
+                    triggerClassName={buttonClass('plain')}
                     items={exports}
                   />
                 )
@@ -396,6 +397,7 @@ export function PlanningPage() {
               project={project}
               rows={rows}
               today={today}
+              selectedId={sheet}
               onOpen={(task) => setSheet(task.id)}
               onAction={setPending}
               criticalTasks={path.data?.tasks}

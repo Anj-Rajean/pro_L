@@ -125,7 +125,7 @@ function Workload({ profile: p }: { profile: PublicEngineer }) {
         <div
           className={cn(
             'h-full rounded-full',
-            rate >= 1 ? 'bg-danger' : rate >= 0.8 ? 'bg-amber-500' : 'bg-accent',
+            rate >= 1 ? 'bg-danger' : rate >= 0.8 ? 'bg-warning' : 'bg-accent',
           )}
           style={{ width: String(rate * 100) + '%' }}
         />
@@ -152,7 +152,7 @@ export function EngineerProfile({
         : null
   return (
     <article className={cn(cardClass, 'overflow-hidden [overflow-wrap:anywhere]')}>
-      <div className="h-28 bg-[#104d47] bg-[url('/plan-ingenieur.svg')] bg-cover bg-center sm:h-36" />
+      <div className="bg-night h-28 bg-[url('/plan-ingenieur.svg')] bg-cover bg-center sm:h-36" />
       <header className="px-4 pb-5 sm:px-6">
         <div className="-mt-11 mb-3 flex flex-wrap items-end justify-between gap-3">
           <div className="bg-surface inline-flex rounded-full">
@@ -163,7 +163,7 @@ export function EngineerProfile({
               <Button disabled>{blocked}</Button>
             ) : (
               <Link
-                className={buttonClass('primary', 'md', 'text-sm')}
+                className={buttonClass('emphasis')}
                 to={'/demandes/nouvelle?engineer=' + p.id}
                 onClick={(event) => {
                   if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return

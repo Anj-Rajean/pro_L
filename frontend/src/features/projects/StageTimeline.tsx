@@ -25,12 +25,15 @@ export function StageTimeline({ project }: { project: ProjectDetail }) {
             <span
               className={cn(
                 'min-w-0 font-medium wrap-anywhere',
-                stage.name === project.current_stage && 'text-accent',
+                stage.name === project.current_stage && 'text-label font-semibold',
               )}
             >
+              {stage.name === project.current_stage && (
+                <span aria-hidden="true" className="current-dot mr-2 align-middle" />
+              )}
               {stage.name}
               {stage.name === project.current_stage ? (
-                <span className="text-accent text-footnote"> · étape actuelle</span>
+                <span className="text-label-2 text-footnote font-normal"> · étape actuelle</span>
               ) : null}
             </span>
             <span className="text-footnote text-label-2 tabular-nums">
@@ -51,7 +54,10 @@ export function StageTimeline({ project }: { project: ProjectDetail }) {
               </div>
             ) : null}
             {first && today >= origin && today <= origin + span ? (
-              <div className="bg-label absolute inset-y-0 w-0.5" style={{ left: at(today) }} />
+              <div
+                className="bg-label ring-surface absolute inset-y-0 w-px ring-1"
+                style={{ left: at(today) }}
+              />
             ) : null}
           </div>
         </li>

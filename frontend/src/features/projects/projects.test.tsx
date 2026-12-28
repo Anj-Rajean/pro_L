@@ -92,7 +92,7 @@ describe('Liste des projets', () => {
       http.get('/api/v1/projects', () => HttpResponse.json([])),
       http.get('/api/v1/demands', () => HttpResponse.json([])),
     ])
-    expect(await screen.findByRole('link', { name: 'Soumettre une nouvelle demande' })).toHaveAttribute(
+    expect(await screen.findByRole('link', { name: 'Faire une demande' })).toHaveAttribute(
       'href',
       '/demandes/nouvelle',
     )
@@ -266,6 +266,25 @@ describe('Projet — client', () => {
 })
 
 describe('Projet — ingénieur', () => {
+  it('présente l’ingénieur responsable au client, pas à l’ingénieur lui-même', async () => {
+    const current = project({ can_manage: true })
+    const engineerView = renderProject(
+      engineerUser(),
+      '',
+      route(() => current),
+    )
+    await screen.findByRole('heading', { name: 'La maison' })
+    expect(screen.queryByText('Ingénieur responsable')).not.toBeInTheDocument()
+    engineerView.unmount()
+
+    renderProject(
+      clientUser(),
+      '',
+      route(() => project({ can_manage: false })),
+    )
+    expect(await screen.findByRole('heading', { name: 'Ingénieur responsable' })).toBeInTheDocument()
+  })
+
   it('démarre les travaux ; les tâches et les matériaux sont dans la planification', async () => {
     let current = project({ can_manage: true })
     const { user } = renderProject(
@@ -417,13 +436,14 @@ describe('Projet — ingénieur', () => {
     ]) {
       expect(within(creation).queryByLabelText(label)).toBeNull()
     }
-    await user.click(within(creation).getByRole('button', { name: 'Annuler' }))
+    await user.click(within(creation).getByRole('button', { name: 'Fermer la fenêtre' }))
     await user.click(screen.getByRole('button', { name: 'Ajouter une sous-tâche à Fondations' }))
     dialog = await screen.findByRole('dialog', { name: /Sous-tâche de « Fondations »/ })
     await user.type(within(dialog).getByLabelText('Nom'), 'Semelles')
     expect(within(dialog).queryByLabelText('Étape')).toBeNull()
     expect(within(dialog).queryByLabelText('Tâche parente')).toBeNull()
     expect(within(dialog).getByLabelText('Début')).toHaveValue('2027-01-04')
+    await user.click(within(dialog).getByRole('button', { name: 'Plus d’options' }))
     await user.clear(within(dialog).getByLabelText('Début'))
     await user.type(within(dialog).getByLabelText('Début'), '2027-02-04')
     expect(within(dialog).getByText('Fin prévue · À planifier')).toBeVisible()
@@ -540,7 +560,7 @@ describe('Projet — ingénieur', () => {
     expect(await screen.findByText('À valider')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Examiner' }))
     const dialog = await screen.findByRole('dialog')
-    expect(within(dialog).getByLabelText(/Appliquer au projet/)).toBeChecked()
+    expect(within(dialog).getByLabelText(/Créer les étapes, les tâches/)).toBeChecked()
     await user.click(within(dialog).getByRole('button', { name: 'Valider' }))
     expect(await screen.findByText('Planning validé et appliqué.')).toBeInTheDocument()
     expect(reviews).toEqual([{ decision: 'valider', apply: true, note: null }])
@@ -591,9 +611,7 @@ describe('Projet — ingénieur', () => {
     await user.clear(within(dialog).getByLabelText(/Prix unitaire/))
     await user.type(within(dialog).getByLabelText(/Prix unitaire/), '38000')
     await user.click(within(dialog).getByRole('button', { name: 'Enregistrer' }))
-    expect(
-      await screen.findByText('Le coût prévu des matériaux dépasse le budget du projet.'),
-    ).toBeInTheDocument()
+    expect(await screen.findByText('Les matériaux coûtent plus que le budget du projet.')).toBeInTheDocument()
     expect(current.materials[0]?.used_quantity).toBe(0)
     expect(screen.getByRole('cell', { name: /Ciment/ })).toBeInTheDocument()
   })
@@ -849,7 +867,7 @@ describe('Dates et consultation du projet', () => {
     await user.type(within(dialog).getByLabelText('Début des travaux'), '2027-01-11')
     await user.click(within(dialog).getByRole('button', { name: 'Enregistrer' }))
     expect(
-      await within(dialog).findByText('Choisissez de conserver ou décaler le planning.'),
+      await within(dialog).findByText('Dites si les tâches gardent leurs dates ou se décalent.'),
     ).toBeInTheDocument()
     expect(body).toEqual({})
     await user.selectOptions(within(dialog).getByLabelText('Planning existant'), 'shift')

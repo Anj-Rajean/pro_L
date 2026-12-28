@@ -2,7 +2,6 @@ import { Printer } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 
-import { GridBackground } from '@/components/layout/GridBackground'
 import { Breadcrumb } from '@/components/ui/Breadcrumb'
 import { Button, buttonClass } from '@/components/ui/Button'
 import { FactList } from '@/components/ui/FactList'
@@ -59,7 +58,7 @@ export function SimulationDetailPage() {
         <div className="flex flex-col gap-5">
           <div>
             <p className="text-footnote text-label-2">Budget estimé</p>
-            <p className="text-title1 font-semibold tabular-nums">{formatAr(estimate.cost)}</p>
+            <p className="text-title1 font-bold tabular-nums">{formatAr(estimate.cost)}</p>
           </div>
           <div>
             <p className="text-footnote text-label-2">Durée estimée</p>
@@ -142,13 +141,12 @@ export function SimulationDetailPage() {
         </tbody>
       </table>
     ) : (
-      <p className="text-body text-label-2">Quantités indisponibles pour cette simulation.</p>
+      <p className="text-body text-label-2">Nous n’avons pas les quantités pour cette simulation.</p>
     ),
   }
 
   return (
     <div className="flex flex-col gap-6">
-      <GridBackground />
       <Breadcrumb
         items={[
           { label: 'Mon espace', to: '/espace' },
@@ -169,7 +167,7 @@ export function SimulationDetailPage() {
               Résumé (PDF)
             </Button>
             {can('demands.create') ? (
-              <Link to={`/demandes/nouvelle?simulation=${sim.id}`} className={buttonClass()}>
+              <Link to={`/demandes/nouvelle?simulation=${sim.id}`} className={buttonClass('emphasis')}>
                 Créer une demande
               </Link>
             ) : null}

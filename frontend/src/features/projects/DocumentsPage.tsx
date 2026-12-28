@@ -61,7 +61,7 @@ export function DocumentsPage() {
             <span>
               <span className="text-body block font-semibold">Planning des travaux</span>
               <span className="text-footnote text-label-2">
-                Tableur (CSV), à jour au moment du téléchargement
+                Tableur (CSV), à jour quand vous le téléchargez
               </span>
             </span>
             <Button
@@ -82,7 +82,7 @@ export function DocumentsPage() {
             </Button>
           </div>
         ) : (
-          <p className="text-body text-label-2 p-5">Le planning n’est pas encore établi.</p>
+          <p className="text-body text-label-2 p-5">Le planning n’est pas encore fait.</p>
         )}
       </SettingsSection>
     </div>

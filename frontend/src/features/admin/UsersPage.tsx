@@ -163,7 +163,7 @@ export function UsersPage() {
         description={users.data ? `${users.data.total} compte(s)` : undefined}
         actions={
           can('users.create') ? (
-            <Link to="/admin/invitations?nouvelle=1&role=ENGINEER" className={buttonClass('primary')}>
+            <Link to="/admin/invitations?nouvelle=1&role=ENGINEER" className={buttonClass('emphasis')}>
               <UserPlus className="size-4.5" aria-hidden="true" />
               Inviter un ingénieur
             </Link>

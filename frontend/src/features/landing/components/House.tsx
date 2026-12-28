@@ -77,7 +77,7 @@ function OpeningShape({ volume, side, opening }: { volume: Volume; side: Side; o
   const [kind, along, z] = opening
   const shape = onWall(volume, side, along, z)
   if (kind === 'ombre') return <path d={shape} fill="#000" fillOpacity={0.22} />
-  if (kind === 'porte') return <path d={shape} fill="#ff6b35" stroke={FRAME} strokeWidth={1.5} />
+  if (kind === 'porte') return <path d={shape} fill="#ffb800" stroke={FRAME} strokeWidth={1.5} />
   if (kind === 'garage') {
     const slats = [1, 2, 3].map((i) => z[0] + ((z[1] - z[0]) * i) / 4)
     const { x } = volume
@@ -279,7 +279,7 @@ function Tree({ x, y, size }: { x: number; y: number; size: number }) {
   return (
     <>
       <path d={`M${cx} ${cy}v${-size}`} stroke="#8a6a4f" strokeWidth={4} />
-      <ellipse cx={cx} cy={cy - size * 1.5} rx={size * 0.62} ry={size * 0.85} fill="#0a7c6e" />
+      <ellipse cx={cx} cy={cy - size * 1.5} rx={size * 0.62} ry={size * 0.85} fill="#096e61" />
       <ellipse cx={cx - size * 0.15} cy={cy - size * 1.65} rx={size * 0.36} ry={size * 0.55} fill="#2b9c8c" />
     </>
   )
@@ -397,6 +397,7 @@ export function House({
 }
 
 /** Contours d'un modèle à toits plats, dessinés progressivement. Le fond (`className` fill-…) cache l'arrière. */
+/** Maison au trait ; le toit prend le jaune du casque, comme sur le logo. */
 export function HouseOutline({ model, className }: { model: HouseModel; className?: string }) {
   const paths = volumesOf(model).flatMap((volume) => {
     const { x, y, z } = volume
@@ -408,10 +409,9 @@ export function HouseOutline({ model, className }: { model: HouseModel; classNam
       ...(['left', 'right'] as const).flatMap((side) =>
         (volume[side] ?? []).map(([, along, height]) => onWall(volume, side, along, height)),
       ),
-      roof.left,
-      roof.right,
-      roof.top,
     ]
+      .map((d) => ({ d, roof: false }))
+      .concat([roof.left, roof.right, roof.top].map((d) => ({ d, roof: true })))
   })
   const minY = topOf(model)
   return (
@@ -423,12 +423,12 @@ export function HouseOutline({ model, className }: { model: HouseModel; classNam
       strokeWidth={2.5}
       strokeLinejoin="round"
     >
-      {paths.map((path, i) => (
+      {paths.map(({ d, roof }, i) => (
         <path
           key={i}
-          d={path}
+          d={d}
           pathLength={1}
-          className="a-draw"
+          className={cn('a-draw', roof && 'stroke-helmet')}
           style={{ '--i': i * 0.5 } as CSSProperties}
         />
       ))}

@@ -22,27 +22,13 @@ function showTab(link: HTMLAnchorElement | null) {
 }
 
 /** Navigation secondaire : des liens, pour que chaque vue ait son adresse. */
-export function TabNav({
-  label,
-  items,
-  variant = 'underline',
-}: {
-  label: string
-  items: TabItem[]
-  variant?: 'underline' | 'segmented'
-}) {
-  const segmented = variant === 'segmented'
+export function TabNav({ label, items }: { label: string; items: TabItem[] }) {
   return (
     <nav
       aria-label={label}
       className="relative min-w-0 flex-1 [scrollbar-width:thin] overflow-x-auto overscroll-x-contain print:hidden"
     >
-      <ul
-        className={cn(
-          'flex w-max gap-1',
-          segmented ? 'bg-fill rounded-full p-1' : 'border-separator min-w-full border-b',
-        )}
-      >
+      <ul className="border-separator flex w-max min-w-full gap-1 border-b">
         {items.map((item) => (
           <li key={item.label}>
             <Link
@@ -51,23 +37,16 @@ export function TabNav({
               aria-current={item.active ? 'page' : undefined}
               ref={item.active ? showTab : undefined}
               className={cn(
-                'flex items-center gap-1.5 px-3 font-medium whitespace-nowrap transition-colors duration-200',
-                segmented
-                  ? 'text-footnote min-h-9 rounded-full max-md:min-h-11'
-                  : 'text-body -mb-px min-h-11 border-b-2',
+                'text-body -mb-px flex min-h-11 items-center gap-1.5 border-b-2 px-3 font-medium whitespace-nowrap transition-colors duration-200',
                 item.active
-                  ? segmented
-                    ? 'bg-surface text-label font-semibold shadow-sm'
-                    : 'border-accent text-accent font-semibold'
+                  ? 'border-label text-label font-semibold'
                   : 'text-label-2 hover:text-label border-transparent',
               )}
             >
               {item.icon && <item.icon className="size-4" aria-hidden="true" />}
               {item.label}
               {item.count ? (
-                <span className="bg-fill text-caption text-label-2 rounded-full px-1.5 py-0.5 tabular-nums">
-                  {item.count}
-                </span>
+                <span className="text-caption text-label-2 tabular-nums">{item.count}</span>
               ) : null}
             </Link>
           </li>

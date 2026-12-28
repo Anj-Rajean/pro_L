@@ -1,4 +1,4 @@
-import type { AiCatalog } from '../ai/types'
+import type { AiCatalog, AiMeasure, AiQuantityInput } from '../ai/types'
 import type { ProjectDetail } from '../business/types'
 
 export type RememberedParameters = Record<string, string | number | null> | undefined
@@ -10,6 +10,8 @@ export type TaskParameterInput = {
   target_quantity?: number | null
   unit?: string | null
   planned_workers?: number | null
+  /** Rendement saisi ; null : l’ingénieur est revenu au modèle ; absent : dernière saisie. */
+  daily_output?: number | null
 }
 
 export type BuiltParameters = {
@@ -48,6 +50,10 @@ export const cleanUnit = (unit?: string | null) =>
     .replace(/m3$/u, 'm³')
     .replace(/m2$/u, 'm²')
     .replace(/^point$/u, 'points')
+    .replace(/^(u|unit[ée])$/u, 'unités')
+
+/** Unités qui se comptent : le modèle attend un nombre entier. */
+export const isWholeUnit = (unit: string) => unit === 'points' || unit === 'unités'
 
 const numberValue = (value: unknown) => {
   if (typeof value === 'number') return Number.isFinite(value) ? value : undefined
@@ -90,6 +96,8 @@ export type TaskSuggestionBase = {
   workers: number
   hoursPerDay: number
   quantity: number | null
+  /** Quantité faite par jour par toute l’équipe ; remplace les heures de ML05. */
+  dailyOutput: number | null
 }
 
 export function buildTaskSuggestionBase({
@@ -104,14 +112,21 @@ export function buildTaskSuggestionBase({
   remembered?: RememberedParameters
 }): { base: TaskSuggestionBase } | { reason: string } {
   const taskType = resolveTaskType(catalog, task.name, remembered)
-  if (!taskType) return { reason: 'Type de tâche non reconnu par le modèle.' }
+  if (!taskType) return { reason: 'Ce type de tâche ne peut pas être estimé.' }
   const materials = catalog.task_materials[taskType] ?? []
   const savedMaterial =
     typeof remembered?.material_type === 'string' && materials.includes(remembered.material_type)
       ? remembered.material_type
       : undefined
-  const material = savedMaterial ?? materials[0]
-  if (!material) return { reason: 'Matériau du modèle non renseigné.' }
+  // « Pose des lavabos » désigne le lavabo, pas le premier appareil de la liste.
+  const words = normalize(task.name).split(' ')
+  const namedMaterial = materials.find((item) =>
+    normalize(item)
+      .split(' ')
+      .every((word) => words.includes(word) || words.includes(word + 's')),
+  )
+  const material = namedMaterial ?? savedMaterial ?? materials[0]
+  if (!material) return { reason: 'Choisissez le matériau.' }
 
   const stages = catalog.task_stages[taskType] ?? []
   const stageName = project.stages.find((stage) => stage.id === task.stage_id)?.name
@@ -123,13 +138,19 @@ export function buildTaskSuggestionBase({
       ? remembered.stage_code
       : undefined
   const stageCode = matchedStage ?? savedStage ?? stages[0]
-  if (!stageCode) return { reason: 'Type d’étape non reconnu par le modèle.' }
+  if (!stageCode) return { reason: 'Ce type d’étape ne peut pas être estimé.' }
 
   const unit = catalog.task_units[taskType]
-  if (!unit) return { reason: 'Unité du modèle non renseignée.' }
+  if (!unit) return { reason: 'Indiquez l’unité.' }
   const unitInput = task.unit?.trim() ?? ''
   const currentUnit = cleanUnit(unitInput)
   const quantity = numberValue(task.target_quantity) ?? null
+  const workers = validWorkers(task.planned_workers) ?? validWorkers(remembered?.workers) ?? 6
+  // Un rendement vaut pour une équipe et un type de travaux : ailleurs, il est oublié.
+  const savedOutput =
+    remembered?.task_type === taskType && remembered.workers === workers
+      ? numberValue(remembered.daily_output)
+      : undefined
 
   return {
     base: {
@@ -140,9 +161,10 @@ export function buildTaskSuggestionBase({
       unitInput,
       hasUnit: !!currentUnit,
       unitMatches: currentUnit === cleanUnit(unit),
-      workers: validWorkers(task.planned_workers) ?? validWorkers(remembered?.workers) ?? 6,
+      workers,
       hoursPerDay: validHours(remembered?.hours_per_day) ?? 8,
       quantity,
+      dailyOutput: task.daily_output !== undefined ? task.daily_output : (savedOutput ?? null),
     },
   }
 }
@@ -166,19 +188,21 @@ export function buildTaskParameters({
 export function validateQuantity(base: TaskSuggestionBase): { quantity: number } | { reason: string } {
   if (base.quantity == null || base.quantity < 0.01)
     return {
-      reason: `Renseignez la quantité prévue de la tâche en ${base.unit} pour lancer l’estimation.`,
+      reason: `Indiquez la quantité prévue en ${base.unit}.`,
     }
-  if (base.quantity > 1e7) return { reason: 'La quantité dépasse la plage du modèle (10 000 000 maximum).' }
+  if (base.quantity > 1e7) return { reason: 'Quantité trop grande (10 000 000 au maximum).' }
   if (!base.hasUnit)
     return {
-      reason: `Renseignez l’unité de la quantité prévue (${base.unit}) pour lancer l’estimation.`,
+      reason: `Indiquez l’unité de la quantité (${base.unit}).`,
     }
   if (!base.unitMatches)
     return {
       reason: `La quantité prévue est en ${base.unitInput || 'unité inconnue'} ; le modèle attend des ${base.unit}.`,
     }
   if (base.unit === 'points' && !Number.isInteger(base.quantity))
-    return { reason: 'La quantité de points électriques doit être un nombre entier.' }
+    return { reason: 'Les points électriques se comptent en nombre entier.' }
+  if (isWholeUnit(base.unit) && !Number.isInteger(base.quantity))
+    return { reason: 'Les appareils se comptent en nombre entier.' }
   return { quantity: base.quantity }
 }
 
@@ -195,6 +219,7 @@ export function taskParametersFromBase(base: TaskSuggestionBase): BuiltParameter
       work_quantity: quantity,
       workers,
       hours_per_day: hoursPerDay,
+      ...(base.dailyOutput != null && { daily_output: base.dailyOutput }),
     },
   }
 }
@@ -229,12 +254,12 @@ export function buildStageParameters({
       ? remembered.stage_code
       : undefined
   const stageCode = matchCatalogOption(catalog.stages, stageName) ?? savedStage
-  if (!stageCode) return { reason: 'Type d’étape non reconnu par le modèle.' }
+  if (!stageCode) return { reason: 'Ce type d’étape ne peut pas être estimé.' }
 
   const leaves = project.tasks.filter(
     (task) => task.stage_id === stageId && !task.has_children && !task.archive_reason,
   )
-  if (!leaves.length) return { reason: 'Étape sans tâche à estimer.' }
+  if (!leaves.length) return { reason: 'Cette étape n’a pas de tâche à estimer.' }
   if (leaves.length > 5) return { reason: 'Le modèle ML04 couvre 1 à 5 tâches par étape.' }
 
   if (!Number.isFinite(project.surface) || project.surface < 20 || project.surface > 3000)
@@ -246,7 +271,7 @@ export function buildStageParameters({
     region?.trim() || (typeof remembered?.region === 'string' ? remembered.region.trim() : '') || ''
   if (!projectRegion) return { reason: 'Région du projet non renseignée.' }
   if (!catalog.regions.includes(projectRegion))
-    return { reason: `Région « ${projectRegion} » non prise en charge par le modèle.` }
+    return { reason: `La région « ${projectRegion} » ne peut pas être estimée.` }
 
   const savedBuilding =
     typeof remembered?.building_type === 'string' && catalog.building_types[remembered.building_type]
@@ -257,7 +282,7 @@ export function buildStageParameters({
     (catalog.building_types.maison_individuelle
       ? 'maison_individuelle'
       : Object.keys(catalog.building_types)[0])
-  if (!buildingType) return { reason: 'Type de bâtiment indisponible pour le modèle.' }
+  if (!buildingType) return { reason: 'Ce type de bâtiment ne peut pas être estimé.' }
 
   const totals: Record<string, number> = {
     quantity_m3: 0,
@@ -307,5 +332,61 @@ export function buildStageParameters({
       start_year: startYear,
       start_month: startMonth,
     },
+  }
+}
+
+/** Mesures du plan utiles à la tâche ; la surface connue du projet est préremplie. */
+export function planMeasures(
+  catalog: AiCatalog | undefined,
+  base: TaskSuggestionBase,
+  project: Pick<ProjectDetail, 'surface' | 'levels'>,
+): (AiMeasure & { initial: number | null })[] {
+  const all = catalog?.task_measurements
+  const list = all?.[`${base.stageCode}-${base.taskType}`] ?? all?.[base.taskType] ?? []
+  const surface = project.surface > 0 ? project.surface : null
+  const known = {
+    surface,
+    footprint: surface && project.levels > 0 ? Math.round((surface / project.levels) * 100) / 100 : null,
+  }
+  return list.map((measure) => ({
+    ...measure,
+    initial: measure.default ?? (measure.known ? known[measure.known] : null),
+  }))
+}
+
+export type QuantitySource = {
+  surface: number
+  levels: number | null
+  /** Écart habituel de l’estimation, en % ; null : trop peu de devis pour le mesurer. */
+  gap: number | null
+  inputs: (AiQuantityInput & { initial: number | null })[]
+}
+
+/** Ce que ML07 utilise pour cette tâche ; les quantités déjà prévues dans le projet sont reprises. */
+export function quantitySource(
+  catalog: AiCatalog | undefined,
+  base: TaskSuggestionBase,
+  project: ProjectDetail,
+): QuantitySource | null {
+  if (!catalog || !modelAvailable(catalog, 'ML07') || !(project.surface >= 20)) return null
+  const known = catalog.task_quantities[`${base.stageCode}-${base.taskType}`]
+  if (!known) return null
+  const planned: Record<string, number> = {}
+  if (known.inputs.some((input) => input.tasks.length))
+    for (const task of project.tasks) {
+      if (task.has_children || task.archive_reason) continue
+      const built = buildTaskSuggestionBase({ catalog, project, task })
+      if ('reason' in built || !built.base.unitMatches || !built.base.quantity) continue
+      const key = `${built.base.stageCode}-${built.base.taskType}`
+      planned[key] = (planned[key] ?? 0) + built.base.quantity
+    }
+  return {
+    surface: project.surface,
+    levels: project.levels >= 1 && project.levels <= 5 ? project.levels : null,
+    gap: known.gap_percent,
+    inputs: known.inputs.map((input) => {
+      const total = input.tasks.reduce((sum, key) => sum + (planned[key] ?? Number.NaN), 0)
+      return { ...input, initial: total > 0 ? Math.round(total * 100) / 100 : null }
+    }),
   }
 }

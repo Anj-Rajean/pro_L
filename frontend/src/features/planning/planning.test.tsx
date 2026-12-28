@@ -257,7 +257,7 @@ describe('Espace de planification', () => {
       http.get('/api/v1/demands/dem-1', () => HttpResponse.json(demand())),
     ])
 
-  it('reprend les retards ouverts et propose la livraison sans imposer de date', async () => {
+  it('reprend l’effectif et les retards connus et ne demande que la date de reprise manquante', async () => {
     const base = '/api/v1/projects/p-1/planning/scenarios'
     const data = site({
       workforce_capacity: 9,
@@ -279,14 +279,13 @@ describe('Espace de planification', () => {
     ])
     await user.click(await screen.findByRole('button', { name: 'Outils du planning' }))
     await user.click(screen.getByRole('menuitem', { name: 'Optimiser le planning' }))
-    expect(await screen.findByLabelText('Effectif maximal')).toHaveValue(9)
-    expect(screen.getByLabelText('Fin impérative')).toHaveValue('2099-05-12')
-    expect(screen.getByLabelText('Imposer cette date de fin')).not.toBeChecked()
-    expect(screen.getByLabelText('Tâche concernée')).toHaveValue('sud')
-    expect(screen.getByLabelText('Motif')).toHaveValue('Pluie')
-    expect(screen.getByLabelText('Reprise possible le')).toHaveValue('')
-    fireEvent.change(screen.getByLabelText('Reprise possible le'), { target: { value: '2099-05-03' } })
-    await user.click(screen.getByRole('button', { name: 'Simuler un scénario' }))
+    expect(await screen.findByText(/9 ouvriers sur le chantier/)).toBeVisible()
+    expect(screen.queryByLabelText('Ouvriers disponibles')).not.toBeInTheDocument()
+    expect(screen.getByText('Retard signalé : Pluie')).toBeVisible()
+    const resume = screen.getByLabelText(/^Reprise de « .* » possible le/)
+    expect(resume).toHaveValue('')
+    fireEvent.change(resume, { target: { value: '2099-05-03' } })
+    await user.click(screen.getByRole('button', { name: 'Proposer un planning' }))
     await waitFor(() =>
       expect(submitted).toMatchObject({
         capacity: 9,
@@ -321,17 +320,18 @@ describe('Espace de planification', () => {
     ])
     await user.click(await screen.findByRole('button', { name: 'Outils du planning' }))
     await user.click(screen.getByRole('menuitem', { name: 'Optimiser le planning' }))
-    expect(await screen.findByLabelText('Effectif maximal')).toHaveValue(10)
-    expect(screen.getByLabelText('Objectif')).toHaveValue('cost')
-    expect(screen.getByLabelText('Frais par jour ouvré (Ar)')).toHaveValue(12000)
-    expect(screen.getByLabelText('Mobilisation par personne au pic (Ar)')).toHaveValue(35000)
-    expect(screen.getByLabelText('Imposer cette date de fin')).toBeChecked()
-    expect(screen.getByLabelText('Délai après Murs')).toHaveValue(2)
-    expect(screen.queryByLabelText('Motif')).not.toBeInTheDocument()
-    expect(screen.queryByLabelText('Ouvriers indisponibles')).not.toBeInTheDocument()
+    expect(await screen.findByText(/10 ouvriers sur le chantier/)).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'Modifier l’effectif' }))
+    expect(screen.getByLabelText('Ouvriers disponibles')).toHaveValue(10)
+    expect(screen.getByRole('radio', { name: 'Dépenser le moins possible' })).toBeChecked()
+    expect(screen.getByLabelText('Frais de chantier par jour (Ar)')).toHaveValue(12000)
+    expect(screen.getByLabelText('Frais d’installation par ouvrier (Ar)')).toHaveValue(35000)
+    expect(screen.queryByText(/Retard pris en compte|Retard signalé :/)).not.toBeInTheDocument()
+    await user.click(screen.getByRole('radio', { name: 'Finir le plus tôt possible' }))
+    expect(screen.queryByLabelText('Frais de chantier par jour (Ar)')).not.toBeInTheDocument()
   })
 
-  it('réutilise une date simulée pour le même signalement sans ajouter une ligne vide', async () => {
+  it('réutilise une date simulée pour le même signalement sans la redemander', async () => {
     const base = '/api/v1/projects/p-1/planning/scenarios'
     const active = { id: 'pluie', reason: 'Intempéries' }
     const data = site({
@@ -362,11 +362,9 @@ describe('Espace de planification', () => {
     const { user } = open('', data, engineerUser(), [http.get(base, () => HttpResponse.json([scenario]))])
     await user.click(await screen.findByRole('button', { name: 'Outils du planning' }))
     await user.click(screen.getByRole('menuitem', { name: 'Optimiser le planning' }))
-    expect(await screen.findByLabelText('Effectif maximal')).toHaveValue(8)
-    expect(screen.getByLabelText('Motif')).toHaveValue('Intempéries')
-    expect(screen.getByLabelText('Reprise possible le')).toHaveValue('2099-05-01')
-    expect(screen.getByLabelText('Matériau indisponible')).toHaveValue('')
-    expect(screen.getByLabelText('Tâche concernée')).toHaveValue('sud')
+    expect(await screen.findByLabelText('Ouvriers disponibles')).toHaveValue(8)
+    expect(screen.getAllByText(/Retard pris en compte : .*2099/)).toHaveLength(1)
+    expect(screen.queryByLabelText(/^Reprise de/)).not.toBeInTheDocument()
   })
 
   it('retire le signalement des étapes et limite le choix aux sous-tâches disponibles', async () => {
@@ -405,7 +403,7 @@ describe('Espace de planification', () => {
     await user.click(screen.getByRole('button', { name: 'Actions de la tâche Murs' }))
     await user.click(screen.getByRole('menuitem', { name: 'Signaler un retard' }))
     const dialog = within(screen.getByRole('dialog', { name: 'Signaler un retard · Murs' }))
-    expect(dialog.getByText('2 tâches concernées')).toBeVisible()
+    expect(dialog.getByRole('option', { name: 'Toutes les sous-tâches (2)' })).toBeInTheDocument()
     expect(dialog.queryByText('Autre lot')).toBeNull()
     expect(dialog.getByRole('button', { name: 'Enregistrer le retard' })).toBeDisabled()
     await user.selectOptions(dialog.getByLabelText('Travaux concernés'), 'nord')
@@ -449,9 +447,8 @@ describe('Espace de planification', () => {
     fireEvent.change(screen.getByLabelText('Reprise possible le'), { target: { value: '2099-05-07' } })
     await user.click(screen.getByRole('button', { name: 'Enregistrer et optimiser' }))
     const dialog = within(await screen.findByRole('dialog', { name: 'Optimiser le planning' }))
-    expect(await dialog.findByLabelText('Motif')).toHaveValue('Orage')
-    expect(dialog.getByLabelText('Reprise possible le')).toHaveValue('2099-05-07')
-    await user.click(dialog.getAllByRole('button', { name: 'Fermer' }).at(-1) as HTMLElement)
+    expect(await dialog.findByText(/Retard pris en compte : Semelles, reprise le .*2099/)).toBeVisible()
+    await user.click(dialog.getByRole('button', { name: 'Fermer la fenêtre' }))
     await user.click(menu)
     await user.click(screen.getByRole('menuitem', { name: 'Résoudre le retard' }))
     await user.type(screen.getByLabelText('Motif de résolution'), 'Reprise')
@@ -513,22 +510,23 @@ describe('Espace de planification', () => {
     ])
     await user.click(await screen.findByRole('button', { name: 'Outils du planning' }))
     await user.click(screen.getByRole('menuitem', { name: 'Optimiser le planning' }))
-    expect(await screen.findByLabelText('Effectif maximal')).toHaveValue(6)
-    await user.click(screen.getByRole('button', { name: 'Simuler un scénario' }))
-    expect(await screen.findByText('Gantt initial et proposé')).toBeInTheDocument()
+    expect(await screen.findByLabelText('Ouvriers disponibles')).toHaveValue(6)
+    await user.click(screen.getByRole('button', { name: 'Proposer un planning' }))
+    expect(await screen.findByText('Gantt avant et après')).toBeInTheDocument()
     expect(document.querySelector('[data-gantt="initial"]')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Reprendre les paramètres' }))
-    expect(screen.getByLabelText('Effectif maximal')).toHaveValue(6)
-    await user.selectOptions(screen.getByLabelText('Historique des scénarios'), 'scenario')
-    await user.click(screen.getByRole('button', { name: 'Valider ce scénario' }))
+    await user.click(screen.getByRole('button', { name: 'Modifier les réglages' }))
+    expect(screen.getByLabelText('Ouvriers disponibles')).toHaveValue(6)
+    await user.selectOptions(screen.getByLabelText('Propositions enregistrées'), 'scenario')
+    await user.click(screen.getByRole('button', { name: 'Appliquer ces dates' }))
     expect(applied).toBe(false)
     await user.click(screen.getByRole('button', { name: 'Appliquer les dates' }))
     await waitFor(() => expect(applied).toBe(true))
   })
 
-  it('transmet les contraintes et explique une simulation irréalisable', async () => {
+  it('explique un calcul irréalisable et laisse corriger l’effectif', async () => {
     const base = '/api/v1/projects/p-1/planning/scenarios'
     const data = site({
+      workforce_capacity: 6,
       labor: [
         {
           id: 'aff',
@@ -550,9 +548,10 @@ describe('Espace de planification', () => {
       http.post(base, async ({ request }) => {
         expect(await request.json()).toMatchObject({
           capacity: 6,
-          shortages: [{ unavailable: 1 }],
-          locked: ['nord'],
-          delays: { murs: 3 },
+          shortages: [],
+          locked: [],
+          delays: {},
+          deadline: null,
         })
         return HttpResponse.json(
           { error: { code: 'planning_infeasible', message: 'Créneau incompatible.' } },
@@ -563,19 +562,11 @@ describe('Espace de planification', () => {
     await user.click(await screen.findByRole('button', { name: 'Outils du planning' }))
     await user.click(screen.getByRole('menuitem', { name: 'Optimiser le planning' }))
     expect(screen.queryByLabelText('Maçon')).not.toBeInTheDocument()
-    await user.clear(await screen.findByLabelText('Effectif maximal'))
-    await user.type(screen.getByLabelText('Effectif maximal'), '6')
-    await user.click(screen.getByRole('button', { name: 'Ajouter une réduction' }))
-    await user.click(screen.getByText('Dates à verrouiller et délais techniques'))
-    await user.click(
-      within(screen.getByRole('dialog', { name: 'Optimiser le planning' })).getByRole('checkbox', {
-        name: /Mur nord/,
-      }),
-    )
-    await user.type(screen.getByLabelText('Délai après Murs'), '3')
-    await user.click(screen.getByRole('button', { name: 'Simuler un scénario' }))
+    expect(await screen.findByText(/6 ouvriers sur le chantier/)).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'Proposer un planning' }))
     expect(await screen.findByText('Créneau incompatible.')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Valider ce scénario' })).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Ouvriers disponibles')).toHaveValue(6)
+    expect(screen.queryByRole('button', { name: 'Appliquer ces dates' })).not.toBeInTheDocument()
   })
 
   it('réserve l’optimisation à l’ingénieur responsable', async () => {
@@ -637,7 +628,7 @@ describe('Espace de planification', () => {
     await user.click(screen.getByRole('link', { name: 'Estimations IA' }))
     await user.click(await screen.findByText('Historique des estimations (0)'))
     expect(router.state.location.search).toBe('?q=toit&vue=estimations')
-    expect(await screen.findByText('Aucune estimation enregistrée pour ce projet.')).toBeVisible()
+    expect(await screen.findByText('Aucune estimation pour l’instant.')).toBeVisible()
     await user.click(screen.getByRole('link', { name: 'Tableau' }))
     expect(screen.getByRole('searchbox')).toHaveValue('toit')
     expect(screen.getByRole('button', { name: 'Toiture' })).toBeVisible()
@@ -651,6 +642,16 @@ describe('Espace de planification', () => {
     await user.click(screen.getByRole('button', { name: 'Exporter' }))
     expect(screen.getByRole('menuitem', { name: 'Planning (CSV)' })).toBeVisible()
     expect(screen.queryByRole('menuitem', { name: /Relevés/ })).toBeNull()
+  })
+
+  it('ne signale dans le tableau que les priorités inhabituelles', async () => {
+    open(
+      '',
+      site({ tasks: [task({ name: 'Dalle' }), task({ id: 'u', name: 'Drain', priority: 'urgente' })] }),
+    )
+    expect(await screen.findByRole('row', { name: /Drain.*Urgente/ })).toBeVisible()
+    expect(screen.queryByText('Normale')).toBeNull()
+    expect(screen.queryByRole('columnheader', { name: 'Priorité' })).toBeNull()
   })
 
   it('replie puis déplie toutes les étapes et ouvre une sous-tâche', async () => {
@@ -673,9 +674,9 @@ describe('Espace de planification', () => {
     await user.click(await screen.findByRole('button', { name: 'Actions de la tâche Murs' }))
     await user.click(screen.getByRole('menuitem', { name: 'Signaler un retard' }))
     const group = within(screen.getByRole('dialog', { name: 'Signaler un retard · Murs' }))
-    expect(group.getByText('2 tâches concernées')).toBeVisible()
+    expect(group.getByRole('option', { name: 'Toutes les sous-tâches (2)' })).toBeInTheDocument()
     expect(group.queryByRole('option', { name: 'Toiture' })).toBeNull()
-    await user.click(group.getByRole('button', { name: 'Annuler' }))
+    await user.click(group.getByRole('button', { name: 'Fermer la fenêtre' }))
     await user.click(screen.getByRole('button', { name: 'Actions de la tâche Mur nord' }))
     expect(screen.getByRole('menuitem', { name: 'Dupliquer' })).toBeEnabled()
     await user.click(screen.getByRole('menuitem', { name: 'Signaler un retard' }))
@@ -713,15 +714,15 @@ describe('Espace de planification', () => {
     await user.click(screen.getByRole('menuitem', { name: 'Modifier' }))
     expect(screen.queryByRole('button', { name: /Prédiction IA/ })).toBeNull()
     const dialog = screen.getByRole('dialog', { name: 'Modifier « Mur nord »' })
+    await user.click(within(dialog).getByRole('button', { name: 'Plus d’options' }))
     expect(within(dialog).getByRole('button', { name: 'Estimation IA' })).toBeVisible()
-    await user.click(within(dialog).getByRole('button', { name: 'Annuler' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Fermer la fenêtre' }))
     await user.click(screen.getByRole('button', { name: 'Actions de la tâche Murs' }))
     await user.click(screen.getByRole('menuitem', { name: 'Modifier' }))
     const parentDialog = await screen.findByRole('dialog', { name: 'Modifier « Murs »' })
+    await user.click(within(parentDialog).getByRole('button', { name: 'Plus d’options' }))
     expect(within(parentDialog).getByRole('button', { name: 'Estimation IA' })).toBeDisabled()
-    expect(
-      within(parentDialog).getByText('Les tâches parentes se composent de leurs sous-tâches.'),
-    ).toBeVisible()
+    expect(within(parentDialog).getByText('Estimez plutôt ses sous-tâches.')).toBeVisible()
   })
 
   it('associe le repère personnel à la tâche créée sans modifier le contrat API', async () => {
@@ -735,6 +736,7 @@ describe('Espace de planification', () => {
     await user.click(await screen.findByRole('button', { name: 'Ajouter une tâche à Gros œuvre' }))
     const form = within(screen.getByRole('dialog'))
     await user.type(form.getByLabelText('Nom'), created.name)
+    await user.click(form.getByRole('button', { name: 'Plus d’options' }))
     await user.type(form.getByLabelText('Repère personnel (jours ouvrés)'), '2.5')
     await user.click(form.getByRole('button', { name: 'Enregistrer' }))
     expect(await screen.findByRole('row', { name: /Mur est.*Repère · 2,5 j/ })).toBeVisible()
@@ -748,9 +750,14 @@ describe('Espace de planification', () => {
     const margin = () => screen.getByLabelText('Repère personnel (jours ouvrés)')
     const save = () =>
       user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Enregistrer' }))
+    expect(margin()).not.toBeVisible()
+    const options = () => user.click(screen.getByRole('button', { name: 'Plus d’options' }))
+    await options()
     expect(await screen.findByText(/Marge calculée : 3 j/)).toBeVisible()
     expect(margin()).toHaveValue(null)
     fireEvent.change(margin(), { target: { value: '-1' } })
+    await options()
+    expect(margin()).not.toBeVisible()
     await save()
     expect(await screen.findByText('La marge doit être positive ou nulle.')).toBeVisible()
     fireEvent.change(margin(), { target: { value: '0' } })
@@ -759,6 +766,7 @@ describe('Espace de planification', () => {
     await user.click(edit)
     await user.click(screen.getByRole('menuitem', { name: 'Modifier' }))
     expect(margin()).toHaveValue(0)
+    await options()
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Retirer' }))
     expect(margin()).toHaveValue(null)
     await save()
@@ -780,11 +788,12 @@ describe('Espace de planification', () => {
     await user.click(await screen.findByRole('button', { name: 'Actions de la tâche Élévation sud' }))
     await user.click(screen.getByRole('menuitem', { name: 'Modifier' }))
     const form = within(await screen.findByRole('dialog', { name: 'Modifier « Élévation sud »' }))
+    await user.click(form.getByRole('button', { name: 'Plus d’options' }))
     expect(form.getByRole('button', { name: 'Estimation IA' })).toBeDisabled()
     for (const label of ['durée', 'effectif prévu', 'quantité prévue', 'unité de mesure']) {
       expect(form.getByRole('button', { name: 'IA · ' + label })).toBeDisabled()
     }
-    expect(form.getByText('Estimation réservée aux tâches non démarrées.')).toBeVisible()
+    expect(form.getByText('Cette tâche a déjà commencé.')).toBeVisible()
     const days = form.getByLabelText('Durée (jours ouvrés)')
     await user.clear(days)
     await user.type(days, '3')
@@ -830,7 +839,7 @@ describe('Espace de planification', () => {
     expect(screen.queryByRole('button', { name: 'Signaler un blocage' })).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Vérifier les travaux' }))
     expect(await screen.findByLabelText('J’ai contrôlé et validé ces travaux')).toBeVisible()
-    await user.click(screen.getByRole('button', { name: 'Annuler' }))
+    await user.click(screen.getByRole('button', { name: 'Fermer la fenêtre' }))
     await user.click(screen.getByRole('button', { name: 'Enduit' }))
     expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Historique' })).toBeVisible()
     expect(screen.queryByRole('button', { name: 'Vérifier les travaux' })).toBeNull()
@@ -852,11 +861,13 @@ describe('Espace de planification', () => {
     expect(screen.queryByRole('button', { name: 'Mettre à jour l’avancement de Gros œuvre' })).toBeNull()
     await user.click(update)
     const panel = within(screen.getByRole('dialog'))
-    expect(panel.getByText('40 %')).toBeVisible()
-    expect(panel.getByLabelText('Date du constat')).toHaveValue(today())
+    expect(panel.getByText('Constaté aujourd’hui')).toBeVisible()
     expect(panel.getByLabelText('En %')).toHaveValue(40)
     fireEvent.change(panel.getByLabelText('En %'), { target: { value: '100' } })
     expect(panel.getByText('+60 points')).toBeVisible()
+    expect(panel.getByText(/Avant : 40 %/)).toBeVisible()
+    await user.click(panel.getByRole('button', { name: 'Modifier la date' }))
+    expect(panel.getByLabelText('Date du constat')).toHaveValue(today())
     await user.click(panel.getByRole('button', { name: 'Enregistrer' }))
     const row = await screen.findByRole('row', { name: /Élévation sud.*Terminée.*100/ })
     expect(row.querySelector('[style*="width: 100%"]')).toBeInTheDocument()
@@ -872,7 +883,7 @@ describe('Espace de planification', () => {
     expect(panel.getByLabelText('En %')).toBeDisabled()
     expect(panel.getByLabelText('En %')).toHaveValue(37.5)
     expect(panel.getByText('+12,5 points')).toBeVisible()
-    await user.click(panel.getByRole('button', { name: 'Annuler' }))
+    await user.click(panel.getByRole('button', { name: 'Fermer la fenêtre' }))
     await user.click(update)
     expect(screen.getByLabelText('En %')).toHaveValue(25)
   })
@@ -915,10 +926,25 @@ describe('Espace de planification', () => {
     dropOn(/^Terminée/)
     const dialog = screen.getByRole('dialog', { name: /Avancement — Élévation sud/ })
     expect(within(dialog).getByLabelText('En %')).toHaveValue(100)
-    await user.click(within(dialog).getByRole('button', { name: 'Annuler' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Fermer la fenêtre' }))
     dropOn(/^Bloquée/)
     await user.click(screen.getByRole('button', { name: 'Signaler un blocage' }))
     expect(screen.getByText('Indiquez le motif du blocage.')).toBeInTheDocument()
+  })
+
+  it('le compteur « Tâches terminées » ouvre la liste correspondante', async () => {
+    const { user } = open(
+      '?vue=pert',
+      site({
+        tasks: [
+          task({ id: 'dalle', name: 'Dalle', status: 'terminee', progress: 100 }),
+          task({ id: 'murs', name: 'Murs' }),
+        ],
+      }),
+    )
+    await user.click(await screen.findByRole('button', { name: /^1 \/ 2 ?tâches terminées, filtrer/ }))
+    expect(await screen.findByRole('button', { name: 'Dalle' })).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'Murs' })).toBeNull()
   })
 
   it('Kanban : aucune valeur inventée vers « En cours », archives masquées par défaut', async () => {
@@ -942,7 +968,7 @@ describe('Espace de planification', () => {
     expect(dialog.getByLabelText('En %')).toHaveValue(null)
     await user.click(dialog.getByRole('button', { name: 'Enregistrer' }))
     expect(dialog.getByText('L’avancement doit être compris entre 0 et 100 %.')).toBeVisible()
-    await user.click(dialog.getByRole('button', { name: 'Annuler' }))
+    await user.click(dialog.getByRole('button', { name: 'Fermer la fenêtre' }))
     await user.click(screen.getByLabelText('Afficher les tâches archivées (1)'))
     expect(screen.getByRole('button', { name: /Ancienne/ })).toBeVisible()
   })
@@ -1071,12 +1097,12 @@ describe('Espace de planification', () => {
     [
       'parente',
       task({ id: 'murs', name: 'Murs', has_children: true, duration_days: null }),
-      'Les tâches parentes se composent de leurs sous-tâches.',
+      'Estimez plutôt ses sous-tâches.',
     ],
     [
       'démarrée',
       task({ id: 'sud', name: 'Élévation sud', status: 'en_cours', progress: 40 }),
-      'Estimation réservée aux tâches non démarrées.',
+      'Cette tâche a déjà commencé.',
     ],
     [
       'archivée',
@@ -1091,7 +1117,7 @@ describe('Espace de planification', () => {
     [
       'hors travaux',
       task({ id: 'etude', name: 'Étude préalable', work_kind: 'prior_study' }),
-      'Estimation réservée aux tâches de travaux.',
+      'Seules les tâches de travaux s’estiment.',
     ],
   ])('fiche tâche : grise l’estimation pour une tâche %s', async (_, item, reason) => {
     const data = site({
@@ -1143,7 +1169,7 @@ describe('Espace de planification', () => {
     ])
     await user.click(await screen.findByRole('button', { name: 'Toiture' }))
     const sheet = await screen.findByRole('dialog', { name: 'Toiture' })
-    expect(await within(sheet).findByText('Catalogue des modèles indisponible.')).toBeVisible()
+    expect(await within(sheet).findByText('L’estimation ne répond pas. Réessayez plus tard.')).toBeVisible()
     expect(within(sheet).getByRole('button', { name: 'Estimer cette tâche' })).toBeDisabled()
   })
 
@@ -1164,11 +1190,13 @@ describe('Espace de planification', () => {
     const first = open('', site())
     await first.user.click(await screen.findByRole('button', { name: 'Ajouter une tâche à Gros œuvre' }))
     const dialog = await screen.findByRole('dialog', { name: /Nouvelle tâche dans « Gros œuvre »/ })
+    expect(within(dialog).queryByRole('button', { name: 'Estimation IA' })).toBeNull()
+    await first.user.click(within(dialog).getByRole('button', { name: 'Plus d’options' }))
     const button = within(dialog).getByRole('button', { name: 'Estimation IA' })
-    expect(await within(dialog).findByText('Type de tâche non reconnu par le modèle.')).toBeVisible()
+    expect(await within(dialog).findByText('Ce type de tâche ne peut pas être estimé.')).toBeVisible()
     expect(button).toBeDisabled()
     await first.user.type(within(dialog).getByLabelText('Nom'), 'Bétonnage')
-    expect(await within(dialog).findByText(/Renseignez la quantité prévue/)).toBeVisible()
+    expect(await within(dialog).findByText(/Indiquez la quantité prévue/)).toBeVisible()
     expect(button).toBeDisabled()
     await first.user.type(within(dialog).getByLabelText('Quantité prévue'), '12')
     await first.user.type(within(dialog).getByLabelText('Unité de mesure'), 'm²')
@@ -1199,6 +1227,7 @@ describe('Espace de planification', () => {
     ])
     await second.user.click(await screen.findByRole('button', { name: 'Ajouter une tâche à Gros œuvre' }))
     const other = await screen.findByRole('dialog', { name: /Nouvelle tâche dans « Gros œuvre »/ })
+    await second.user.click(within(other).getByRole('button', { name: 'Plus d’options' }))
     expect(await within(other).findByText('Modèle ML05 indisponible.')).toBeVisible()
     expect(within(other).getByRole('button', { name: 'Estimation IA' })).toBeDisabled()
   })

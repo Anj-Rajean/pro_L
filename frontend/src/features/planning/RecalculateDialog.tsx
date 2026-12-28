@@ -28,8 +28,8 @@ export function RecalculateDialog({
       open={open}
       title={resumed ? 'Travaux repris. Recalculer le planning ?' : 'Recalculer le planning ?'}
       description={
-        (resumed ? 'La suspension a pu rendre des dates impossibles à tenir. ' : '') +
-        'Les tâches non commencées sont replacées au plus tôt, selon leurs durées et leurs dépendances. Les dates saisies à la main pour ces tâches sont remplacées. Les tâches commencées ne bougent pas.'
+        (resumed ? 'Après l’arrêt, certaines dates ne tiennent peut-être plus. ' : '') +
+        'Les tâches qui n’ont pas commencé sont replacées au plus tôt, dans l’ordre prévu. Leurs dates choisies à la main sont remplacées. Les tâches commencées ne bougent pas.'
       }
       confirmLabel="Recalculer"
       cancelLabel={resumed ? 'Garder les dates' : 'Annuler'}
@@ -37,7 +37,7 @@ export function RecalculateDialog({
       onConfirm={async () => {
         try {
           const updated = await recalculate.mutateAsync(undefined)
-          notify(`Planning recalculé : fin prévisionnelle le ${formatDate(updated.planned_end_date)}.`)
+          notify(`Planning recalculé. Fin prévue le ${formatDate(updated.planned_end_date)}.`)
         } catch (error) {
           notify(errorMessage(error), 'error')
         }

@@ -1,5 +1,6 @@
 import { useState, type SubmitEvent } from 'react'
 import { Link } from 'react-router'
+import { Checkbox } from '@/components/ui/Checkbox'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { Input, Textarea } from '@/components/ui/Input'
@@ -270,15 +271,15 @@ export function ReceptionPage() {
         ) : (
           <p>
             {!finished
-              ? 'Terminez et validez les travaux pour commencer les contrôles.'
+              ? 'Les contrôles commencent quand les travaux sont finis et validés.'
               : state.pdf_error
-                ? 'Le dossier est accepté. Relancez la génération du PV pour clôturer.'
+                ? 'Le dossier est accepté. Relancez le PV pour clôturer.'
                 : !state.prepared_at
-                  ? 'Vérifiez les réserves, les contrôles et le bilan puis publiez le dossier.'
+                  ? 'Vérifiez les réserves, les contrôles et le bilan, puis publiez le dossier.'
                   : !state.delivery
-                    ? 'Organisez le rendez-vous et enregistrez la remise réelle.'
+                    ? 'Fixez le rendez-vous, puis notez la remise.'
                     : !state.acknowledged_at
-                      ? 'Le client doit confirmer les éléments reçus.'
+                      ? 'Le client doit confirmer ce qu’il a reçu.'
                       : 'Le client peut accepter cette version du dossier.'}
           </p>
         )}
@@ -465,9 +466,7 @@ export function ReceptionPage() {
                   defaultValue={state.controls}
                   maxLength={1000}
                 />
-                <label>
-                  <input type="checkbox" name="balance_checked" required /> J’ai vérifié le bilan final.
-                </label>
+                <Checkbox name="balance_checked" required label="J’ai vérifié le bilan final." />
                 <Textarea
                   label="Pièces et informations du dossier"
                   name="document"
@@ -530,10 +529,11 @@ export function ReceptionPage() {
             {['deliver', 'rectify'].includes(form.kind) && (
               <>
                 <Input label="Client ou représentant présent" name="recipient" required />
-                <label>
-                  <input type="checkbox" checked={noKeys} onChange={(e) => setNoKeys(e.target.checked)} />{' '}
-                  Aucune clé physique applicable
-                </label>
+                <Checkbox
+                  label="Aucune clé physique applicable"
+                  checked={noKeys}
+                  onChange={(e) => setNoKeys(e.target.checked)}
+                />
                 {noKeys ? (
                   <Input
                     key="no_keys_reason"
@@ -560,12 +560,8 @@ export function ReceptionPage() {
                     required
                   />
                 )}
-                <label>
-                  <input type="checkbox" name="visited" required /> Visite finale effectuée
-                </label>
-                <label>
-                  <input type="checkbox" name="documents" required /> Documents nécessaires remis
-                </label>
+                <Checkbox name="visited" required label="Visite finale effectuée" />
+                <Checkbox name="documents" required label="Documents nécessaires remis" />
                 <Textarea
                   label="Équipements remis ou justification de leur absence"
                   name="equipment"
@@ -584,7 +580,7 @@ export function ReceptionPage() {
                   const input = event.currentTarget
                   input.setCustomValidity(
                     /\p{Cf}/u.test(input.value) || (noteRequired && !input.value.trim())
-                      ? 'Saisissez un texte visible sans caractères de formatage invisibles.'
+                      ? 'Écrivez un texte lisible, sans caractère invisible.'
                       : '',
                   )
                 }}
@@ -685,14 +681,14 @@ export function ReceptionPage() {
         }
         description={
           decision === 'accept'
-            ? 'L’accord porte sur la version affichée. Le projet sera clôturé lorsque le PV final sera disponible.'
-            : 'Vérifiez les informations avant de confirmer.'
+            ? 'Votre accord vaut pour la version affichée. Le projet sera clôturé quand le PV final sera prêt.'
+            : 'Relisez avant de confirmer.'
         }
         confirmLabel="Confirmer"
         onClose={() => setDecision(null)}
         onConfirm={async () => {
           if ((decision === 'accept' || decision === 'acknowledge') && !agreed) {
-            setError('Cochez la confirmation après vérification.')
+            setError('Cochez la case après avoir vérifié.')
             return
           }
           try {
@@ -709,14 +705,17 @@ export function ReceptionPage() {
       >
         {error && <Alert>{error}</Alert>}
         {(decision === 'accept' || decision === 'acknowledge') && (
-          <label>
-            <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
-            {decision === 'accept'
-              ? 'J’accepte le dossier version ' + String(state.version)
-              : state.delivery?.keys
-                ? 'Je confirme avoir reçu les clés et les éléments indiqués'
-                : 'Je confirme avoir reçu les éléments indiqués'}
-          </label>
+          <Checkbox
+            checked={agreed}
+            onChange={(e) => setAgreed(e.target.checked)}
+            label={
+              decision === 'accept'
+                ? 'J’accepte le dossier version ' + String(state.version)
+                : state.delivery?.keys
+                  ? 'Je confirme avoir reçu les clés et les éléments indiqués'
+                  : 'Je confirme avoir reçu les éléments indiqués'
+            }
+          />
         )}
         {decision === 'accept' && (
           <Textarea

@@ -10,10 +10,10 @@ export function InteractiveDemo() {
     <Section
       id="fonctionnalites"
       spy="fonctionnalites"
-      title="Découvrez IOLTY en action."
-      text="Planning, avancement et matériaux d’un projet fictif : changez de vue, filtrez les tâches et ouvrez-les pour voir leurs dépendances."
+      title="Le planning, comme dans l’application"
+      text="Un chantier inventé, à manipuler librement. Ouvrez une tâche pour voir ce qu’elle attend."
     >
-      <Deferred className="mt-12 min-h-[48rem]">
+      <Deferred className="min-h-[48rem]">
         <DemoApp />
       </Deferred>
     </Section>

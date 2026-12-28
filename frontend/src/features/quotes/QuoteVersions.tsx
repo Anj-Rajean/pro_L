@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 
 import { Badge } from '@/components/ui/Badge'
-import { SettingsSection } from '@/components/ui/Settings'
 import { ToolbarSelect } from '@/components/ui/Toolbar'
 import { cn } from '@/lib/cn'
 import { formatDateTime } from '@/lib/format'
@@ -40,15 +39,16 @@ export function QuoteComparison({ quote, older }: { quote: Quote; older: Quote[]
   const previous = older.find((v) => v.id === chosen) ?? older[0]
   if (!previous) return null
   const changes = compareQuotes(previous, quote)
-  const head = 'px-4 py-2 font-medium'
-  const cell = 'px-4 py-3 align-top tabular-nums'
+  const head = 'py-2 pr-6 font-normal last:pr-0'
+  const cell = 'py-3 pr-6 align-top tabular-nums last:pr-0'
   return (
-    <SettingsSection
-      title="Ce qui change"
-      description={`Version ${quote.version} comparée à la version ${previous.version}.`}
-    >
+    <section className="min-w-0">
+      <h3 className="text-body font-semibold">Ce qui change</h3>
+      <p className="text-footnote text-label-2 mb-3">
+        Version {quote.version} comparée à la version {previous.version}.
+      </p>
       {older.length > 1 ? (
-        <div className="border-separator border-b p-3">
+        <div className="pb-3">
           <ToolbarSelect
             label="Version à comparer"
             value={previous.id}
@@ -68,7 +68,7 @@ export function QuoteComparison({ quote, older }: { quote: Quote; older: Quote[]
           <caption className="sr-only">
             Différences entre les versions {previous.version} et {quote.version}
           </caption>
-          <thead>
+          <thead className="bg-transparent!">
             <tr className="text-footnote text-label-2 text-left">
               <th scope="col" className={head}>
                 Élément
@@ -86,7 +86,7 @@ export function QuoteComparison({ quote, older }: { quote: Quote; older: Quote[]
           </thead>
           <tbody>
             <tr className="border-separator border-t font-semibold">
-              <th scope="row" className="px-4 py-3 text-left">
+              <th scope="row" className="py-3 pr-6 text-left">
                 Total
               </th>
               <td className={cell}>{formatQuoteAr(previous.total)}</td>
@@ -100,7 +100,7 @@ export function QuoteComparison({ quote, older }: { quote: Quote; older: Quote[]
                 key={`${change.kind}-${(change.after ?? change.before)?.id ?? ''}`}
                 className="border-separator border-t"
               >
-                <th scope="row" className="px-4 py-3 text-left align-top font-medium">
+                <th scope="row" className="py-3 pr-6 text-left align-top font-normal">
                   <span className="mr-1 break-words">{change.designation}</span>{' '}
                   <Badge tone={KINDS[change.kind].tone}>{KINDS[change.kind].label}</Badge>
                 </th>
@@ -117,21 +117,21 @@ export function QuoteComparison({ quote, older }: { quote: Quote; older: Quote[]
         </table>
       </div>
       {changes.length ? null : (
-        <p className="text-body text-label-2 border-separator border-t p-4">
-          Les prestations sont identiques dans les deux versions.
+        <p className="text-body text-label-2 border-separator border-t py-4">
+          Les deux versions ont les mêmes prestations.
         </p>
       )}
-    </SettingsSection>
+    </section>
   )
 }
 
 /** Versions du devis et remarques du client sur chacune. */
 export function QuoteHistory({ quote, versions }: { quote: Quote; versions: Quote[] }) {
   return (
-    <SettingsSection title="Versions et échanges">
+    <section aria-label="Versions et échanges" className="min-w-0">
       <ol className="divide-separator divide-y">
         {versions.map((v) => (
-          <li key={v.id} className="flex flex-col gap-2 px-4 py-3.5 sm:px-5">
+          <li key={v.id} className="flex flex-col gap-2 py-4 first:pt-0">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="flex flex-wrap items-center gap-2">
                 {v.id === quote.id ? (
@@ -162,6 +162,6 @@ export function QuoteHistory({ quote, versions }: { quote: Quote; versions: Quot
           </li>
         ))}
       </ol>
-    </SettingsSection>
+    </section>
   )
 }

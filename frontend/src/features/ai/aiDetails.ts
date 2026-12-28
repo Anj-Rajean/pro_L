@@ -192,12 +192,12 @@ export function v2Errors(catalog: Pick<AiCatalog, 'v2_bounds'>, values: V2Values
     if (!errors.surface_habitable_m2 && !errors.nb_chambres && !errors.nb_sdb_wc) {
       const minimum = Math.max(20 * levels, roomArea(bedrooms, bathrooms))
       if (Number(values.surface_habitable_m2?.replace(',', '.')) < minimum)
-        errors.surface_habitable_m2 = `Cette configuration demande au moins ${minimum} m² habitables. Augmentez la surface ou réduisez le nombre de pièces ou de niveaux.`
+        errors.surface_habitable_m2 = `Il faut au moins ${minimum} m² habitables. Agrandissez la maison, ou enlevez des pièces ou un niveau.`
     }
     if (!errors.nb_chambres && bedrooms > caps.nb_chambres)
-      errors.nb_chambres = `Le simulateur accepte au maximum ${caps.nb_chambres} chambres pour cette maison.`
+      errors.nb_chambres = `Pas plus de ${caps.nb_chambres} chambres pour cette maison.`
     if (!errors.nb_sdb_wc && bathrooms > caps.nb_sdb_wc)
-      errors.nb_sdb_wc = `Le simulateur accepte au maximum ${caps.nb_sdb_wc} salles d’eau pour cette maison.`
+      errors.nb_sdb_wc = `Pas plus de ${caps.nb_sdb_wc} salles d’eau pour cette maison.`
   }
   // Même règle que le modèle : un terrain en pente demande un mur de soutènement.
   const slope = ['pente_moyenne', 'pente_forte'].includes(values.nature_sol ?? '')
@@ -206,7 +206,7 @@ export function v2Errors(catalog: Pick<AiCatalog, 'v2_bounds'>, values: V2Values
     !errors.mur_soutenement_m2 &&
     Number((values.mur_soutenement_m2 ?? '').replace(',', '.')) <= 0
   ) {
-    errors.mur_soutenement_m2 = 'Un terrain en pente demande un mur de soutènement (plus de 0 m²).'
+    errors.mur_soutenement_m2 = 'Un terrain en pente a besoin d’un mur de soutènement (plus de 0 m²).'
   }
   if (
     'annee' in values &&

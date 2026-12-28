@@ -78,7 +78,7 @@ export function CalendarView({ rows, today, onOpen }: ViewProps) {
         </div>
       </div>
       {undated ? (
-        <p className="text-footnote text-label-2">{undated} tâche(s) sans date ne sont pas affichées.</p>
+        <p className="text-footnote text-label-2">Sans date, donc absentes ici : {undated}.</p>
       ) : null}
 
       {/* Petit écran : liste du mois, plus lisible qu'une grille de sept colonnes. */}
@@ -138,12 +138,15 @@ export function CalendarView({ rows, today, onOpen }: ViewProps) {
                       <time
                         className={cn(
                           'text-footnote flex size-6 items-center justify-center rounded-full tabular-nums',
-                          day === today && 'bg-accent text-on-accent font-semibold',
-                          (day < month || day >= next) && 'text-label-3',
+                          day === today && 'bg-fill text-label relative font-bold',
+                          day !== today && (day < month || day >= next) && 'text-label-3',
                         )}
                         aria-current={day === today ? 'date' : undefined}
                       >
                         {new Date(day * 86_400_000).getUTCDate()}
+                        {day === today && (
+                          <span aria-hidden="true" className="current-dot absolute top-0 -right-0.5" />
+                        )}
                       </time>
                     </div>
                   )

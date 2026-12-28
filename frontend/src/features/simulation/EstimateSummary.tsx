@@ -56,7 +56,7 @@ export function EstimateSummary({ result, surface }: { result: AiProjectResult; 
       labour
         ? formatNumber(labour.workers) + (labour.workers === 1 ? ' personne' : ' personnes')
         : 'Non estimée',
-      null,
+      labour && 'calculée avec le budget et la durée',
     ],
   ]
   function rows(items: typeof materials) {
@@ -80,7 +80,7 @@ export function EstimateSummary({ result, surface }: { result: AiProjectResult; 
     <section aria-label="Résultat de l’estimation" className="grid min-w-0 gap-5 tabular-nums">
       <header className="estimate-overview">
         <h2 className="font-medium">Budget estimé pour {formatNumber(surface)} m²</h2>
-        <p>{formatAr(result.cost_mga)}</p>
+        <p className="unmask">{formatAr(result.cost_mga)}</p>
         <span>{formatAr(result.cost_m2_mga)} / m²</span>
       </header>
       <dl className="grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -99,11 +99,11 @@ export function EstimateSummary({ result, surface }: { result: AiProjectResult; 
         </h3>
         <p className="text-label-2 text-footnote">
           {priced.length
-            ? 'Le détail des achats est estimé séparément et peut différer du budget matériaux.'
-            : 'Prix unitaires indisponibles pour ce projet.'}
+            ? 'Quantités estimées, multipliées par les prix de la région. Le total peut différer du budget matériaux.'
+            : 'Nous n’avons pas les prix unitaires pour ce projet.'}
         </p>
         {priced.length > 0 && unpricedWall && (
-          <p className="text-label-2 text-footnote">Prix unitaire indisponible pour les murs choisis.</p>
+          <p className="text-label-2 text-footnote">Nous n’avons pas le prix des murs choisis.</p>
         )}
         {materials.length ? <ul>{rows(materials.slice(0, 5))}</ul> : <p>Quantités indisponibles.</p>}
         {materials.length > 5 && (

@@ -12,7 +12,7 @@ const assets = {
 
 export function BrandMark({
   variant = 'icon',
-  className,
+  className = 'size-8',
 }: {
   variant?: keyof typeof assets
   className?: string
@@ -20,7 +20,7 @@ export function BrandMark({
   const theme = useThemePreference()
   const [light, dark] = assets[variant]
   return (
-    <picture className={cn('block size-8', className)}>
+    <picture className={cn('block', className)}>
       {theme === 'system' && <source media="(prefers-color-scheme: dark)" srcSet={`/brand/${dark}.svg`} />}
       <img
         className="size-full object-contain"
@@ -36,11 +36,14 @@ export function Brand({
   className,
   compact,
   intro,
+  small,
 }: {
   to?: string
   className?: string
   compact?: boolean
   intro?: boolean
+  /** Logo avec texte réduit, pour les menus. */
+  small?: boolean
 }) {
   return (
     <Link
@@ -50,7 +53,7 @@ export function Brand({
     >
       <BrandMark
         variant={compact ? 'icon' : intro ? 'intro' : 'logo'}
-        className={compact ? 'size-8' : 'h-11 w-24 sm:w-28'}
+        className={compact ? 'size-5' : small ? 'h-5 w-16' : 'h-11 w-24 sm:w-28'}
       />
     </Link>
   )

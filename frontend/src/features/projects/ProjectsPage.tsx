@@ -172,11 +172,11 @@ export function ProjectsPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title={isClient ? 'Mes projets' : 'Projets'}
-        description="Suivez l’évolution de vos constructions, de la planification à la réception."
+        description="Vos constructions, du planning à la réception."
         actions={
           can('demands.create') && !(canReadDemands && demands.isPending) ? (
             <Link to={hasDemands ? '/demandes' : '/demandes/nouvelle'} className={buttonClass('secondary')}>
-              {hasDemands ? 'Voir mes demandes' : 'Soumettre une nouvelle demande'}
+              {hasDemands ? 'Voir mes demandes' : 'Faire une demande'}
             </Link>
           ) : null
         }
@@ -189,7 +189,7 @@ export function ProjectsPage() {
         <EmptyState
           icon={<HardHat className="size-8" aria-hidden="true" />}
           title="Aucun projet"
-          description="Un projet est créé lorsque le client accepte un devis."
+          description="Un projet naît quand le client accepte un devis."
         />
       ) : (
         <>
@@ -291,7 +291,7 @@ export function ProjectsPage() {
                   cell: (p) => (
                     <div className="flex items-center gap-2">
                       <ProgressBar value={p.progress} label={`Avancement de ${p.name}`} />
-                      <span>
+                      <span className="whitespace-nowrap">
                         {p.progress_available === false ? 'À planifier' : formatPercent(p.progress)}
                       </span>
                     </div>

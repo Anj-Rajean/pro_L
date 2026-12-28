@@ -71,6 +71,7 @@ const HOUSE = {
 
 test('espace client : de la première simulation à la clôture', async ({ page: client, browser }) => {
   test.setTimeout(420_000)
+  client.setDefaultTimeout(15_000)
   const errors: string[] = []
   client.on('pageerror', (e) => errors.push(e.message))
 
@@ -86,7 +87,8 @@ test('espace client : de la première simulation à la clôture', async ({ page:
   for (const [name, surface] of [
     ['Compacte', 80],
     ['Familiale', 120],
-    ['Spacieuse', 180],
+    // Par niveau : quatre niveaux par défaut, 500 m² au total au plus.
+    ['Spacieuse', 125],
   ] as const) {
     await client.goto('/simulation')
     await client.getByLabel(/Surface habitable/).fill(String(surface))
@@ -191,7 +193,7 @@ test('espace client : de la première simulation à la clôture', async ({ page:
     await client.screenshot({ path: `${SHOTS}/devis-detail.png`, fullPage: true })
   }
   await client.goto(v1Path)
-  await expect(client.getByText('Une version plus récente existe')).toBeVisible()
+  await expect(client.getByText('Il existe une version plus récente')).toBeVisible()
   await expect(client.getByRole('button', { name: 'Accepter le devis' })).toHaveCount(0)
 
   // Autres dossiers : non faisable, refusé, second projet.
@@ -230,10 +232,7 @@ test('espace client : de la première simulation à la clôture', async ({ page:
   const projectId = projectPath.split('/').pop() ?? ''
   await client.goto(quotePath)
   await expect(client.getByText('Accepté', { exact: true })).toBeVisible()
-  await expect(client.getByRole('link', { name: 'Voir le projet associé' })).toHaveAttribute(
-    'href',
-    projectPath,
-  )
+  await expect(client.getByRole('link', { name: 'Voir le projet' })).toHaveAttribute('href', projectPath)
 
   await client.goto('/demandes?statut=non_faisable')
   await expect(client.getByRole('link', { name: 'Voir les conclusions' })).toBeVisible()
@@ -314,7 +313,12 @@ test('espace client : de la première simulation à la clôture', async ({ page:
   await client.getByRole('link', { name: 'Voir le planning complet' }).click()
   for (const view of ['Tableau', 'Gantt', 'Calendrier', 'Kanban', 'PERT']) {
     await client.getByRole('link', { name: view, exact: true }).click()
-    await expect(client.getByText('Fondations').first()).toBeVisible()
+    // Le calendrier contient aussi une liste réservée au mobile, masquée ici.
+    await expect(client.getByRole('link', { name: view, exact: true })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+    await expect(client.getByText('Fondations').filter({ visible: true }).first()).toBeVisible()
     await expect(client.getByRole('button', { name: /Nouvelle (tâche|étape)/ })).toHaveCount(0)
     expect(await client.locator('[draggable=true]').count()).toBe(0)
   }

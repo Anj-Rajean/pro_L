@@ -76,8 +76,8 @@ function EditDialog({ sim, onClose }: { sim: Simulation; onClose: () => void }) 
       title="Renommer ou modifier"
       description={
         sim.demands.length
-          ? 'Les demandes déjà déposées gardent leurs propres caractéristiques.'
-          : 'L’estimation est recalculée si les caractéristiques changent.'
+          ? 'Vos demandes déjà envoyées ne changent pas.'
+          : 'Si vous changez la maison, le prix est recalculé.'
       }
       footer={
         <>
@@ -175,7 +175,7 @@ export function SimulationActions({ sim, onDeleted }: { sim: Simulation; onDelet
       <ConfirmDialog
         open={dialog === 'delete'}
         title="Supprimer cette simulation ?"
-        description="Les demandes déjà déposées à partir de cette simulation ne sont pas affectées."
+        description="Vos demandes déjà envoyées ne changent pas."
         confirmLabel="Supprimer"
         destructive
         onClose={() => setDialog(null)}

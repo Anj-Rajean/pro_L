@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router'
 
+import { Checkbox } from '@/components/ui/Checkbox'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Card, PageHeader } from '@/components/ui/Settings'
@@ -134,14 +135,11 @@ export function MatchingAdminPage() {
               value={values.invitation_hours}
               onChange={(event) => setDraft({ ...values, invitation_hours: Number(event.target.value) })}
             />
-            <label>
-              <input
-                type="checkbox"
-                checked={values.automatic_publication}
-                onChange={(event) => setDraft({ ...values, automatic_publication: event.target.checked })}
-              />{' '}
-              Publier automatiquement les annonces conformes
-            </label>
+            <Checkbox
+              label="Publier automatiquement les annonces conformes"
+              checked={values.automatic_publication}
+              onChange={(event) => setDraft({ ...values, automatic_publication: event.target.checked })}
+            />
             <p>
               La somme des pondérations doit être égale à 1. Un critère absent est exclu du calcul et les
               autres pondérations sont renormalisées.

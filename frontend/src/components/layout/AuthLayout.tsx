@@ -30,16 +30,18 @@ export function AccessLayout({
       >
         Aller au contenu
       </a>
-      <aside className="sticky top-0 hidden h-dvh p-5 pr-0 lg:block" aria-hidden="true">
-        <div className="relative flex h-full items-end overflow-hidden rounded-[1.75rem] bg-[#132f29]">
-          <img src="/images/maison-moderne.webp" alt="" className="absolute inset-0 size-full object-cover" />
-          <div className="absolute inset-0 bg-linear-to-t from-[#07241f]/85 via-transparent via-55% to-transparent" />
-          <p className="relative p-[3.5vw] text-[clamp(2.25rem,3.6vw,4.5rem)] leading-[1.06] font-[550] tracking-[-.055em] text-white">
-            Votre chantier,
-            <br />
-            étape par étape.
-          </p>
-        </div>
+      <aside
+        className="bg-surface-2 sticky top-0 hidden h-dvh items-center justify-center p-10 lg:flex"
+        aria-hidden="true"
+      >
+        <img
+          src="/maisons/Imerina.webp"
+          alt=""
+          width={720}
+          height={480}
+          style={{ filter: "url('#detourer-maison')" }}
+          className="h-auto w-full max-w-xl"
+        />
       </aside>
       <div className="flex min-h-dvh min-w-0 flex-col">
         <header className="flex flex-wrap items-center justify-between gap-x-3 px-5 py-4 sm:px-10 lg:py-7">
@@ -78,7 +80,7 @@ export function AuthLayout({
   children: ReactNode
   footer?: ReactNode
   icon?: ReactNode
-  /** Page d'erreur, affichée hors de la session : la capsule ne contient que le logo. */
+  /** Page d'erreur, affichée hors de la session : la barre ne contient que le logo. */
   bare?: boolean
 }) {
   const mainRef = useEnter<HTMLElement>()
@@ -99,7 +101,7 @@ export function AuthLayout({
           <PublicHeader />
         )}
         <main ref={mainRef} id="contenu" className="w-full max-w-md">
-          <div className="rounded-sheet border-separator bg-surface shadow-raised border px-6 py-8 sm:px-10 sm:py-10">
+          <div className="py-4">
             {icon ? <div className="mb-4 flex justify-center">{icon}</div> : null}
             <h1 className="text-title3 text-center font-bold">{title}</h1>
             {subtitle ? <p className="text-body text-label-2 mt-2 text-center">{subtitle}</p> : null}
@@ -121,12 +123,10 @@ export function StatusIcon({
   tone?: 'accent' | 'danger' | 'success' | 'warning'
 }) {
   const tones = {
-    accent: 'bg-accent-soft text-accent-hover',
-    danger: 'bg-danger-soft text-danger',
-    success: 'bg-success-soft text-success',
-    warning: 'bg-warning-soft text-warning',
+    accent: 'text-accent',
+    danger: 'text-danger',
+    success: 'text-success',
+    warning: 'text-warning',
   }
-  return (
-    <div className={`flex size-14 items-center justify-center rounded-full ${tones[tone]}`}>{children}</div>
-  )
+  return <div className={tones[tone]}>{children}</div>
 }

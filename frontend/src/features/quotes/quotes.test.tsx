@@ -51,6 +51,7 @@ describe('Éditeur de devis (ingénieur)', () => {
     await user.click(screen.getByRole('button', { name: 'Ajouter une ligne' }))
     const line2 = screen.getAllByRole('listitem').find((li) => within(li).queryByText('Ligne 2'))
     if (!line2) throw new Error('ligne 2 absente')
+    await user.click(within(line2).getByRole('button', { name: 'Plus d’options' }))
     await waitFor(() => expect(within(line2).getAllByRole('option').length).toBeGreaterThan(1))
     await user.selectOptions(within(line2).getByLabelText('Prestation du catalogue'), 'svc-1')
     expect(within(line2).getByLabelText('Désignation')).toHaveValue('Couverture en tôle')
@@ -114,7 +115,7 @@ describe('Réponse du client (RG09, RG10)', () => {
       <QuoteDetailPage />,
       [
         http.get('/api/v1/quotes/q-1', () => HttpResponse.json(sentQuote)),
-        // Illustration de la maison décrite par la demande, à côté du total.
+        // Illustration de la maison décrite par la demande, dans « Le projet ».
         http.get('/api/v1/demands/dem-1', () => HttpResponse.json(demand())),
         http.post('/api/v1/quotes/q-1/respond', async ({ request }) => {
           decision = ((await request.json()) as { decision: string }).decision
@@ -124,6 +125,7 @@ describe('Réponse du client (RG09, RG10)', () => {
       [{ path: '/projets/:id', element: <h1>Projet</h1> }],
     )
     expect(await screen.findAllByText('16 282 500 Ar')).toHaveLength(2) // Ligne et total, sans sous-total pour un lot unique.
+    await user.click(screen.getByRole('button', { name: 'Le projet' }))
     expect(await screen.findByText('Illustration indicative')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Accepter le devis' }))
     const dialog = await screen.findByRole('dialog')
@@ -149,7 +151,7 @@ describe('Réponse du client (RG09, RG10)', () => {
     await user.click(await screen.findByRole('button', { name: 'Demander une révision' }))
     const dialog = await screen.findByRole('dialog')
     await user.click(within(dialog).getByRole('button', { name: 'Envoyer la demande' }))
-    expect(await within(dialog).findByText('Précisez les modifications souhaitées.')).toBeInTheDocument()
+    expect(await within(dialog).findByText('Dites ce que vous voulez changer.')).toBeInTheDocument()
     await user.type(within(dialog).getByLabelText('Modifications souhaitées'), 'Moins cher')
     await user.click(within(dialog).getByRole('button', { name: 'Envoyer la demande' }))
     expect(await screen.findByText('Révision demandée')).toBeInTheDocument()
@@ -233,10 +235,12 @@ describe('Liste des devis', () => {
     expect(screen.getByRole('heading', { name: 'Mes devis' })).toBeInTheDocument()
     expect(screen.getByText(/DEV-00001-V1/)).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /Nouveau devis/ })).not.toBeInTheDocument()
-    await user.click(screen.getByRole('link', { name: 'Acceptés' }))
+    await user.click(screen.getByRole('link', { name: /^Acceptés/ }))
     expect(screen.queryByText(/DEV-00001-V1/)).not.toBeInTheDocument()
     expect(screen.getByText(/DEV-00002-V1/)).toBeInTheDocument()
-    await user.click(screen.getByRole('link', { name: 'Refusés' }))
+    // Aucun devis refusé : ce filtre n’est pas proposé.
+    expect(screen.queryByRole('link', { name: /^Refusés/ })).not.toBeInTheDocument()
+    await user.type(screen.getByRole('searchbox', { name: 'Rechercher un devis' }), 'introuvable')
     await user.click(screen.getByRole('button', { name: 'Réinitialiser les filtres' }))
     expect(screen.getByText(/DEV-00001-V1/)).toBeInTheDocument()
   })
@@ -270,7 +274,7 @@ describe('Liste des devis', () => {
     expect(within(table).getByRole('row', { name: /Peinture Ajoutée/ })).toHaveTextContent('+3 500 000 Ar')
     expect(screen.getByText('Réduire les murs')).toBeInTheDocument()
     await user.click(screen.getByRole('link', { name: 'Version 1' }))
-    expect(await screen.findByText('Une version plus récente existe')).toBeInTheDocument()
+    expect(await screen.findByText('Il existe une version plus récente')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Accepter le devis' })).not.toBeInTheDocument()
   })
 })
@@ -310,6 +314,7 @@ it('chiffre une prestation libre et une peinture remisée, puis enregistre autom
     }),
   ])
   await user.click(await screen.findByRole('button', { name: 'Ajouter une ligne' }))
+  await user.click(screen.getByRole('button', { name: 'Plus d’options' }))
   for (const [label, value] of Object.entries({
     Désignation: 'Peinture intérieure',
     Unité: 'm²',
@@ -321,6 +326,8 @@ it('chiffre une prestation libre et une peinture remisée, puis enregistre autom
     await user.clear(field)
     await user.paste(value)
   }
+  // Repliée, une remise reste annoncée.
+  expect(screen.getByRole('button', { name: 'Plus d’options · remise de 10 %' })).toBeVisible()
   await user.click(screen.getByRole('button', { name: 'Ajouter une ligne' }))
   const line = within(screen.getByText('Ligne 2').closest('li')!)
   await user.type(line.getByLabelText('Désignation'), 'Niche sur mesure')
@@ -450,8 +457,8 @@ describe('Priorités des devis', () => {
     const { user } = renderAs(engineerUser(), '/devis?page=3', '/devis', <QuotesPage />, [
       http.get('/api/v1/quotes', () => HttpResponse.json(rows)),
     ])
-    const table = within(await screen.findByRole('table', { name: 'Devis' }))
-    const order = () => table.getAllByRole('link').map((link) => link.textContent)
+    await screen.findByRole('list', { name: 'Devis' })
+    const order = () => screen.getAllByRole('article').map((row) => /DEV-[A-Z]/.exec(row.textContent)?.[0])
     expect(order()).toEqual(['DEV-C', 'DEV-B', 'DEV-A'])
     await user.selectOptions(screen.getByLabelText('Trier les devis'), 'montant')
     expect(order()).toEqual(['DEV-A', 'DEV-B', 'DEV-C'])

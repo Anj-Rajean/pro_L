@@ -51,9 +51,11 @@ export function GanttView({
   onOpen,
   fromStart,
   initial,
+  selectedId,
 }: ViewProps & { initial?: Row[] }) {
   const [zoom, setZoom] = useState<Zoom>('semaine')
   const [drag, setDrag] = useState<Drag | null>(null)
+  const [watched, setWatched] = useState<string | null>(null)
   const dragged = useRef(false)
   const scroller = useRef<HTMLDivElement>(null)
   const schedule = useSchedule(project.id)
@@ -159,9 +161,27 @@ export function GanttView({
         x2 - 8 >= x1 + 6
           ? `M${x1},${y1} H${bend} V${y2} H${x2 - 2}`
           : `M${x1},${y1} h6 V${y2 - Math.sign(y2 - y1) * (ROW / 2)} H${x2 - 8} V${y2} H${x2 - 2}`
-      return [{ key: `${id}-${row.task.id}`, path, critical: row.isCritical && from.row.isCritical }]
+      return [
+        {
+          key: `${id}-${row.task.id}`,
+          from: id,
+          to: row.task.id,
+          path,
+          critical: row.isCritical && from.row.isCritical,
+        },
+      ]
     })
   })
+
+  // Tâche survolée ou atteinte au clavier : elle et ses liens directs restent nets, le reste s'efface.
+  const near = new Set(watched ? [watched] : [])
+  if (watched)
+    for (const { from, to } of links) {
+      if (from === watched) near.add(to)
+      if (to === watched) near.add(from)
+    }
+  const staged = near.size > 1
+  const dim = (on: boolean) => cn('transition-opacity duration-150', on && 'opacity-25')
 
   return (
     <div className="flex flex-col gap-3">
@@ -188,7 +208,7 @@ export function GanttView({
             {initial ? 'Proposé' : 'Tâche'}
           </li>
           <li className="flex items-center gap-1.5">
-            <span aria-hidden="true" className="bg-warning h-2.5 w-5 rounded-full" /> Critique
+            <span aria-hidden="true" className="bg-label h-2.5 w-5 rounded-full" /> Critique
           </li>
           {rows.some((r) => r.task.is_late) && (
             <li className="flex items-center gap-1.5">
@@ -212,8 +232,8 @@ export function GanttView({
       </div>
       {project.can_manage ? (
         <p id="gantt-aide" className="text-footnote text-label-2">
-          Glissez une barre pour la déplacer, ou son bord droit pour changer la durée. Au clavier : flèches,
-          et Maj + flèches pour la durée.
+          Glissez une barre pour la déplacer, son bord droit pour l’allonger. Au clavier : flèches, et Maj +
+          flèches pour la durée.
         </p>
       ) : null}
       <div
@@ -246,13 +266,19 @@ export function GanttView({
                   key={d}
                   className={cn(
                     'text-caption text-label-2 absolute top-6 overflow-hidden px-1 pt-1 whitespace-nowrap tabular-nums',
-                    d === today && 'text-accent font-semibold',
+                    d === today && 'text-label font-bold',
                   )}
                   style={{ left: x(d), width: px >= 24 ? px : px * 7 }}
                 >
                   {new Date(d * 86_400_000).getUTCDate()}
                 </div>
               ))}
+              {today >= first && today <= last && (
+                <span
+                  className="current-dot absolute bottom-0 -translate-x-1/2 translate-y-1/2"
+                  style={{ left: x(today) + px / 2 }}
+                />
+              )}
             </div>
           </div>
           <div
@@ -289,7 +315,7 @@ export function GanttView({
             {today >= first && today <= last ? (
               <div
                 data-gantt="jour"
-                className="bg-accent absolute inset-y-0 w-0.5"
+                className="bg-label/45 absolute inset-y-0 w-px -translate-x-1/2"
                 style={{ left: x(today) + px / 2 }}
               />
             ) : null}
@@ -314,7 +340,10 @@ export function GanttView({
                   d={l.path}
                   strokeWidth="1.25"
                   markerEnd="url(#gantt-fleche)"
-                  className={l.critical ? 'stroke-warning' : 'stroke-label-3'}
+                  className={cn(
+                    l.critical ? 'stroke-label' : 'stroke-label-3',
+                    dim(staged && l.from !== watched && l.to !== watched),
+                  )}
                 />
               ))}
             </svg>
@@ -335,7 +364,7 @@ export function GanttView({
                       {s.length ? (
                         <div
                           aria-hidden="true"
-                          className="bg-label/70 absolute h-1.5 rounded-full"
+                          className="bg-label-3 absolute h-1.5 rounded-full"
                           style={{
                             top: ROW / 2 - 3,
                             left: x(Math.min(...s)),
@@ -363,11 +392,11 @@ export function GanttView({
               const tone = task.is_late
                 ? {
                     // En retard et critique : rouge, avec le contour du chemin critique.
-                    soft: cn('bg-danger-soft', row.isCritical ? 'border-warning border-2' : 'border-danger'),
+                    soft: cn('bg-danger-soft', row.isCritical ? 'border-label border-2' : 'border-danger'),
                     full: 'bg-danger',
                   }
                 : row.isCritical
-                  ? { soft: 'bg-warning-soft border-warning', full: 'bg-warning' }
+                  ? { soft: 'bg-label/10 border-label', full: 'bg-label' }
                   : { soft: 'bg-accent-soft border-accent', full: 'bg-accent' }
               return (
                 <li key={line.key} data-gantt="ligne" className="flex" style={lineStyle(line.y)}>
@@ -412,6 +441,14 @@ export function GanttView({
                           if (!dragged.current) onOpen(task)
                           dragged.current = false
                         }}
+                        onPointerEnter={(e) => {
+                          if (e.pointerType === 'mouse' && !drag) setWatched(task.id)
+                        }}
+                        onPointerLeave={() => setWatched(null)}
+                        onFocus={(e) => {
+                          if (e.currentTarget.matches(':focus-visible')) setWatched(task.id)
+                        }}
+                        onBlur={() => setWatched(null)}
                         onKeyDown={(e) => onKeyDown(e, row)}
                         onPointerDown={(e) => onPointerDown(e, row, 'move')}
                         onPointerMove={onPointerMove}
@@ -419,13 +456,19 @@ export function GanttView({
                         onPointerCancel={() => setDrag(null)}
                         className={cn(
                           'absolute select-none',
+                          dim(staged && !near.has(task.id)),
                           can ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer',
                           row.milestone
-                            ? 'bg-label size-4 rotate-45 rounded-[2px]'
+                            ? 'size-4 rotate-45 rounded-[2px]'
                             : task.has_children
                               ? 'bg-label-3 h-2.5 rounded-full'
                               : cn('h-6 overflow-hidden rounded-md border', tone.soft),
-                          row.milestone && (task.is_late ? 'bg-danger' : row.isCritical && 'bg-warning'),
+                          row.milestone &&
+                            (task.id === selectedId
+                              ? 'bg-helmet ring-label ring-2'
+                              : task.is_late
+                                ? 'bg-danger'
+                                : 'bg-label'),
                         )}
                         style={
                           row.milestone

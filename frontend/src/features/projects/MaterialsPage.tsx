@@ -95,7 +95,7 @@ export function MaterialDialog({
         {general ? <Alert>{general}</Alert> : null}
         {recorded && (
           <p className="text-footnote text-label-2">
-            Ligne historique protégée. Le tarif reste fixe. Ajoutez une ligne en cas de changement de prix.
+            Cette ligne garde son prix. S’il change, ajoutez une autre ligne.
           </p>
         )}
         <div className="grid gap-4 sm:grid-cols-2">
@@ -172,10 +172,10 @@ export function MaterialsPage() {
     setTask('')
   }
   return (
-    <SettingsSection padded title="Matériaux" description="Quantités et coûts prévus pour les travaux.">
+    <SettingsSection padded title="Matériaux" description="Ce qu’il faut acheter, et combien.">
       <div className="flex flex-col gap-4">
         {project.materials_planned_cost > project.budget ? (
-          <Alert tone="warning">Le coût prévu des matériaux dépasse le budget du projet.</Alert>
+          <Alert tone="warning">Les matériaux coûtent plus que le budget du projet.</Alert>
         ) : null}
         {project.materials.length ? (
           <Toolbar search={search} onSearch={setSearch} placeholder="Rechercher un matériau">

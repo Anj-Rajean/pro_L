@@ -26,7 +26,7 @@ const schema = z
       !v.start_date ||
       !v.planned_end_date ||
       v.planned_end_date >= v.start_date,
-    { path: ['planned_end_date'], error: 'La fin prévue précède le début.' },
+    { path: ['planned_end_date'], error: 'La fin est avant le début.' },
   )
 type Form = z.infer<typeof schema>
 export function ProjectSettings({
@@ -64,7 +64,7 @@ export function ProjectSettings({
   const submit = handleSubmit(async (v) => {
     setGeneral(null)
     if (changed && dated > 0 && !v.planning_action) {
-      setError('planning_action', { message: 'Choisissez de conserver ou décaler le planning.' })
+      setError('planning_action', { message: 'Dites si les tâches gardent leurs dates ou se décalent.' })
       return
     }
     try {
@@ -95,7 +95,7 @@ export function ProjectSettings({
           label="Début des travaux"
           type="date"
           disabled={project.status !== 'planifie'}
-          hint={project.status !== 'planifie' ? 'Date fixée au démarrage.' : undefined}
+          hint={project.status !== 'planifie' ? 'Fixée quand les travaux ont commencé.' : undefined}
           error={formState.errors.start_date?.message}
           {...register('start_date')}
         />
@@ -107,7 +107,7 @@ export function ProjectSettings({
             changed && action === 'shift'
               ? 'Reprise de la fin des tâches décalées.'
               : computed
-                ? 'Calculée d’après la dernière tâche du planning.'
+                ? 'C’est la fin de la dernière tâche.'
                 : undefined
           }
           error={formState.errors.planned_end_date?.message}
@@ -120,16 +120,16 @@ export function ProjectSettings({
           <Select
             label="Planning existant"
             required
-            placeholder="Choisir l’effet sur les tâches"
+            placeholder="Et les tâches ?"
             options={[
-              { value: 'keep', label: 'Conserver les dates des tâches' },
-              { value: 'shift', label: 'Décaler le planning avec le début prévu' },
+              { value: 'keep', label: 'Garder leurs dates' },
+              { value: 'shift', label: 'Les décaler avec le début' },
             ]}
             error={formState.errors.planning_action?.message}
             {...register('planning_action')}
           />
           <p className="text-footnote text-label-2 mt-3">
-            {dated} tâche(s) datée(s). Le décalage respecte les jours ouvrés, les durées et les dépendances.
+            Tâches concernées : {dated}. Leurs durées, leur ordre et les jours ouvrés sont respectés.
           </p>
         </div>
       ) : null}

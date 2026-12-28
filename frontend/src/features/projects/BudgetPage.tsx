@@ -19,7 +19,7 @@ export function BudgetPage() {
   return (
     <div className="flex min-w-0 flex-col gap-5">
       <h2 className="text-title3 font-semibold">Finances du chantier</h2>
-      <MetricGrid label="Budget du projet">
+      <MetricGrid label="Budget du projet" wide>
         <MetricCard
           label="Montant du devis accepté"
           value={formatAr(project.budget)}
@@ -48,14 +48,10 @@ export function BudgetPage() {
         />
       </MetricGrid>
       <p className="text-body text-label-2">
-        Le coût des matériaux n’est pas le coût total de la construction : il ne comprend ni la main-d’œuvre
-        ni les autres prestations du devis. IOLTY n’enregistre pas les paiements.
+        Les matériaux ne sont qu’une partie du prix : la main-d’œuvre et le reste du devis n’y sont pas. IOLTY
+        n’enregistre pas les paiements.
       </p>
-      <SettingsSection
-        padded
-        title="Répartition du devis par lot"
-        description="Le montant accepté, réparti par nature de travaux."
-      >
+      <SettingsSection padded title="Répartition du devis par lot" description="Où va le montant accepté.">
         {quote.isPending ? (
           <Skeleton className="h-32 w-full" />
         ) : quote.isError ? (

@@ -1,4 +1,5 @@
 import { Footprint } from './Footprint'
+import { Checkbox } from '@/components/ui/Checkbox'
 import { useMediaQuery } from '@/lib/useMediaQuery'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
@@ -165,15 +166,13 @@ export function Studio({
                 ['balcony', 'Balcon'],
               ] as const
             ).map(([key, label]) => (
-              <label key={key}>
-                <input
-                  type="checkbox"
-                  disabled={key === 'balcony' && (form.levels === 1 || !options.deck)}
-                  checked={options[key] && (key !== 'balcony' || (form.levels > 1 && options.deck))}
-                  onChange={() => set({ ...options, [key]: !options[key] })}
-                />{' '}
-                {label}
-              </label>
+              <Checkbox
+                key={key}
+                label={label}
+                disabled={key === 'balcony' && (form.levels === 1 || !options.deck)}
+                checked={options[key] && (key !== 'balcony' || (form.levels > 1 && options.deck))}
+                onChange={() => set({ ...options, [key]: !options[key] })}
+              />
             ))}
           </div>
         </div>

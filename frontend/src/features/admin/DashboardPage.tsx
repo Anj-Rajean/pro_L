@@ -22,14 +22,14 @@ function Stat({ label, value, detail, to }: { label: string; value: string; deta
   const body = (
     <>
       <p className="text-footnote text-label-2 font-medium">{label}</p>
-      <p className="font-display text-title1 my-2 font-semibold tabular-nums">{value}</p>
+      <p className="text-stat my-2 font-bold tabular-nums">{value}</p>
       {detail ? <p className="text-footnote text-label-3">{detail}</p> : null}
     </>
   )
   return to ? (
     <Link
       to={to}
-      className="rounded-card border-separator bg-surface hover:border-accent/50 border p-5 transition-colors"
+      className="rounded-card border-separator bg-surface hover:border-separator-strong border p-5 transition-colors"
     >
       {body}
     </Link>

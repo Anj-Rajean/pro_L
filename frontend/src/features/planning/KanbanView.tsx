@@ -60,8 +60,8 @@ export function KanbanView({ project, rows, onOpen, onAction }: ViewProps) {
       {project.can_manage ? (
         <p className="text-footnote text-label-2">
           {canMove
-            ? 'Glissez une carte vers une autre colonne, ou ouvrez-la pour saisir son avancement.'
-            : 'Les cartes se déplacent pendant les travaux (projet en cours).'}
+            ? 'Glissez une carte vers une autre colonne, ou ouvrez-la.'
+            : 'Les cartes se déplacent une fois les travaux commencés.'}
         </p>
       ) : null}
       {archived > 0 && (

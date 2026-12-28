@@ -54,7 +54,7 @@ export function TableView({ project, rows, onOpen, onAction, onDelay, criticalTa
       aria-expanded={!closed.has(id)}
       aria-label={`${closed.has(id) ? 'Développer' : 'Réduire'} ${name}`}
       onClick={() => toggle(id)}
-      className="hover:bg-fill flex size-8 shrink-0 items-center justify-center rounded-full max-md:size-11"
+      className="hover:bg-fill flex size-8 shrink-0 items-center justify-center rounded-lg max-md:size-11"
     >
       <ChevronDown
         className={cn('size-4 transition-transform', closed.has(id) && '-rotate-90')}
@@ -83,28 +83,10 @@ export function TableView({ project, rows, onOpen, onAction, onDelay, criticalTa
   // Sans filtre, une étape vide reste visible pour y ajouter des tâches.
   const stages = project.stages.filter((s) => !filtered || rows.some((r) => r.stage.id === s.id))
   return (
-    <div className="rounded-card border-separator bg-surface overflow-x-auto border">
+    <div className="rounded-card bg-surface overflow-x-auto">
       <table className="planning-list text-body w-full">
         <caption className="sr-only">Planning par étape, tâche et sous-tâche</caption>
-        <colgroup span={manage ? 2 : 1} />
-        <colgroup span={2} />
-        <colgroup span={4} />
-        <colgroup span={1} />
-        <thead className="text-footnote text-label-2 border-separator border-b text-left">
-          <tr className="text-label border-separator border-b max-md:hidden! [&>th]:px-3 [&>th]:py-3 [&>th]:font-semibold">
-            <th scope="colgroup" colSpan={manage ? 2 : 1}>
-              Travaux
-            </th>
-            <th scope="colgroup" colSpan={2}>
-              Suivi
-            </th>
-            <th scope="colgroup" colSpan={4}>
-              Calendrier
-            </th>
-            <th scope="col" rowSpan={2} className="text-right">
-              Avancement
-            </th>
-          </tr>
+        <thead className="text-footnote text-label-2 bg-transparent! text-left">
           <tr>
             <th className="px-3 py-1 font-medium whitespace-nowrap">
               <div className="flex items-center justify-between gap-2">
@@ -112,6 +94,7 @@ export function TableView({ project, rows, onOpen, onAction, onDelay, criticalTa
                 <Button
                   size="sm"
                   variant="plain"
+                  className="text-label-2!"
                   onClick={() =>
                     setClosed(
                       closed.size
@@ -127,13 +110,17 @@ export function TableView({ project, rows, onOpen, onAction, onDelay, criticalTa
                 </Button>
               </div>
             </th>
-            {manage ? <th className={cn(HEAD, 'text-center')}>Actions</th> : null}
+            {manage ? (
+              <th className={HEAD}>
+                <span className="sr-only">Actions</span>
+              </th>
+            ) : null}
             <th className={HEAD}>Statut</th>
-            <th className={HEAD}>Priorité</th>
             <th className={HEAD}>Début</th>
             <th className={HEAD}>Fin</th>
             <th className={cn(HEAD, 'text-right')}>Durée</th>
             <th className={cn(HEAD, 'text-right')}>Marge</th>
+            <th className={cn(HEAD, 'text-right')}>Avancement</th>
           </tr>
         </thead>
         {stages.map((stage) => {
@@ -149,21 +136,15 @@ export function TableView({ project, rows, onOpen, onAction, onDelay, criticalTa
             criticalTasks?.some((c) => c.id === t.id && c.critical),
           ).length
           const incomplete = leaves.some((t) => !t.start_date || !t.end_date)
-          const status = !leaves.length
-            ? 'Vide'
-            : done === leaves.length
-              ? leaves.every((t) => t.validated_at)
-                ? 'Validée'
-                : 'Terminée'
-              : leaves.some((t) => t.progress > 0)
-                ? 'En cours'
-                : 'À faire'
+          // Le compte des tâches et le pourcentage disent déjà si l'étape avance.
+          const status = !leaves.length ? 'Vide' : leaves.every((t) => t.validated_at) ? 'Validée' : null
           const gap = stage.variance_days
+          const alerts = reported > 0 || late > 0 || blocked > 0 || (gap != null && gap > 0)
           return (
-            <tbody key={stage.id} className="border-separator border-b last:border-0">
+            <tbody key={stage.id} className="border-separator border-t">
               <tr
                 data-empty={own.length === 0 || undefined}
-                className={own.length ? 'bg-surface-2' : 'bg-surface text-label-2'}
+                className={own.length ? undefined : 'text-label-2'}
                 draggable={manage}
                 onDragStart={(e) => e.dataTransfer.setData('stage', stage.id)}
                 onDragOver={(e) => e.preventDefault()}
@@ -172,14 +153,14 @@ export function TableView({ project, rows, onOpen, onAction, onDelay, criticalTa
                   if (manage && source && source.id !== stage.id) moveStage(source, stage.position)
                 }}
               >
-                <th scope="rowgroup" className="px-2 py-2 text-left">
+                <th scope="rowgroup" className={cn('px-2 text-left', own.length ? 'py-4' : 'py-2')}>
                   <div className="flex items-center gap-1">
                     {own.length ? (
                       expander(stage.id, stage.name)
                     ) : (
                       <span aria-hidden="true" className="w-8 max-md:hidden" />
                     )}
-                    <span className="min-w-0 flex-1 font-semibold wrap-anywhere">
+                    <span className="text-headline min-w-0 flex-1 font-semibold wrap-anywhere">
                       <span className="text-label-2 text-footnote mr-2 font-medium tabular-nums">
                         {stage.position}.
                       </span>{' '}
@@ -190,18 +171,34 @@ export function TableView({ project, rows, onOpen, onAction, onDelay, criticalTa
                           own.length ? 'mt-0.5 block' : 'ml-2',
                         )}
                       >
-                        {status}
-                        {leaves.length > 0 && (
-                          <>
-                            {' '}
-                            · {done}/{leaves.length} {leaves.length === 1 ? 'terminée' : 'terminées'}
-                          </>
-                        )}
+                        {status ??
+                          `${done}/${leaves.length} ${leaves.length === 1 ? 'terminée' : 'terminées'}`}
                         {incomplete && ' · Planning incomplet'}
                         {critical > 0 && ` · ${critical} critique${critical > 1 ? 's' : ''}`}
-                        {gap === 0 && ' · Écart 0 j'}
                         {gap != null && gap < 0 && ` · ${-gap} j d’avance`}
                       </span>
+                      {alerts && (
+                        <span className="mt-1.5 flex flex-wrap gap-1">
+                          {reported > 0 && (
+                            <Badge tone="warning">
+                              {reported} retard{reported > 1 ? 's' : ''} signalé{reported > 1 ? 's' : ''}
+                            </Badge>
+                          )}
+                          {late > 0 && (
+                            <Badge tone="danger">
+                              {late} échéance{late > 1 ? 's' : ''} dépassée{late > 1 ? 's' : ''}
+                            </Badge>
+                          )}
+                          {blocked > 0 && (
+                            <Badge tone="warning">
+                              {blocked} blocage{blocked > 1 ? 's' : ''}
+                            </Badge>
+                          )}
+                          {gap != null && gap > 0 && (
+                            <Badge tone="danger">Écart sur la référence · +{gap} j</Badge>
+                          )}
+                        </span>
+                      )}
                       {stage.description ? (
                         <small className="text-label-2 mt-1 block font-normal">{stage.description}</small>
                       ) : null}
@@ -215,7 +212,7 @@ export function TableView({ project, rows, onOpen, onAction, onDelay, criticalTa
                         <Dropdown
                           floating
                           label={`Actions de l’étape ${stage.name}`}
-                          triggerClassName={buttonClass('plain', 'sm', 'w-full')}
+                          triggerClassName={buttonClass('plain', 'sm', 'w-full text-label-2!')}
                           trigger={<Ellipsis className="size-5" aria-hidden="true" />}
                           items={[
                             {
@@ -244,7 +241,7 @@ export function TableView({ project, rows, onOpen, onAction, onDelay, criticalTa
                         <Button
                           size="sm"
                           variant="plain"
-                          className="col-start-2 row-start-1"
+                          className="text-label-2! col-start-2 row-start-1"
                           title="Ajouter une tâche"
                           aria-label={`Ajouter une tâche à ${stage.name}`}
                           icon={<Plus className="size-4" aria-hidden="true" />}
@@ -258,45 +255,24 @@ export function TableView({ project, rows, onOpen, onAction, onDelay, criticalTa
                   </>
                 )}
                 {!own.length ? (
-                  <td colSpan={7} aria-hidden="true" />
+                  <td colSpan={6} aria-hidden="true" />
                 ) : (
                   <>
-                    <td colSpan={2} data-status className="text-footnote px-3">
-                      <div className="flex flex-wrap gap-1">
-                        {reported > 0 && (
-                          <Badge tone="warning">
-                            {reported} retard{reported > 1 ? 's' : ''} signalé{reported > 1 ? 's' : ''}
-                          </Badge>
-                        )}
-                        {late > 0 && (
-                          <Badge tone="danger">
-                            {late} échéance{late > 1 ? 's' : ''} dépassée{late > 1 ? 's' : ''}
-                          </Badge>
-                        )}
-                        {blocked > 0 && (
-                          <Badge tone="warning">
-                            {blocked} blocage{blocked > 1 ? 's' : ''}
-                          </Badge>
-                        )}
-                        {gap != null && gap > 0 && (
-                          <Badge tone="danger">Écart sur la référence · +{gap} j</Badge>
-                        )}
-                      </div>
-                    </td>
+                    <td data-status />
                     <td data-start className={CELL}>
-                      {stage.start_date ? shortDay(dayOf(stage.start_date)) : '—'}
+                      {stage.start_date ? shortDay(dayOf(stage.start_date)) : null}
                     </td>
                     <td data-end className={CELL}>
-                      {stage.end_date ? shortDay(dayOf(stage.end_date)) : '—'}
+                      {stage.end_date ? shortDay(dayOf(stage.end_date)) : null}
                     </td>
                     <td data-duration className={cn(CELL, 'text-right')}>
-                      {stage.duration_days != null ? `${formatNumber(stage.duration_days)} j` : '—'}
+                      {stage.duration_days != null ? `${formatNumber(stage.duration_days)} j` : null}
                     </td>
                     <td />
                     <td className={cn(CELL, 'text-right font-semibold tabular-nums')}>
                       {leaves.some((t) => t.duration_days != null && t.duration_days > 0)
                         ? formatPercent(stage.progress)
-                        : '—'}
+                        : null}
                     </td>
                   </>
                 )}
@@ -313,7 +289,7 @@ export function TableView({ project, rows, onOpen, onAction, onDelay, criticalTa
                         <tr key={task.id} className="border-separator hover:bg-fill/40 border-t">
                           <th scope="row" className="min-w-56 px-2 py-2 text-left font-normal">
                             <div
-                              className="flex flex-wrap items-center gap-1 md:ml-3"
+                              className="flex flex-wrap items-center gap-1 md:ml-9"
                               style={{ paddingLeft: `${row.depth * 1.25}rem` }}
                             >
                               {row.depth > 0 && (
@@ -337,13 +313,14 @@ export function TableView({ project, rows, onOpen, onAction, onDelay, criticalTa
                               {task.archive_reason ? <Badge>Archivée</Badge> : null}
                               {task.work_kind === 'prior_study' ? <Badge>Étude préalable</Badge> : null}
                               {task.work_kind === 'reception' ? <Badge>Réception</Badge> : null}
-                              {task.validated_at ? (
-                                <Badge>Validée</Badge>
-                              ) : task.progress === 100 && !task.has_children && !task.archive_reason ? (
+                              {!task.validated_at &&
+                              task.progress === 100 &&
+                              !task.has_children &&
+                              !task.archive_reason ? (
                                 <Badge tone="warning">À vérifier</Badge>
                               ) : null}
-                              {manage && project.materials.some((m) => m.task_id === task.id) ? (
-                                <Badge>Matériaux</Badge>
+                              {task.priority !== 'normale' ? (
+                                <StatusBadge map={PRIORITY} status={task.priority} />
                               ) : null}
                               {row.isCritical ? <Badge tone="warning">Critique</Badge> : null}
                             </div>
@@ -355,7 +332,7 @@ export function TableView({ project, rows, onOpen, onAction, onDelay, criticalTa
                                   <Dropdown
                                     floating
                                     label={`Actions de la tâche ${task.name}`}
-                                    triggerClassName={buttonClass('plain', 'sm', 'w-full')}
+                                    triggerClassName={buttonClass('plain', 'sm', 'w-full text-label-2!')}
                                     trigger={<Ellipsis className="size-5" aria-hidden="true" />}
                                     items={[
                                       {
@@ -405,7 +382,7 @@ export function TableView({ project, rows, onOpen, onAction, onDelay, criticalTa
                                   <Button
                                     size="sm"
                                     variant="plain"
-                                    className="col-start-2 row-start-1"
+                                    className="text-label-2! col-start-2 row-start-1"
                                     title="Ajouter une sous-tâche"
                                     aria-label={'Ajouter une sous-tâche à ' + task.name}
                                     onClick={() => {
@@ -422,29 +399,36 @@ export function TableView({ project, rows, onOpen, onAction, onDelay, criticalTa
                             </td>
                           ) : null}
                           <td className={CELL} data-status>
-                            <StatusBadge map={TASK_STATUS} status={task.status} />
-                          </td>
-                          <td className={CELL}>
-                            <StatusBadge map={PRIORITY} status={task.priority} />
+                            {task.validated_at ? (
+                              <Badge>Validée</Badge>
+                            ) : task.status === 'a_faire' ? (
+                              <span className="text-label-2">{TASK_STATUS.a_faire?.label}</span>
+                            ) : (
+                              <StatusBadge map={TASK_STATUS} status={task.status} />
+                            )}
                           </td>
                           <td data-start className={CELL}>
-                            {row.start === null ? '—' : shortDay(row.start)}
+                            {row.start === null ? (
+                              <span className="text-label-2">À planifier</span>
+                            ) : (
+                              shortDay(row.start)
+                            )}
                           </td>
                           <td data-end className={cn(CELL, task.is_late && 'text-danger font-semibold')}>
                             {row.end === null || (!task.has_children && !task.end_date)
-                              ? '—'
+                              ? null
                               : shortDay(row.end)}
                             {task.is_late ? <span className="sr-only"> (échéance dépassée)</span> : null}
                           </td>
                           <td data-duration className={cn(CELL, 'text-right tabular-nums')}>
                             {task.has_children || task.duration_days === null
-                              ? '—'
+                              ? null
                               : row.milestone
                                 ? 'Jalon'
                                 : `${formatNumber(task.duration_days)} j`}
                           </td>
                           <td className={cn(CELL, 'text-right tabular-nums')}>
-                            {row.critical ? `${formatNumber(row.critical.total_float)} j` : '—'}
+                            {row.critical ? `${formatNumber(row.critical.total_float)} j` : null}
                             {floats[task.id] != null && (
                               <span className="text-label-2 block text-xs">
                                 Repère · {formatNumber(floats[task.id])} j
@@ -467,22 +451,14 @@ export function TableView({ project, rows, onOpen, onAction, onDelay, criticalTa
                               </div>
                               {actions.progress && (
                                 <Button
-                                  variant="secondary"
+                                  variant="plain"
                                   size="sm"
-                                  className="border-separator-strong text-label-2! hover:bg-fill! hover:text-label! h-7! gap-1! rounded-full border bg-transparent! px-2! text-[12px]! font-medium!"
-                                  icon={
-                                    <ChartNoAxesColumnIncreasing
-                                      size={13}
-                                      strokeWidth={1.75}
-                                      aria-hidden="true"
-                                    />
-                                  }
+                                  className="text-label-2! hover:text-accent!"
+                                  icon={<ChartNoAxesColumnIncreasing size={16} aria-hidden="true" />}
                                   title="Mettre à jour l’avancement"
                                   aria-label={`Mettre à jour l’avancement de ${task.name}`}
                                   onClick={() => onAction({ kind: 'progress', task })}
-                                >
-                                  Mettre à jour
-                                </Button>
+                                />
                               )}
                             </div>
                           </td>

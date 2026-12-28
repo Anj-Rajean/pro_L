@@ -72,7 +72,7 @@ function SettingsNav({ sections, className }: { sections: Section[]; className: 
                 cn(
                   'text-body lg:rounded-control flex items-center gap-3 px-4 py-3 transition-colors lg:px-3 lg:py-2',
                   isActive
-                    ? 'bg-accent-soft text-accent-hover font-semibold'
+                    ? 'bg-fill text-label font-semibold'
                     : 'text-label-2 hover:bg-fill hover:text-label',
                 )
               }

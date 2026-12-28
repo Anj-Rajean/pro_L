@@ -144,7 +144,11 @@ export function ServicesPage() {
         title="Catalogue des prestations"
         description="Prestations proposées aux ingénieurs pour composer les devis. Les prix sont indicatifs et modifiables ligne par ligne."
         actions={
-          <Button icon={<Plus className="size-4" aria-hidden="true" />} onClick={() => setEditing('new')}>
+          <Button
+            variant="emphasis"
+            icon={<Plus className="size-4" aria-hidden="true" />}
+            onClick={() => setEditing('new')}
+          >
             Nouvelle prestation
           </Button>
         }

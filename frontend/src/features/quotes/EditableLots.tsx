@@ -1,9 +1,9 @@
+import { formatNumber } from '../business/labels'
+import { MoreOptions } from '../planning/MoreOptions'
 import { Dropdown } from '@/components/ui/Dropdown'
 import {
   Ellipsis,
   Pencil,
-  BookOpen,
-  Sparkles,
   ArrowDown,
   ArrowUp,
   ChevronDown,
@@ -12,7 +12,7 @@ import {
   Plus,
   Trash2,
 } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useFieldArray, type UseFormReturn } from 'react-hook-form'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
@@ -78,7 +78,7 @@ function Catalog({ services, insert }: { services: Service[]; insert: (items: Se
             </span>
           </label>
         ))}
-        {!filtered.length && <p>Aucune prestation trouvée. Vous pouvez ajouter une ligne libre.</p>}
+        {!filtered.length && <p>Rien à ce nom. Ajoutez une ligne libre.</p>}
       </div>
       <Button
         disabled={!selection.length}
@@ -125,6 +125,30 @@ function LotName({
       <Button variant="plain" onClick={cancel}>
         Annuler
       </Button>
+    </div>
+  )
+}
+
+/** Réglages rarement utiles d’une ligne, repliés ; une remise reste annoncée. */
+function LineOptions({
+  summary,
+  invalid,
+  children,
+}: {
+  summary?: string
+  invalid: boolean
+  children: ReactNode
+}) {
+  const [open, setOpen] = useState(false)
+  return (
+    <div className="mt-3">
+      <MoreOptions
+        title={summary ? `Plus d’options · ${summary}` : undefined}
+        open={open || invalid}
+        onToggle={() => setOpen(!open)}
+      >
+        {children}
+      </MoreOptions>
     </div>
   )
 }
@@ -209,8 +233,7 @@ export function EditableLots({
         </Button>
         <Button
           size="sm"
-          icon={<BookOpen className="size-4" />}
-          variant="secondary"
+          variant="plain"
           aria-expanded={panel === 'catalog'}
           onClick={() => setPanel(panel === 'catalog' ? null : 'catalog')}
         >
@@ -218,8 +241,7 @@ export function EditableLots({
         </Button>
         <Button
           size="sm"
-          variant="secondary"
-          icon={<Sparkles className="size-4" />}
+          variant="plain"
           aria-expanded={panel === 'ml'}
           onClick={() => setPanel(panel === 'ml' ? null : 'ml')}
         >
@@ -239,9 +261,12 @@ export function EditableLots({
         />
       )}
       {errors.lines?.root?.message && <Alert>{errors.lines.root.message}</Alert>}
-      <div className={panel ? 'grid gap-4 xl:grid-cols-[minmax(0,1fr)_23rem]' : 'grid min-w-0'}>
+      <div className="grid min-w-0 gap-6">
         {panel && (
-          <aside className="rounded-card border-separator max-h-[75dvh] self-start overflow-auto border p-4 xl:sticky xl:top-24 xl:col-start-2 xl:row-start-1">
+          <section
+            aria-label={panel === 'catalog' ? 'Catalogue' : 'Estimations'}
+            className="border-separator max-h-[75dvh] overflow-auto border-y py-4"
+          >
             <div className="mb-3 flex items-center justify-between gap-2">
               <strong>
                 {panel === 'catalog' ? 'Catalogue' : 'Estimations'} · {target}
@@ -252,7 +277,7 @@ export function EditableLots({
             </div>
             {panel === 'catalog' ? (
               services.isError ? (
-                <Alert>Catalogue indisponible. La saisie libre reste possible.</Alert>
+                <Alert>Le catalogue ne répond pas. Ajoutez une ligne libre.</Alert>
               ) : services.isPending ? (
                 <p>Chargement…</p>
               ) : (
@@ -274,7 +299,7 @@ export function EditableLots({
                 }}
               />
             )}
-          </aside>
+          </section>
         )}
         <div className="grid min-w-0 gap-2 self-start">
           <datalist id="quote-units">
@@ -291,9 +316,9 @@ export function EditableLots({
               <section
                 key={name}
                 hidden={name !== target && !own.some((index) => !!errors.lines?.[index])}
-                className="rounded-card border-separator min-w-0 border"
+                className="min-w-0"
               >
-                <div className="bg-surface-2 rounded-card flex flex-wrap items-center gap-1 px-2 py-1">
+                <div className="border-separator flex flex-wrap items-center gap-1 border-b py-1">
                   <button
                     type="button"
                     aria-expanded={visible}
@@ -387,11 +412,11 @@ export function EditableLots({
                       ? 'Quantité issue d’une estimation'
                       : line.service_id
                         ? 'Prestation du catalogue'
-                        : 'Saisie libre'
+                        : null
                     return (
                       <li
                         key={fields[index]?.id}
-                        className="@container p-3"
+                        className="@container pt-5 pb-1"
                         onDragOver={(event) => event.preventDefault()}
                         onDrop={(event) => {
                           event.preventDefault()
@@ -465,7 +490,7 @@ export function EditableLots({
                             ]}
                           />
                         </div>
-                        <div className="grid grid-cols-2 gap-2 @3xl:grid-cols-[2fr_0.7fr_1fr_1.25fr_1fr_0.8fr_1.2fr]">
+                        <div className="grid grid-cols-2 gap-2 @3xl:grid-cols-[2.6fr_0.8fr_1fr_1.2fr_1.2fr]">
                           <Input
                             className="col-span-2 @3xl:col-span-1"
                             label="Désignation"
@@ -493,22 +518,6 @@ export function EditableLots({
                             error={err?.unit_price?.message}
                             {...register(`${path}.unit_price`, { valueAsNumber: true })}
                           />
-                          <Input
-                            label="Remise ligne"
-                            type="number"
-                            step="0.01"
-                            min="0"
-                            error={err?.discount_value?.message}
-                            {...register(`${path}.discount_value`, { valueAsNumber: true })}
-                          />
-                          <Select
-                            label="En"
-                            options={[
-                              { value: 'percent', label: '%' },
-                              { value: 'amount', label: 'Ar' },
-                            ]}
-                            {...register(`${path}.discount_kind`)}
-                          />
                           <div className="self-center text-right">
                             <span className="text-label-2 text-footnote">Total HT</span>
                             <strong className="block tabular-nums">
@@ -518,38 +527,69 @@ export function EditableLots({
                             </strong>
                           </div>
                         </div>
-                        <div className="mt-2 grid gap-2 @2xl:grid-cols-[2fr_1fr_1fr]">
-                          <Input
-                            label="Description technique"
-                            maxLength={1000}
-                            {...register(`${path}.description`)}
-                          />
-                          <Select
-                            label="Lot"
-                            value={name}
-                            options={lots.map((value) => ({ value, label: value }))}
-                            onChange={(e) => assign(index, e.target.value)}
-                          />
-                          <Select
-                            label="Prestation du catalogue"
-                            placeholder="Saisie libre"
-                            value={line.service_id}
-                            options={(services.data ?? [])
-                              .filter((s) => !line.prediction_id || s.unit === line.unit)
-                              .map((s) => ({
-                                value: s.id,
-                                label: s.designation + ' · ' + formatQuoteAr(s.unit_price),
-                              }))}
-                            onChange={(e) => {
-                              const service = services.data?.find((s) => s.id === e.target.value)
-                              setValue(`${path}.service_id`, service?.id ?? '', { shouldDirty: true })
-                              if (!service) return
-                              setValue(`${path}.designation`, service.designation)
-                              setValue(`${path}.unit`, service.unit)
-                              setValue(`${path}.unit_price`, service.unit_price)
-                            }}
-                          />
-                        </div>
+                        <LineOptions
+                          summary={
+                            line.discount_value
+                              ? `remise de ${
+                                  line.discount_kind === 'amount'
+                                    ? formatQuoteAr(line.discount_value)
+                                    : formatNumber(line.discount_value) + ' %'
+                                }`
+                              : undefined
+                          }
+                          invalid={!!err?.discount_value}
+                        >
+                          <div className="grid gap-3 @2xl:grid-cols-2">
+                            <Input
+                              label="Description technique"
+                              maxLength={1000}
+                              {...register(`${path}.description`)}
+                            />
+                            <Select
+                              label="Lot"
+                              value={name}
+                              options={lots.map((value) => ({ value, label: value }))}
+                              onChange={(e) => assign(index, e.target.value)}
+                            />
+                            <Select
+                              label="Prestation du catalogue"
+                              placeholder="Saisie libre"
+                              value={line.service_id}
+                              options={(services.data ?? [])
+                                .filter((s) => !line.prediction_id || s.unit === line.unit)
+                                .map((s) => ({
+                                  value: s.id,
+                                  label: s.designation + ' · ' + formatQuoteAr(s.unit_price),
+                                }))}
+                              onChange={(e) => {
+                                const service = services.data?.find((s) => s.id === e.target.value)
+                                setValue(`${path}.service_id`, service?.id ?? '', { shouldDirty: true })
+                                if (!service) return
+                                setValue(`${path}.designation`, service.designation)
+                                setValue(`${path}.unit`, service.unit)
+                                setValue(`${path}.unit_price`, service.unit_price)
+                              }}
+                            />
+                            <div className="grid grid-cols-[2fr_1fr] gap-3">
+                              <Input
+                                label="Remise ligne"
+                                type="number"
+                                step="0.01"
+                                min="0"
+                                error={err?.discount_value?.message}
+                                {...register(`${path}.discount_value`, { valueAsNumber: true })}
+                              />
+                              <Select
+                                label="En"
+                                options={[
+                                  { value: 'percent', label: '%' },
+                                  { value: 'amount', label: 'Ar' },
+                                ]}
+                                {...register(`${path}.discount_kind`)}
+                              />
+                            </div>
+                          </div>
+                        </LineOptions>
                       </li>
                     )
                   })}
@@ -563,7 +603,7 @@ export function EditableLots({
         open={deletingLine !== null}
         destructive
         title="Supprimer cette prestation ?"
-        description="La prestation sera retirée et les montants du devis seront recalculés."
+        description="Le total du devis sera recalculé."
         confirmLabel="Supprimer la prestation"
         onClose={() => setDeletingLine(null)}
         onConfirm={() => {
