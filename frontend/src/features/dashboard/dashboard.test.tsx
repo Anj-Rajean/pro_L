@@ -213,4 +213,28 @@ describe('Recherche globale', () => {
     )
     expect(screen.queryByRole('link', { name: /DEM-00001/ })).not.toBeInTheDocument()
   })
+
+  it('passe d’un résultat à l’autre aux flèches et ouvre le premier avec Entrée', async () => {
+    const { user } = renderAs(
+      clientUser(),
+      '/espace',
+      '/espace',
+      <GlobalSearch />,
+      api({
+        projects: [project({ id: 'p-1', name: 'Villa A' }), project({ id: 'p-2', name: 'Villa B' })],
+      }),
+    )
+    await user.click(await screen.findByRole('button', { name: 'Rechercher dans l’application' }))
+    const input = screen.getByRole('searchbox', { name: 'Rechercher' })
+    await user.type(input, 'villa')
+    const first = await screen.findByRole('link', { name: /Villa A/ })
+    await user.keyboard('{ArrowDown}')
+    expect(first).toHaveFocus()
+    await user.keyboard('{ArrowDown}')
+    expect(screen.getByRole('link', { name: /Villa B/ })).toHaveFocus()
+    await user.keyboard('{ArrowUp}{ArrowUp}')
+    expect(input).toHaveFocus()
+    await user.keyboard('{Enter}')
+    expect(screen.queryByRole('searchbox', { name: 'Rechercher' })).not.toBeInTheDocument()
+  })
 })

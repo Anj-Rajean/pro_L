@@ -24,7 +24,7 @@ import {
   type V2Values,
 } from './aiDetails'
 import { V2FieldSection } from './AiDetailsFields'
-import { AiEstimateView, CompareV03, V03Comparison } from './AiResultParts'
+import { AiEstimateView } from './AiResultParts'
 import { useAiCatalog } from './queries'
 import type { AiCatalog, AiProjectResult } from './types'
 
@@ -70,7 +70,6 @@ function AiProjectContent({ catalog }: { catalog: AiCatalog }) {
     const initial = v2ValuesFromQuery(catalog, params)
     return singleStorey(plan) ? { ...initial, nb_niveaux: '1' } : initial
   })
-  const [compare, setCompare] = useState(false)
   const [result, setResult] = useState<AiProjectResult | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
@@ -96,7 +95,7 @@ function AiProjectContent({ catalog }: { catalog: AiCatalog }) {
     setBusy(true)
     try {
       setResult(
-        await api<AiProjectResult>(compare ? '/ai/project?compare_v03=true' : '/ai/project', {
+        await api<AiProjectResult>('/ai/project', {
           method: 'POST',
           body: v2Payload(catalog, values),
           auth: false,
@@ -177,16 +176,6 @@ function AiProjectContent({ catalog }: { catalog: AiCatalog }) {
               ))}
             </fieldset>
             <div className="border-label flex flex-wrap items-center gap-4 border-t pt-5">
-              <div className="w-full min-w-0">
-                <CompareV03
-                  checked={compare}
-                  onChange={(v) => {
-                    setResult(null)
-                    setCompare(v)
-                    setError(null)
-                  }}
-                />
-              </div>
               <Button type="submit" loading={busy}>
                 Estimer
               </Button>
@@ -197,7 +186,6 @@ function AiProjectContent({ catalog }: { catalog: AiCatalog }) {
                   setResult(null)
                   setFieldErrors({})
                   setError(null)
-                  setCompare(false)
                   setPlan(defaultPlan)
                   setValues(v2Initial(catalog, V2_FIELDS))
                 }}
@@ -214,7 +202,6 @@ function AiProjectContent({ catalog }: { catalog: AiCatalog }) {
       {result ? (
         <section ref={resultRef} id="prediction-resultat" className="scroll-mt-24 space-y-5">
           <h2 className="text-title2 font-semibold">Résultat de l’estimation</h2>
-          <V03Comparison result={result} />
           <AiEstimateView result={result} />
         </section>
       ) : null}

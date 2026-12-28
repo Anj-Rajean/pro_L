@@ -1,22 +1,14 @@
 import {
-  CalendarDays,
   CirclePause,
   ClockAlert,
-  ChartNoAxesGantt,
   ChevronDown,
-  Columns3,
   Download,
   FileJson,
   FileSpreadsheet,
-  ListChecks,
-  Network,
-  PanelsTopLeft,
   Plus,
   RefreshCw,
   SlidersHorizontal,
-  Sparkles,
   WandSparkles,
-  type LucideIcon,
 } from 'lucide-react'
 import { useState, type ComponentType } from 'react'
 import { Navigate, useParams } from 'react-router'
@@ -69,19 +61,18 @@ import { TaskSheet } from './TaskSheet'
 interface PlanningView {
   key: string
   label: string
-  icon: LucideIcon
   group: ViewGroup
   view?: ComponentType<ViewProps>
   tree?: boolean
 }
 const VIEWS: PlanningView[] = [
-  { key: 'tableau', group: 'Tâches', label: 'Tableau', icon: ListChecks, view: TableView, tree: true },
-  { key: 'kanban', group: 'Tâches', label: 'Kanban', icon: Columns3, view: KanbanView },
-  { key: 'gantt', group: 'Dates', label: 'Gantt', icon: ChartNoAxesGantt, view: GanttView, tree: true },
-  { key: 'calendrier', group: 'Dates', label: 'Calendrier', icon: CalendarDays, view: CalendarView },
-  { key: 'synthese', group: 'Analyse', label: 'Vue d’ensemble', icon: PanelsTopLeft, view: OverviewView },
-  { key: 'pert', group: 'Analyse', label: 'PERT', icon: Network, view: PertView },
-  { key: 'estimations', group: 'Analyse', label: 'Estimations IA', icon: Sparkles },
+  { key: 'tableau', group: 'Tâches', label: 'Tableau', view: TableView, tree: true },
+  { key: 'kanban', group: 'Tâches', label: 'Kanban', view: KanbanView },
+  { key: 'gantt', group: 'Dates', label: 'Gantt', view: GanttView, tree: true },
+  { key: 'calendrier', group: 'Dates', label: 'Calendrier', view: CalendarView },
+  { key: 'synthese', group: 'Analyse', label: 'Vue d’ensemble', view: OverviewView },
+  { key: 'pert', group: 'Analyse', label: 'PERT', view: PertView },
+  { key: 'estimations', group: 'Analyse', label: 'Estimations IA' },
 ]
 
 /** Espace de planification : plusieurs vues des mêmes tâches, avec des filtres communs. */
@@ -128,6 +119,9 @@ export function PlanningPage() {
   })
   const late = leaves.filter((t) => t.is_late).length
   const blocked = leaves.filter((t) => t.status === 'bloquee').length
+  // Rien à surveiller : la colonne disparaît, sauf si son filtre est encore actif.
+  const showAlerts =
+    late > 0 || blocked > 0 || params.get('retard') === '1' || params.get('statut') === 'bloquee'
   const completed = leaves.filter((t) => t.status === 'terminee').length
   const showProposals = project.status !== 'annule' && (manage || project.predictions.length > 0)
   const awaitingReview = manage && project.predictions.some((p) => p.status === 'proposee')
@@ -268,8 +262,8 @@ export function PlanningPage() {
         </div>
       </div>
       {all.length > 0 && (
-        <div className="bg-surface rounded-card border-separator grid grid-cols-2 items-center gap-y-3 border px-1 py-3 sm:px-2 lg:grid-cols-4">
-          <div className="px-3 sm:px-4">
+        <div className="border-separator grid grid-cols-2 items-start gap-y-4 border-b pb-5 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none">
+          <div className="pr-3 sm:pr-4">
             <p className="text-footnote text-label-2">Avancement</p>
             <p className="text-title3 font-semibold tabular-nums">
               {project.progress_available === false ? 'À planifier' : formatPercent(project.progress)}
@@ -295,7 +289,7 @@ export function PlanningPage() {
               Étapes vérifiées · {completedStages.length}/{project.stages.length}
             </p>
           </div>
-          <div className="border-separator px-3 sm:px-4 lg:border-l">
+          <div className="border-separator pr-3 sm:pr-4 lg:border-l lg:pl-4">
             <p className="text-footnote text-label-2">
               {project.actual_end_date ? 'Fin réelle' : 'Fin prévisionnelle'}
             </p>
@@ -322,14 +316,18 @@ export function PlanningPage() {
               </span>
             </p>
           </div>
-          <div
-            role="group"
-            aria-label="Filtrer les tâches à surveiller"
-            className="border-separator grid border-l px-1 sm:px-2"
-          >
-            {alertFilter('retard', '1', late, 'Échéances dépassées')}
-            {alertFilter('statut', 'bloquee', blocked, 'Bloquées')}
-          </div>
+          {showAlerts && (
+            <div
+              role="group"
+              aria-label="Filtrer les tâches à surveiller"
+              className="border-separator grid border-l px-1 sm:px-2"
+            >
+              {(late > 0 || params.get('retard') === '1') &&
+                alertFilter('retard', '1', late, 'Échéances dépassées')}
+              {(blocked > 0 || params.get('statut') === 'bloquee') &&
+                alertFilter('statut', 'bloquee', blocked, 'Bloquées')}
+            </div>
+          )}
         </div>
       )}
       {all.length > 0 && project.progress_available === false && (

@@ -1,10 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
-import { Mail, Phone, UserRound } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 
 import { Button } from '@/components/ui/Button'
 import { Dialog } from '@/components/ui/Dialog'
-import { FactList } from '@/components/ui/FactList'
 import { Alert } from '@/components/ui/States'
 import { api } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
@@ -40,6 +38,33 @@ export function PersonDetailsButton({
   })
   const detail = query.data
   if (hidden) return null
+  const place = [detail?.address, detail?.city, detail?.region].filter(Boolean).join(', ')
+  const years = detail?.years_experience
+  const optional: [string, string | null | undefined][] = [
+    ['Adresse', place],
+    ['Spécialité', detail?.specialization],
+    ['Qualification', detail?.qualification],
+    ['Expérience', years ? `${years} an${years > 1 ? 's' : ''}` : null],
+  ]
+  const rows: [string, ReactNode][] = [
+    [
+      'E-mail',
+      <a className="text-accent hover:underline" href={`mailto:${person.email}`}>
+        {person.email}
+      </a>,
+    ],
+    [
+      'Téléphone',
+      person.phone ? (
+        <a className="text-accent hover:underline" href={`tel:${person.phone}`}>
+          {person.phone}
+        </a>
+      ) : (
+        <span className="text-label-2">Non renseigné</span>
+      ),
+    ],
+    ...optional.filter((row): row is [string, string] => Boolean(row[1])),
+  ]
   return (
     <>
       <Button
@@ -49,7 +74,6 @@ export function PersonDetailsButton({
           e.stopPropagation()
           setOpen(true)
         }}
-        icon={<UserRound className="size-4" />}
         aria-label={`Voir ${kind === 'client' ? 'le client' : 'l’ingénieur'} ${person.first_name} ${person.last_name}`}
       >
         {person.first_name} {person.last_name}
@@ -58,45 +82,18 @@ export function PersonDetailsButton({
         open={open}
         onClose={() => setOpen(false)}
         title={`${person.first_name} ${person.last_name}`}
-        description={kind === 'client' ? 'Client du dossier' : 'Ingénieur responsable'}
+        size="sm"
+        description={kind === 'client' ? 'Client' : 'Ingénieur'}
       >
-        <div className="flex flex-col gap-4">
-          <a
-            className="text-accent inline-flex items-center gap-2 font-semibold"
-            href={`mailto:${person.email}`}
-          >
-            <Mail className="size-4" />
-            {person.email}
-          </a>
-          {person.phone ? (
-            <a
-              className="text-accent inline-flex items-center gap-2 font-semibold"
-              href={`tel:${person.phone}`}
-            >
-              <Phone className="size-4" />
-              {person.phone}
-            </a>
-          ) : (
-            <p className="text-label-2 text-body">Téléphone non renseigné.</p>
-          )}
-          {query.isError ? <Alert>Les informations complémentaires ne sont pas disponibles.</Alert> : null}
-          {detail ? (
-            <FactList
-              facts={[
-                ...(detail.address ? [['Adresse', detail.address] as [string, string]] : []),
-                ...(detail.city ? [['Ville', detail.city] as [string, string]] : []),
-                ...(detail.region ? [['Région', detail.region] as [string, string]] : []),
-                ...(detail.specialization ? [['Spécialité', detail.specialization] as [string, string]] : []),
-                ...(detail.qualification
-                  ? [['Qualification', detail.qualification] as [string, string]]
-                  : []),
-                ...(detail.years_experience !== null
-                  ? [['Expérience', `${detail.years_experience} ans`] as [string, string]]
-                  : []),
-              ]}
-            />
-          ) : null}
-        </div>
+        <dl className="divide-separator divide-y">
+          {rows.map(([label, value]) => (
+            <div key={label} className="text-body flex min-h-12 items-center justify-between gap-6 py-2">
+              <dt className="text-label-2 shrink-0">{label}</dt>
+              <dd className="min-w-0 text-right break-words">{value}</dd>
+            </div>
+          ))}
+        </dl>
+        {query.isError ? <Alert>Les autres informations ne sont pas disponibles.</Alert> : null}
       </Dialog>
     </>
   )

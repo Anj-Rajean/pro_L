@@ -9,8 +9,8 @@ import { actualProgress, endGap, expectedProgress, isoOf, type Row, type ViewPro
 const LIMIT = 8
 const iso = (day: number | null) => formatDate(day === null ? null : isoOf(day))
 
-function TaskList({ rows, empty, onOpen }: { rows: Row[]; empty: string } & Pick<ViewProps, 'onOpen'>) {
-  if (!rows.length) return <p className="text-body text-label-2 p-4 sm:px-5">{empty}</p>
+function TaskList({ rows, empty, onOpen }: { rows: Row[]; empty?: string } & Pick<ViewProps, 'onOpen'>) {
+  if (!rows.length) return <p className="text-body text-label-2 py-4">{empty}</p>
   return (
     <>
       <ul className="divide-separator divide-y">
@@ -19,7 +19,7 @@ function TaskList({ rows, empty, onOpen }: { rows: Row[]; empty: string } & Pick
             <button
               type="button"
               onClick={() => onOpen(row.task)}
-              className="hover:bg-fill/60 flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-3 text-left sm:px-5"
+              className="hover:bg-fill/60 flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-1 py-3 text-left"
             >
               <span className="min-w-0">
                 <span className="text-body block font-semibold">{row.task.name}</span>
@@ -36,7 +36,7 @@ function TaskList({ rows, empty, onOpen }: { rows: Row[]; empty: string } & Pick
         ))}
       </ul>
       {rows.length > LIMIT ? (
-        <p className="text-footnote text-label-2 px-4 py-3 sm:px-5">et {rows.length - LIMIT} autres</p>
+        <p className="text-footnote text-label-2 py-3">et {rows.length - LIMIT} autres</p>
       ) : null}
     </>
   )
@@ -103,8 +103,9 @@ export function OverviewView({ project, rows, today, onOpen }: ViewProps) {
     }))
     .filter((s) => s.rows.length)
   return (
-    <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
+    <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-2 lg:gap-x-16">
       <SettingsSection
+        flat
         padded
         title="Prévu et réalisé"
         description="Le trait montre où nous devrions en être ce matin, d’après le planning actuel. L’onglet Suivi compare au planning de référence."
@@ -123,20 +124,27 @@ export function OverviewView({ project, rows, today, onOpen }: ViewProps) {
           ))}
         </ul>
       </SettingsSection>
-      <SettingsSection title={`Échéances dépassées (${late.length})`}>
-        <TaskList rows={late} empty="Aucune échéance dépassée." onOpen={onOpen} />
-      </SettingsSection>
-      <SettingsSection title={`Bloquées (${blocked.length})`}>
-        <TaskList rows={blocked} empty="Aucune tâche bloquée." onOpen={onOpen} />
-      </SettingsSection>
-      <SettingsSection title="En cours et à venir sous 14 jours">
+      {late.length > 0 && (
+        <SettingsSection flat title={`Échéances dépassées (${late.length})`}>
+          <TaskList rows={late} onOpen={onOpen} />
+        </SettingsSection>
+      )}
+      {blocked.length > 0 && (
+        <SettingsSection flat title={`Bloquées (${blocked.length})`}>
+          <TaskList rows={blocked} onOpen={onOpen} />
+        </SettingsSection>
+      )}
+      <SettingsSection flat title="En cours et à venir sous 14 jours">
         <TaskList rows={soon} empty="Rien de prévu sous 14 jours." onOpen={onOpen} />
       </SettingsSection>
-      <SettingsSection title="Jalons" description="Les moments à ne pas manquer.">
-        <TaskList rows={milestones} empty="Aucun jalon." onOpen={onOpen} />
-      </SettingsSection>
+      {milestones.length > 0 && (
+        <SettingsSection flat title="Jalons">
+          <TaskList rows={milestones} onOpen={onOpen} />
+        </SettingsSection>
+      )}
       {compared.length ? (
         <SettingsSection
+          flat
           padded
           title="Écarts sur les dates de fin"
           description="En jours calendaires, jusqu’à la fin réelle ou jusqu’à aujourd’hui."

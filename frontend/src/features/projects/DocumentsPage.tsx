@@ -15,7 +15,7 @@ import { buildRows, toCsv } from '../planning/model'
 import { PdfButton } from '../quotes/PdfButton'
 import { useProjectContext } from './useProjectContext'
 
-const row = 'flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-5'
+const row = 'flex flex-wrap items-center justify-between gap-3 py-4'
 
 /** Documents produits par l'application ; aucun dépôt de fichier n'existe. */
 export function DocumentsPage() {
@@ -26,10 +26,10 @@ export function DocumentsPage() {
     .filter((q) => q.request_id === project.request_id && q.status !== 'brouillon')
     .sort((a, b) => b.version - a.version)
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-2">
-      <SettingsSection title="Devis">
+    <div className="grid items-start gap-12 lg:grid-cols-2 lg:gap-16">
+      <SettingsSection flat title="Devis">
         {quotes.isPending ? (
-          <Skeleton className="m-5 h-16" />
+          <Skeleton className="my-5 h-16" />
         ) : quotes.isError ? (
           <ErrorState error={quotes.error} onRetry={() => void quotes.refetch()} />
         ) : versions.length ? (
@@ -52,17 +52,15 @@ export function DocumentsPage() {
             ))}
           </ul>
         ) : (
-          <p className="text-body text-label-2 p-5">Aucun devis consultable.</p>
+          <p className="text-body text-label-2 py-5">Aucun devis consultable.</p>
         )}
       </SettingsSection>
-      <SettingsSection title="Planning">
+      <SettingsSection flat title="Planning">
         {project.tasks.length ? (
           <div className={row}>
             <span>
               <span className="text-body block font-semibold">Planning des travaux</span>
-              <span className="text-footnote text-label-2">
-                Tableur (CSV), à jour quand vous le téléchargez
-              </span>
+              <span className="text-footnote text-label-2">Tableur, à jour au moment du téléchargement</span>
             </span>
             <Button
               variant="secondary"
@@ -82,7 +80,7 @@ export function DocumentsPage() {
             </Button>
           </div>
         ) : (
-          <p className="text-body text-label-2 p-5">Le planning n’est pas encore fait.</p>
+          <p className="text-body text-label-2 py-5">Le planning n’est pas encore fait.</p>
         )}
       </SettingsSection>
     </div>

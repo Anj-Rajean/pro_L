@@ -14,7 +14,7 @@ describe('Pied de page', () => {
   it('visiteur : produit, ressources, informations légales et contact', async () => {
     renderPage(<Footer />)
     const links = within(await footer())
-    const logo = links.getByRole('link', { name: 'IOLTY — accueil' })
+    const logo = links.getByRole('link', { name: 'IOLTY Madagascar — accueil' })
     expect(logo.querySelector('img')).toHaveAttribute('src', '/brand/logo-clair.svg')
     expect(logo.querySelector('source')).toHaveAttribute('srcset', '/brand/logo-sombre.svg')
     for (const [name, href] of [

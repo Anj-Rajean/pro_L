@@ -35,9 +35,8 @@ export function PlanningNavigation({ items }: { items: (TabItem & { group: ViewG
       <div className="divide-separator hidden items-center @min-[54rem]:flex @min-[54rem]:divide-x">
         {groups.map((g) => (
           <div key={g.label} role="group" aria-label={g.label} className="px-3 first:pl-0 last:pr-0">
-            <p className="text-caption text-label-2 mb-1 px-2.5 font-medium">{g.label}</p>
             <div className="flex gap-1">
-              {g.links.map(({ label, icon: Icon, active, to }) => (
+              {g.links.map(({ label, active, to }) => (
                 <Link
                   key={label}
                   to={to}
@@ -50,7 +49,6 @@ export function PlanningNavigation({ items }: { items: (TabItem & { group: ViewG
                       : 'text-label-2 hover:bg-fill hover:text-label',
                   )}
                 >
-                  {Icon && <Icon className="size-4" aria-hidden="true" />}
                   {label}
                 </Link>
               ))}

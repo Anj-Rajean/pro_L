@@ -1,4 +1,4 @@
-import { MetricCard, MetricGrid } from '@/components/ui/MetricCard'
+import { Figures, type Figure } from '@/components/ui/Figures'
 import { SettingsSection } from '@/components/ui/Settings'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { ErrorState } from '@/components/ui/States'
@@ -16,42 +16,38 @@ export function BudgetPage() {
   const quote = useQuote(project.quote_id)
   const simulations = useSimulations(project.client.id === user?.id && can('simulations.run'))
   const simulation = simulations.data?.find((s) => s.demands.some((d) => d.id === project.request_id))
+  const figures: Figure[] = [
+    { label: 'Montant du devis accepté', value: formatAr(project.budget), to: `/devis/${project.quote_id}` },
+  ]
+  if (quote.data?.amendments?.length)
+    figures.push({
+      label: 'Devis initial TTC',
+      value: formatAr(quote.data.total),
+      to: `/devis/${project.quote_id}`,
+    })
+  if (simulation)
+    figures.push({
+      label: 'Estimation de départ',
+      value: formatAr(simulation.estimate.cost),
+      detail: 'Indicative, avant étude',
+      to: `/simulations/${simulation.id}`,
+    })
+  if (project.materials.length)
+    figures.push({
+      label: 'Matériaux prévus',
+      value: formatAr(project.materials_planned_cost),
+      detail: 'Une partie du prix, sans la main-d’œuvre',
+      to: `/projets/${project.id}/materiaux`,
+    })
   return (
-    <div className="flex min-w-0 flex-col gap-5">
-      <h2 className="text-title3 font-semibold">Finances du chantier</h2>
-      <MetricGrid label="Budget du projet" wide>
-        <MetricCard
-          label="Montant du devis accepté"
-          value={formatAr(project.budget)}
-          detail="Montant contractuel"
-          to={`/devis/${project.quote_id}`}
-        />
-        {quote.data?.amendments?.length ? (
-          <MetricCard
-            label="Devis initial TTC"
-            value={formatAr(quote.data.total)}
-            to={'/devis/' + project.quote_id}
-          />
-        ) : null}
-        {simulation ? (
-          <MetricCard
-            label="Estimation de départ"
-            value={formatAr(simulation.estimate.cost)}
-            detail="Indicative, avant étude"
-            to={`/simulations/${simulation.id}`}
-          />
-        ) : null}
-        <MetricCard
-          label="Matériaux prévus"
-          value={project.materials.length ? formatAr(project.materials_planned_cost) : 'Non renseigné'}
-          to={`/projets/${project.id}/materiaux`}
-        />
-      </MetricGrid>
-      <p className="text-body text-label-2">
-        Les matériaux ne sont qu’une partie du prix : la main-d’œuvre et le reste du devis n’y sont pas. IOLTY
-        n’enregistre pas les paiements.
-      </p>
-      <SettingsSection padded title="Répartition du devis par lot" description="Où va le montant accepté.">
+    <div className="flex min-w-0 flex-col gap-12">
+      <Figures label="Budget du projet" items={figures} />
+      <SettingsSection
+        flat
+        padded
+        title="Répartition du devis par lot"
+        footer="IOLTY n’enregistre pas les paiements."
+      >
         {quote.isPending ? (
           <Skeleton className="h-32 w-full" />
         ) : quote.isError ? (
@@ -69,7 +65,7 @@ export function BudgetPage() {
                       <span className="text-label-2">({formatPercent(Math.round(share))})</span>
                     </span>
                   </div>
-                  <div aria-hidden="true" className="bg-fill h-2 overflow-hidden rounded-full">
+                  <div aria-hidden="true" className="bg-fill h-1 overflow-hidden rounded-full">
                     <div className="bg-accent h-full rounded-full" style={{ width: `${share}%` }} />
                   </div>
                 </li>

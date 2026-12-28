@@ -1,4 +1,3 @@
-import { Checkbox } from '@/components/ui/Checkbox'
 import { MetricCard, MetricGrid } from '@/components/ui/MetricCard'
 import { Alert } from '@/components/ui/States'
 
@@ -393,41 +392,4 @@ export function AiEstimateView({ result }: { result: AiProjectResult }) {
   )
 }
 
-export function CompareV03({
-  checked,
-  onChange,
-}: {
-  checked: boolean
-  onChange: (checked: boolean) => void
-}) {
-  return (
-    <Checkbox
-      label="Comparer avec V03 (expérimental)"
-      checked={checked}
-      onChange={(e) => onChange(e.target.checked)}
-    />
-  )
-}
-
-export function V03Comparison({ result }: { result: AiProjectResult }) {
-  const comparison = result.v03
-  if (!comparison) return null
-  return (
-    <section className="border-label mb-5 flex flex-col gap-3 border-t pt-5">
-      <h3 className="text-headline font-semibold">Comparaison expérimentale V03</h3>
-      <p>
-        Référence : {formatAr(result.cost_mga)} · {formatNumber(result.duration_months)} mois
-      </p>
-      <p className="font-semibold">
-        V03 : {formatAr(comparison.cost_mga)} · {formatNumber(comparison.duration_months)} mois
-      </p>
-      <p className="text-footnote">Seule la référence sert au chiffrage et au bon de commande.</p>
-      <details>
-        <summary className="min-h-11 cursor-pointer py-3">Voir les quantités V03</summary>
-        <AiMaterialsTable caption="Matériaux estimés par V03" materials={comparison.quantities} />
-      </details>
-      <AiNotices warnings={comparison.warnings} notice={comparison.notice} />
-    </section>
-  )
-}
 import type { ReactNode } from 'react'

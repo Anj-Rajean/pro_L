@@ -79,6 +79,8 @@ Rayons : 8 px partout, 12 px pour les fenêtres. Pas d'ombre sur les cartes ; `s
 
 ## Composants (`frontend/src/components/ui`)
 
+Pages du projet : `SettingsSection flat` (titre, filet, contenu) et `Figures` (chiffres clés) remplacent les cartes. Le second niveau d'onglets est du texte seul (`TabNav quiet`). Une valeur inconnue ou un compteur à zéro ne s'affiche pas.
+
 | Composant | Points clés |
 |---|---|
 | `Button` | Action principale en anthracite (`primary` et `emphasis` ont la même apparence), `secondary` (gris), `plain` (discret, texte vert), `destructive`, `destructive-plain` ; état `loading` (spinner et `aria-busy`) ; hauteurs 32 px (tableaux et barres d'outils), 40 px (partout ailleurs) et 48 px (accueil, simulation et connexion). `choiceClass` : choix en forme de bouton (niveaux, mois) |

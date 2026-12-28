@@ -12,6 +12,7 @@ export function SettingsSection({
   children,
   className,
   padded = false,
+  flat = false,
 }: {
   title?: string
   description?: string
@@ -20,7 +21,20 @@ export function SettingsSection({
   className?: string
   /** Contenu libre (formulaire, liste) plutôt que des lignes de réglages : ajoute une marge intérieure. */
   padded?: boolean
+  /** Sans carte : un titre, un filet, le contenu (pages du projet). */
+  flat?: boolean
 }) {
+  if (flat)
+    return (
+      <section className={cn('min-w-0', className)}>
+        {title ? (
+          <h2 className="text-headline lg:text-title3 font-semibold tracking-tight">{title}</h2>
+        ) : null}
+        {description ? <p className="text-footnote text-label-2 mt-1 max-w-prose">{description}</p> : null}
+        <div className={cn('border-separator mt-3 border-t', padded && 'pt-5')}>{children}</div>
+        {footer ? <div className="text-footnote text-label-2 mt-3">{footer}</div> : null}
+      </section>
+    )
   return (
     <section className={cn('flex flex-col gap-2', className)}>
       {title ? (

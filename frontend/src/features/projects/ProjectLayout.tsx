@@ -14,18 +14,18 @@ import { TabNav } from '@/components/ui/TabNav'
 import { useToast } from '@/components/ui/Toast'
 import { useAuth } from '@/lib/auth'
 import { errorMessage } from '@/lib/forms'
-import { formatDate, formatDateTime } from '@/lib/format'
+import { formatDateTime } from '@/lib/format'
 import { PersonDetailsButton } from '../demands/PersonDetailsButton'
 import { ProjectEditDialog, ProjectCancelDialog } from './ProjectDialogs'
 
-import { formatPercent, PROJECT_STATUS } from '../business/labels'
+import { PROJECT_STATUS } from '../business/labels'
 import { useProject } from '../business/queries'
 import { StatusBadge } from '../business/StatusBadge'
-import { contractGap } from '../business/journey'
 import type { ProjectDetail } from '../business/types'
 import { progressTasks } from '../planning/taskActions'
 import { RecalculateDialog } from '../planning/RecalculateDialog'
 import { ProgressPicker } from './ProgressPicker'
+import { ShortcutsHelp } from './ShortcutsHelp'
 import { useProjectAction } from './useProjectAction'
 
 interface Page {
@@ -310,117 +310,72 @@ export function ProjectLayout() {
       separated: true,
     })
   const canEditDates = project.can_manage && !(project.status === 'planifie' && !project.start_date)
-  if (planning && canEditDates)
-    secondary.unshift({ label: 'Paramètres du projet', onSelect: () => setEditing(true) })
+  if (canEditDates) secondary.unshift({ label: 'Paramètres du projet', onSelect: () => setEditing(true) })
   const nextAction = project.closed_at
     ? 'Projet clôturé'
-    : project.status === 'annule'
-      ? 'Dossier en lecture seule'
-      : project.status === 'suspendu'
-        ? 'Reprendre les travaux'
-        : project.handover?.pdf_error
-          ? 'Relancer le PV'
-          : project.handover?.dispute
-            ? 'Corriger le dossier contesté'
-            : project.handover?.delivery && !project.handover.accepted_at
-              ? 'Le client doit répondre'
-              : project.status === 'planifie'
-                ? project.tasks.length === 0
-                  ? 'Faire le planning'
-                  : 'Démarrer les travaux'
-                : project.status === 'en_cours'
-                  ? project.work_blockers?.length
-                    ? 'Finir ou vérifier les dernières tâches'
-                    : project.progress < 100
-                      ? 'Mettre à jour l’avancement'
-                      : 'Préparer la réception'
-                  : project.status === 'termine'
-                    ? 'Finir la réception et clôturer'
-                    : 'Voir la suite'
-  const waitsForClient =
+    : project.status === 'suspendu'
+      ? 'Reprendre les travaux'
+      : project.handover?.pdf_error
+        ? 'Relancer le PV'
+        : project.handover?.dispute
+          ? 'Corriger le dossier contesté'
+          : project.handover?.delivery && !project.handover.accepted_at
+            ? 'Le client doit répondre'
+            : project.status === 'planifie'
+              ? project.tasks.length === 0
+                ? 'Faire le planning'
+                : 'Démarrer les travaux'
+              : project.status === 'en_cours'
+                ? project.work_blockers?.length
+                  ? 'Finir ou vérifier les dernières tâches'
+                  : project.progress < 100
+                    ? 'Mettre à jour l’avancement'
+                    : 'Préparer la réception'
+                : project.status === 'termine'
+                  ? 'Finir la réception et clôturer'
+                  : 'Voir la suite'
+  const waitsForAnswer =
     !!project.handover?.delivery && !project.handover.accepted_at && !project.handover.dispute
-  const summary = (
+  /** Le client n'exécute pas ces étapes : on lui dit où en est son projet. */
+  const clientStatus = project.closed_at
+    ? 'Projet clôturé'
+    : project.status === 'suspendu'
+      ? 'Les travaux sont suspendus'
+      : project.handover?.dispute
+        ? 'L’ingénieur traite vos remarques'
+        : waitsForAnswer
+          ? 'Votre réponse est attendue pour la réception'
+          : project.status === 'planifie'
+            ? project.tasks.length === 0
+              ? 'L’ingénieur prépare le planning'
+              : 'Le planning est prêt, les travaux n’ont pas commencé'
+            : project.status === 'en_cours'
+              ? 'Les travaux sont en cours'
+              : 'L’ingénieur prépare la réception'
+  // Un nom suffit : il ouvre les coordonnées. Personne ne voit le sien.
+  const people = (
     <>
-      {current && (
-        <div className="bg-fill/50 text-body flex flex-wrap gap-x-8 gap-y-2 rounded-xl px-4 py-3">
-          <p>
-            <span className="text-label-2">
-              {project.actual_start_date ? 'Début réel' : 'Début prévu'} :{' '}
-            </span>
-            <strong>{formatDate(project.actual_start_date ?? project.start_date)}</strong>
-          </p>
-          <p>
-            <span className="text-label-2">
-              {project.actual_end_date ? 'Fin réelle' : 'Fin prévisionnelle'} :{' '}
-            </span>
-            <strong>{formatDate(project.actual_end_date ?? project.planned_end_date)}</strong>
-          </p>
-          {project.contract_end_date && (
-            <p>
-              <span className="text-label-2">Échéance contractuelle : </span>
-              <strong>{formatDate(project.contract_end_date)}</strong>
-              {contractGap(project) && ` · ${contractGap(project)}`}
-            </p>
-          )}
-          <p>
-            Avancement ·{' '}
-            <strong>
-              {project.progress_available === false ? 'À planifier' : formatPercent(project.progress)}
-            </strong>
-          </p>
-          <p>
-            Client · {project.client.first_name} {project.client.last_name}
-          </p>
-        </div>
-      )}
-      <div className="bg-surface rounded-card border-separator text-body flex flex-wrap items-center justify-between gap-3 border px-5 py-4">
-        <div>
-          <p className="text-footnote text-accent mb-1 font-medium">Prochaine action</p>
-          <p className="text-headline font-semibold tracking-tight">{nextAction}</p>
-        </div>
-        {primary && (waitsForClient || user?.role_kind !== 'ENGINEER') ? (
-          <span className="text-footnote text-label-2">
-            {waitsForClient ? 'Client' : 'Ingénieur responsable'}
-          </span>
-        ) : null}
-      </div>
-    </>
-  )
-  const shortcuts = (
-    <div className="text-footnote flex flex-wrap items-center gap-x-5 gap-y-2 font-medium">
-      {planning && (
-        <Link className="text-accent" to={`/devis/${project.quote_id}`}>
-          Devis accepté
-        </Link>
-      )}
-      <Link className="text-accent" to={base + '/documents'}>
-        Documents
-      </Link>
       {!isClient && (
-        <Link className="text-accent" to={base + '/budget'}>
-          Ressources et coûts
-        </Link>
-      )}
-      {user?.role_kind !== 'CLIENT' && (
-        <PersonDetailsButton requestId={project.request_id} person={project.client} kind="client" />
+        <span className="inline-flex items-center">
+          Client
+          <PersonDetailsButton requestId={project.request_id} person={project.client} kind="client" />
+        </span>
       )}
       {user?.role_kind !== 'ENGINEER' && (
-        <PersonDetailsButton requestId={project.request_id} person={project.engineer} kind="engineer" />
+        <span className="inline-flex items-center">
+          Ingénieur
+          <PersonDetailsButton requestId={project.request_id} person={project.engineer} kind="engineer" />
+        </span>
       )}
-      <details className="ml-auto">
-        <summary className="text-label-2 cursor-pointer">Aide aux raccourcis</summary>
-        {groups
-          .flatMap((t) => t.pages)
-          .map((p) => (
-            <p key={p.key}>
-              G puis {p.shortcut.toUpperCase()} · {p.label}
-            </p>
-          ))}
-      </details>
-    </div>
+    </>
   )
+  // Le bouton principal suffit quand il existe : ce rappel ne sert qu'en son absence.
+  const showStatus = !current && project.status !== 'annule' && (isClient || !primary)
   return (
-    <div className={planning ? 'flex flex-col gap-2.5' : 'flex flex-col gap-4'}>
+    <div
+      data-page-title={current && page ? `${page.label} · ${project.name}` : project.name}
+      className={planning ? 'flex flex-col gap-2.5' : 'flex flex-col gap-4'}
+    >
       <Breadcrumb
         items={[
           ...(isClient ? [{ label: 'Mon espace', to: '/espace' }] : []),
@@ -437,23 +392,13 @@ export function ProjectLayout() {
             <StatusBadge map={PROJECT_STATUS} status={project.status} />
             <span>
               {project.reference} · {project.city}
-              {!current && ` · Client · ${project.client.first_name} ${project.client.last_name}`}
             </span>
+            {people}
           </span>
         }
         actions={
           <div className="flex max-w-full flex-wrap items-center gap-2 print:hidden">
-            {primary}
-            {!planning && canEditDates ? (
-              <Button variant="secondary" size="md" onClick={() => setEditing(true)}>
-                Paramètres du projet
-              </Button>
-            ) : null}
-            {!planning && (
-              <Link to={`/devis/${project.quote_id}`} className={buttonClass('secondary')}>
-                Devis accepté
-              </Link>
-            )}
+            {!(project.can_receive || project.can_close) || current !== 'reception' ? primary : null}
             {secondary.length ? (
               <Dropdown
                 label="Autres actions du projet"
@@ -465,18 +410,13 @@ export function ProjectLayout() {
           </div>
         }
       />
-      {planning ? (
-        <details>
-          <summary className="text-footnote text-label-2 hover:text-accent w-fit cursor-pointer py-1 font-medium">
-            Détails du projet et raccourcis
-          </summary>
-          <div className="mt-2 grid gap-3">
-            {summary}
-            {shortcuts}
-          </div>
-        </details>
-      ) : (
-        summary
+      {showStatus && (
+        <p className="text-body">
+          <span className="text-label-2">{isClient ? 'Où en est le projet' : 'Prochaine action'}</span>
+          <span className="text-headline mt-0.5 block font-semibold tracking-tight">
+            {isClient ? clientStatus : nextAction}
+          </span>
+        </p>
       )}
       {project.status === 'annule' ? (
         <Alert tone="warning" title="Projet annulé, en lecture seule">
@@ -499,14 +439,15 @@ export function ProjectLayout() {
       </div>
       {tab && tab.pages.length > 1 && groups.includes(tab) && (
         <TabNav
+          quiet
           label={`Pages de la rubrique ${tab.label}`}
           items={tab.pages.map((p) => ({ label: p.label, to: href(p.key), active: p.key === current }))}
         />
       )}
-      {!planning && shortcuts}
-      <div className="min-w-0">
+      <div className="min-w-0 pt-4">
         <Outlet context={project} />
       </div>
+      <ShortcutsHelp pages={groups.flatMap((t) => t.pages)} planning={planning} />
       {transition ? (
         <TransitionDialog
           project={project}

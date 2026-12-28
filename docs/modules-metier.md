@@ -62,7 +62,7 @@ Contrôle d'accès : une ressource invisible pour l'utilisateur renvoie **404** 
 
 ## Estimation et prédiction
 
-**V03 expérimentale** : sur `/simulation` et `/simulation/ia`, « Comparer avec V03 » affiche le budget (ML01), la durée en mois (ML02) et dix quantités (ML03). La comparaison ne modifie ni la simulation enregistrée, ni le devis, ni le bon de commande. Les contrôles documentaires restent trop limités pour remplacer la référence.
+**V03 expérimentale** : la comparaison (`POST /ai/project?compare_v03=true`) reste disponible dans l'API, mais les pages publiques de simulation ne la proposent pas. Les contrôles documentaires restent trop limités pour remplacer la référence.
 
 Dans **Projet → Travaux**, le formulaire d’estimation d’une étape (ML04) ou d’une tâche (ML05 et, si applicable, ML06) propose le choix du modèle. L’historique conserve les paramètres et l’empreinte des fichiers utilisés. Seule une estimation de tâche peut être appliquée, sur validation explicite. Les [exports V03](../models/v3_models/README.md) sont entraînés sur simulations ; les rendements de tâche reflètent un barème, pas des mesures sur chantier.
 
@@ -240,7 +240,7 @@ Chaque événement métier (affectation, visite, étude, devis, avancement, réc
 Les règles d'affichage (parcours, décisions attendues, prochaines dates) sont dans `frontend/src/features/business/journey.ts`.
 
 - **Projet principal** : celui que le client choisit, sinon le projet actif mis à jour le plus récemment. Le choix (un identifiant de projet) reste dans le navigateur.
-- **Recherche** (bouton ou Ctrl+K) : filtre les listes que l'API accorde déjà à l'utilisateur ; aucune route ne lui est propre.
+- **Recherche** (bouton ou Ctrl+K) : filtre les listes que l'API accorde déjà à l'utilisateur ; aucune route ne lui est propre. Entrée ouvre le premier résultat, les flèches passent d'un résultat à l'autre.
 - **Budget** : estimation indicative, montant du devis accepté et matériaux restent séparés. L'application n'enregistre pas les paiements.
 - **Lots d'un devis** : catégorie de la prestation du catalogue ; une ligne saisie à la main va dans « Autres prestations ».
 - **Documents** : PDF des devis et planning en CSV, produits par l'application. Il n'y a pas de dépôt de fichiers.

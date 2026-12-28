@@ -69,7 +69,6 @@ export function Footer({ note }: { note?: string }) {
             <a href={`tel:${CONTACT.phone.replace(/\s/g, '')}`} className={linkClass}>
               {CONTACT.phone}
             </a>
-            <span className="py-1.5">{CONTACT.country}</span>
             <Link to="/contact" className={linkClass}>
               Contact et assistance
             </Link>

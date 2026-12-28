@@ -353,27 +353,8 @@ describe('Estimation par IA', () => {
   })
 })
 
-it('compare V03 sur demande sans remplacer le bon de commande', async () => {
-  server.use(
-    http.post('/api/v1/ai/project', ({ request }) =>
-      HttpResponse.json({
-        ...aiResult(),
-        v03:
-          new URL(request.url).searchParams.get('compare_v03') === 'true'
-            ? {
-                cost_mga: 123456789,
-                duration_months: 6,
-                quantities: aiResult().quantities,
-                warnings: [],
-                notice: 'Expérimental',
-              }
-            : null,
-      }),
-    ),
-  )
-  const { user } = renderPage(<AiProjectPage />, '/simulation/ia')
-  await user.click(await screen.findByLabelText(/Comparer avec V03/))
-  await user.click(screen.getByRole('button', { name: 'Estimer' }))
-  expect(await screen.findByText(/123 456 789 Ar/)).toBeInTheDocument()
-  expect(screen.getByRole('table', { name: 'Bon de commande' })).toBeInTheDocument()
+it('ne propose pas le modèle expérimental au public', async () => {
+  renderPage(<AiProjectPage />, '/simulation/ia')
+  expect(await screen.findByRole('button', { name: 'Estimer' })).toBeInTheDocument()
+  expect(screen.queryByText(/V03/)).not.toBeInTheDocument()
 })

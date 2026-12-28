@@ -4,6 +4,8 @@ import { Outlet, ScrollRestoration } from 'react-router'
 import { BrandMark } from '@/components/layout/Brand'
 import { AppLoadingBar } from '@/components/ui/AppLoadingBar'
 
+import { DocumentTitle } from './DocumentTitle'
+
 function LoadingFallback({ onLoadingChange }: { onLoadingChange: (loading: boolean) => void }) {
   useEffect(() => {
     onLoadingChange(true)
@@ -22,6 +24,7 @@ export function RootLayout() {
 
   return (
     <>
+      <DocumentTitle />
       <AppLoadingBar pageLoading={pageLoading} />
       <Suspense fallback={<LoadingFallback onLoadingChange={setPageLoading} />}>
         <Outlet />

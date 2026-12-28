@@ -317,7 +317,8 @@ export function ProjectsPage() {
                   header: 'Statut',
                   cell: (p) => <StatusBadge map={PROJECT_STATUS} status={p.status} />,
                 },
-                { key: 'actions', header: 'Actions', cell: actions },
+                // Sur mobile, ces actions restent dans la page du projet.
+                { key: 'actions', header: 'Actions', hideBelow: 'md', cell: actions },
               ]}
             />
           ) : (

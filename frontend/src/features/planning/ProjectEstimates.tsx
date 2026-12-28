@@ -53,7 +53,7 @@ export function ProjectEstimatesSection({ project }: { project: ProjectDetail })
   return (
     <>
       <StageForecast projectId={project.id} />
-      <details className="bg-surface rounded-card border-separator shadow-card border px-5">
+      <details className="border-separator border-b">
         <summary className="text-body hover:text-accent cursor-pointer py-4 font-semibold tracking-tight transition-colors">
           Historique des estimations{q.data ? ` (${q.data.length})` : ''}
         </summary>

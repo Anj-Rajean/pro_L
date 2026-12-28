@@ -49,9 +49,9 @@ export function HistoryPage() {
     days.set(key, group)
   }
   return (
-    <div className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-title3 font-semibold">Journal du chantier</h2>
+    <div className="flex flex-col gap-10">
+      <div className="flex flex-wrap items-end gap-3">
+        <h2 className="sr-only">Journal du chantier</h2>
         <Input
           type="date"
           label="Jour du chantier"
@@ -79,25 +79,20 @@ export function HistoryPage() {
           ]}
         />
       </div>
-      <div className="text-accent flex gap-4">
-        <Link to={'/projets/' + project.id + '/suivi'}>Suivi des travaux</Link>
-        <Link to={'/projets/' + project.id + '/photos' + (task ? '?tache=' + task : '')}>
-          {project.can_manage ? 'Ajouter ou consulter les photos' : 'Consulter les photos'}
-        </Link>
-      </div>
       {events.length ? (
         Array.from(days, ([date, entries]) => (
-          <SettingsSection key={date} padded title={formatDate(date)}>
+          <SettingsSection key={date} flat padded title={formatDate(date)}>
             <Timeline
               items={entries.map((e) => ({
                 id: e.id,
                 title: e.title,
-                detail: e.detail,
+                // À la création, aucune valeur précédente n'est à montrer.
+                detail: e.detail?.replaceAll('— → ', ''),
                 author: e.author_name,
                 at: e.created_at,
               }))}
             />
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <div className="mt-4 grid grid-cols-2 gap-2 empty:hidden sm:grid-cols-4">
               {entries
                 .flatMap((e) =>
                   (e.photo_ids ?? []).map((id) => (

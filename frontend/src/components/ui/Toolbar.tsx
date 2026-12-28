@@ -8,7 +8,7 @@ import { controlClass } from './Field'
 import { SelectControl } from './Select'
 import { EmptyState } from './States'
 
-/** Champ de recherche, identique dans les listes, les devis et la recherche globale. */
+/** Champ de recherche, identique dans les listes et les devis. */
 export function SearchInput({
   label,
   className,

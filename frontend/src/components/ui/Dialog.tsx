@@ -15,6 +15,8 @@ export interface DialogProps {
   size?: 'sm' | 'md' | 'lg' | 'xl' | 'side'
   /** Empêche la fermeture par Échap ou clic extérieur (ex. affichage unique de codes). */
   dismissible?: boolean
+  /** Sans en-tête ni marges : le titre reste lu par les lecteurs d'écran, le contenu fournit la fermeture. */
+  bare?: boolean
 }
 
 /**
@@ -31,6 +33,7 @@ export function Dialog({
   footer,
   size = 'md',
   dismissible = true,
+  bare = false,
 }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
@@ -72,7 +75,7 @@ export function Dialog({
     >
       {open ? (
         <div className={cn('flex max-h-[85dvh] flex-col', size === 'side' && 'h-full max-h-full')}>
-          {dismissible ? (
+          {dismissible && !bare ? (
             <CloseButton
               label="Fermer la fenêtre"
               onClick={onClose}
@@ -80,7 +83,7 @@ export function Dialog({
               className="absolute top-3 right-4 z-10"
             />
           ) : null}
-          <header className={cn('px-6', dismissible ? 'pt-5 pr-[4.25rem]' : 'pt-6')}>
+          <header className={bare ? 'sr-only' : cn('px-6', dismissible ? 'pt-5 pr-[4.25rem]' : 'pt-6')}>
             <h2 id={titleId} className="text-title3 font-semibold tracking-tight">
               {title}
             </h2>
@@ -90,12 +93,16 @@ export function Dialog({
               </div>
             ) : null}
           </header>
-          {children ? <div className="overflow-y-auto px-6 pt-4 pb-2">{children}</div> : null}
+          {children ? (
+            <div className={bare ? 'flex min-h-0 flex-col' : 'overflow-y-auto px-6 pt-4 pb-2'}>
+              {children}
+            </div>
+          ) : null}
           {footer ? (
             <footer className="border-separator flex flex-wrap justify-end gap-2 border-t px-6 py-4">
               {footer}
             </footer>
-          ) : (
+          ) : bare ? null : (
             <div className="pb-4" />
           )}
         </div>

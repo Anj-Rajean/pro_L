@@ -43,10 +43,7 @@ export function StageForecast({ projectId }: { projectId: string }) {
     retry: false,
   })
   return (
-    <details
-      className="bg-surface rounded-card border-separator shadow-card border px-5"
-      onToggle={(e) => setOpen(e.currentTarget.open)}
-    >
+    <details className="border-separator border-b" onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary className="text-body hover:text-accent cursor-pointer py-4 font-semibold tracking-tight transition-colors">
         Prévision par étape
       </summary>

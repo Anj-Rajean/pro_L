@@ -181,7 +181,7 @@ describe('Projet — client', () => {
     await user.click(screen.getByRole('link', { name: 'Réceptionner les travaux' }))
     await user.click(screen.getByRole('button', { name: 'Accepter le dossier version 1' }))
     const dialog = await screen.findByRole('dialog')
-    await user.type(within(dialog).getByLabelText(/Observation facultative/), 'RAS')
+    await user.type(within(dialog).getByLabelText(/Remarque/), 'RAS')
     await user.click(within(dialog).getByRole('checkbox'))
     await user.click(within(dialog).getByRole('button', { name: 'Confirmer' }))
     expect(await screen.findByText('Décision enregistrée.')).toBeInTheDocument()
@@ -234,8 +234,8 @@ describe('Projet — client', () => {
       ),
     )
     expect(await screen.findByText('Autres prestations')).toBeInTheDocument()
-    expect(screen.getByText('Non renseigné')).toBeInTheDocument()
-    expect(screen.getByText('Matériaux prévus')).toBeInTheDocument()
+    // Aucun matériau saisi : pas de ligne vide.
+    expect(screen.queryByText('Matériaux prévus')).not.toBeInTheDocument()
     expect(screen.queryByText('Matériaux utilisés')).not.toBeInTheDocument()
     expect(screen.queryByText('Estimation de départ')).not.toBeInTheDocument()
     expect(screen.getByText(/IOLTY n’enregistre pas les paiements/)).toBeInTheDocument()
@@ -282,7 +282,14 @@ describe('Projet — ingénieur', () => {
       '',
       route(() => project({ can_manage: false })),
     )
-    expect(await screen.findByRole('heading', { name: 'Ingénieur responsable' })).toBeInTheDocument()
+    // Une seule fois, sous le titre : le nom ouvre les coordonnées.
+    const { engineer } = project()
+    expect(
+      await screen.findAllByRole('button', {
+        name: new RegExp(`${engineer.first_name} ${engineer.last_name}`),
+      }),
+    ).toHaveLength(1)
+    expect(screen.queryByText('Ingénieur responsable')).not.toBeInTheDocument()
   })
 
   it('démarre les travaux ; les tâches et les matériaux sont dans la planification', async () => {
@@ -718,6 +725,46 @@ describe('Projet — ingénieur', () => {
     expect(pages.getByRole('link', { name: 'Photos' })).toHaveAttribute('aria-current', 'page')
   })
 
+  it('ouvre la liste des raccourcis avec la touche ?, limitée aux pages accessibles', async () => {
+    const { user } = renderProject(
+      clientUser(),
+      '/photos',
+      route(() => project({ can_manage: false })),
+    )
+    await screen.findByRole('button', { name: 'Raccourcis clavier' })
+    await user.keyboard('?')
+    const help = within(await screen.findByRole('dialog', { name: 'Raccourcis clavier' }))
+    expect(help.getByText('Réception')).toBeInTheDocument()
+    expect(help.queryByText('Finances')).not.toBeInTheDocument()
+  })
+
+  it('dit au client où en est le projet, sans lui donner la tâche de l’ingénieur', async () => {
+    renderProject(
+      clientUser(),
+      '',
+      route(() => project({ status: 'planifie', can_manage: false, tasks: [] })),
+    )
+    expect(await screen.findByText('L’ingénieur prépare le planning')).toBeInTheDocument()
+    expect(screen.queryByText('Faire le planning')).not.toBeInTheDocument()
+    expect(screen.queryByText('Prochaine action')).not.toBeInTheDocument()
+  })
+
+  it('masque les compteurs à zéro et ne répète pas l’action principale', async () => {
+    renderProject(
+      engineerUser(),
+      '',
+      route(() =>
+        project({ status: 'planifie', can_manage: true, tasks: [], late_tasks: 0, handover: undefined }),
+      ),
+    )
+    expect(await screen.findByRole('link', { name: 'Établir le planning' })).toBeInTheDocument()
+    expect(screen.queryByText('Prochaine action')).not.toBeInTheDocument()
+    expect(screen.queryByText('Échéances dépassées')).not.toBeInTheDocument()
+    expect(screen.queryByText('Tâches terminées')).not.toBeInTheDocument()
+    expect(screen.queryByText('Réserves à vérifier')).not.toBeInTheDocument()
+    expect(screen.getAllByRole('link', { name: 'Devis accepté' })).toHaveLength(1)
+  })
+
   it('liste les tâches incomplètes avant le démarrage', async () => {
     const current = project({
       can_manage: true,
@@ -861,7 +908,8 @@ describe('Dates et consultation du projet', () => {
         ],
       ),
     )
-    await user.click(await screen.findByRole('button', { name: 'Paramètres du projet' }))
+    await user.click(await screen.findByRole('button', { name: 'Autres actions du projet' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Paramètres du projet' }))
     const dialog = await screen.findByRole('dialog')
     await user.clear(within(dialog).getByLabelText('Début des travaux'))
     await user.type(within(dialog).getByLabelText('Début des travaux'), '2027-01-11')
@@ -892,10 +940,8 @@ describe('Dates et consultation du projet', () => {
     )
     expect(await screen.findByText('Financement interrompu')).toBeInTheDocument()
     expect(screen.getByRole('navigation', { name: 'Rubriques du projet' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Ressources et coûts' })).toHaveAttribute(
-      'href',
-      '/projets/p-1/budget',
-    )
+    expect(screen.getByRole('link', { name: 'Finances' })).toHaveAttribute('href', '/projets/p-1/budget')
+    expect(screen.getAllByRole('link', { name: 'Documents' })).toHaveLength(1)
     expect(screen.queryByRole('button', { name: 'Paramètres du projet' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Autres actions du projet' })).not.toBeInTheDocument()
     expect(screen.getAllByRole('link', { name: 'Devis accepté' }).length).toBeGreaterThan(0)

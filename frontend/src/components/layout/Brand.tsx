@@ -48,13 +48,22 @@ export function Brand({
   return (
     <Link
       to={to}
-      className={cn('inline-flex h-11 items-center justify-center rounded-lg', compact && 'w-11', className)}
-      aria-label="IOLTY — accueil"
+      className={cn(
+        'inline-flex h-11 items-center justify-center gap-2 rounded-lg',
+        compact && 'w-11',
+        className,
+      )}
+      aria-label={compact ? 'IOLTY — accueil' : 'IOLTY Madagascar — accueil'}
     >
       <BrandMark
         variant={compact ? 'icon' : intro ? 'intro' : 'logo'}
-        className={compact ? 'size-5' : small ? 'h-5 w-16' : 'h-11 w-24 sm:w-28'}
+        className={compact ? 'size-7' : small ? 'h-5 w-16' : 'h-11 w-24 sm:w-28'}
       />
+      {!compact && (
+        <span className={cn('text-label-2 font-medium', small ? 'text-footnote' : 'text-body')}>
+          Madagascar
+        </span>
+      )}
     </Link>
   )
 }

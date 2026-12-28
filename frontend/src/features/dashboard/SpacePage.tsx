@@ -25,7 +25,10 @@ export function SpacePage() {
   ) : null
   const verification = profile.data?.engineer_profile?.verification_status
   return (
-    <div className="atelier-dashboard mx-auto flex w-full max-w-4xl min-w-0 flex-col gap-12 pb-10">
+    <div
+      data-page-title="Mon espace"
+      className="atelier-dashboard mx-auto flex w-full max-w-4xl min-w-0 flex-col gap-12 pb-10"
+    >
       {client ? null : <PageHeader title={`Bonjour, ${user.first_name}`} />}
       {client ? (
         <ClientDashboard firstName={user.first_name} notice={notice} />

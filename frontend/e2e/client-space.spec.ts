@@ -460,7 +460,7 @@ test('espace client : de la première simulation à la clôture', async ({ page:
   await confirmDialog(client, 'Confirmer')
   await client.getByRole('button', { name: 'Accepter le dossier version 1' }).click()
   await client.getByRole('dialog').getByRole('checkbox').check()
-  await client.getByLabel('Observation facultative').fill('Aucune réserve.')
+  await client.getByLabel('Remarque (facultative)').fill('Aucune réserve.')
   await confirmDialog(client, 'Confirmer')
   await expect(client.getByText(/Projet clôturé le/)).toBeVisible()
   await client.goto('/projets?statut=termines')

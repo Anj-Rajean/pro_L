@@ -228,13 +228,14 @@ export function PredictionsSection({ project }: { project: ProjectDetail }) {
   if (!project.can_manage && project.predictions.length === 0) return null
   return (
     <SettingsSection
+      flat
       padded
       title="Prédiction du planning"
       description="À partir de la maison, IOLTY propose les étapes, les durées, les ouvriers et les matériaux."
     >
       <div className="flex flex-col gap-4">
         {project.predictions.map((p) => (
-          <article key={p.id} className="rounded-card border-separator flex flex-col gap-3 border p-4">
+          <article key={p.id} className="border-separator flex flex-col gap-3 border-b pb-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <StatusBadge map={PREDICTION_STATUS} status={p.status} />

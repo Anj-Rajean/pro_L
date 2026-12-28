@@ -5,7 +5,7 @@ import { Link } from 'react-router'
 import { Checkbox } from '@/components/ui/Checkbox'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
-import { MetricCard, MetricGrid } from '@/components/ui/MetricCard'
+import { Figures, type Figure } from '@/components/ui/Figures'
 import { SettingsSection } from '@/components/ui/Settings'
 import { PageSkeleton } from '@/components/ui/Skeleton'
 import { Alert, ErrorState } from '@/components/ui/States'
@@ -173,8 +173,23 @@ export function ProgressPage() {
   const journal = '/projets/' + project.id + '/historique'
   const concerns = data?.tasks.filter((t) => t.blocked || t.delay || t.late) ?? []
   const tasks = issues ? concerns : (data?.tasks ?? [])
+  // Seules les valeurs connues s'affichent.
+  const figures: Figure[] = []
+  if (data) {
+    const { planned, actual, gap: difference } = data.summary
+    if (actual !== null) figures.push({ label: 'Réalisé', value: percent(actual) })
+    if (planned !== null) figures.push({ label: 'Prévu', value: percent(planned) })
+    if (difference !== null) figures.push({ label: 'Écart', value: gap(difference), danger: difference < 0 })
+    if (concerns.length)
+      figures.push({
+        label: 'Retards et blocages',
+        value: String(concerns.length),
+        to: journal + '?type=incident',
+        danger: true,
+      })
+  }
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-10">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <Input
           label="Situation au"
@@ -185,7 +200,7 @@ export function ProgressPage() {
             if (e.target.validity.valid && e.target.value) setDay(e.target.value)
           }}
         />
-        <Button onClick={() => void download()} loading={busy} disabled={!data}>
+        <Button variant="secondary" onClick={() => void download()} loading={busy} disabled={!data}>
           Télécharger le rapport PDF
         </Button>
       </div>
@@ -197,25 +212,16 @@ export function ProgressPage() {
       ) : (
         data && (
           <>
-            <MetricGrid label="Situation des travaux">
-              <MetricCard label="Prévu" value={percent(data.summary.planned)} />
-              <MetricCard label="Réalisé" value={percent(data.summary.actual)} />
-              <MetricCard label="Écart" value={gap(data.summary.gap)} />
-              <MetricCard
-                label="Retards et blocages"
-                value={String(concerns.length)}
-                to={journal + '?type=incident'}
-                detail="Voir l’historique des signalements"
-              />
-            </MetricGrid>
+            {figures.length ? <Figures label="Situation des travaux" items={figures} /> : null}
             <SettingsSection
+              flat
               padded
               title="Évolution des travaux"
-              description="Le prévu est celui de la fin de journée. Une tâche longue compte plus qu’une courte, selon sa durée de référence. S’il manque une date de référence, le prévu ne s’affiche pas."
+              description="Une tâche longue compte plus qu’une courte. Le prévu s’affiche quand toutes les tâches ont une date de référence."
             >
               <Curve key={day} points={data.curve} />
             </SettingsSection>
-            <SettingsSection padded title="Détail des tâches">
+            <SettingsSection flat padded title="Détail des tâches">
               <div className="mb-4 flex flex-wrap justify-between gap-3">
                 <Checkbox
                   label="Retards et blocages uniquement"
@@ -234,9 +240,9 @@ export function ProgressPage() {
                     <thead>
                       <tr className="text-label-2">
                         <th className="text-left">Tâche</th>
-                        <th>Prévu</th>
-                        <th>Réalisé</th>
-                        <th>Écart</th>
+                        <th className="px-2 max-sm:hidden">Prévu</th>
+                        <th className="px-2">Réalisé</th>
+                        <th className="px-2">Écart</th>
                         <th>Suivi</th>
                       </tr>
                     </thead>
@@ -246,7 +252,7 @@ export function ProgressPage() {
                         const actions = current && day === today() ? taskActions(project, current) : null
                         return (
                           <tr key={row.id}>
-                            <td className="max-w-sm min-w-40 py-3 text-left break-words">
+                            <td className="max-w-sm py-3 text-left break-words sm:min-w-40">
                               <strong>{row.name}</strong>
                               <p className={row.late ? 'text-danger' : 'text-label-2'}>
                                 {row.late ? 'Fin de référence dépassée' : 'Fin de référence'} ·{' '}
@@ -255,13 +261,13 @@ export function ProgressPage() {
                               {row.delay && <p>Retard · {row.delay}</p>}
                               {row.blocked && <p>Blocage · {row.blocked}</p>}
                             </td>
-                            <td className="px-2 whitespace-nowrap">{percent(row.planned)}</td>
+                            <td className="px-2 whitespace-nowrap max-sm:hidden">{percent(row.planned)}</td>
                             <td className="px-2 whitespace-nowrap">{percent(row.actual)}</td>
                             <td
                               className={
                                 row.gap !== null && row.gap < 0
-                                  ? 'text-danger whitespace-nowrap'
-                                  : 'whitespace-nowrap'
+                                  ? 'text-danger px-2 whitespace-nowrap'
+                                  : 'px-2 whitespace-nowrap'
                               }
                             >
                               {gap(row.gap)}

@@ -1,126 +1,104 @@
-import { useState, type SubmitEvent } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
-import { Checkbox } from '@/components/ui/Checkbox'
+
 import { Button } from '@/components/ui/Button'
+import { Checkbox } from '@/components/ui/Checkbox'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
-import { Input, Textarea } from '@/components/ui/Input'
-import { SettingsSection } from '@/components/ui/Settings'
+import { Textarea } from '@/components/ui/Input'
 import { Alert } from '@/components/ui/States'
 import { useToast } from '@/components/ui/Toast'
-import { useAuth } from '@/lib/auth'
 import { apiBlob } from '@/lib/api'
+import { useAuth } from '@/lib/auth'
+import { cn } from '@/lib/cn'
 import { saveBlob } from '@/lib/download'
-import { formatDate, formatDateTime, toLocalInput } from '@/lib/format'
+import { formatDate, formatDateTime } from '@/lib/format'
 import { errorMessage } from '@/lib/forms'
+
+import { APPOINTMENT_STATUSES } from './handoverLabels'
+import type { Handover } from './handoverTypes'
+import { ReceptionForm, type FormKind } from './ReceptionForm'
+import { ReceptionHistory } from './ReceptionHistory'
 import { useProjectAction } from './useProjectAction'
 import { useProjectContext } from './useProjectContext'
 
-const dateValue = () => new Date(Date.now() + 3 * 3600000).toISOString().slice(0, 19)
+type Decision = 'confirm' | 'acknowledge' | 'accept' | 'retry' | 'resend'
+type Step = { title: string; text?: ReactNode; action?: { label: string; run: () => void } }
 
-const APPOINTMENT_STATUSES: Record<string, string> = {
-  proposed: 'Proposé',
-  confirmed: 'Confirmé',
-  counter: 'Autre date proposée',
-  missed: 'Non effectué',
-  cancelled: 'Annulé',
-  delivered: 'Remise effectuée',
+const DECISIONS: Record<Decision, { title: string; description: string; confirm: string }> = {
+  confirm: {
+    title: 'Confirmer ce rendez-vous ?',
+    description: 'L’autre partie sera prévenue.',
+    confirm: 'Confirmer',
+  },
+  acknowledge: {
+    title: 'Avez-vous tout reçu ?',
+    description: 'Vérifiez les clés, les équipements et les documents.',
+    confirm: 'Confirmer',
+  },
+  accept: {
+    title: 'Accepter le dossier ?',
+    description: 'Le projet sera clôturé et le procès-verbal deviendra définitif.',
+    confirm: 'Confirmer',
+  },
+  retry: {
+    title: 'Générer le procès-verbal ?',
+    description: 'Le projet sera clôturé dès qu’il sera prêt.',
+    confirm: 'Confirmer',
+  },
+  resend: {
+    title: 'Prévenir de nouveau le client ?',
+    description: 'Il recevra encore le message de clôture.',
+    confirm: 'Confirmer',
+  },
 }
 
-const DETAIL_LABELS: Record<string, string> = {
-  appointment: 'Rendez-vous',
-  delivery: 'Remise effective',
-  reserves: 'Réserves',
-  at: 'Date et heure',
-  place: 'Lieu',
-  minutes: 'Durée (minutes)',
-  status: 'Statut',
-  note: 'Note ou motif',
-  private_note: 'Note interne',
-  recipient: 'Client ou représentant',
-  keys: 'Clés remises',
-  no_keys_reason: 'Absence de clés',
-  visited: 'Visite effectuée',
-  documents: 'Documents remis',
-  equipment: 'Équipements',
-  controls: 'Contrôles techniques',
-  balance_checked: 'Bilan vérifié',
-  document: 'Pièces et informations',
-  responsible: 'Responsable',
-  due: 'Échéance',
-  version: 'Version',
-  prepared_at: 'Validation technique',
-  acknowledged_at: 'Confirmation de remise',
-  accepted_at: 'Acceptation finale',
-  dispute: 'Contestation',
-  delta_days: 'Écart (jours)',
-  has_annex: 'Annexe',
-  index: 'Réserve',
+const RESERVE_STATUS: Record<string, string> = {
+  open: 'À corriger',
+  corrected: 'À vérifier',
+  verified: 'Levée',
 }
 
-type HandoverChange = { field: string; before: unknown; after: unknown }
-
-function eventChanges(details: Record<string, unknown>): HandoverChange[] {
-  const raw = details.changes
-  if (!Array.isArray(raw)) return []
-  return raw.filter((item): item is HandoverChange => {
-    if (item === null || typeof item !== 'object') return false
-    return typeof (item as Record<string, unknown>).field === 'string'
-  })
+/** Bouton discret, aligné sur le texte de sa ligne. */
+function Quiet({ children, onClick }: { children: ReactNode; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="text-accent text-footnote min-h-10 font-medium hover:underline max-md:min-h-11"
+    >
+      {children}
+    </button>
+  )
 }
 
-function changeFieldLabel(field: string): string {
-  const parts = field.replace(/\[(\d+)\]/g, '.$1').split('.')
-  const root = parts[0] ?? field
-  const base = DETAIL_LABELS[root] ?? root
-  if (parts.length === 1) return base
-  const [index, ...tail] = parts.slice(1)
-  if (!index) return base
-  if (/^\d+$/.test(index)) {
-    const label = `${base} ${Number(index) + 1}`
-    return tail.length ? `${label} — ${tail.map((part) => DETAIL_LABELS[part] ?? part).join(' / ')}` : label
-  }
-  return [base, ...parts.slice(1)].map((part) => DETAIL_LABELS[part] ?? part).join(' — ')
+function Row({
+  label,
+  done,
+  children,
+  actions,
+}: {
+  label: string
+  done: boolean
+  children: ReactNode
+  actions?: ReactNode
+}) {
+  return (
+    <li className="border-separator grid gap-x-8 gap-y-1 border-t py-5 sm:grid-cols-[9rem_minmax(0,1fr)]">
+      <h3 className={cn('text-body font-semibold', !done && 'text-label-2 font-normal')}>{label}</h3>
+      <div className="text-body min-w-0 wrap-anywhere">
+        <div className={cn('grid gap-1', !done && 'text-label-2')}>{children}</div>
+        <div className="mt-1 -mb-2 flex flex-wrap gap-x-5 empty:hidden">{actions}</div>
+      </div>
+    </li>
+  )
 }
 
-function handoverValue(field: string, value: unknown): string {
-  if (value === null || value === undefined || value === '') return 'Non renseignée'
-  if (typeof value === 'boolean') return value ? 'Oui' : 'Non'
-  if (typeof value === 'string') {
-    if (field.endsWith('.status') || field === 'status') return APPOINTMENT_STATUSES[value] ?? value
-    if (field.endsWith('.at') || ['at', 'prepared_at', 'acknowledged_at', 'accepted_at'].includes(field)) {
-      return formatDateTime(value)
-    }
-    if (field.endsWith('.due') || field === 'due') return formatDate(value)
-    return value
-  }
-  if (Array.isArray(value))
-    return value.length ? value.map((item) => handoverValue(field, item)).join(', ') : 'Aucun'
-  if (typeof value === 'object') return JSON.stringify(value)
-  if (typeof value === 'number' || typeof value === 'bigint') return value.toLocaleString('fr-FR')
-  return 'Non renseignée'
-}
-type FormKind =
-  | 'prepare'
-  | 'reserve'
-  | 'propose'
-  | 'counter'
-  | 'deliver'
-  | 'rectify'
-  | 'dispute'
-  | 'defect'
-  | 'claim'
-  | 'cancel'
-  | 'missed'
-  | 'correct'
-  | 'verify'
-  | 'reopen'
-
-/** Un parcours conserve séparément le rendez-vous, la remise et l’accord sur le dossier. */
+/** Une phrase dit quoi faire, un bouton le fait ; en dessous, les étapes dans l'ordre du chantier. */
 export function ReceptionPage() {
   const project = useProjectContext()
   const { user } = useAuth()
   const { notify } = useToast()
-  const state = project.handover ?? {
+  const state: Handover = project.handover ?? {
     revision: 0,
     version: 0,
     reserves: [],
@@ -129,15 +107,10 @@ export function ReceptionPage() {
     owner: project.client.id === user?.id,
   }
   const [form, setForm] = useState<{ kind: FormKind; index?: number } | null>(null)
-  const [decision, setDecision] = useState<'confirm' | 'acknowledge' | 'accept' | 'retry' | 'resend' | null>(
-    null,
-  )
+  const [decision, setDecision] = useState<Decision | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [agreed, setAgreed] = useState(false)
-  const [noKeys, setNoKeys] = useState(false)
   const [note, setNote] = useState('')
-  const [formDate, setFormDate] = useState('')
-  const [file, setFile] = useState<File | null>(null)
   const action = useProjectAction<Record<string, unknown>>(project.id, (body) => ({
     path: '/projects/' + project.id + '/handover',
     method: 'POST',
@@ -152,38 +125,6 @@ export function ReceptionPage() {
     path: '/projects/' + project.id + '/close',
     method: 'POST',
   }))
-  const submit = async (event: SubmitEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    if (!form) return
-    const data = new FormData(event.currentTarget)
-    const body: Record<string, unknown> = {
-      action: form.kind,
-      ...(form.index === undefined ? {} : { index: form.index }),
-    }
-    data.forEach((value, key) => {
-      if (typeof value === 'string' && value.trim()) body[key] = value.trim()
-    })
-    for (const key of ['minutes', 'keys']) if (key in body) body[key] = Number(body[key])
-    for (const key of ['balance_checked', 'visited', 'documents']) if (key in body) body[key] = true
-    if (typeof body.at === 'string') body.at = new Date(body.at + '+03:00').toISOString()
-    try {
-      if (form.kind === 'prepare' && file) {
-        if (file.size > 3 * 1024 * 1024) throw new Error('Le PDF doit faire moins de 3 Mo.')
-        const bytes = new Uint8Array(await file.arrayBuffer())
-        let binary = ''
-        for (const byte of bytes) binary += String.fromCharCode(byte)
-        body.annex = btoa(binary)
-      }
-      await action.mutateAsync(body)
-      setForm(null)
-      setNoKeys(false)
-      setFile(null)
-      setError(null)
-      notify('Dossier de réception actualisé.')
-    } catch (e) {
-      setError(errorMessage(e))
-    }
-  }
   const download = async (kind = 'pv', version = state.version) => {
     try {
       saveBlob(
@@ -197,494 +138,348 @@ export function ReceptionPage() {
     }
   }
   const open = (kind: FormKind, index?: number) => {
-    setForm({ kind, index })
     setError(null)
-    setFile(null)
-    setFormDate(dateValue())
+    setForm({ kind, index })
   }
-  const choose = (value: typeof decision) => {
+  const choose = (value: Decision) => {
+    setError(null)
     setDecision(value)
     setAgreed(false)
     setNote('')
   }
+
+  const { manage, owner, appointment: slot, delivery } = state
   const finished = ['termine', 'receptionne'].includes(project.status)
-  const slot = state.appointment
-  const slotDate = slot ? toLocalInput(slot.at).slice(0, 10) : ''
-  const replanning =
-    form?.kind === 'propose' && Boolean(slot && ['confirmed', 'missed'].includes(slot.status))
-  const dateChanged =
-    form?.kind === 'deliver' && Boolean(slotDate && formDate && formDate.slice(0, 10) !== slotDate)
-  const noteRequired = Boolean(
-    form &&
-    (form.kind === 'rectify' ||
-      replanning ||
-      dateChanged ||
-      !['propose', 'counter', 'deliver', 'rectify'].includes(form.kind)),
-  )
-  const noteLabel =
-    form?.kind === 'propose'
-      ? replanning
-        ? 'Motif de la replanification'
-        : 'Message au client (facultatif)'
-      : form?.kind === 'counter'
-        ? 'Message au client (facultatif)'
-        : form?.kind === 'deliver'
-          ? dateChanged
-            ? 'Motif du changement de date'
-            : 'Note sur la remise (facultative)'
-          : form?.kind === 'rectify'
-            ? 'Motif de la rectification'
-            : 'Description, preuve ou justification'
-  const buttons = (label: string, kind: FormKind, index?: number) => (
-    <Button variant="secondary" onClick={() => open(kind, index)}>
-      {label}
-    </Button>
-  )
-  const versions = [
-    ...new Set(state.history.filter((e) => e.label.includes('dossier publié')).map((e) => e.version)),
-  ]
+  const editable = manage && finished
+  const active = !!slot && ['confirmed', 'proposed', 'counter'].includes(slot.status)
+  const pending = state.reserves.filter((r) => r.status !== 'verified').length
+  const blockers = project.work_blockers ?? []
+
+  const next = ((): Step => {
+    if (project.closed_at)
+      return {
+        title: 'Projet clôturé',
+        text: `Projet clôturé le ${formatDateTime(project.closed_at)}.`,
+        action: { label: 'Télécharger le PV final', run: () => void download() },
+      }
+    if (!finished)
+      return {
+        title: 'Les travaux ne sont pas finis',
+        text: blockers.length ? 'Il reste à terminer ou à vérifier :' : 'La réception commence juste après.',
+      }
+    if (state.pdf_error)
+      return {
+        title: 'Le procès-verbal n’est pas prêt',
+        text: 'Le client a accepté le dossier. Il ne manque que ce document.',
+        action: manage ? { label: 'Relancer la génération', run: () => choose('retry') } : undefined,
+      }
+    if (owner && delivery && !state.acknowledged_at)
+      return {
+        title: 'Avez-vous tout reçu ?',
+        text: 'Comparez avec la liste de la remise, plus bas.',
+        action: { label: 'Confirmer les éléments reçus', run: () => choose('acknowledge') },
+      }
+    if (pending)
+      return {
+        title: pending > 1 ? `${pending} réserves à lever` : 'Une réserve à lever',
+        text: manage
+          ? 'Corrigez, vérifiez, puis publiez le dossier.'
+          : 'L’ingénieur publiera ensuite le dossier.',
+      }
+    if (!state.prepared_at)
+      return {
+        title: state.version ? 'Le dossier est à publier de nouveau' : 'Le dossier est à publier',
+        text: manage
+          ? 'Notez vos contrôles et les pièces remises.'
+          : 'L’ingénieur termine ses contrôles. Vous serez prévenu.',
+        action: manage ? { label: 'Publier le dossier', run: () => open('prepare') } : undefined,
+      }
+    if (!delivery) {
+      if (!slot || !active)
+        return {
+          title: 'Le rendez-vous est à fixer',
+          text: manage ? 'Choisissez une date pour remettre la maison.' : 'L’ingénieur proposera une date.',
+          action: manage ? { label: 'Proposer un rendez-vous', run: () => open('propose') } : undefined,
+        }
+      if (slot.status === 'confirmed')
+        return {
+          title: 'Rendez-vous confirmé',
+          text: `${formatDateTime(slot.at)}, ${slot.place}`,
+          action: manage ? { label: 'Enregistrer la remise', run: () => open('deliver') } : undefined,
+        }
+      const mine = slot.status === 'proposed' ? owner : manage
+      return {
+        title: mine
+          ? 'Cette date vous convient ?'
+          : slot.status === 'proposed'
+            ? 'Le client doit répondre au rendez-vous'
+            : 'L’ingénieur doit répondre à la nouvelle date',
+        text: `${formatDateTime(slot.at)}, ${slot.place}`,
+        action: mine ? { label: 'Confirmer le rendez-vous', run: () => choose('confirm') } : undefined,
+      }
+    }
+    if (!state.acknowledged_at)
+      return { title: 'Le client doit confirmer', text: 'Il vérifie ce qu’il a reçu.' }
+    if (!state.accepted_at)
+      return owner
+        ? {
+            title: 'Il reste votre accord',
+            text: 'Relisez le dossier avant d’accepter.',
+            action: {
+              label: 'Accepter le dossier version ' + String(state.version),
+              run: () => choose('accept'),
+            },
+          }
+        : { title: 'Le client doit accepter le dossier', text: 'Le projet sera ensuite clôturé.' }
+    return { title: 'Dossier accepté' }
+  })()
+
+  const texts = decision && DECISIONS[decision]
   return (
-    <div className="flex flex-col gap-5">
-      {error && <Alert>{error}</Alert>}
-      <SettingsSection padded title="Réception et remise">
-        <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {[
-            ['Réserves à traiter', state.reserves.filter((r) => r.status === 'open').length],
-            ['À contrôler', state.reserves.filter((r) => r.status === 'corrected').length],
-            ['Vérifiées', state.reserves.filter((r) => r.status === 'verified').length],
-            ['Version du dossier', state.version || 'En préparation'],
-          ].map(([label, value]) => (
-            <div className="bg-fill rounded-lg p-3" key={label}>
-              <p className="text-footnote text-label-2">{label}</p>
-              <strong>{value}</strong>
-            </div>
-          ))}
-        </div>
-        <p>
-          Responsable des contrôles — {project.engineer.first_name} {project.engineer.last_name}
-        </p>
-        <p>Fin réelle des travaux — {formatDate(project.actual_end_date)}</p>
-        {project.closed_at ? (
-          <p>
-            Projet clôturé le {formatDateTime(project.closed_at)}. Le PV et son historique sont conservés.
-          </p>
-        ) : (
-          <p>
-            {!finished
-              ? 'Les contrôles commencent quand les travaux sont finis et validés.'
-              : state.pdf_error
-                ? 'Le dossier est accepté. Relancez le PV pour clôturer.'
-                : !state.prepared_at
-                  ? 'Vérifiez les réserves, les contrôles et le bilan, puis publiez le dossier.'
-                  : !state.delivery
-                    ? 'Fixez le rendez-vous, puis notez la remise.'
-                    : !state.acknowledged_at
-                      ? 'Le client doit confirmer ce qu’il a reçu.'
-                      : 'Le client peut accepter cette version du dossier.'}
-          </p>
-        )}
-        {project.work_blockers?.length ? (
-          <ul>
-            {project.work_blockers.map((reason) => {
-              const blocked = project.tasks.filter((task) => reason.startsWith(task.name + ' —'))
+    <div className="mx-auto flex w-full max-w-3xl min-w-0 flex-col gap-10 py-4 sm:py-8">
+      {error && !decision && <Alert>{error}</Alert>}
+      <header>
+        <h2 className="text-title2 font-semibold tracking-tight text-balance">{next.title}</h2>
+        {next.text && <p className="text-body text-label-2 mt-2">{next.text}</p>}
+        {!finished && blockers.length > 0 && (
+          <ul className="mt-3 grid gap-2">
+            {blockers.map((reason) => {
+              const task = project.tasks.find((t) => reason.startsWith(t.name + ' —'))
+              const label = reason.replace(' — ', ', ')
               return (
-                <li key={reason}>
-                  {blocked.length
-                    ? blocked.map((task) => (
-                        <Link
-                          key={task.id}
-                          className="text-accent underline"
-                          to={`/projets/${project.id}/planning?task=${task.id}`}
-                        >
-                          {reason}
-                        </Link>
-                      ))
-                    : reason}
+                <li key={reason} className="text-body">
+                  {task ? (
+                    <Link
+                      className="hover:text-accent underline underline-offset-4"
+                      to={`/projets/${project.id}/planning?task=${task.id}`}
+                    >
+                      {label}
+                    </Link>
+                  ) : (
+                    label
+                  )}
                 </li>
               )
             })}
           </ul>
-        ) : null}
-        <Link className="text-accent underline" to={'/projets/' + project.id + '/planning'}>
-          Voir les travaux et leurs contrôles
-        </Link>
-        {state.dispute && <Alert tone="warning">Dossier contesté — {state.dispute}</Alert>}
-      </SettingsSection>
-      <SettingsSection padded title="Contrôles, réserves et documents">
-        <div className="flex flex-col gap-3">
-          {state.reserves.map((reserve, index) => (
-            <article key={index} className="border-separator rounded-lg border p-3">
-              <p className="font-semibold">
-                {reserve.place} — {reserve.note}
-              </p>
-              <p>
-                {
-                  { open: 'Ouverte', corrected: 'Corrigée, contrôle attendu', verified: 'Vérifiée' }[
-                    reserve.status as 'open'
-                  ]
-                }{' '}
-                · {reserve.responsible} · {formatDate(reserve.due)}
-              </p>
-              {reserve.correction && <p>Correction — {reserve.correction}</p>}
-              {reserve.verification && <p>Vérification — {reserve.verification}</p>}
-              {state.manage && finished && (
-                <div className="flex flex-wrap gap-2">
-                  {reserve.status === 'open' && buttons('Signaler la correction', 'correct', index)}
-                  {reserve.status === 'corrected' && buttons('Valider la correction', 'verify', index)}
-                  {reserve.status !== 'open' && buttons('Rouvrir la réserve', 'reopen', index)}
-                </div>
-              )}
-            </article>
-          ))}
-          {state.reserves.length === 0 && <p>Aucune réserve enregistrée.</p>}
-          <p>Dossier version {state.version || 'à préparer'}</p>
-          {state.controls && <p>{state.controls}</p>}
-          {state.document && <p>{state.document}</p>}
-          <div className="flex flex-wrap gap-2">
-            {state.manage && finished && buttons('Ajouter une réserve', 'reserve')}
-            {state.manage && finished && buttons('Vérifier et publier le dossier', 'prepare')}
-            {state.version > 0 && (
-              <Button variant="secondary" onClick={() => void download()}>
-                {project.closed_at ? 'Télécharger le PV final' : 'Consulter le PV préparatoire'}
-              </Button>
-            )}
-            {state.has_annex && (
-              <Button variant="secondary" onClick={() => void download('annex')}>
-                Télécharger l’annexe
-              </Button>
-            )}
-            {versions
-              .filter((version) => version !== state.version)
-              .map((version) => (
-                <Button key={version} variant="secondary" onClick={() => void download('draft', version)}>
-                  Dossier version {version}
-                </Button>
-              ))}
-            <Link to={'/projets/' + project.id + '/documents'} className="text-accent underline">
-              Devis et planning
-            </Link>
-          </div>
-        </div>
-      </SettingsSection>
-      <SettingsSection padded title="Rendez-vous et remise effective">
-        <div className="flex flex-col gap-3">
-          <p>Heures du chantier à Madagascar (UTC+3).</p>
-          {slot ? (
-            <>
-              <p>
-                Rendez-vous — {formatDateTime(slot.at)} · {slot.place} · {slot.minutes} minutes ·{' '}
-                {APPOINTMENT_STATUSES[slot.status] ?? slot.status}
-              </p>
-              {slot.note && <p>Message — {slot.note}</p>}
-            </>
+        )}
+        {state.dispute && (
+          <p className="text-body border-warning mt-4 border-l-2 pl-4">
+            Dossier contesté par le client. {state.dispute}
+          </p>
+        )}
+        {next.action && (
+          <Button className="mt-6 max-sm:w-full" onClick={next.action.run}>
+            {next.action.label}
+          </Button>
+        )}
+      </header>
+
+      <ol aria-label="Étapes de la réception">
+        <Row label="Travaux" done={!!project.actual_end_date}>
+          <p>
+            {project.actual_end_date
+              ? `Finis le ${formatDate(project.actual_end_date)}`
+              : project.actual_start_date
+                ? 'En cours'
+                : 'Pas commencés'}
+          </p>
+        </Row>
+        <Row
+          label="Réserves"
+          done={state.reserves.length > 0}
+          actions={editable && <Quiet onClick={() => open('reserve')}>Ajouter une réserve</Quiet>}
+        >
+          {state.reserves.length === 0 ? (
+            <p>Aucune</p>
           ) : (
-            <p>Aucun rendez-vous proposé.</p>
+            <ul className="grid gap-5">
+              {state.reserves.map((reserve, index) => (
+                <li key={index}>
+                  <p>
+                    {reserve.place} : {reserve.note}
+                  </p>
+                  <p className="text-footnote text-label-2">
+                    <span className={cn(reserve.status !== 'verified' && 'text-label font-medium')}>
+                      {RESERVE_STATUS[reserve.status] ?? reserve.status}
+                    </span>
+                    , {reserve.responsible}
+                    {reserve.due && `, pour le ${formatDate(reserve.due)}`}
+                  </p>
+                  {reserve.correction && (
+                    <p className="text-footnote text-label-2">Correction : {reserve.correction}</p>
+                  )}
+                  {reserve.verification && (
+                    <p className="text-footnote text-label-2">Vérification : {reserve.verification}</p>
+                  )}
+                  {editable && (
+                    <div className="flex flex-wrap gap-x-5">
+                      {reserve.status === 'open' && (
+                        <Quiet onClick={() => open('correct', index)}>Signaler la correction</Quiet>
+                      )}
+                      {reserve.status === 'corrected' && (
+                        <Quiet onClick={() => open('verify', index)}>Valider la correction</Quiet>
+                      )}
+                      {reserve.status !== 'open' && (
+                        <Quiet onClick={() => open('reopen', index)}>Rouvrir</Quiet>
+                      )}
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
           )}
-          {state.delivery && (
+        </Row>
+        <Row
+          label="Dossier"
+          done={!!state.prepared_at}
+          actions={
             <>
-              <p>
-                Remise réelle — {formatDateTime(state.delivery.at)} · {state.delivery.place} ·{' '}
-                {state.delivery.recipient}
-              </p>
-              <p>
-                {state.delivery.keys
-                  ? String(state.delivery.keys) + ' clés remises'
-                  : state.delivery.no_keys_reason}
-              </p>
-              <p>{state.delivery.equipment}</p>
-              {state.delivery.note && <p>Note sur la remise — {state.delivery.note}</p>}
+              {state.version > 0 && !project.closed_at && (
+                <Quiet onClick={() => void download()}>Lire le dossier</Quiet>
+              )}
+              {state.has_annex && <Quiet onClick={() => void download('annex')}>Annexe</Quiet>}
+              {editable && !!state.prepared_at && (
+                <Quiet onClick={() => open('prepare')}>Publier une nouvelle version</Quiet>
+              )}
+              {owner && finished && delivery && (
+                <Quiet onClick={() => open('dispute')}>Contester une pièce</Quiet>
+              )}
             </>
-          )}
-          <div className="flex flex-wrap gap-2">
-            {finished && !state.delivery && (
+          }
+        >
+          <p>
+            {state.prepared_at
+              ? `Version ${state.version}, publiée le ${formatDate(state.prepared_at)}`
+              : 'À publier'}
+          </p>
+          {state.controls && <p className="text-label-2 whitespace-pre-line">{state.controls}</p>}
+          {state.document && <p className="text-label-2 whitespace-pre-line">{state.document}</p>}
+        </Row>
+        <Row
+          label="Rendez-vous"
+          done={active || !!delivery}
+          actions={
+            finished &&
+            !delivery && (
               <>
-                {state.manage && state.prepared_at && buttons('Proposer ou replanifier', 'propose')}
-                {slot && ['confirmed', 'proposed', 'counter'].includes(slot.status) && (
+                {manage && state.prepared_at && active && (
+                  <Quiet onClick={() => open('propose')}>Changer la date</Quiet>
+                )}
+                {/* Une réserve rouverte n'empêche ni la réponse au rendez-vous ni la remise. */}
+                {(pending > 0 || !state.prepared_at) && (
                   <>
-                    {((state.owner && slot.status === 'proposed') ||
-                      (state.manage && slot.status === 'counter')) && (
-                      <Button onClick={() => choose('confirm')}>Confirmer le rendez-vous</Button>
+                    {((owner && slot?.status === 'proposed') || (manage && slot?.status === 'counter')) && (
+                      <Quiet onClick={() => choose('confirm')}>Confirmer le rendez-vous</Quiet>
                     )}
-                    {state.owner &&
-                      slot.status !== 'counter' &&
-                      buttons('Proposer une autre date', 'counter')}
-                    {state.manage && buttons('Annuler le rendez-vous', 'cancel')}
-                    {state.manage && slot.status === 'confirmed' && (
-                      <>
-                        {buttons('Enregistrer la remise effective', 'deliver')}
-                        {buttons('Signaler une absence', 'missed')}
-                      </>
+                    {manage && slot?.status === 'confirmed' && (
+                      <Quiet onClick={() => open('deliver')}>Enregistrer la remise</Quiet>
                     )}
                   </>
                 )}
-              </>
-            )}
-            {state.manage && finished && state.delivery && buttons('Rectifier la remise', 'rectify')}
-            {state.owner && finished && state.delivery && (
-              <>
-                {!state.acknowledged_at && (
-                  <Button onClick={() => choose('acknowledge')}>Confirmer les éléments reçus</Button>
+                {owner && active && slot.status !== 'counter' && (
+                  <Quiet onClick={() => open('counter')}>Proposer une autre date</Quiet>
                 )}
-                {buttons('Signaler un défaut', 'defect')}
-                {buttons('Contester une pièce', 'dispute')}
-                {state.acknowledged_at && state.prepared_at && !state.accepted_at && (
-                  <Button onClick={() => choose('accept')}>
-                    Accepter le dossier version {state.version}
-                  </Button>
+                {manage && slot?.status === 'confirmed' && (
+                  <Quiet onClick={() => open('missed')}>Signaler une absence</Quiet>
                 )}
+                {manage && active && <Quiet onClick={() => open('cancel')}>Annuler le rendez-vous</Quiet>}
               </>
-            )}
-            {state.manage && state.pdf_error && (
-              <Button onClick={() => choose('retry')}>Relancer la génération</Button>
-            )}
-            {state.owner && project.closed_at && buttons('Déposer une réclamation', 'claim')}
-            {state.manage && project.closed_at && (
-              <Button variant="secondary" onClick={() => choose('resend')}>
-                Renvoyer la notification de clôture
-              </Button>
-            )}
-          </div>
-          {state.acknowledged_at && (
-            <p>Remise confirmée par le client le {formatDateTime(state.acknowledged_at)}.</p>
+            )
+          }
+        >
+          {slot ? (
+            <>
+              <p>
+                {formatDateTime(slot.at)}, {slot.minutes} minutes
+              </p>
+              <p className="text-label-2">{slot.place}</p>
+              {!delivery && (
+                <p className="text-label-2">{APPOINTMENT_STATUSES[slot.status] ?? slot.status}</p>
+              )}
+              {slot.note && <p className="text-label-2">{slot.note}</p>}
+            </>
+          ) : (
+            <p>À fixer</p>
           )}
-          {state.accepted_at && <p>Dossier accepté le {formatDateTime(state.accepted_at)}.</p>}
-        </div>
-      </SettingsSection>
-      {form && (
-        <SettingsSection padded title="Compléter la réception">
-          <form
-            key={form.kind + String(form.index)}
-            onSubmit={(e) => void submit(e)}
-            className="bg-fill/40 grid gap-4 rounded-xl p-4"
-          >
-            {form.kind === 'prepare' && (
+        </Row>
+        <Row
+          label="Remise"
+          done={!!delivery}
+          actions={
+            finished &&
+            delivery && (
               <>
-                <Textarea
-                  label="Contrôles techniques effectués"
-                  name="controls"
-                  required
-                  defaultValue={state.controls}
-                  maxLength={1000}
-                />
-                <Checkbox name="balance_checked" required label="J’ai vérifié le bilan final." />
-                <Textarea
-                  label="Pièces et informations du dossier"
-                  name="document"
-                  required
-                  defaultValue={state.document}
-                  maxLength={1000}
-                />
-                <Input
-                  type="file"
-                  label="Annexe PDF de cette version, facultative"
-                  accept="application/pdf"
-                  onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-                />
+                {manage && <Quiet onClick={() => open('rectify')}>Rectifier la remise</Quiet>}
+                {owner && <Quiet onClick={() => open('defect')}>Signaler un défaut</Quiet>}
               </>
-            )}
-            {['reserve', 'defect', 'propose', 'deliver', 'rectify'].includes(form.kind) && (
-              <Input
-                label="Emplacement ou lieu"
-                name="place"
-                defaultValue={state.address}
-                required
-                maxLength={1000}
-              />
-            )}
-            {form.kind === 'reserve' && (
-              <>
-                <Input label="Responsable de la correction" name="responsible" required />
-                <Input label="Échéance" name="due" type="date" required />
-              </>
-            )}
-            {['propose', 'counter', 'deliver', 'rectify'].includes(form.kind) && (
-              <Input
-                label={
-                  ['deliver', 'rectify'].includes(form.kind)
-                    ? 'Date et heure réelles'
-                    : 'Date et heure proposées'
-                }
-                name="at"
-                type="datetime-local"
-                step={1}
-                value={formDate}
-                onChange={(event) => setFormDate(event.target.value)}
-                required
-              />
-            )}
-            {form.kind === 'propose' && (
-              <>
-                <Input
-                  label="Durée en minutes"
-                  name="minutes"
-                  type="number"
-                  min={1}
-                  max={1440}
-                  defaultValue={60}
-                  required
-                />
-                <Textarea label="Note interne, invisible au client" name="private_note" maxLength={1000} />
-              </>
-            )}
-            {['deliver', 'rectify'].includes(form.kind) && (
-              <>
-                <Input label="Client ou représentant présent" name="recipient" required />
-                <Checkbox
-                  label="Aucune clé physique applicable"
-                  checked={noKeys}
-                  onChange={(e) => setNoKeys(e.target.checked)}
-                />
-                {noKeys ? (
-                  <Input
-                    key="no_keys_reason"
-                    label="Justification de l’absence de clés"
-                    name="no_keys_reason"
-                    required
-                    maxLength={1000}
-                    onInput={(event) => {
-                      const input = event.currentTarget
-                      input.setCustomValidity(
-                        /\p{L}/u.test(input.value)
-                          ? ''
-                          : 'La justification doit contenir au moins une lettre.',
-                      )
-                    }}
-                  />
-                ) : (
-                  <Input
-                    label="Nombre de clés remises"
-                    name="keys"
-                    type="number"
-                    min={1}
-                    max={999}
-                    required
-                  />
-                )}
-                <Checkbox name="visited" required label="Visite finale effectuée" />
-                <Checkbox name="documents" required label="Documents nécessaires remis" />
-                <Textarea
-                  label="Équipements remis ou justification de leur absence"
-                  name="equipment"
-                  required
-                  maxLength={1000}
-                />
-              </>
-            )}
-            {form.kind !== 'prepare' && (
-              <Textarea
-                label={noteLabel}
-                name="note"
-                required={noteRequired}
-                maxLength={1000}
-                onInput={(event) => {
-                  const input = event.currentTarget
-                  input.setCustomValidity(
-                    /\p{Cf}/u.test(input.value) || (noteRequired && !input.value.trim())
-                      ? 'Écrivez un texte lisible, sans caractère invisible.'
-                      : '',
-                  )
-                }}
-              />
-            )}
-            <div className="flex gap-2">
-              <Button type="submit" loading={action.isPending}>
-                Enregistrer
-              </Button>
-              <Button
-                variant="secondary"
-                onClick={() => {
-                  setForm(null)
-                  setNoKeys(false)
-                }}
-              >
-                Annuler
-              </Button>
-            </div>
-          </form>
-        </SettingsSection>
-      )}
-      <SettingsSection padded title="Clôture">
-        <ul className="grid gap-2 sm:grid-cols-2">
-          {[
-            ['Fin des travaux', project.actual_end_date],
-            ['Validation technique', state.prepared_at],
-            ['Réserves vérifiées', state.reserves.every((r) => r.status === 'verified')],
-            ['Remise enregistrée', state.delivery?.at],
-            ['Confirmation du client', state.acknowledged_at],
-            ['Dossier accepté', state.accepted_at],
-            ['PV définitif et clôture', project.closed_at],
-          ].map(([label, done]) => (
-            <li key={String(label)} className="border-separator border-b py-2">
-              {label} ·{' '}
-              <strong className={done ? 'text-accent' : 'text-label-2'}>
-                {done ? 'Validé' : 'En attente'}
-              </strong>
-            </li>
-          ))}
-        </ul>
-      </SettingsSection>
-      <SettingsSection padded title="Historique de la réception">
-        <ol>
-          {state.history.map((event) => {
-            const changes = eventChanges(event.details)
-            const changedLeaves = new Set(changes.map((change) => change.field.split('.').pop() ?? ''))
-            const details = Object.entries(event.details).filter(
-              ([key, value]) =>
-                key !== 'changes' &&
-                value != null &&
-                value !== '' &&
-                !changedLeaves.has(key) &&
-                (key !== 'private_note' || state.manage) &&
-                key in DETAIL_LABELS,
             )
-            return (
-              <li key={event.revision} className="border-separator border-b py-3">
-                <p>
-                  {event.label} · version {event.version} · {event.actor} · {formatDateTime(event.at)}
+          }
+        >
+          {delivery ? (
+            <>
+              <p>
+                {formatDateTime(delivery.at)}, à {delivery.recipient}
+              </p>
+              <p className="text-label-2">
+                {delivery.keys
+                  ? `${delivery.keys} ${delivery.keys > 1 ? 'clés remises' : 'clé remise'}`
+                  : `Pas de clés : ${delivery.no_keys_reason ?? 'motif non précisé'}`}
+              </p>
+              <p className="text-label-2">Équipements : {delivery.equipment}</p>
+              {delivery.note && <p className="text-label-2">{delivery.note}</p>}
+              {state.acknowledged_at && (
+                <p className="text-label-2">
+                  Remise confirmée par le client le {formatDateTime(state.acknowledged_at)}
                 </p>
-                {details.map(([key, value]) => (
-                  <p key={key}>
-                    {DETAIL_LABELS[key]} —{' '}
-                    {key === 'index' ? String(Number(value) + 1) : handoverValue(key, value)}
-                    {key === 'private_note' ? ' (interne)' : ''}
-                  </p>
-                ))}
-                {changes.length > 0 && (
-                  <div className="mt-2 flex flex-col gap-1">
-                    <p className="font-medium">Modifications enregistrées</p>
-                    {changes.map((change, index) => (
-                      <p key={`${change.field}-${index}`}>
-                        {changeFieldLabel(change.field)} — Ancienne valeur :{' '}
-                        {handoverValue(change.field, change.before)} · Nouvelle valeur :{' '}
-                        {handoverValue(change.field, change.after)}
-                      </p>
-                    ))}
-                  </div>
+              )}
+            </>
+          ) : (
+            <p>À venir</p>
+          )}
+        </Row>
+        <Row
+          label="Accord du client"
+          done={!!state.accepted_at}
+          actions={
+            project.closed_at && (
+              <>
+                {owner && <Quiet onClick={() => open('claim')}>Déposer une réclamation</Quiet>}
+                {manage && (
+                  <Quiet onClick={() => choose('resend')}>Renvoyer la notification de clôture</Quiet>
                 )}
-              </li>
+              </>
             )
-          })}
-        </ol>
-      </SettingsSection>
+          }
+        >
+          <p>{state.accepted_at ? `Donné le ${formatDateTime(state.accepted_at)}` : 'À venir'}</p>
+          {project.reception_note && <p className="text-label-2">{project.reception_note}</p>}
+        </Row>
+      </ol>
+
+      <div className="-mt-10">
+        <ReceptionHistory state={state} onDownload={(version) => void download('draft', version)} />
+      </div>
+
+      {form && (
+        <ReceptionForm
+          key={form.kind + String(form.index)}
+          kind={form.kind}
+          index={form.index}
+          state={state}
+          client={`${project.client.first_name} ${project.client.last_name}`}
+          onClose={() => setForm(null)}
+          onSave={async (body) => {
+            await action.mutateAsync(body)
+            notify('Réception mise à jour.')
+          }}
+        />
+      )}
       <ConfirmDialog
         open={decision !== null}
-        title={
-          decision === 'accept'
-            ? 'Accepter cette version du dossier ?'
-            : decision === 'acknowledge'
-              ? 'Confirmer la remise réelle ?'
-              : decision === 'retry'
-                ? 'Relancer la génération du PV ?'
-                : decision === 'resend'
-                  ? 'Renvoyer la notification au client ?'
-                  : 'Confirmer ce rendez-vous ?'
-        }
-        description={
-          decision === 'accept'
-            ? 'Votre accord vaut pour la version affichée. Le projet sera clôturé quand le PV final sera prêt.'
-            : 'Relisez avant de confirmer.'
-        }
-        confirmLabel="Confirmer"
+        title={texts?.title ?? ''}
+        description={texts?.description ?? ''}
+        confirmLabel={texts?.confirm ?? 'Confirmer'}
         onClose={() => setDecision(null)}
         onConfirm={async () => {
           if ((decision === 'accept' || decision === 'acknowledge') && !agreed) {
@@ -703,28 +498,31 @@ export function ReceptionPage() {
           }
         }}
       >
-        {error && <Alert>{error}</Alert>}
-        {(decision === 'accept' || decision === 'acknowledge') && (
-          <Checkbox
-            checked={agreed}
-            onChange={(e) => setAgreed(e.target.checked)}
-            label={
-              decision === 'accept'
-                ? 'J’accepte le dossier version ' + String(state.version)
-                : state.delivery?.keys
-                  ? 'Je confirme avoir reçu les clés et les éléments indiqués'
-                  : 'Je confirme avoir reçu les éléments indiqués'
-            }
-          />
-        )}
-        {decision === 'accept' && (
-          <Textarea
-            label="Observation facultative"
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            maxLength={1000}
-          />
-        )}
+        <div className="grid gap-4 empty:hidden">
+          {error && <Alert>{error}</Alert>}
+          {(decision === 'accept' || decision === 'acknowledge') && (
+            <Checkbox
+              checked={agreed}
+              onChange={(e) => setAgreed(e.target.checked)}
+              label={
+                decision === 'accept'
+                  ? 'J’accepte le dossier version ' + String(state.version)
+                  : delivery?.keys
+                    ? 'J’ai reçu les clés et les éléments indiqués'
+                    : 'J’ai reçu les éléments indiqués'
+              }
+            />
+          )}
+          {decision === 'accept' && (
+            <Textarea
+              label="Remarque (facultative)"
+              rows={3}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              maxLength={1000}
+            />
+          )}
+        </div>
       </ConfirmDialog>
     </div>
   )

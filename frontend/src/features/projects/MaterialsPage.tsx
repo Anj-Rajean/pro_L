@@ -172,7 +172,7 @@ export function MaterialsPage() {
     setTask('')
   }
   return (
-    <SettingsSection padded title="Matériaux" description="Ce qu’il faut acheter, et combien.">
+    <SettingsSection flat padded title="Matériaux">
       <div className="flex flex-col gap-4">
         {project.materials_planned_cost > project.budget ? (
           <Alert tone="warning">Les matériaux coûtent plus que le budget du projet.</Alert>

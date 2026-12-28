@@ -162,7 +162,7 @@ export function PhotosPage() {
   }
 
   return (
-    <SettingsSection padded title="Photos du chantier">
+    <SettingsSection flat padded title="Photos du chantier">
       <div className="flex flex-col gap-5">
         {project.can_manage && project.tasks.length ? (
           <div className="flex flex-col gap-3">
@@ -182,6 +182,7 @@ export function PhotosPage() {
                 onChange={(e) => setCaption(e.target.value)}
               />
               <Button
+                variant="secondary"
                 icon={<ImagePlus className="size-4" aria-hidden="true" />}
                 loading={uploading}
                 onClick={() => fileRef.current?.click()}
@@ -250,10 +251,10 @@ export function PhotosPage() {
                 <ul className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                   {shown.map((photo, index) =>
                     formatDate(photo.created_at) === day ? (
-                      <li key={photo.id} className="rounded-card border-separator overflow-hidden border">
+                      <li key={photo.id} className="min-w-0">
                         <button
                           type="button"
-                          className="block w-full cursor-zoom-in"
+                          className="rounded-card block w-full cursor-zoom-in overflow-hidden"
                           aria-label={`Agrandir : ${photo.caption ?? taskNames.get(photo.task_id) ?? 'photo'}`}
                           onClick={() => setOpened(index)}
                         >
@@ -263,7 +264,7 @@ export function PhotosPage() {
                             alt={photo.caption ?? 'Photo de chantier'}
                           />
                         </button>
-                        <div className="flex items-start justify-between gap-2 p-3">
+                        <div className="flex items-start justify-between gap-2 pt-2">
                           <div className="min-w-0">
                             {photo.caption ? (
                               <p className="text-body font-semibold break-words">{photo.caption}</p>
