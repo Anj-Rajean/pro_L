@@ -1,4 +1,4 @@
-"""Chargement des modèles ML04 à ML06 (joblib) et préparation des entrées comme dans les scripts
+"""Chargement des modèles ML04 à ML07 (joblib) et préparation des entrées comme dans les scripts
 d'entraînement. Le projet (prix, durées, matériaux) est prédit par les modèles v2 : app.ai.v2.
 
 Les fichiers .joblib sont des « pickles » : seuls les modèles du dossier configuré sont chargés,
@@ -12,8 +12,8 @@ from functools import cache
 from pathlib import Path
 from typing import Any
 
-from app.ai import catalog, v03
-from app.ai.schemas import StageAiIn, TaskAiIn
+from app.ai import catalog, quantities, takeoff, v03
+from app.ai.schemas import QuantityAiIn, StageAiIn, TaskAiIn
 from app.core import clock
 from app.core.config import get_settings
 from app.core.errors import bad_request
@@ -21,6 +21,14 @@ from app.core.errors import bad_request
 NOTICE = (
     "Estimation indicative produite par des modèles entraînés sur des données majoritairement "
     "synthétiques. Elle ne remplace pas l'expertise d'un professionnel."
+)
+SCALE_BASIS = (
+    "ML05 et ML06 reproduisent un barème de référence (APSR) : leur précision apparente "
+    "ne mesure pas des chantiers réels."
+)
+RECALIBRATED_BASIS = (
+    "Les heures sont recalées sur des études de prix malgaches ; les matériaux viennent "
+    "d’un barème de référence (APSR). Ce ne sont pas des mesures de chantier."
 )
 _lock = threading.Lock()
 
@@ -67,7 +75,7 @@ def _load(code: str) -> dict[str, Any]:
 
 
 def load(code: str) -> dict[str, Any]:
-    with _lock:  # un seul chargement à la fois (ML05 et ML06 pèsent 65 et 84 Mo)
+    with _lock:  # un seul chargement à la fois
         return _load(code)
 
 
@@ -136,7 +144,9 @@ def predict_stage(body: StageAiIn) -> dict[str, Any]:
 
 
 def predict_task(body: TaskAiIn) -> dict[str, Any]:
-    """ML05 (heures par unité × quantité) et ML06 (consommations par unité × quantité)."""
+    """ML05 (heures par unité × quantité) et ML06 (consommations par unité × quantité).
+
+    Avec un rendement journalier, durée et heures sont calculées ; ML05 n'est pas utilisé."""
     unit = catalog.TASK_UNIT[body.task_type]
     q = body.work_quantity
     row = {
@@ -149,39 +159,132 @@ def predict_task(body: TaskAiIn) -> dict[str, Any]:
         "material_type": body.material_type,
     }
     materials = None
+    recalibrated = False
+    output = body.daily_output
+    hours = q / output * body.workers * body.hours_per_day if output else 0.0
     if body.engine == "v03":
-        hours = v03.predict("ML05", row)["labour_hours"]
+        if not output:
+            hours = v03.predict("ML05", row)["labour_hours"]
         if body.task_type in catalog.ML06_TASKS:
             materials = [m for m in v03.materials(v03.predict("ML06", row)) if m["quantity"] > 0]
     else:
-        ml05 = load("ML05")
         frame = _frame(row)
-        hours = _predict(ml05["modele"], frame, ml05) * q
+        if not output:
+            ml05 = load("ML05")
+            hours = _predict(ml05["modele"], frame, ml05) * q
+            recalibrated = body.task_type in ml05.get("taches_recalees", ())
         if body.task_type in catalog.ML06_TASKS:
             materials = [m for m in _materials(load("ML06"), frame, q) if m["quantity"] > 0]
     duration = hours / (body.workers * body.hours_per_day)
+    checked = "le rendement" if output else "l’effectif"
     if duration > 1000:
         raise bad_request(
             "invalid_duration",
             "La durée dépasse 1 000 jours ouvrés. "
-            "Vérifiez la quantité et l’effectif ou scindez la tâche.",
-            "work_quantity",
+            f"Vérifiez la quantité et {checked} ou scindez la tâche.",
+            "daily_output" if output else "work_quantity",
         )
     if round(duration, 1) <= 0 or round(hours, 1) <= 0:
         raise bad_request(
             "invalid_duration",
             "Durée trop courte pour être estimée au dixième de jour. "
-            "Vérifiez la quantité et l’effectif.",
-            "work_quantity",
+            f"Vérifiez la quantité et {checked}.",
+            "daily_output" if output else "work_quantity",
         )
+    notice = v03.NOTICE if body.engine == "v03" else NOTICE
+    if output:
+        crew = f"{body.workers} ouvrier{'s' if body.workers > 1 else ''}"
+        basis = [
+            f"Durée et heures calculées avec votre rendement : {takeoff.number_text(output)} "
+            f"{catalog.UNIT_LABEL[unit]} par jour avec {crew}."
+        ]
+        if materials is None:
+            notice = "Calcul à partir de votre rendement, sans modèle."
+        else:
+            basis.append(
+                "Les matériaux viennent d’un barème de référence (APSR), pas de chantiers."
+            )
+    else:
+        basis = [RECALIBRATED_BASIS if recalibrated else SCALE_BASIS]
     return {
         "unit": catalog.UNIT_LABEL[unit],
         "labour_hours": round(hours, 1),
         "duration_days": round(duration, 1),
         "materials": materials,
         "warnings": [
-            "ML05 et ML06 reproduisent un barème de référence (APSR) : leur précision apparente "
-            "ne mesure pas des chantiers réels."
+            *basis,
+            *([limit] if (limit := catalog.TASK_LIMITS.get(body.task_type)) else []),
         ],
-        "notice": v03.NOTICE if body.engine == "v03" else NOTICE,
+        "notice": notice,
+    }
+
+
+def _rounded(q: float, unit: str) -> float:
+    return float(max(1, round(q))) if unit in catalog.WHOLE_UNITS else round(q, 2)
+
+
+def _measured_quantity(body: QuantityAiIn, values: dict[str, float]) -> dict[str, Any]:
+    terms = takeoff.formula(body.task_type, body.stage_code)
+    assert terms is not None  # garanti par QuantityAiIn  # noqa: S101
+    value, text = takeoff.compute(terms, values)
+    unit = catalog.TASK_UNIT[body.task_type]
+    if round(value, 2) <= 0:
+        raise bad_request(
+            "invalid_measurements", "Quantité trop petite. Vérifiez les mesures.", "measurements"
+        )
+    return {
+        "unit": catalog.UNIT_LABEL[unit],
+        "quantity": _rounded(value, unit),
+        "method": "metre",
+        "low": None,
+        "high": None,
+        "formula": text,
+        "projects": 0,
+        "warnings": ["Seuls les ouvrages mesurés sont comptés, sans pertes ni chutes."],
+        "notice": "Calcul à partir de vos mesures, sans modèle.",
+    }
+
+
+def predict_quantity(body: QuantityAiIn) -> dict[str, Any]:
+    """ML07 : formule de métier recalée sur des devis malgaches, avec la fourchette observée.
+
+    Avec les mesures du plan, la quantité est un métré : ML07 n'est pas utilisé."""
+    if body.measurements is not None:
+        return _measured_quantity(body, body.measurements)
+    assert body.surface_m2 is not None  # garanti par QuantityAiIn  # noqa: S101
+    ml07 = load("ML07")
+    stages = [body.stage_code] if body.stage_code else []
+    keys = [f"{s}-{body.task_type}" for s in (*stages, *catalog.TASK_STAGES[body.task_type])]
+    found = next((ml07["activites"][k] for k in keys if k in ml07["activites"]), None)
+    if found is None:
+        raise ModelUnavailableError(f"Tâche {body.task_type} absente du modèle ML07.")
+    unit = catalog.TASK_UNIT[body.task_type]
+    value, basis = quantities.compute(found, body.surface_m2, body.num_floors, body.inputs)
+    spread = math.exp(found["ecart_log"])
+    if not math.isfinite(value) or not math.isfinite(spread):
+        raise ModelUnavailableError("Prédiction invalide.")
+
+    projects = int(found["projets_reels"])
+    low, high = ml07["surface"]
+    outside = not low <= body.surface_m2 <= high
+    gap = found["ecart_pct"]
+    gap_text = f"écart habituel de {gap:.0f} %" if gap is not None else "écart non mesuré"
+    return {
+        "unit": catalog.UNIT_LABEL[unit],
+        "quantity": _rounded(value, unit),
+        "method": "devis",
+        "low": _rounded(value / spread, unit),
+        "high": _rounded(value * spread, unit),
+        "formula": basis,
+        "projects": projects,
+        "warnings": [
+            f"Estimé avec {projects} devis malgaches, {gap_text}. La quantité réelle sort de la "
+            "fourchette environ une fois sur quatre.",
+            *(
+                [f"Surface hors des projets étudiés ({low:.0f} à {high:.0f} m²)."]
+                if outside
+                else []
+            ),
+        ],
+        "notice": NOTICE,
     }

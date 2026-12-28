@@ -6,7 +6,7 @@ from typing import Literal, cast
 
 from pydantic import Field, ValidationInfo, field_validator, model_validator
 
-from app.ai import catalog
+from app.ai import catalog, quantities, takeoff
 from app.ai import v2_catalog as v2
 from app.core.schemas import InputModel, OutputModel
 from app.estimation.schemas import CharacteristicsIn, check_layout
@@ -26,8 +26,9 @@ BuildingType = Literal[
 ]
 StageCode = Literal["E02", "E03", "E04", "E05"]
 TaskType = Literal[
-    "T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08", "T09", "T10", "T11", "T12"
-]
+    "T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08", "T09", "T10", "T11", "T12",
+    "T13", "T14", "T15", "T16", "T17", "T18", "T19",
+]  # fmt: skip
 
 
 def _region(v: str | None) -> None:
@@ -170,6 +171,16 @@ class TaskAiIn(InputModel):
     stage_code: StageCode | None = None
     workers: int = Field(default=6, ge=1, le=200)
     hours_per_day: float = Field(default=8, ge=1, le=12, multiple_of=0.5)
+    # Quantité faite par jour par toute l'équipe : remplace les heures de ML05 par un calcul.
+    daily_output: float | None = Field(default=None, ge=0.01, le=1e6)
+    # Région des prix ; dans un projet, le serveur reprend celle du dossier.
+    region: str | None = Field(default=None, max_length=60)
+
+    @field_validator("region")
+    @classmethod
+    def _known_region(cls, v: str | None) -> str | None:
+        _region(v)
+        return v
 
     @field_validator("work_quantity")
     @classmethod
@@ -177,6 +188,8 @@ class TaskAiIn(InputModel):
         unit = catalog.TASK_UNIT.get(info.data.get("task_type", ""))
         if unit == "nos" and not value.is_integer():
             raise ValueError("Indiquez un nombre entier de points électriques.")
+        if unit == "unit" and not value.is_integer():
+            raise ValueError("Indiquez un nombre entier d'appareils.")
         return value
 
     @model_validator(mode="after")
@@ -187,6 +200,8 @@ class TaskAiIn(InputModel):
             self.stage_code = cast(StageCode, catalog.TASK_STAGES[self.task_type][0])
         elif self.stage_code not in catalog.TASK_STAGES[self.task_type]:
             raise ValueError("Étape non prévue pour cette tâche.")
+        if self.engine == "v03" and self.task_type not in catalog.V03_TASKS:
+            raise ValueError("Tâche absente du modèle V03.")
         if (
             self.engine == "v03"
             and self.stage_code == "E03"
@@ -195,6 +210,87 @@ class TaskAiIn(InputModel):
         ):
             raise ValueError("V03 : seul le béton armé M25 est disponible pour T03 en E03.")
         return self
+
+
+def _check_measures(values: dict[str, float], allowed: dict[str, takeoff.Measure]) -> None:
+    for name, value in values.items():
+        if name not in allowed:
+            raise ValueError("Mesure non prévue pour cette tâche.")
+        measure = allowed[name]
+        if not 0 < value <= measure.maximum:
+            raise ValueError(f"{measure.label} : valeur positive, {measure.maximum:g} au maximum.")
+        if measure.whole and not value.is_integer():
+            raise ValueError(f"{measure.label} : nombre entier attendu.")
+
+
+class QuantityAiIn(InputModel):
+    """Quantité d'une tâche : ML07 à partir du bâtiment, ou métré si des mesures sont données."""
+
+    task_type: TaskType
+    stage_code: StageCode | None = None
+    surface_m2: float | None = Field(default=None, ge=20, le=3000)
+    num_floors: int | None = Field(default=None, ge=1, le=5)
+    # Grandeurs de ML07 que le projet ne donne pas (app/ai/quantities.py).
+    inputs: dict[str, float] = Field(default_factory=dict, max_length=len(quantities.INPUTS))
+    measurements: dict[str, float] | None = Field(default=None, min_length=1, max_length=10)
+
+    @field_validator("task_type")
+    @classmethod
+    def _covered(cls, v: str) -> str:
+        if v not in catalog.ML07_TASKS:
+            raise ValueError("Aucune quantité de référence pour cette tâche.")
+        return v
+
+    @model_validator(mode="after")
+    def _coherent(self) -> QuantityAiIn:
+        if self.stage_code and self.stage_code not in catalog.TASK_STAGES[self.task_type]:
+            raise ValueError("Étape non prévue pour cette tâche.")
+        if self.measurements is None:
+            if self.surface_m2 is None:
+                raise ValueError("Indiquez la surface bâtie ou les mesures du plan.")
+            _check_measures(self.inputs, {n: i.measure for n, i in quantities.INPUTS.items()})
+            return self
+        if self.inputs:
+            raise ValueError("Choisissez l'estimation ou les mesures du plan, pas les deux.")
+        terms = takeoff.formula(self.task_type, self.stage_code)
+        names = takeoff.names(terms) if terms else []
+        _check_measures(self.measurements, {n: takeoff.MEASURES[n] for n in names})
+        return self
+
+
+class QuantityAiOut(OutputModel):
+    """Quantité tirée des devis malgaches (avec fourchette) ou calculée (avec sa formule)."""
+
+    unit: str
+    quantity: float
+    method: Literal["devis", "metre"]
+    low: float | None
+    high: float | None
+    # Métré : la formule. ML07 : les données du bâtiment utilisées.
+    formula: str | None
+    projects: int
+    warnings: list[str]
+    notice: str
+
+
+class TaskCostLineOut(OutputModel):
+    code: str
+    label: str
+    unit: str
+    quantity: float
+    unit_price_mga: float
+    cost_mga: float
+
+
+class TaskCostOut(OutputModel):
+    """Calcul (et non modèle) : heures et matériaux prédits × prix de référence."""
+
+    labour_mga: float
+    materials_mga: float
+    total_mga: float
+    lines: list[TaskCostLineOut]
+    unpriced: list[str]
+    basis: str
 
 
 class MaterialOut(OutputModel):
@@ -318,6 +414,7 @@ class TaskAiOut(OutputModel):
     labour_hours: float
     duration_days: float
     materials: list[MaterialOut] | None
+    cost: TaskCostOut | None = None
     warnings: list[str]
     notice: str
 
@@ -326,6 +423,29 @@ class ModelInfo(OutputModel):
     code: str
     name: str
     available: bool
+
+
+class MeasureOut(OutputModel):
+    name: str
+    label: str
+    unit: str
+    maximum: float
+    whole: bool
+    default: float | None
+    known: Literal["surface", "footprint"] | None
+    hint: str | None
+
+
+class QuantityInputOut(MeasureOut):
+    # Tâches du projet (« E02-T03 ») dont la quantité prévue donne déjà cette grandeur.
+    tasks: list[str]
+
+
+class TaskQuantityOut(OutputModel):
+    """Écart habituel de ML07 (null : trop peu de devis pour le mesurer) et champs à remplir."""
+
+    gap_percent: int | None
+    inputs: list[QuantityInputOut]
 
 
 class AiCatalogOut(OutputModel):
@@ -343,4 +463,9 @@ class AiCatalogOut(OutputModel):
     task_stages: dict[str, list[str]]
     task_materials: dict[str, list[str]]
     ml06_tasks: list[str]
+    ml07_tasks: list[str]
+    # Par « étape-tâche » ; vide si ML07 est absent.
+    task_quantities: dict[str, TaskQuantityOut]
+    # Mesures du plan utiles à chaque tâche ; une clé « E03-T03 » l'emporte sur « T03 ».
+    task_measurements: dict[str, list[MeasureOut]]
     notice: str

@@ -1,0 +1,149 @@
+{
+  "modele_retenu": "réentraîné",
+  "lignes_entrainement": 40000,
+  "reglage": {
+    "max_depth": 3,
+    "learning_rate": 0.1,
+    "n_estimators": 1600
+  },
+  "ML01": {
+    "retenu": "départ (inchangé)",
+    "documents": 13,
+    "valeurs": 13,
+    "avant": {
+      "mae_log": 0.3194244823021922,
+      "ecart_median_pct": 31.53021272324481,
+      "n": 13,
+      "maisons": {
+        "n": 13,
+        "ecart_median_pct": 31.53021272324481,
+        "mae_log": 0.3194244823021922
+      }
+    },
+    "genere_seul": {
+      "mae_log": 0.3272602331317684,
+      "ecart_median_pct": 26.648529258812026,
+      "n": 13,
+      "maisons": {
+        "n": 13,
+        "ecart_median_pct": 26.648529258812026,
+        "mae_log": 0.3272602331317684
+      }
+    },
+    "apres": {
+      "mae_log": 0.3426178969808182,
+      "ecart_median_pct": 30.93364944148449,
+      "n": 13,
+      "maisons": {
+        "n": 13,
+        "ecart_median_pct": 30.93364944148449,
+        "mae_log": 0.3426178969808182
+      }
+    },
+    "estimateur": [
+      "moyenne",
+      8
+    ],
+    "grandeurs_calees": [
+      "prix_m2_ar"
+    ],
+    "facteurs": {
+      "prix_m2_ar": 1.068625862737683
+    }
+  },
+  "ML02": {
+    "retenu": "départ (inchangé)",
+    "documents": 7,
+    "valeurs": 7,
+    "avant": {
+      "mae_log": 0.6260869861583448,
+      "ecart_median_pct": 61.56430741030714,
+      "n": 7,
+      "maisons": {
+        "n": 3,
+        "ecart_median_pct": 11.976022955997866,
+        "mae_log": 0.42426352245133564
+      }
+    },
+    "genere_seul": {
+      "mae_log": 0.5980082938583656,
+      "ecart_median_pct": 49.20540271989295,
+      "n": 7,
+      "maisons": {
+        "n": 3,
+        "ecart_median_pct": 14.676288221807777,
+        "mae_log": 0.4446731064967458
+      }
+    },
+    "apres": {
+      "mae_log": 0.4996742373748278,
+      "ecart_median_pct": 34.45155875029433,
+      "n": 7,
+      "maisons": {
+        "n": 3,
+        "ecart_median_pct": 34.45155875029433,
+        "mae_log": 0.47606380057637
+      }
+    },
+    "estimateur": [
+      "moyenne",
+      4
+    ],
+    "grandeurs_calees": [
+      "duree"
+    ],
+    "facteurs": {
+      "duree": 0.6834848882300386
+    }
+  },
+  "ML03": {
+    "retenu": "calé sur le réel",
+    "documents": 13,
+    "valeurs": 30,
+    "avant": {
+      "mae_log": 0.7599095203805508,
+      "ecart_median_pct": 81.45161826576386,
+      "n": 30,
+      "maisons": {
+        "n": 13,
+        "ecart_median_pct": 65.83621555128869,
+        "mae_log": 0.6178356194926361
+      }
+    },
+    "genere_seul": {
+      "mae_log": 0.7497596855300085,
+      "ecart_median_pct": 77.90561031717405,
+      "n": 30,
+      "maisons": {
+        "n": 13,
+        "ecart_median_pct": 62.60665360113873,
+        "mae_log": 0.607211267397159
+      }
+    },
+    "apres": {
+      "mae_log": 0.4605742994838709,
+      "ecart_median_pct": 30.31078106968006,
+      "n": 30,
+      "maisons": {
+        "n": 13,
+        "ecart_median_pct": 23.475060750035826,
+        "mae_log": 0.3521481252721076
+      }
+    },
+    "estimateur": [
+      "médiane",
+      1
+    ],
+    "grandeurs_calees": [
+      "total_carrelage_m2",
+      "total_fer_beton_kg",
+      "total_toiture_m2"
+    ],
+    "facteurs": {
+      "total_carrelage_m2": 0.5608166879704832,
+      "total_fer_beton_kg": 0.49566139221081046,
+      "total_toiture_m2": 0.7687904000031089
+    },
+    "modele_final_ecart_median_sur_ses_donnees_pct": 23.87313025575215
+  }
+}

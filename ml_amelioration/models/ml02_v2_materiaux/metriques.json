@@ -1,0 +1,18 @@
+{
+  "modele_retenu": "départ (inchangé)",
+  "raison": "aucun coût de matériaux réel par projet pour vérifier un gain ; les mêmes prix n'améliorent pas le modèle « complet »",
+  "facteurs_de_prix": {
+    "ciment": 0.998003992015968,
+    "fer": 1.860883920732472,
+    "brique": 1.3660955056179775,
+    "parpaing": 2.05227974992814,
+    "sable": 1.2006845203060623,
+    "gravier": 1.3209386841006057
+  },
+  "hausse_mediane_du_cout_pct": 24.303616165024792,
+  "test_synthetique_mape_pct": {
+    "cout_gros_oeuvre_materiaux_m2_ar": 2.219476346428981,
+    "cout_second_oeuvre_materiaux_m2_ar": 2.423626504956312,
+    "cout_materiaux_m2_ar": 1.7724426076816382
+  }
+}

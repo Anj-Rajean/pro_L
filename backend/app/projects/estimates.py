@@ -15,15 +15,17 @@ from sqlalchemy import CheckConstraint, ForeignKey, String, select
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
-from app.ai import predictor, v03
+from app.ai import costs, predictor, v03
 from app.ai.schemas import StageAiIn, StageAiOut, TaskAiIn, TaskAiOut
 from app.audit import service as audit
 from app.auth.deps import AuthContext
+from app.construction.models import ConstructionRequest
 from app.core import clock
 from app.core.errors import AppError, bad_request, conflict, forbidden, not_found
 from app.core.request_meta import ClientInfo
 from app.core.schemas import InputModel, OutputModel
 from app.db.base import Base, Timestamps, UUIDPrimaryKey
+from app.estimation.service import reference_values
 from app.projects import cpm, service
 from app.projects.models import Material, ProgressUpdate, Project, Stage, Task
 from app.projects.schemas import ProjectDetailOut
@@ -217,6 +219,8 @@ def _versions(codes: list[str], engine: str) -> str:
             versions.append(f"{code}:{_fingerprint(str(path), st.st_size, st.st_mtime_ns)}")
         else:
             versions.append(code)
+    if not versions:
+        return "calcul"
     return ("V03:" if engine == "v03" else "") + ";".join(versions)
 
 
@@ -236,10 +240,15 @@ def create_estimate(
         raise conflict("task_archived", "Cette tâche est archivée.")
     try:
         if isinstance(body, TaskEstimateIn):
-            result = TaskAiOut.model_validate(predictor.predict_task(body.parameters)).model_dump(
-                mode="json"
-            )
-            codes = ["ML05"] + (["ML06"] if result["materials"] is not None else [])
+            # Prix de la région du dossier, quelle que soit la saisie.
+            request = db.get(ConstructionRequest, project.request_id)
+            body.parameters.region = (request.region if request else None) or body.parameters.region
+            predicted = predictor.predict_task(body.parameters)
+            cost = costs.task_cost(predicted, body.parameters, reference_values(db))
+            result = TaskAiOut.model_validate({**predicted, "cost": cost}).model_dump(mode="json")
+            # Avec un rendement saisi, ML05 ne sert pas : l'historique ne doit pas le citer.
+            codes = [] if body.parameters.daily_output else ["ML05"]
+            codes += ["ML06"] if result["materials"] is not None else []
         else:
             result = StageAiOut.model_validate(predictor.predict_stage(body.parameters)).model_dump(
                 mode="json"

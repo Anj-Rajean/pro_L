@@ -32,11 +32,12 @@ NOSY_BE = {
 }  # fmt: skip
 
 # Sorties du script officiel models/ml_complet/predict.py (exemples TANA et NOSY_BE de son
-# __main__), exécuté le 11/12/2026 avec xgboost 3.4.1 : prix/m², budget, gros œuvre, second
+# __main__), exécuté le 28/12/2026 après recalage de l'acier et des tuiles sur des devis
+# malgaches ; prix et durées inchangés : prix/m², budget, gros œuvre, second
 # œuvre (jours), ciment (sacs), briques, parpaings, total des barres de fer.
 REFERENCE = [
-    ({}, (1_638_000, 245_700_000, 106, 106, 671, 26_911, 0, 935)),
-    (NOSY_BE, (4_423_000, 796_140_000, 97, 185, 730, 0, 6_097, 1_005)),
+    ({}, (1_638_000, 245_700_000, 106, 106, 668, 26_527, 0, 471)),
+    (NOSY_BE, (4_423_000, 796_140_000, 97, 185, 736, 0, 6_110, 489)),
 ]
 REFS = {
     "labour.share": Decimal(35),
@@ -68,13 +69,13 @@ def test_identique_au_script_officiel(changes: dict[str, Any], expected: tuple[A
     )
     assert got == expected
     assert out["duration_total_days"] == expected[2] + expected[3]
-    assert out["model_version"] == "ml_complet_v1"
+    assert out["model_version"] == "ml_complet_v2_mada"
 
 
 def test_bon_de_commande_de_l_exemple() -> None:
     order = predict()["purchase_order"]
-    assert (order["sand_trucks"], order["gravel_trucks"], order["tile_glue_bags"]) == (12, 9, 45)
-    assert [r["bars"] for r in order["rebars"]] == [293, 274, 246, 122]
+    assert (order["sand_trucks"], order["gravel_trucks"], order["tile_glue_bags"]) == (12, 9, 25)
+    assert [r["bars"] for r in order["rebars"]] == [147, 138, 124, 62]
 
 
 def test_effectif_moyen_selon_le_referentiel() -> None:

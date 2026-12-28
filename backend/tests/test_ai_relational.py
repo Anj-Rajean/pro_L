@@ -36,21 +36,23 @@ CASES: dict[str, dict[str, Any]] = {
         "mois_demarrage": 1, "distance_route_carrossable_m": 300, "distance_depot_materiaux_km": 120,
     },
 }  # fmt: skip
-# Sorties de relationnel/predict.py (predire_projet), exécuté le 11/12/2026 avec lightgbm 4.7.0 :
+# Sorties de relationnel/predict.py (predire_projet), exécuté avec lightgbm 4.7.0 (coût des matériaux :
+# le 28/12/2026, après recalage de l'acier, du carrelage et de la toiture) :
 # coûts (gros œuvre, électricité, plomberie, finitions, total, au m²), jours E01 à E14,
 # (travaux E02-E14, calendaire, mois), coût des matériaux de base.
 REFERENCE = {
-    "TANA": ((164308000, 31542000, 25613000, 37122000, 258584000, 1724000), (28, 5, 8, 12, 10, 76, 9, 9, 19, 22, 13, 19, 22, 13), (237, 190, 6.3), 92044000),
-    "ECO": ((48765000, 8965000, 7525000, 10588000, 75843000, 1011000), (19, 4, 7, 11, 8, 39, 9, 5, 10, 11, 0, 6, 11, 10), (131, 98, 3.3), 36159000),
-    "NOSY": ((586322000, 157460000, 114563000, 152885000, 1011229000, 4213000), (33, 7, 11, 16, 14, 114, 14, 20, 41, 43, 20, 39, 45, 18), (402, 322, 10.7), 272727000),
-    "ROCK": ((54910000, 10184000, 9500000, 11600000, 86195000, 1915000), (18, 6, 12, 14, 10, 44, 9, 6, 11, 12, 6, 11, 13, 8), (162, 122, 4.0), 26752000),
+    "TANA": ((164308000, 31542000, 25613000, 37122000, 258584000, 1724000), (28, 5, 8, 12, 10, 76, 9, 9, 19, 22, 13, 19, 22, 13), (237, 190, 6.3), 73478000),
+    "ECO": ((48765000, 8965000, 7525000, 10588000, 75843000, 1011000), (19, 4, 7, 11, 8, 39, 9, 5, 10, 11, 0, 6, 11, 10), (131, 98, 3.3), 29810000),
+    "NOSY": ((586322000, 157460000, 114563000, 152885000, 1011229000, 4213000), (33, 7, 11, 16, 14, 114, 14, 20, 41, 43, 20, 39, 45, 18), (402, 322, 10.7), 223762000),
+    "ROCK": ((54910000, 10184000, 9500000, 11600000, 86195000, 1915000), (18, 6, 12, 14, 10, 44, 9, 6, 11, 12, 6, 11, 13, 8), (162, 122, 4.0), 22131000),
 }  # fmt: skip
 # Quelques lignes de matériaux : (étape, matériau, quantité, prix unitaire, coût).
 MATERIAL_LINES = {
     "TANA": [
         ("E06", "MAT_CIM", 284.74, 41000, 11674400),
         ("E06", "MAT_BRI", 25145.87, 110, 2766000),
-        ("E07", "MAT_TOL", 98.4, 36000, 3542400),
+        ("E07", "MAT_TOL", 75.65, 36000, 2723300),
+        ("E06", "MAT_FER", 1541.92, 5200, 8018000),
     ],
     "NOSY": [
         ("E06", "MAT_PAR", 7967.08, 5075, 40432900),
@@ -76,7 +78,7 @@ def test_identique_au_script_officiel(case: str) -> None:
     for stage, code, qty, price, cost in MATERIAL_LINES.get(case, []):
         line = lines[(stage, code)]
         assert (line["quantity"], line["unit_price_mga"], line["cost_mga"]) == (qty, price, cost)
-    assert out["model_version"] == "mada_relationnel_v1"
+    assert out["model_version"] == "mada_relationnel_v1_recale"
 
 
 def test_regles_du_modele() -> None:

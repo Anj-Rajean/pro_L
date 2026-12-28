@@ -1,0 +1,1689 @@
+{
+  "mesures": {
+    "ML01": {
+      "documents": 13,
+      "avant": {
+        "mae_log": 0.3984814859712351,
+        "ecart_median_pct": 39.13629246774517,
+        "n": 13,
+        "part_sous_20_pct": 30.76923076923077
+      },
+      "vu": {
+        "mae_log": 0.36994134309762916,
+        "ecart_median_pct": 34.28661509545616,
+        "n": 13,
+        "part_sous_20_pct": 30.76923076923077
+      },
+      "juge": {
+        "mae_log": 0.44381928968637724,
+        "ecart_median_pct": 61.76393177896464,
+        "n": 13,
+        "part_sous_20_pct": 30.76923076923077
+      },
+      "but_atteint": false,
+      "par_cle": {
+        "prix_m2": {
+          "n": 13,
+          "documents": 13,
+          "avant": 39.1,
+          "vu": 34.3,
+          "juge": 61.8,
+          "champs": "taxe comprise"
+        }
+      }
+    },
+    "ML01 + montant du gros œuvre": {
+      "documents": 11,
+      "avant": {
+        "mae_log": 0.24700596077174064,
+        "ecart_median_pct": 18.563569467094744,
+        "n": 11,
+        "part_sous_20_pct": 54.54545454545454
+      },
+      "vu": {
+        "mae_log": 0.24700596077174064,
+        "ecart_median_pct": 18.563569467094744,
+        "n": 11,
+        "part_sous_20_pct": 54.54545454545454
+      },
+      "juge": {
+        "mae_log": 0.2757455064239138,
+        "ecart_median_pct": 39.53730600343124,
+        "n": 11,
+        "part_sous_20_pct": 45.45454545454545
+      },
+      "but_atteint": false,
+      "par_cle": {
+        "total": {
+          "n": 11,
+          "documents": 11,
+          "avant": 18.6,
+          "vu": 18.6,
+          "juge": 39.5,
+          "champs": "gros œuvre"
+        }
+      }
+    },
+    "ML01 + gros œuvre et un second lot": {
+      "documents": 11,
+      "avant": {
+        "mae_log": 0.24700596077174064,
+        "ecart_median_pct": 18.563569467094744,
+        "n": 11,
+        "part_sous_20_pct": 54.54545454545454
+      },
+      "vu": {
+        "mae_log": 0.21077390156380008,
+        "ecart_median_pct": 16.067367313885295,
+        "n": 11,
+        "part_sous_20_pct": 63.63636363636363
+      },
+      "juge": {
+        "mae_log": 0.23845007697230097,
+        "ecart_median_pct": 19.693815530234104,
+        "n": 11,
+        "part_sous_20_pct": 54.54545454545454
+      },
+      "but_atteint": true,
+      "par_cle": {
+        "total": {
+          "n": 11,
+          "documents": 11,
+          "avant": 18.6,
+          "vu": 16.1,
+          "juge": 19.7,
+          "champs": "gros œuvre + revêtements"
+        }
+      }
+    },
+    "ML02": {
+      "documents": 7,
+      "avant": {
+        "mae_log": 0.6250325266143195,
+        "ecart_median_pct": 99.25768570178812,
+        "n": 7,
+        "part_sous_20_pct": 14.285714285714285
+      },
+      "vu": {
+        "mae_log": 0.19471233314173794,
+        "ecart_median_pct": 10.298580360944953,
+        "n": 7,
+        "part_sous_20_pct": 71.42857142857143
+      },
+      "juge": {
+        "mae_log": 0.22495169113470048,
+        "ecart_median_pct": 17.664595485211485,
+        "n": 7,
+        "part_sous_20_pct": 57.14285714285714
+      },
+      "but_atteint": true,
+      "par_cle": {
+        "duree": {
+          "n": 7,
+          "documents": 7,
+          "avant": 99.3,
+          "vu": 10.3,
+          "juge": 17.7,
+          "champs": "mesurée + surface"
+        }
+      }
+    },
+    "ML03": {
+      "documents": 12,
+      "avant": {
+        "mae_log": 0.45454449515629436,
+        "ecart_median_pct": 43.87026585540059,
+        "n": 37,
+        "part_sous_20_pct": 29.72972972972973
+      },
+      "vu": {
+        "mae_log": 0.32144006359776706,
+        "ecart_median_pct": 21.44886363636358,
+        "n": 37,
+        "part_sous_20_pct": 48.64864864864865
+      },
+      "juge": {
+        "mae_log": 0.42521960427815286,
+        "ecart_median_pct": 29.021305491893656,
+        "n": 37,
+        "part_sous_20_pct": 43.24324324324324
+      },
+      "but_atteint": false,
+      "par_cle": {
+        "total_carrelage_m2": {
+          "n": 13,
+          "documents": 10,
+          "avant": 18.1,
+          "vu": 18.1,
+          "juge": 18.1,
+          "champs": "surface"
+        },
+        "total_fer_beton_kg": {
+          "n": 12,
+          "documents": 10,
+          "avant": 49.0,
+          "vu": 34.2,
+          "juge": 83.4,
+          "champs": "E03-T06 + niveaux + surface"
+        },
+        "total_toiture_m2": {
+          "n": 12,
+          "documents": 8,
+          "avant": 51.2,
+          "vu": 9.6,
+          "juge": 15.3,
+          "champs": "emprise"
+        }
+      }
+    },
+    "ML05": {
+      "documents": 13,
+      "avant": {
+        "mae_log": 0.6211461320834716,
+        "ecart_median_pct": 78.63490307443757,
+        "n": 54,
+        "part_sous_20_pct": 25.925925925925924
+      },
+      "vu": {
+        "mae_log": 0.6211461320834716,
+        "ecart_median_pct": 78.63490307443757,
+        "n": 54,
+        "part_sous_20_pct": 25.925925925925924
+      },
+      "juge": {
+        "mae_log": 0.668335685206859,
+        "ecart_median_pct": 87.21782989795975,
+        "n": 54,
+        "part_sous_20_pct": 24.074074074074073
+      },
+      "but_atteint": false,
+      "par_cle": {
+        "T01": {
+          "n": 5,
+          "documents": 5,
+          "avant": 278.4,
+          "vu": 278.4,
+          "juge": 309.0,
+          "champs": "aucun"
+        },
+        "T02": {
+          "n": 3,
+          "documents": 3,
+          "avant": 22.2,
+          "vu": 22.2,
+          "juge": 22.2,
+          "champs": "aucun"
+        },
+        "T03": {
+          "n": 19,
+          "documents": 12,
+          "avant": 94.8,
+          "vu": 94.8,
+          "juge": 94.8,
+          "champs": "aucun"
+        },
+        "T04": {
+          "n": 9,
+          "documents": 7,
+          "avant": 41.6,
+          "vu": 41.6,
+          "juge": 86.4,
+          "champs": "aucun"
+        },
+        "T05": {
+          "n": 7,
+          "documents": 7,
+          "avant": 51.8,
+          "vu": 51.8,
+          "juge": 51.8,
+          "champs": "aucun"
+        },
+        "T06": {
+          "n": 7,
+          "documents": 7,
+          "avant": 28.5,
+          "vu": 28.5,
+          "juge": 28.5,
+          "champs": "aucun"
+        },
+        "T09": {
+          "n": 4,
+          "documents": 4,
+          "avant": 130.9,
+          "vu": 130.9,
+          "juge": 130.9,
+          "champs": "aucun"
+        }
+      }
+    },
+    "ML05 + ouvriers qualifiés": {
+      "documents": 13,
+      "avant": {
+        "mae_log": 0.6211461320834716,
+        "ecart_median_pct": 78.63490307443757,
+        "n": 54,
+        "part_sous_20_pct": 25.925925925925924
+      },
+      "vu": {
+        "mae_log": 0.5236887352081526,
+        "ecart_median_pct": 56.499415628951645,
+        "n": 54,
+        "part_sous_20_pct": 24.074074074074073
+      },
+      "juge": {
+        "mae_log": 0.6366283180321575,
+        "ecart_median_pct": 78.63490307443757,
+        "n": 54,
+        "part_sous_20_pct": 22.22222222222222
+      },
+      "but_atteint": false,
+      "par_cle": {
+        "T01": {
+          "n": 5,
+          "documents": 5,
+          "avant": 278.4,
+          "vu": 92.1,
+          "juge": 281.8,
+          "champs": "ouvriers qualifiés"
+        },
+        "T02": {
+          "n": 3,
+          "documents": 3,
+          "avant": 22.2,
+          "vu": 22.2,
+          "juge": 22.2,
+          "champs": "aucun"
+        },
+        "T03": {
+          "n": 19,
+          "documents": 12,
+          "avant": 94.8,
+          "vu": 94.8,
+          "juge": 94.8,
+          "champs": "aucun"
+        },
+        "T04": {
+          "n": 9,
+          "documents": 7,
+          "avant": 41.6,
+          "vu": 41.6,
+          "juge": 86.4,
+          "champs": "aucun"
+        },
+        "T05": {
+          "n": 7,
+          "documents": 7,
+          "avant": 51.8,
+          "vu": 51.8,
+          "juge": 51.8,
+          "champs": "aucun"
+        },
+        "T06": {
+          "n": 7,
+          "documents": 7,
+          "avant": 28.5,
+          "vu": 28.5,
+          "juge": 28.5,
+          "champs": "aucun"
+        },
+        "T09": {
+          "n": 4,
+          "documents": 4,
+          "avant": 130.9,
+          "vu": 40.3,
+          "juge": 70.0,
+          "champs": "ouvriers qualifiés"
+        }
+      }
+    },
+    "ML05 + rendement": {
+      "documents": 13,
+      "avant": {
+        "mae_log": 0.6211461320834716,
+        "ecart_median_pct": 78.63490307443757,
+        "n": 54,
+        "part_sous_20_pct": 25.925925925925924
+      },
+      "vu": {
+        "mae_log": 0.38791471258406346,
+        "ecart_median_pct": 39.37939684833083,
+        "n": 54,
+        "part_sous_20_pct": 27.77777777777778
+      },
+      "juge": {
+        "mae_log": 0.43566396088232723,
+        "ecart_median_pct": 49.166541541556995,
+        "n": 54,
+        "part_sous_20_pct": 20.37037037037037
+      },
+      "but_atteint": false,
+      "par_cle": {
+        "T01": {
+          "n": 5,
+          "documents": 5,
+          "avant": 278.4,
+          "vu": 51.2,
+          "juge": 71.2,
+          "champs": "rendement"
+        },
+        "T02": {
+          "n": 3,
+          "documents": 3,
+          "avant": 22.2,
+          "vu": 22.2,
+          "juge": 22.2,
+          "champs": "aucun"
+        },
+        "T03": {
+          "n": 19,
+          "documents": 12,
+          "avant": 94.8,
+          "vu": 54.8,
+          "juge": 54.8,
+          "champs": "rendement + béton de propreté"
+        },
+        "T04": {
+          "n": 9,
+          "documents": 7,
+          "avant": 41.6,
+          "vu": 29.8,
+          "juge": 29.8,
+          "champs": "rendement"
+        },
+        "T05": {
+          "n": 7,
+          "documents": 7,
+          "avant": 51.8,
+          "vu": 30.8,
+          "juge": 34.1,
+          "champs": "rendement"
+        },
+        "T06": {
+          "n": 7,
+          "documents": 7,
+          "avant": 28.5,
+          "vu": 7.9,
+          "juge": 59.4,
+          "champs": "rendement"
+        },
+        "T09": {
+          "n": 4,
+          "documents": 4,
+          "avant": 130.9,
+          "vu": 100.0,
+          "juge": 130.9,
+          "champs": "rendement"
+        }
+      }
+    },
+    "ML05 + rendement + ouvriers qualifiés": {
+      "documents": 13,
+      "avant": {
+        "mae_log": 0.6211461320834716,
+        "ecart_median_pct": 78.63490307443757,
+        "n": 54,
+        "part_sous_20_pct": 25.925925925925924
+      },
+      "vu": {
+        "mae_log": 0.2635478153863228,
+        "ecart_median_pct": 29.892593765516075,
+        "n": 54,
+        "part_sous_20_pct": 35.18518518518518
+      },
+      "juge": {
+        "mae_log": 0.3535092641203754,
+        "ecart_median_pct": 37.06050113836869,
+        "n": 54,
+        "part_sous_20_pct": 25.925925925925924
+      },
+      "but_atteint": false,
+      "par_cle": {
+        "T01": {
+          "n": 5,
+          "documents": 5,
+          "avant": 278.4,
+          "vu": 39.7,
+          "juge": 64.9,
+          "champs": "rendement + ouvriers qualifiés"
+        },
+        "T02": {
+          "n": 3,
+          "documents": 3,
+          "avant": 22.2,
+          "vu": 22.2,
+          "juge": 22.2,
+          "champs": "aucun"
+        },
+        "T03": {
+          "n": 19,
+          "documents": 12,
+          "avant": 94.8,
+          "vu": 37.4,
+          "juge": 37.5,
+          "champs": "rendement + ouvriers qualifiés"
+        },
+        "T04": {
+          "n": 9,
+          "documents": 7,
+          "avant": 41.6,
+          "vu": 6.9,
+          "juge": 6.9,
+          "champs": "rendement + ouvriers qualifiés"
+        },
+        "T05": {
+          "n": 7,
+          "documents": 7,
+          "avant": 51.8,
+          "vu": 30.8,
+          "juge": 54.7,
+          "champs": "rendement"
+        },
+        "T06": {
+          "n": 7,
+          "documents": 7,
+          "avant": 28.5,
+          "vu": 24.0,
+          "juge": 46.4,
+          "champs": "rendement + ouvriers qualifiés"
+        },
+        "T09": {
+          "n": 4,
+          "documents": 4,
+          "avant": 130.9,
+          "vu": 15.1,
+          "juge": 108.8,
+          "champs": "rendement + ouvriers qualifiés"
+        }
+      }
+    },
+    "ML07": {
+      "documents": 12,
+      "avant": {
+        "mae_log": 0.4552085369054966,
+        "ecart_median_pct": 48.55850301207967,
+        "n": 173,
+        "part_sous_20_pct": 29.47976878612717
+      },
+      "vu": {
+        "mae_log": 0.32385370245150547,
+        "ecart_median_pct": 23.336142619270195,
+        "n": 173,
+        "part_sous_20_pct": 47.97687861271676
+      },
+      "juge": {
+        "mae_log": 0.3999658578869741,
+        "ecart_median_pct": 35.59437386569879,
+        "n": 173,
+        "part_sous_20_pct": 35.26011560693642
+      },
+      "but_atteint": false,
+      "par_cle": {
+        "E02-T01": {
+          "n": 9,
+          "documents": 5,
+          "avant": 30.0,
+          "vu": 30.0,
+          "juge": 30.0,
+          "champs": "surface"
+        },
+        "E02-T02": {
+          "n": 13,
+          "documents": 9,
+          "avant": 56.2,
+          "vu": 22.2,
+          "juge": 42.6,
+          "champs": "E02-T03"
+        },
+        "E02-T03": {
+          "n": 14,
+          "documents": 10,
+          "avant": 50.7,
+          "vu": 32.0,
+          "juge": 66.3,
+          "champs": "E02-T02"
+        },
+        "E02-T05": {
+          "n": 12,
+          "documents": 8,
+          "avant": 37.8,
+          "vu": 24.8,
+          "juge": 52.1,
+          "champs": "E02-T03"
+        },
+        "E03-T03": {
+          "n": 13,
+          "documents": 9,
+          "avant": 78.5,
+          "vu": 22.8,
+          "juge": 53.5,
+          "champs": "emprise + niveaux"
+        },
+        "E03-T04": {
+          "n": 14,
+          "documents": 10,
+          "avant": 33.0,
+          "vu": 14.2,
+          "juge": 16.3,
+          "champs": "surface + surface"
+        },
+        "E03-T05": {
+          "n": 11,
+          "documents": 9,
+          "avant": 62.8,
+          "vu": 24.5,
+          "juge": 92.3,
+          "champs": "béton total + niveaux"
+        },
+        "E03-T06": {
+          "n": 9,
+          "documents": 8,
+          "avant": 57.8,
+          "vu": 21.5,
+          "juge": 21.5,
+          "champs": "béton total + niveaux + surface"
+        },
+        "E03-T12": {
+          "n": 12,
+          "documents": 8,
+          "avant": 51.2,
+          "vu": 9.2,
+          "juge": 9.2,
+          "champs": "emprise"
+        },
+        "E04-T09": {
+          "n": 15,
+          "documents": 11,
+          "avant": 58.2,
+          "vu": 58.2,
+          "juge": 35.6,
+          "champs": "surface"
+        },
+        "E04-T10": {
+          "n": 13,
+          "documents": 9,
+          "avant": 47.9,
+          "vu": 13.4,
+          "juge": 42.3,
+          "champs": "emprise"
+        },
+        "E05-T07": {
+          "n": 12,
+          "documents": 9,
+          "avant": 22.8,
+          "vu": 22.8,
+          "juge": 22.8,
+          "champs": "surface"
+        },
+        "E05-T08": {
+          "n": 14,
+          "documents": 10,
+          "avant": 59.2,
+          "vu": 32.6,
+          "juge": 34.6,
+          "champs": "E04-T09"
+        },
+        "E05-T16": {
+          "n": 12,
+          "documents": 9,
+          "avant": 38.4,
+          "vu": 38.4,
+          "juge": 44.7,
+          "champs": "surface"
+        }
+      }
+    }
+  },
+  "formules": {
+    "ML01": {
+      "prix_m2": {
+        "base": "",
+        "effets": {
+          "taxe comprise": 0.327354079179292
+        },
+        "centre": 13.971424650861888,
+        "documents": 13,
+        "journal": [
+          {
+            "tour": 0,
+            "base": "",
+            "effets": [],
+            "ecart_vu_mae_log": 0.3984814859712351,
+            "essais": 4
+          },
+          {
+            "tour": 1,
+            "base": "",
+            "effets": [
+              "taxe comprise"
+            ],
+            "ecart_vu_mae_log": 0.36994134309762916,
+            "essais": 4
+          }
+        ]
+      }
+    },
+    "ML01 + montant du gros œuvre": {
+      "total": {
+        "base": "gros œuvre",
+        "effets": {},
+        "centre": 0.7497904754607987,
+        "documents": 11,
+        "journal": [
+          {
+            "tour": 0,
+            "base": "gros œuvre",
+            "effets": [],
+            "ecart_vu_mae_log": 0.24700596077174064,
+            "essais": 2
+          }
+        ]
+      }
+    },
+    "ML01 + gros œuvre et un second lot": {
+      "total": {
+        "base": "gros œuvre + revêtements",
+        "effets": {},
+        "centre": 0.5165584366389204,
+        "documents": 11,
+        "journal": [
+          {
+            "tour": 0,
+            "base": "gros œuvre",
+            "effets": [],
+            "ecart_vu_mae_log": 0.24700596077174064,
+            "essais": 2
+          },
+          {
+            "tour": 1,
+            "base": "gros œuvre + revêtements",
+            "effets": [],
+            "ecart_vu_mae_log": 0.21077390156380008,
+            "essais": 2
+          }
+        ]
+      }
+    },
+    "ML02": {
+      "duree": {
+        "base": "",
+        "effets": {
+          "mesurée": -0.41724558559528335,
+          "surface": 0.24188535370377984
+        },
+        "centre": 3.9207951397571725,
+        "documents": 7,
+        "journal": [
+          {
+            "tour": 0,
+            "base": "",
+            "effets": [],
+            "ecart_vu_mae_log": 0.6250325266143195,
+            "essais": 3
+          },
+          {
+            "tour": 1,
+            "base": "",
+            "effets": [
+              "surface"
+            ],
+            "ecart_vu_mae_log": 0.22575420163843848,
+            "essais": 3
+          },
+          {
+            "tour": 2,
+            "base": "",
+            "effets": [
+              "mesurée",
+              "surface"
+            ],
+            "ecart_vu_mae_log": 0.19471233314173794,
+            "essais": 2
+          }
+        ]
+      }
+    },
+    "ML03": {
+      "total_carrelage_m2": {
+        "base": "surface",
+        "effets": {},
+        "centre": -0.31057589231763316,
+        "documents": 11,
+        "journal": [
+          {
+            "tour": 0,
+            "base": "surface",
+            "effets": [],
+            "ecart_vu_mae_log": 0.43146620775276073,
+            "essais": 5
+          }
+        ]
+      },
+      "total_fer_beton_kg": {
+        "base": "E03-T06",
+        "effets": {
+          "niveaux": -0.9511683443793663,
+          "surface": 0.17657983815917142
+        },
+        "centre": 2.0801914846741867,
+        "documents": 9,
+        "journal": [
+          {
+            "tour": 0,
+            "base": "surface",
+            "effets": [],
+            "ecart_vu_mae_log": 0.4611310663328127,
+            "essais": 14
+          },
+          {
+            "tour": 1,
+            "base": "E03-T06",
+            "effets": [
+              "niveaux"
+            ],
+            "ecart_vu_mae_log": 0.4059260349260326,
+            "essais": 10
+          },
+          {
+            "tour": 2,
+            "base": "E03-T06",
+            "effets": [
+              "niveaux",
+              "surface"
+            ],
+            "ecart_vu_mae_log": 0.3834590429466756,
+            "essais": 6
+          }
+        ]
+      },
+      "total_toiture_m2": {
+        "base": "emprise",
+        "effets": {},
+        "centre": -0.020838984022515827,
+        "documents": 8,
+        "journal": [
+          {
+            "tour": 0,
+            "base": "surface",
+            "effets": [],
+            "ecart_vu_mae_log": 0.4729594020002708,
+            "essais": 5
+          },
+          {
+            "tour": 1,
+            "base": "emprise",
+            "effets": [],
+            "ecart_vu_mae_log": 0.1402260947476153,
+            "essais": 5
+          }
+        ]
+      }
+    },
+    "ML05": {
+      "T01": {
+        "base": "",
+        "effets": {},
+        "centre": 1.1921329895217263,
+        "documents": 5,
+        "journal": [
+          {
+            "tour": 0,
+            "base": "",
+            "effets": [],
+            "ecart_vu_mae_log": 1.2236750684744142,
+            "essais": 1
+          }
+        ]
+      },
+      "T02": {
+        "base": "",
+        "effets": {},
+        "centre": 1.5804415519925088,
+        "documents": 3,
+        "journal": [
+          {
+            "tour": 0,
+            "base": "",
+            "effets": [],
+            "ecart_vu_mae_log": 0.2451348953698511,
+            "essais": 0
+          }
+        ]
+      },
+      "T03": {
+        "base": "",
+        "effets": {},
+        "centre": 2.9618604475107313,
+        "documents": 12,
+        "journal": [
+          {
+            "tour": 0,
+            "base": "",
+            "effets": [],
+            "ecart_vu_mae_log": 0.6867043200683597,
+            "essais": 1
+          }
+        ]
+      },
+      "T04": {
+        "base": "",
+        "effets": {},
+        "centre": 1.270711421779946,
+        "documents": 7,
+        "journal": [
+          {
+            "tour": 0,
+            "base": "",
+            "effets": [],
+            "ecart_vu_mae_log": 0.571862852388914,
+            "essais": 2
+          }
+        ]
+      },
+      "T05": {
+        "base": "",
+        "effets": {},
+        "centre": -0.19845093872383832,
+        "documents": 7,
+        "journal": [
+          {
+            "tour": 0,
+            "base": "",
+            "effets": [],
+            "ecart_vu_mae_log": 0.36541987593186004,
+            "essais": 0
+          }
+        ]
+      },
+      "T06": {
+        "base": "",
+        "effets": {},
+        "centre": 0.9162907318741551,
+        "documents": 7,
+        "journal": [
+          {
+            "tour": 0,
+            "base": "",
+            "effets": [],
+            "ecart_vu_mae_log": 0.32423108877741197,
+            "essais": 0
+          }
+        ]
+      },
+      "T09": {
+        "base": "",
+        "effets": {},
+        "centre": 0.8473488781924619,
+        "documents": 4,
+        "journal": [
+          {
+            "tour": 0,
+            "base": "",
+            "effets": [],
+            "ecart_vu_mae_log": 0.9166016495654694,
+            "essais": 0
+          }
+        ]
+      }
+    },
+    "ML05 + ouvriers qualifiés": {
+      "T01": {
+        "base": "",
+        "effets": {
+          "ouvriers qualifiés": -1.3960187914787356
+        },
+        "centre": 1.6647116619365463,
+        "documents": 5,
+        "journal": [
+          {
+            "tour": 0,
+            "base": "",
+            "effets": [],
+            "ecart_vu_mae_log": 1.2236750684744142,
+            "essais": 2
+          },
+          {
+            "tour": 1,
+            "base": "",
+            "effets": [
+              "ouvriers qualifiés"
+            ],
+            "ecart_vu_mae_log": 0.5807774190258352,
+            "essais": 2
+          }
+        ]
+      },
+      "T02": {
+        "base": "",
+        "effets": {},
+        "centre": 1.5804415519925088,
+        "documents": 3,
+        "journal": [
+          {
+            "tour": 0,
+            "base": "",
+            "effets": [],
+            "ecart_vu_mae_log": 0.2451348953698511,
+            "essais": 0
+          }
+        ]
+      },
+      "T03": {
+        "base": "",
+        "effets": {},
+        "centre": 2.9618604475107313,
+        "documents": 12,
+        "journal": [
+          {
+            "tour": 0,
+            "base": "",
+            "effets": [],
+            "ecart_vu_mae_log": 0.6867043200683597,
+            "essais": 2
+          }
+        ]
+      },
+      "T04": {
+        "base": "",
+        "effets": {},
+        "centre": 1.270711421779946,
+        "documents": 7,
+        "journal": [
+          {
+            "tour": 0,
+            "base": "",
+            "effets": [],
+            "ecart_vu_mae_log": 0.571862852388914,
+            "essais": 3
+          }
+        ]
+      },
+      "T05": {
+        "base": "",
+        "effets": {},
+        "centre": -0.19845093872383832,
+        "documents": 7,
+        "journal": [
+          {
+            "tour": 0,
+            "base": "",
+            "effets": [],
+            "ecart_vu_mae_log": 0.36541987593186004,
+            "essais": 1
+          }
+        ]
+      },
+      "T06": {
+        "base": "",
+        "effets": {},
+        "centre": 0.9162907318741551,
+        "documents": 7,
+        "journal": [
+          {
+            "tour": 0,
+            "base": "",
+            "effets": [],
+            "ecart_vu_mae_log": 0.32423108877741197,
+            "essais": 1
+          }
+        ]
+      },
+      "T09": {
+        "base": "",
+        "effets": {
+          "ouvriers qualifiés": 2.2493794820280626
+        },
+        "centre": -1.1678246152130773,
+        "documents": 4,
+        "journal": [
+          {
+            "tour": 0,
+            "base": "",
+            "effets": [],
+            "ecart_vu_mae_log": 0.9166016495654694,
+            "essais": 1
+          },
+          {
+            "tour": 1,
+            "base": "",
+            "effets": [
+              "ouvriers qualifiés"
+            ],
+            "ecart_vu_mae_log": 0.4045488535593877,
+            "essais": 1
+          }
+        ]
+      }
+    },
+    "ML05 + rendement": {
+      "T01": {
+        "base": "rendement",
+        "effets": {},
+        "centre": 4.025346333577943,
+        "documents": 5,
+        "journal": [
+          {
+            "tour": 0,
+            "base": "",
+            "effets": [],
+            "ecart_vu_mae_log": 1.2236750684744142,
+            "essais": 3
+          },
+          {
+            "tour": 1,
+            "base": "rendement",
+            "effets": [],
+            "ecart_vu_mae_log": 0.4053077171115199,
+            "essais": 3
+          }
+        ]
+      },
+      "T02": {
+        "base": "",
+        "effets": {},
+        "centre": 1.5804415519925088,
+        "documents": 3,
+        "journal": [
+          {
+            "tour": 0,
+            "base": "",
+            "effets": [],
+            "ecart_vu_mae_log": 0.2451348953698511,
+            "essais": 1
+          }
+        ]
+      },
+      "T03": {
+        "base": "rendement",
+        "effets": {
+          "béton de propreté": -0.11349613490518974
+        },
+        "centre": 4.051166927330738,
+        "documents": 12,
+        "journal": [
+          {
+            "tour": 0,
+            "base": "",
+            "effets": [],
+            "ecart_vu_mae_log": 0.6867043200683597,
+            "essais": 3
+          },
+          {
+            "tour": 1,
+            "base": "rendement",
+            "effets": [
+              "béton de propreté"
+            ],
+            "ecart_vu_mae_log": 0.4447701496634974,
+            "essais": 2
+          }
+        ]
+      },
+      "T04": {
+        "base": "rendement",
+        "effets": {},
+        "centre": 4.189654742026425,
+        "documents": 7,
+        "journal": [
+          {
+            "tour": 0,
+            "base": "",
+            "effets": [],
+            "ecart_vu_mae_log": 0.571862852388914,
+            "essais": 5
+          },
+          {
+            "tour": 1,
+            "base": "rendement",
+            "effets": [],
+            "ecart_vu_mae_log": 0.28350019320999514,
+            "essais": 5
+          }
+        ]
+      },
+      "T05": {
+        "base": "rendement",
+        "effets": {},
+        "centre": 3.9703673824023893,
+        "documents": 7,
+        "journal": [
+          {
+            "tour": 0,
+            "base": "",
+            "effets": [],
+            "ecart_vu_mae_log": 0.36541987593186004,
+            "essais": 1
+          },
+          {
+            "tour": 1,
+            "base": "rendement",
+            "effets": [],
+            "ecart_vu_mae_log": 0.2699375620106085,
+            "essais": 1
+          }
+        ]
+      },
+      "T06": {
+        "base": "rendement",
+        "effets": {},
+        "centre": 4.406707052067941,
+        "documents": 7,
+        "journal": [
+          {
+            "tour": 0,
+            "base": "",
+            "effets": [],
+            "ecart_vu_mae_log": 0.32423108877741197,
+            "essais": 1
+          },
+          {
+            "tour": 1,
+            "base": "rendement",
+            "effets": [],
+            "ecart_vu_mae_log": 0.2735755950702158,
+            "essais": 1
+          }
+        ]
+      },
+      "T09": {
+        "base": "rendement",
+        "effets": {},
+        "centre": 3.8430811517464525,
+        "documents": 4,
+        "journal": [
+          {
+            "tour": 0,
+            "base": "",
+            "effets": [],
+            "ecart_vu_mae_log": 0.9166016495654694,
+            "essais": 1
+          },
+          {
+            "tour": 1,
+            "base": "rendement",
+            "effets": [],
+            "ecart_vu_mae_log": 0.8446811314525243,
+            "essais": 1
+          }
+        ]
+      }
+    },
+    "ML05 + rendement + ouvriers qualifiés": {
+      "T01": {
+        "base": "rendement",
+        "effets": {
+          "ouvriers qualifiés": 0.33066990992962203
+        },
+        "centre": 3.6797732412930904,
+        "documents": 5,
+        "journal": [
+          {
+            "tour": 0,
+            "base": "",
+            "effets": [],
+            "ecart_vu_mae_log": 1.2236750684744142,
+            "essais": 5
+          },
+          {
+            "tour": 1,
+            "base": "rendement",
+            "effets": [
+              "ouvriers qualifiés"
+            ],
+            "ecart_vu_mae_log": 0.28637514816524046,
+            "essais": 4
+          }
+        ]
+      },
+      "T02": {
+        "base": "",
+        "effets": {},
+        "centre": 1.5804415519925088,
+        "documents": 3,
+        "journal": [
+          {
+            "tour": 0,
+            "base": "",
+            "effets": [],
+            "ecart_vu_mae_log": 0.2451348953698511,
+            "essais": 1
+          }
+        ]
+      },
+      "T03": {
+        "base": "rendement",
+        "effets": {
+          "ouvriers qualifiés": 0.7985386121557994
+        },
+        "centre": 3.104120885574738,
+        "documents": 12,
+        "journal": [
+          {
+            "tour": 0,
+            "base": "",
+            "effets": [],
+            "ecart_vu_mae_log": 0.6867043200683597,
+            "essais": 5
+          },
+          {
+            "tour": 1,
+            "base": "rendement",
+            "effets": [
+              "ouvriers qualifiés"
+            ],
+            "ecart_vu_mae_log": 0.33589050890764516,
+            "essais": 4
+          }
+        ]
+      },
+      "T04": {
+        "base": "rendement",
+        "effets": {
+          "ouvriers qualifiés": 0.788810052841155
+        },
+        "centre": 3.0293947039673745,
+        "documents": 7,
+        "journal": [
+          {
+            "tour": 0,
+            "base": "",
+            "effets": [],
+            "ecart_vu_mae_log": 0.571862852388914,
+            "essais": 7
+          },
+          {
+            "tour": 1,
+            "base": "rendement",
+            "effets": [
+              "ouvriers qualifiés"
+            ],
+            "ecart_vu_mae_log": 0.10560500614923166,
+            "essais": 6
+          }
+        ]
+      },
+      "T05": {
+        "base": "rendement",
+        "effets": {},
+        "centre": 3.9703673824023893,
+        "documents": 7,
+        "journal": [
+          {
+            "tour": 0,
+            "base": "",
+            "effets": [],
+            "ecart_vu_mae_log": 0.36541987593186004,
+            "essais": 3
+          },
+          {
+            "tour": 1,
+            "base": "rendement",
+            "effets": [],
+            "ecart_vu_mae_log": 0.2699375620106085,
+            "essais": 3
+          }
+        ]
+      },
+      "T06": {
+        "base": "rendement",
+        "effets": {
+          "ouvriers qualifiés": 0.8667460682618118
+        },
+        "centre": 2.8896743104009817,
+        "documents": 7,
+        "journal": [
+          {
+            "tour": 0,
+            "base": "",
+            "effets": [],
+            "ecart_vu_mae_log": 0.32423108877741197,
+            "essais": 3
+          },
+          {
+            "tour": 1,
+            "base": "rendement",
+            "effets": [
+              "ouvriers qualifiés"
+            ],
+            "ecart_vu_mae_log": 0.2545194698592888,
+            "essais": 2
+          }
+        ]
+      },
+      "T09": {
+        "base": "rendement",
+        "effets": {
+          "ouvriers qualifiés": 1.9655749654874803
+        },
+        "centre": 2.030249930643484,
+        "documents": 4,
+        "journal": [
+          {
+            "tour": 0,
+            "base": "",
+            "effets": [],
+            "ecart_vu_mae_log": 0.9166016495654694,
+            "essais": 3
+          },
+          {
+            "tour": 1,
+            "base": "rendement",
+            "effets": [
+              "ouvriers qualifiés"
+            ],
+            "ecart_vu_mae_log": 0.26518441406201315,
+            "essais": 2
+          }
+        ]
+      }
+    },
+    "ML07": {
+      "E02-T01": {
+        "base": "surface",
+        "effets": {},
+        "centre": -2.374629080142528,
+        "documents": 6,
+        "journal": [
+          {
+            "tour": 0,
+            "base": "surface",
+            "effets": [],
+            "ecart_vu_mae_log": 0.38012499646735587,
+            "essais": 11
+          }
+        ]
+      },
+      "E02-T02": {
+        "base": "E02-T03",
+        "effets": {},
+        "centre": 0.6229429218866969,
+        "documents": 13,
+        "journal": [
+          {
+            "tour": 0,
+            "base": "surface",
+            "effets": [],
+            "ecart_vu_mae_log": 0.5368449580515728,
+            "essais": 8
+          },
+          {
+            "tour": 1,
+            "base": "E02-T03",
+            "effets": [],
+            "ecart_vu_mae_log": 0.36321424680270414,
+            "essais": 8
+          }
+        ]
+      },
+      "E02-T03": {
+        "base": "E02-T02",
+        "effets": {},
+        "centre": -0.6229429218866969,
+        "documents": 13,
+        "journal": [
+          {
+            "tour": 0,
+            "base": "surface",
+            "effets": [],
+            "ecart_vu_mae_log": 0.5080867679674594,
+            "essais": 8
+          },
+          {
+            "tour": 1,
+            "base": "E02-T02",
+            "effets": [],
+            "ecart_vu_mae_log": 0.36588136850008635,
+            "essais": 8
+          }
+        ]
+      },
+      "E02-T05": {
+        "base": "E02-T03",
+        "effets": {},
+        "centre": 3.735102595800112,
+        "documents": 12,
+        "journal": [
+          {
+            "tour": 0,
+            "base": "surface",
+            "effets": [],
+            "ecart_vu_mae_log": 0.49769006478877315,
+            "essais": 8
+          },
+          {
+            "tour": 1,
+            "base": "E02-T03",
+            "effets": [],
+            "ecart_vu_mae_log": 0.2826455480113627,
+            "essais": 8
+          }
+        ]
+      },
+      "E03-T03": {
+        "base": "emprise",
+        "effets": {
+          "niveaux": 1.4687125051289074
+        },
+        "centre": -2.1693107116249566,
+        "documents": 10,
+        "journal": [
+          {
+            "tour": 0,
+            "base": "surface",
+            "effets": [],
+            "ecart_vu_mae_log": 0.5279974758327236,
+            "essais": 8
+          },
+          {
+            "tour": 1,
+            "base": "emprise",
+            "effets": [
+              "niveaux"
+            ],
+            "ecart_vu_mae_log": 0.3521395548126453,
+            "essais": 6
+          }
+        ]
+      },
+      "E03-T04": {
+        "base": "surface",
+        "effets": {
+          "surface": -0.16646909135942767
+        },
+        "centre": 1.2850540831758555,
+        "documents": 11,
+        "journal": [
+          {
+            "tour": 0,
+            "base": "surface",
+            "effets": [],
+            "ecart_vu_mae_log": 0.32576666146050925,
+            "essais": 5
+          },
+          {
+            "tour": 1,
+            "base": "surface",
+            "effets": [
+              "surface"
+            ],
+            "ecart_vu_mae_log": 0.19033764279149304,
+            "essais": 4
+          }
+        ]
+      },
+      "E03-T05": {
+        "base": "béton total",
+        "effets": {
+          "niveaux": -0.212671085303942
+        },
+        "centre": 4.284878335686383,
+        "documents": 9,
+        "journal": [
+          {
+            "tour": 0,
+            "base": "surface",
+            "effets": [],
+            "ecart_vu_mae_log": 0.5246984037826654,
+            "essais": 14
+          },
+          {
+            "tour": 1,
+            "base": "béton total",
+            "effets": [
+              "niveaux"
+            ],
+            "ecart_vu_mae_log": 0.4154200902309768,
+            "essais": 10
+          }
+        ]
+      },
+      "E03-T06": {
+        "base": "béton total",
+        "effets": {
+          "niveaux": 0.619262958998731,
+          "surface": -0.14091964462706932
+        },
+        "centre": 2.050792647726368,
+        "documents": 9,
+        "journal": [
+          {
+            "tour": 0,
+            "base": "surface",
+            "effets": [],
+            "ecart_vu_mae_log": 0.46543673866170754,
+            "essais": 11
+          },
+          {
+            "tour": 1,
+            "base": "béton total",
+            "effets": [
+              "niveaux"
+            ],
+            "ecart_vu_mae_log": 0.26522856965541447,
+            "essais": 8
+          },
+          {
+            "tour": 2,
+            "base": "béton total",
+            "effets": [
+              "niveaux",
+              "surface"
+            ],
+            "ecart_vu_mae_log": 0.23081162835638303,
+            "essais": 5
+          }
+        ]
+      },
+      "E03-T12": {
+        "base": "emprise",
+        "effets": {},
+        "centre": -0.028605886477678588,
+        "documents": 9,
+        "journal": [
+          {
+            "tour": 0,
+            "base": "surface",
+            "effets": [],
+            "ecart_vu_mae_log": 0.4729594020002708,
+            "essais": 5
+          },
+          {
+            "tour": 1,
+            "base": "emprise",
+            "effets": [],
+            "ecart_vu_mae_log": 0.13791175509723175,
+            "essais": 5
+          }
+        ]
+      },
+      "E04-T09": {
+        "base": "surface",
+        "effets": {},
+        "centre": 1.2946365556548796,
+        "documents": 12,
+        "journal": [
+          {
+            "tour": 0,
+            "base": "surface",
+            "effets": [],
+            "ecart_vu_mae_log": 0.39821165771377154,
+            "essais": 8
+          }
+        ]
+      },
+      "E04-T10": {
+        "base": "emprise",
+        "effets": {},
+        "centre": -0.625846287832089,
+        "documents": 9,
+        "journal": [
+          {
+            "tour": 0,
+            "base": "surface",
+            "effets": [],
+            "ecart_vu_mae_log": 0.3681519052439463,
+            "essais": 5
+          },
+          {
+            "tour": 1,
+            "base": "emprise",
+            "effets": [],
+            "ecart_vu_mae_log": 0.2579616498666125,
+            "essais": 5
+          }
+        ]
+      },
+      "E05-T07": {
+        "base": "surface",
+        "effets": {},
+        "centre": -0.3174545750638931,
+        "documents": 10,
+        "journal": [
+          {
+            "tour": 0,
+            "base": "surface",
+            "effets": [],
+            "ecart_vu_mae_log": 0.4717851103281583,
+            "essais": 5
+          }
+        ]
+      },
+      "E05-T08": {
+        "base": "E04-T09",
+        "effets": {},
+        "centre": 0.0,
+        "documents": 15,
+        "journal": [
+          {
+            "tour": 0,
+            "base": "surface",
+            "effets": [],
+            "ecart_vu_mae_log": 0.5012094579932321,
+            "essais": 11
+          },
+          {
+            "tour": 1,
+            "base": "E04-T09",
+            "effets": [],
+            "ecart_vu_mae_log": 0.29071763218984037,
+            "essais": 11
+          }
+        ]
+      },
+      "E05-T16": {
+        "base": "surface",
+        "effets": {},
+        "centre": -3.5710964184575524,
+        "documents": 9,
+        "journal": [
+          {
+            "tour": 0,
+            "base": "surface",
+            "effets": [],
+            "ecart_vu_mae_log": 0.39726185026692207,
+            "essais": 8
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,79 @@
+{
+  "modele_retenu": "départ (inchangé)",
+  "projets_reels": 4,
+  "avant": {
+    "mae_log": 0.353719867076484,
+    "ecart_median_pct": 24.127275636509648,
+    "n": 4
+  },
+  "apres": {
+    "mae_log": 0.3884007696490339,
+    "ecart_median_pct": 41.818583740958104,
+    "n": 4
+  },
+  "controle_et_test_synthetique": {
+    "avant": {
+      "ml04": {
+        "mae_jours_par_etape": 1.0228371736167667,
+        "ecart_calendaire_pct": 2.8684970041099103
+      },
+      "ml06": {
+        "mape_quantite_par_ligne_pct": 4.703842860440242,
+        "mape_cout_materiaux_par_projet_pct": 1.4371218027962354
+      },
+      "cout": {
+        "mape_cout_m2_pct": 4.3138503822515935,
+        "mae_cout_m2_ar": 87669.4344781148
+      },
+      "projets_declares": {
+        "mape_cout_m2_pct": 11.299999999999999,
+        "biais_cout_pct": -7.5200000000000005,
+        "mape_duree_pct": 11.180000000000001,
+        "biais_duree_pct": -10.98,
+        "mae_duree_mois": 0.9000000000000004
+      }
+    },
+    "avant_reproduit": {
+      "ml04": {
+        "mae_jours_par_etape": 1.0228371736167667,
+        "ecart_calendaire_pct": 2.8684970041099103
+      },
+      "ml06": {
+        "mape_quantite_par_ligne_pct": 4.703842860440242,
+        "mape_cout_materiaux_par_projet_pct": 1.4371218027962354
+      },
+      "cout": {
+        "mape_cout_m2_pct": 4.3138503822515935,
+        "mae_cout_m2_ar": 87669.4344781148
+      },
+      "projets_declares": {
+        "mape_cout_m2_pct": 11.299999999999999,
+        "biais_cout_pct": -7.5200000000000005,
+        "mape_duree_pct": 11.180000000000001,
+        "biais_duree_pct": -10.98,
+        "mae_duree_mois": 0.9000000000000004
+      }
+    },
+    "apres": {
+      "ml04": {
+        "mae_jours_par_etape": 1.0228371736167667,
+        "ecart_calendaire_pct": 2.8684970041099103
+      },
+      "ml06": {
+        "mape_quantite_par_ligne_pct": 4.703842860440242,
+        "mape_cout_materiaux_par_projet_pct": 1.4407799047501384
+      },
+      "cout": {
+        "mape_cout_m2_pct": 4.384508255456564,
+        "mae_cout_m2_ar": 104713.14377157607
+      },
+      "projets_declares": {
+        "mape_cout_m2_pct": 12.39,
+        "biais_cout_pct": 6.5699999999999985,
+        "mape_duree_pct": 11.180000000000001,
+        "biais_duree_pct": -10.98,
+        "mae_duree_mois": 0.9000000000000004
+      }
+    }
+  }
+}

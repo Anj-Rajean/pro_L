@@ -63,8 +63,8 @@ def test_projet_visiteur_prix_durees_quantites_ouvriers(client: TestClient) -> N
     assert (body["cost_m2_mga"], body["cost_mga"]) == (1_638_000, 245_700_000)
     assert (body["duration_total_days"], body["duration_months"]) == (212, 7.1)
     ciment = next(q for q in body["quantities"] if q["code"] == "total_ciment_sacs_50kg")
-    assert (ciment["label"], ciment["quantity"]) == ("Ciment", 671)
-    assert body["purchase_order"]["total_bars"] == 935
+    assert (ciment["label"], ciment["quantity"]) == ("Ciment", 668)
+    assert body["purchase_order"]["total_bars"] == 471
     assert body["labour"]["workers"] >= 2  # selon le référentiel de la base de test
     assert "0000" not in body["labour"]["basis"]
     assert body["material_costs"]["total_mga"] > 0
@@ -72,7 +72,7 @@ def test_projet_visiteur_prix_durees_quantites_ouvriers(client: TestClient) -> N
     assert body["relational"]["total_mga"] == 258_584_000
     assert body["relational"]["calendar_days"] == 190
     assert len(body["relational"]["stages"]) == 14
-    assert body["model_version"] == "ml_complet_v1"
+    assert body["model_version"] == "ml_complet_v2_mada"
     assert "defaults_used" not in body
     assert "synthétiques" in body["notice"]
 
@@ -244,7 +244,7 @@ def test_toutes_les_combinaisons_classiques(construction: str, roof: str) -> Non
 def test_v03_comparison(client: TestClient) -> None:
     for route, payload in [("project", PROJECT), ("simulation", {**CLASSIC, "surface": 150})]:
         result = client.post(f"{API}/ai/{route}?compare_v03=true", json=payload).json()
-        assert result["model_version"] == "ml_complet_v1"
+        assert result["model_version"] == "ml_complet_v2_mada"
         alt = result["v03"]
         assert alt["cost_mga"] > 0 and alt["duration_months"] > 0
         assert len(alt["quantities"]) == 10 and "purchase_order" not in alt

@@ -24,8 +24,9 @@ Entraînés le 10/12/2026 avec scikit-learn 1.10.0 (les charger avec la même ve
 | ML02 | `ml02_project_duration/ml02_project_duration.joblib` | G. C + perte absolue | 27.1 % (19 lignes réelles) | 19.7 % |
 | ML03 | `ml03_project_materials/ml03_project_materials.joblib` | 1 modèle par matériau (boosting) | 25.1 % (médiane des 10 matériaux) | — |
 | ML04 | `ml04_stage_duration/ml04_stage_duration.joblib` | boosting | 11.2 % (48 lignes réelles) | 10.4 % |
-| ML05 | `ml05_task_duration/ml05_task_duration.joblib` | foret | 0.0 % (138 lignes réelles) | 0.1 % |
-| ML06 | `ml06_task_materials/ml06_task_materials.joblib` | 1 modèle par matériau (foret, ridge) | 0.0 % (médiane des 10 matériaux) | — |
+| ML05 (T01–T19) | `ml05_task_duration/ml05_task_duration.joblib` | foret | sans objet (barème) | ≤ 0,4 % par tâche |
+| ML06 (17 matériaux) | `ml06_task_materials/ml06_task_materials.joblib` | 1 forêt par matériau | sans objet (barème) | 0 à 5,1 % par matériau |
+| ML07 | `ml07_task_quantity/ml07_task_quantity.joblib` | formules de métier | écart médian 23,5 % (chaque devis prédit sans lui) | — |
 
 Chaque dossier contient le modèle (`.joblib`), ses métriques (`metriques.json`) et ses graphiques (`figures/`).
 
@@ -40,6 +41,7 @@ cols = a["entrees_numeriques"] + a["entrees_categorielles"]
 # ML03 : a["modeles"][materiau] prédit la quantité AU M² ; multiplier par la surface.
 # ML04 : durée d'étape en jours.
 # ML05 : heures de main-d'œuvre PAR UNITÉ de travaux ; multiplier par work_quantity.
+# ML07 : a["activites"]["E03-T03"]["termes"] : somme de coefficient × produit des grandeurs du bâtiment (voir backend/app/ai/quantities.py).
 # ML06 : a["modeles"][materiau] prédit la consommation PAR UNITÉ de travaux ; multiplier par work_quantity.
 ```
 Les entrées doivent être préparées comme dans les scripts (complétion des valeurs manquantes avec
@@ -47,7 +49,13 @@ Les entrées doivent être préparées comme dans les scripts (complétion des v
 « Exemple d'utilisation » de chaque script.
 
 ML05 et ML06 réapprennent le barème APSR : leurs erreurs quasi nulles ne mesurent rien de réel.
-ML05 (≈ 65 Mo) et ML06 (≈ 84 Mo) sont lourds (forêts aléatoires).
+Exception : ML05 est recalé sur des études de prix malgaches pour le ferraillage (T05) et le coffrage (T06) ; écart médian
+134,8 % à 55,7 % sur 48 valeurs. Dans `complet/`, l'acier (× 0,50), le carrelage (× 0,56) et la toiture (× 0,77) sont recalés
+sur des devis malgaches : 81,5 % à 30,3 %. Le modèle `relationnel/` reçoit les mêmes facteurs : 65 % à 33 %.
+Ces fichiers sont écrits par `ml_amelioration/entrainement/installer.py`.
+
+ML05, ML06 (7,6 Mo) et ML07 datent du 28/12/2026 (`make ml-train`) ; les graphiques
+(`figures/`) de ML05 et ML06 datent encore du 10/12/2026.
 
 ⚠️ Données majoritairement synthétiques : ne pas déployer comme opérationnel (cahier des charges, §35).
 

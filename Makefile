@@ -103,6 +103,10 @@ ml-data: ## Générer le classeur, les CSV et un dossier par modèle (lit MLdata
 	cd ml && .venv/bin/python src/build_datasets.py --mldata ../MLdata --out data/processed \
 		--inr-mga $(INR_MGA) --rate-source "$(RATE_SOURCE)" --rate-date $(RATE_DATE) --rows $(ROWS)
 
+ml-train: ## Réentraîner ML05 à ML07, puis réinstaller les modèles recalés (après ml-data)
+	cd ml && ../backend/.venv/bin/python src/train_task_models.py --out ../models/ml_complet
+	cd ml_amelioration/entrainement && ../../backend/.venv/bin/python installer.py
+
 audit: ## Vulnérabilités connues des dépendances
 	cd backend && .venv/bin/pip-audit -r requirements.prod.lock
 	$(NPM) audit --audit-level=moderate

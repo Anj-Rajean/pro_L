@@ -1,87 +1,149 @@
 {
-  "prix_m2_ar": {
-    "mae": 60769.584609375,
-    "mape_pct": 3.1193168114983703,
-    "r2": 0.9868461759261914
+  "modele_retenu": "réentraîné",
+  "lignes_entrainement": 40000,
+  "reglage": {
+    "max_depth": 3,
+    "learning_rate": 0.1,
+    "n_estimators": 1600
   },
-  "prix_total_ar": {
-    "mae": 8947541.465625,
-    "mape_pct": 3.1193168114983703,
-    "r2": 0.9962989157923148
+  "ML01": {
+    "retenu": "départ (inchangé)",
+    "documents": 13,
+    "valeurs": 13,
+    "avant": {
+      "mae_log": 0.3194244823021922,
+      "ecart_median_pct": 31.53021272324481,
+      "n": 13,
+      "maisons": {
+        "n": 13,
+        "ecart_median_pct": 31.53021272324481,
+        "mae_log": 0.3194244823021922
+      }
+    },
+    "genere_seul": {
+      "mae_log": 0.3272602331317684,
+      "ecart_median_pct": 26.648529258812026,
+      "n": 13,
+      "maisons": {
+        "n": 13,
+        "ecart_median_pct": 26.648529258812026,
+        "mae_log": 0.3272602331317684
+      }
+    },
+    "apres": {
+      "mae_log": 0.3426178969808182,
+      "ecart_median_pct": 30.93364944148449,
+      "n": 13,
+      "maisons": {
+        "n": 13,
+        "ecart_median_pct": 30.93364944148449,
+        "mae_log": 0.3426178969808182
+      }
+    },
+    "estimateur": [
+      "moyenne",
+      8
+    ],
+    "grandeurs_calees": [
+      "prix_m2_ar"
+    ],
+    "facteurs": {
+      "prix_m2_ar": 1.068625862737683
+    }
   },
-  "duree_gros_oeuvre_jours": {
-    "mae": 3.397739224433899,
-    "mape_pct": 2.8030050947354033,
-    "r2": 0.9917130445052612
+  "ML02": {
+    "retenu": "départ (inchangé)",
+    "documents": 7,
+    "valeurs": 7,
+    "avant": {
+      "mae_log": 0.6260869861583448,
+      "ecart_median_pct": 61.56430741030714,
+      "n": 7,
+      "maisons": {
+        "n": 3,
+        "ecart_median_pct": 11.976022955997866,
+        "mae_log": 0.42426352245133564
+      }
+    },
+    "genere_seul": {
+      "mae_log": 0.5980082938583656,
+      "ecart_median_pct": 49.20540271989295,
+      "n": 7,
+      "maisons": {
+        "n": 3,
+        "ecart_median_pct": 14.676288221807777,
+        "mae_log": 0.4446731064967458
+      }
+    },
+    "apres": {
+      "mae_log": 0.4996742373748278,
+      "ecart_median_pct": 34.45155875029433,
+      "n": 7,
+      "maisons": {
+        "n": 3,
+        "ecart_median_pct": 34.45155875029433,
+        "mae_log": 0.47606380057637
+      }
+    },
+    "estimateur": [
+      "moyenne",
+      4
+    ],
+    "grandeurs_calees": [
+      "duree"
+    ],
+    "facteurs": {
+      "duree": 0.6834848882300386
+    }
   },
-  "duree_second_oeuvre_jours": {
-    "mae": 2.440949306488037,
-    "mape_pct": 2.3784377527462963,
-    "r2": 0.996461743134169
-  },
-  "duree_totale_jours": {
-    "mae": 4.5399596214294435,
-    "mape_pct": 2.0087900243339494,
-    "r2": 0.9962796577330291
-  },
-  "total_ciment_sacs_50kg": {
-    "mae": 14.304075194001198,
-    "mape_pct": 2.2216321874918132,
-    "r2": 0.9969414699934188
-  },
-  "total_fer_beton_kg": {
-    "mae": 112.83558437156677,
-    "mape_pct": 2.22691205611714,
-    "r2": 0.9976352667641472
-  },
-  "total_briques_cuites_pcs": {
-    "mae": 163.47781282424927,
-    "mape_pct": 2.2029446723849477,
-    "r2": 0.9988196498192131
-  },
-  "total_parpaings_pcs": {
-    "mae": 58.17367568731308,
-    "mape_pct": 2.1236631849860377,
-    "r2": 0.9986454078563456
-  },
-  "total_sable_m3": {
-    "mae": 1.2860914603829383,
-    "mape_pct": 2.16526257833271,
-    "r2": 0.9977425125855708
-  },
-  "total_gravier_m3": {
-    "mae": 1.1011492042049764,
-    "mape_pct": 2.224382242010271,
-    "r2": 0.9977443835865926
-  },
-  "total_moellons_m3": {
-    "mae": 0.6693311946183443,
-    "mape_pct": 2.6138950754775054,
-    "r2": 0.9931508152725235
-  },
-  "total_bois_charpente_m3": {
-    "mae": 0.20965195265449585,
-    "mape_pct": 2.086594407144367,
-    "r2": 0.9969683794906545
-  },
-  "total_toiture_m2": {
-    "mae": 2.2411669113576416,
-    "mape_pct": 2.141252259292852,
-    "r2": 0.9974318498730047
-  },
-  "total_carrelage_m2": {
-    "mae": 3.7481416170731183,
-    "mape_pct": 2.2341305848918793,
-    "r2": 0.9980380125479189
-  },
-  "total_peinture_litres": {
-    "mae": 2.8769299986779684,
-    "mape_pct": 2.0851666312693067,
-    "r2": 0.9976077734182686
-  },
-  "total_faux_plafond_m2": {
-    "mae": 1.7033110261797904,
-    "mape_pct": 2.08529782596083,
-    "r2": 0.9988248056832796
+  "ML03": {
+    "retenu": "calé sur le réel",
+    "documents": 13,
+    "valeurs": 30,
+    "avant": {
+      "mae_log": 0.7599095203805508,
+      "ecart_median_pct": 81.45161826576386,
+      "n": 30,
+      "maisons": {
+        "n": 13,
+        "ecart_median_pct": 65.83621555128869,
+        "mae_log": 0.6178356194926361
+      }
+    },
+    "genere_seul": {
+      "mae_log": 0.7497596855300085,
+      "ecart_median_pct": 77.90561031717405,
+      "n": 30,
+      "maisons": {
+        "n": 13,
+        "ecart_median_pct": 62.60665360113873,
+        "mae_log": 0.607211267397159
+      }
+    },
+    "apres": {
+      "mae_log": 0.4605742994838709,
+      "ecart_median_pct": 30.31078106968006,
+      "n": 30,
+      "maisons": {
+        "n": 13,
+        "ecart_median_pct": 23.475060750035826,
+        "mae_log": 0.3521481252721076
+      }
+    },
+    "estimateur": [
+      "médiane",
+      1
+    ],
+    "grandeurs_calees": [
+      "total_carrelage_m2",
+      "total_fer_beton_kg",
+      "total_toiture_m2"
+    ],
+    "facteurs": {
+      "total_carrelage_m2": 0.5608166879704832,
+      "total_fer_beton_kg": 0.49566139221081046,
+      "total_toiture_m2": 0.7687904000031089
+    },
+    "modele_final_ecart_median_sur_ses_donnees_pct": 23.87313025575215
   }
 }

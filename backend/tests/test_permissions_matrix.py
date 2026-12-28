@@ -57,6 +57,7 @@ RESOURCES: dict[str, tuple[str, Any]] = {
     "DELETE /quotes/{quote_id}": ("I", None),
     "GET /projects/{project_id}": (READ, None),
     "GET /projects/{project_id}/estimates": ("IA", None),
+    "GET /projects/{project_id}/stage-forecast": ("IA", None),
     "POST /projects/{project_id}/estimates": (
         "I",
         {

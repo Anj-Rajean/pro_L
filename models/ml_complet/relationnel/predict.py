@@ -44,6 +44,7 @@ def predire_projet(projet: dict) -> dict:
     d[(t04.stage_code == "E11").to_numpy() & (p["standing"] == "economique")] = 0
     t04["duree_jours"] = np.round(d).astype(int)
     q = np.expm1(a["model_ml06"].predict(T.x06(t06, mp, a["categories"]))) * p["surface_m2"]
+    q = q * t06.material_code.map(a.get("facteurs_materiaux", {})).fillna(1.0).to_numpy()  # recalage sur des devis malgaches
     t06["quantite"], t06["cout"] = q.round(2), (q * t06.unit_price_mga).round(-2)
     couts = {k: float(np.exp(a["models_cout"][k].predict(T.xcout(mp, a["categories"]))[0]) * p["surface_m2"]) for k in a["COUTS"]}
     total = sum(couts.values())

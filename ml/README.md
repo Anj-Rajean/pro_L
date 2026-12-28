@@ -1,6 +1,6 @@
 # IOLTY — données d'entraînement ML01–ML06
 
-Ce dossier prépare les données d'entraînement des six modèles du cahier des charges (Partie II, §18–§27). Il couvre les phases IA01 à IA05 : recherche, compatibilité, constitution, analyse et prétraitement. `src/evaluate_models.py` compare aussi les algorithmes candidats sur les jeux de test ML01 et ML02. **Aucun modèle n'est enregistré ni chargé dans l'application.**
+Ce dossier prépare les données d'entraînement des six modèles du cahier des charges (Partie II, §18–§27). Il couvre les phases IA01 à IA05 : recherche, compatibilité, constitution, analyse et prétraitement. `src/evaluate_models.py` compare aussi les algorithmes candidats sur les jeux de test ML01 et ML02. **Seuls ML05 à ML07 sont enregistrés ici, par `make ml-train`.**
 
 > Chaque modèle a **5 000 lignes**. Toutes les lignes réelles sont gardées : métrés indiens corrigés (vraisemblablement synthétiques à la source) et 11 projets lus dans 10 mémoires malgaches. Le reste est **synthétique**, marqué `donnee_synthetique = vrai` et `provenance = synthetique`. ML01 reçoit en plus les lignes synthétiques externes de `MLdata/dataset_complet.csv` (`provenance = synthetique_externe:…`). Un modèle entraîné sur ces données ne doit pas être déployé comme opérationnel (§35), et il doit être évalué sur les lignes réelles.
 
@@ -12,6 +12,14 @@ make ml-test      # tests
 make ml-data      # lit ../MLdata/ (non versionné) et écrit data/processed/
 cd ml && .venv/bin/python src/evaluate_models.py   # erreurs sur les lignes réelles et synthétiques
 ```
+
+### Modèles de tâche (ML05 à ML07)
+
+`make ml-train` réentraîne ML05, ML06 et ML07 dans `models/ml_complet/`, à partir de `data/processed/` et de `src/features/task_extension.py`. Ce sont les seuls modèles que ce dossier enregistre.
+
+- **T13 à T19** (charpente, menuiserie, faux plafond, équipements sanitaires, caniveaux, clôture, moellons) : heures et matériaux de l'analyse de prix [APSR Building 2021](https://arunachalpwd.org/pdf/23022022/apsr_building-2021_analytical_rate.pdf). Chaque tarif porte sa référence et sa provenance. Les lignes d'entraînement sont tirées de ce barème : elles sont synthétiques.
+- **ML07** : quantité d'une tâche par m² bâti, moyenne logarithmique des devis malgaches ramenée vers les projets générés. Sur 7 projets réels, écartés un par un, l'écart médian est de 55 %. Le métré réel tombe dans la fourchette affichée dans 74 % des cas. Une forêt aléatoire faisait moins bien.
+- **Non couverts, faute de source fiable** : câbles et gaines par point électrique, raccords, fosse septique, implantation, risque de retard et durée restante.
 
 Le taux INR→MGA est un paramètre de `make ml-data`. Valeurs par défaut :
 - 49,5153 Ar par roupie, soit 4 607,06 Ar/USD (BFM, 02/12/2026) divisé par 93,0431 INR/USD (RBI/FBIL, 04/12/2026) ;

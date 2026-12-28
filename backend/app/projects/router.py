@@ -13,7 +13,15 @@ from app.auth import rate_limit
 from app.auth.deps import Auth, AuthContext, Client, DbSession, NotifierDep, require_permission
 from app.core.validation import clean_text
 from app.optimization import scheduling as rcpsp
-from app.projects import estimates, handover, report, scenarios, service, timeline
+from app.projects import (
+    estimates,
+    handover,
+    report,
+    scenarios,
+    service,
+    stage_forecast,
+    timeline,
+)
 from app.projects.schemas import (
     BlockIn,
     CriticalPathOut,
@@ -465,6 +473,17 @@ def cancel_project(
 @router.get("/projects/{project_id}/estimates", response_model=list[estimates.EstimateOut])
 def list_estimates(project_id: uuid.UUID, auth: Auth, db: DbSession) -> list[estimates.EstimateOut]:
     return estimates.list_estimates(db, auth, project_id)
+
+
+@router.get(
+    "/projects/{project_id}/stage-forecast",
+    response_model=stage_forecast.ProjectForecastOut,
+    summary="Durée et matériaux prévus par étape (modèle relationnel, lecture seule)",
+)
+def project_stage_forecast(
+    project_id: uuid.UUID, auth: Auth, db: DbSession
+) -> stage_forecast.ProjectForecastOut:
+    return stage_forecast.project_forecast(db, auth, project_id)
 
 
 @router.post(

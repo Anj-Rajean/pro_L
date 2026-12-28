@@ -29,7 +29,7 @@ def predict(code: str, row: dict[str, Any], warnings: list[str] | None = None) -
             "ML02": ["duration_months"],
             "ML04": ["duration_days"],
             "ML05": ["labour_hours"],
-        }.get(code, list(catalog.MATERIALS))
+        }.get(code, list(catalog.V03_MATERIALS))
         if list(result) != expected:
             raise ValueError(code)
         if warnings is not None:

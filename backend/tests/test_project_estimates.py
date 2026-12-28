@@ -90,7 +90,9 @@ def test_apply_preserves_actuals_prices_and_deduplicates(
     actors.db.add(material)
     actors.db.commit()
     e = estimate(client, actors, path, tid)
+    cost = e["result"].pop("cost")
     assert e["result"] == RESULT and "ML05" in e["model_version"]
+    assert cost["total_mga"] == cost["labour_mga"] + cost["materials_mga"] > 0
     assert ok(client.get(path, headers=actors.engineer))["tasks"][0]["duration_days"] == 3
     body = {
         "duration_days": 2.5,
@@ -275,3 +277,24 @@ def test_v03_history(client: TestClient, actors: Actors, dossier: tuple[str, str
         f"{code}:{hashlib.sha256(v03.path(code).read_bytes()).hexdigest()[:16]}"
         for code in ("ML05", "ML06")
     )
+
+
+def test_daily_output_and_plan_measurements(
+    client: TestClient, actors: Actors, dossier: tuple[str, str, str]
+) -> None:
+    """Rendement et métré sont des calculs : l'historique garde la saisie sans citer ML05."""
+    path, task, _ = dossier
+    body = {"kind": "task", "target_id": task, "parameters": {**TASK_INPUT, "daily_output": 5}}
+    saved = ok(client.post(path + "/estimates", json=body, headers=actors.engineer), 201)
+    assert saved["parameters"]["daily_output"] == 5
+    assert "ML05" not in saved["model_version"]
+
+    measured = {"task_type": "T04", "measurements": {"wall_length": 20, "wall_height": 3}}
+    out = ok(client.post("/api/v1/ai/quantity", json=measured, headers=actors.engineer))
+    assert (out["quantity"], out["method"], out["formula"]) == (60, "metre", "20 m × 3 m")
+    del measured["measurements"]["wall_height"]  # type: ignore[attr-defined]
+    refused = client.post("/api/v1/ai/quantity", json=measured, headers=actors.engineer)
+    assert refused.status_code == 400
+    assert refused.json()["error"]["code"] == "incomplete_measurements"
+    fields = ok(client.get("/api/v1/ai/catalog"))["task_measurements"]
+    assert [f["name"] for f in fields["T04"]] == ["wall_length", "wall_height", "openings"]

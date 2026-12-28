@@ -264,9 +264,12 @@ def predict(row: dict[str, Any]) -> dict[str, Any]:
     mat_cats: list[str] = a["F06_CAT"]
     mat_nums: list[str] = [*a["PROJET_NUM"], "saison_pluies"]
     per_m2 = np.expm1(a["model_ml06"].predict(_frame(mat_rows, mat_nums, mat_cats, a))) * s
+    # Recalage de l'acier, du carrelage et de la toiture sur des devis malgaches (installer.py).
+    factors: dict[str, float] = a.get("facteurs_materiaux", {})
     materials = []
-    for r, qty in zip(mat_rows, per_m2, strict=True):
+    for r, raw_qty in zip(mat_rows, per_m2, strict=True):
         code = r["material_code"]
+        qty = float(raw_qty) * factors.get(code, 1.0)
         price = round(unit_price(code, p))
         materials.append(
             {

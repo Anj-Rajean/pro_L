@@ -1,0 +1,321 @@
+{
+  "evaluation": {
+    "champs": "une formule de métier par tâche",
+    "documents": 12,
+    "mae_log": 0.33019121419657516,
+    "ecart_median_pct": 23.500554710634212,
+    "n": 171,
+    "part_sous_20_pct": 47.953216374269005,
+    "but_atteint": false,
+    "par_cle": {
+      "E02-T01": {
+        "n": 9,
+        "documents": 5,
+        "ecart_median_pct": 43.3
+      },
+      "E02-T02": {
+        "n": 13,
+        "documents": 9,
+        "ecart_median_pct": 22.2
+      },
+      "E02-T03": {
+        "n": 14,
+        "documents": 10,
+        "ecart_median_pct": 31.2
+      },
+      "E02-T05": {
+        "n": 12,
+        "documents": 8,
+        "ecart_median_pct": 24.8
+      },
+      "E03-T03": {
+        "n": 13,
+        "documents": 9,
+        "ecart_median_pct": 30.4
+      },
+      "E03-T04": {
+        "n": 14,
+        "documents": 10,
+        "ecart_median_pct": 15.3
+      },
+      "E03-T05": {
+        "n": 10,
+        "documents": 8,
+        "ecart_median_pct": 35.7
+      },
+      "E03-T06": {
+        "n": 9,
+        "documents": 8,
+        "ecart_median_pct": 21.8
+      },
+      "E03-T12": {
+        "n": 12,
+        "documents": 8,
+        "ecart_median_pct": 9.2
+      },
+      "E04-T09": {
+        "n": 14,
+        "documents": 10,
+        "ecart_median_pct": 19.9
+      },
+      "E04-T10": {
+        "n": 13,
+        "documents": 9,
+        "ecart_median_pct": 23.5
+      },
+      "E05-T07": {
+        "n": 12,
+        "documents": 9,
+        "ecart_median_pct": 22.8
+      },
+      "E05-T08": {
+        "n": 14,
+        "documents": 10,
+        "ecart_median_pct": 32.6
+      },
+      "E05-T16": {
+        "n": 12,
+        "documents": 9,
+        "ecart_median_pct": 19.2
+      }
+    }
+  },
+  "activites": {
+    "E02-T01": {
+      "termes": [
+        {
+          "coefficient": 0.5389124431865127,
+          "puissances": {
+            "excavation": 1
+          },
+          "niveaux_min": 1
+        }
+      ],
+      "ecart_pct": 43.30894599422839,
+      "ecart_log": 0.8546328040483983,
+      "projets_reels": 8
+    },
+    "E02-T02": {
+      "termes": [
+        {
+          "coefficient": 1.8644067796610169,
+          "puissances": {
+            "foundation_concrete": 1
+          },
+          "niveaux_min": 1
+        }
+      ],
+      "ecart_pct": 22.212648784347056,
+      "ecart_log": 0.6466986693359051,
+      "projets_reels": 13
+    },
+    "E02-T03": {
+      "termes": [
+        {
+          "coefficient": 0.1207341135724603,
+          "puissances": {
+            "footprint": 0.5,
+            "surface": 0.5
+          },
+          "niveaux_min": 1
+        }
+      ],
+      "ecart_pct": 31.17361828101959,
+      "ecart_log": 0.7028367399120302,
+      "projets_reels": 11
+    },
+    "E02-T05": {
+      "termes": [
+        {
+          "coefficient": 41.89232331906256,
+          "puissances": {
+            "foundation_concrete": 1
+          },
+          "niveaux_min": 1
+        }
+      ],
+      "ecart_pct": 24.76532974967234,
+      "ecart_log": 0.4089209461981116,
+      "projets_reels": 12
+    },
+    "E03-T03": {
+      "termes": [
+        {
+          "coefficient": 0.10825221089074888,
+          "puissances": {
+            "surface": 1,
+            "levels": 0.5
+          },
+          "niveaux_min": 1
+        }
+      ],
+      "ecart_pct": 30.447446527533973,
+      "ecart_log": 0.4609376159208112,
+      "projets_reels": 10
+    },
+    "E03-T04": {
+      "termes": [
+        {
+          "coefficient": 4.439425143331023,
+          "puissances": {
+            "surface": 0.5,
+            "footprint": 0.25,
+            "levels": 0.5
+          },
+          "niveaux_min": 1
+        }
+      ],
+      "ecart_pct": 15.267047173838154,
+      "ecart_log": 0.2558113095457953,
+      "projets_reels": 11
+    },
+    "E03-T05": {
+      "termes": [
+        {
+          "coefficient": 52.29181188124422,
+          "puissances": {
+            "total_concrete": 1
+          },
+          "niveaux_min": 1
+        }
+      ],
+      "ecart_pct": 35.652109535082,
+      "ecart_log": 0.44762907944070274,
+      "projets_reels": 13
+    },
+    "E03-T06": {
+      "termes": [
+        {
+          "coefficient": 3.7490083253580213,
+          "puissances": {
+            "total_concrete": 0.5,
+            "surface": 0.5
+          },
+          "niveaux_min": 1
+        }
+      ],
+      "ecart_pct": 21.75995108888571,
+      "ecart_log": 0.3329177537913288,
+      "projets_reels": 9
+    },
+    "E03-T12": {
+      "termes": [
+        {
+          "coefficient": 0.9717993882838277,
+          "puissances": {
+            "footprint": 1
+          },
+          "niveaux_min": 1
+        }
+      ],
+      "ecart_pct": 9.231845413908225,
+      "ecart_log": 0.20167727302593763,
+      "projets_reels": 9
+    },
+    "E04-T09": {
+      "termes": [
+        {
+          "coefficient": 2.0,
+          "puissances": {
+            "wall_area": 1
+          },
+          "niveaux_min": 1
+        },
+        {
+          "coefficient": 1.0,
+          "puissances": {
+            "surface": 1
+          },
+          "niveaux_min": 2
+        }
+      ],
+      "ecart_pct": 19.939252219994575,
+      "ecart_log": 0.4147649420953363,
+      "projets_reels": 15
+    },
+    "E04-T10": {
+      "termes": [
+        {
+          "coefficient": 3.0000000000000004,
+          "puissances": {
+            "doors": 1
+          },
+          "niveaux_min": 1
+        }
+      ],
+      "ecart_pct": 23.488807576669956,
+      "ecart_log": 0.3773941192474717,
+      "projets_reels": 9
+    },
+    "E05-T07": {
+      "termes": [
+        {
+          "coefficient": 0.7279997493653374,
+          "puissances": {
+            "surface": 1
+          },
+          "niveaux_min": 1
+        }
+      ],
+      "ecart_pct": 22.811621052626997,
+      "ecart_log": 0.34528446632119325,
+      "projets_reels": 10
+    },
+    "E05-T08": {
+      "termes": [
+        {
+          "coefficient": 1.0,
+          "puissances": {
+            "plaster_area": 1
+          },
+          "niveaux_min": 1
+        }
+      ],
+      "ecart_pct": 32.60602587625152,
+      "ecart_log": 0.3439687545723937,
+      "projets_reels": 15
+    },
+    "E05-T16": {
+      "termes": [
+        {
+          "coefficient": 3.0000000000000004,
+          "puissances": {
+            "toilets": 1
+          },
+          "niveaux_min": 1
+        }
+      ],
+      "ecart_pct": 19.18424227712936,
+      "ecart_log": 0.3064703508720238,
+      "projets_reels": 9
+    },
+    "E04-T11": {
+      "termes": [
+        {
+          "coefficient": 0.2501412352841664,
+          "puissances": {
+            "surface": 1
+          },
+          "niveaux_min": 1
+        }
+      ],
+      "ecart_pct": null,
+      "ecart_log": 1.2338271458933436,
+      "projets_reels": 2
+    },
+    "E04-T14": {
+      "termes": [
+        {
+          "coefficient": 0.23611622301433655,
+          "puissances": {
+            "surface": 1
+          },
+          "niveaux_min": 1
+        }
+      ],
+      "ecart_pct": null,
+      "ecart_log": 0.5967503183727311,
+      "projets_reels": 3
+    }
+  }
+}

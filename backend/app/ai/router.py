@@ -1,4 +1,4 @@
-"""Routes des prédictions : projet (modèles v2), étapes et tâches (ML04 à ML06). Elles ne font que calculer : aucune tâche, étape ou
+"""Routes des prédictions : projet (modèles v2), étapes et tâches (ML04 à ML07). Elles ne font que calculer : aucune tâche, étape ou
 dépense n'est créée ; l'ingénieur reste seul responsable de la planification."""
 
 from __future__ import annotations
@@ -8,7 +8,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends
 
-from app.ai import catalog, predictor, relational, v03, v2
+from app.ai import catalog, costs, predictor, quantities, relational, takeoff, v03, v2
 from app.ai import v2_catalog as v2c
 from app.ai.schemas import (
     AiCatalogOut,
@@ -16,6 +16,8 @@ from app.ai.schemas import (
     ModelInfo,
     ProjectAiOut,
     ProjectV2In,
+    QuantityAiIn,
+    QuantityAiOut,
     StageAiIn,
     StageAiOut,
     TaskAiIn,
@@ -60,6 +62,13 @@ def _with_horizon_warning(result: dict[str, Any], horizon: int) -> dict[str, Any
     return result
 
 
+def _task_quantities() -> dict[str, Any]:
+    try:
+        return quantities.fields(predictor.load("ML07"))
+    except predictor.ModelUnavailableError:
+        return {}  # le catalogue reste lisible ; /ai/quantity répondra 503
+
+
 @router.get("/ai/catalog", response_model=AiCatalogOut, summary="Modèles et valeurs acceptées")
 def ai_catalog() -> AiCatalogOut:
     current_year = v2c.allowed_start_months()[0][0]
@@ -88,6 +97,9 @@ def ai_catalog() -> AiCatalogOut:
         task_stages={t: list(s) for t, s in catalog.TASK_STAGES.items()},
         task_materials={t: list(m) for t, m in catalog.TASK_MATERIALS.items()},
         ml06_tasks=list(catalog.ML06_TASKS),
+        ml07_tasks=list(catalog.ML07_TASKS),
+        task_quantities=_task_quantities(),
+        task_measurements=takeoff.fields(),
         notice=predictor.NOTICE,
     )
 
@@ -131,12 +143,29 @@ def ai_stage(body: StageAiIn, auth: PlanningAuth) -> StageAiOut:
 @router.post(
     "/ai/task",
     response_model=TaskAiOut,
-    summary="Main-d'œuvre et matériaux d'une tâche (ML05, ML06, ingénieur)",
+    summary="Main-d'œuvre, matériaux et coût d'une tâche (ML05, ML06, ingénieur)",
     responses={503: {"description": "Modèle absent"}},
 )
-def ai_task(body: TaskAiIn, auth: PlanningAuth) -> TaskAiOut:
+def ai_task(body: TaskAiIn, auth: PlanningAuth, db: DbSession) -> TaskAiOut:
     try:
-        return TaskAiOut(**predictor.predict_task(body))
+        result = predictor.predict_task(body)
+    except predictor.ModelUnavailableError as exc:
+        raise _unavailable(exc) from exc
+    return TaskAiOut(**result, cost=costs.task_cost(result, body, reference_values(db)))
+
+
+@router.post(
+    "/ai/quantity",
+    response_model=QuantityAiOut,
+    summary="Quantité de travaux d'une tâche : ML07 ou métré du plan (ingénieur)",
+    description="Avec `surface_m2`, `num_floors` et les `inputs` de la tâche (voir `task_quantities` "
+    "du catalogue), ML07 estime la quantité pour tout le bâtiment, avec son écart. Avec "
+    "`measurements`, la quantité est un calcul géométrique : aucun modèle n'est utilisé.",
+    responses={503: {"description": "Modèle absent"}},
+)
+def ai_quantity(body: QuantityAiIn, auth: PlanningAuth) -> QuantityAiOut:
+    try:
+        return QuantityAiOut(**predictor.predict_quantity(body))
     except predictor.ModelUnavailableError as exc:
         raise _unavailable(exc) from exc
 

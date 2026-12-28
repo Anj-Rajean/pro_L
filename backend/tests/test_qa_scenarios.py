@@ -55,7 +55,7 @@ def test_scenario_06_house_profiles(client: TestClient, house: tuple[Any, ...]) 
             },
         )
     )
-    assert body["method"] == "modele" and body["model_name"] == "ml_complet_v1"
+    assert body["method"] == "modele" and body["model_name"] == "ml_complet_v2_mada"
     assert body["cost"] > 0 and body["duration_months"] > 0 and body["disclaimer"]
     assert round(body["cost"] / house[0]) == round(body["cost_per_m2"])
 

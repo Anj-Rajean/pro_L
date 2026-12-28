@@ -1,0 +1,37 @@
+{
+  "modele_retenu": "départ (inchangé)",
+  "test_reel": null,
+  "calcul_avant": {
+    "mape_pct": 10.502156799641075,
+    "mape_devis_reels_pct": 11.22361402887248,
+    "mape_generes_pct": 10.449527700852158,
+    "mae_jours": 1.2820999029173343
+  },
+  "calcul_candidat": {
+    "mape_pct": 7.2731652177850075,
+    "mape_devis_reels_pct": 8.854314964519642,
+    "mape_generes_pct": 7.157822987020172,
+    "mae_jours": 0.7851162874056644
+  },
+  "donnees": "augmentées",
+  "lignes_entrainement": 28294,
+  "reglage": {
+    "max_iter": 1500,
+    "max_leaf_nodes": 63,
+    "learning_rate": 0.05,
+    "loss": "absolute_error"
+  },
+  "essais_validation_mape_pct": {
+    "origine | réglage 0": 12.487899702612685,
+    "origine | réglage 1": 12.487899702612685,
+    "origine | réglage 2": 11.458071283439184,
+    "origine | réglage 3": 12.288034039886261,
+    "origine | réglage 4": 10.943796273263263,
+    "augmentées | réglage 0": 8.903912898704611,
+    "augmentées | réglage 1": 8.695983134712558,
+    "augmentées | réglage 2": 8.551653518177686,
+    "augmentées | réglage 3": 9.15612295152983,
+    "augmentées | réglage 4": 8.188822570657775
+  },
+  "limite": "durées calculées par un planning type, jamais mesurées sur un chantier"
+}

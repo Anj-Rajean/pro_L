@@ -1,0 +1,144 @@
+{
+  "modele_retenu": "départ (inchangé)",
+  "essais_sans_projet_genere_impose": {
+    "origine | moyenne | poids 0": {
+      "mae_log": 0.5517869024692356,
+      "ecart_median_pct": 54.07548694719,
+      "n": 151
+    },
+    "origine | médiane | poids 0": {
+      "mae_log": 0.5404029406389116,
+      "ecart_median_pct": 51.34494639262917,
+      "n": 151
+    },
+    "complétées | moyenne | poids 0": {
+      "mae_log": 0.557284316280179,
+      "ecart_median_pct": 52.49091217738202,
+      "n": 151
+    },
+    "complétées | médiane | poids 0": {
+      "mae_log": 0.5477940744193548,
+      "ecart_median_pct": 52.79017712334812,
+      "n": 151
+    },
+    "malgaches | moyenne | poids 0": {
+      "mae_log": 0.5458505808317736,
+      "ecart_median_pct": 54.04340162784707,
+      "n": 151
+    },
+    "malgaches | médiane | poids 0": {
+      "mae_log": 0.5409224390360862,
+      "ecart_median_pct": 53.95969919728913,
+      "n": 151
+    },
+    "malgaches, maisons | moyenne | poids 0": {
+      "mae_log": 0.550748775519344,
+      "ecart_median_pct": 53.5071183104443,
+      "n": 149
+    },
+    "malgaches, maisons | médiane | poids 0": {
+      "mae_log": 0.533544675190126,
+      "ecart_median_pct": 50.117413020358526,
+      "n": 149
+    }
+  },
+  "projets_reels": 12,
+  "donnees": "complétées",
+  "estimateur": [
+    "médiane",
+    8
+  ],
+  "avant": {
+    "mae_log": 0.5255264160747425,
+    "ecart_median_pct": 52.78902485255663,
+    "n": 151
+  },
+  "apres": {
+    "mae_log": 0.5189510520595247,
+    "ecart_median_pct": 48.019429885740664,
+    "n": 151
+  },
+  "part_dans_la_fourchette_pct": 72.95597484276729,
+  "activites": {
+    "E02-T01": {
+      "ratio_m2": 0.11165881491742924,
+      "ecart_log": 0.731825762564848,
+      "projets_reels": 9
+    },
+    "E02-T02": {
+      "ratio_m2": 0.16960547133260487,
+      "ecart_log": 0.6043518033464224,
+      "projets_reels": 11
+    },
+    "E02-T03": {
+      "ratio_m2": 0.09354551066503455,
+      "ecart_log": 0.7049915206289318,
+      "projets_reels": 12
+    },
+    "E02-T05": {
+      "ratio_m2": 5.825714285714284,
+      "ecart_log": 0.6992411142686559,
+      "projets_reels": 5
+    },
+    "E03-T03": {
+      "ratio_m2": 0.1846084688352696,
+      "ecart_log": 0.8272796732743678,
+      "projets_reels": 12
+    },
+    "E03-T04": {
+      "ratio_m2": 1.0901201276474373,
+      "ecart_log": 0.6238934376383659,
+      "projets_reels": 10
+    },
+    "E03-T05": {
+      "ratio_m2": 17.938309869533395,
+      "ecart_log": 0.8061363394595702,
+      "projets_reels": 10
+    },
+    "E03-T06": {
+      "ratio_m2": 1.8718053028377528,
+      "ecart_log": 0.681815172303622,
+      "projets_reels": 8
+    },
+    "E03-T12": {
+      "ratio_m2": 0.4984967198735102,
+      "ecart_log": 0.5183335104420663,
+      "projets_reels": 10
+    },
+    "E04-T09": {
+      "ratio_m2": 3.750503419598598,
+      "ecart_log": 0.5681220923376349,
+      "projets_reels": 12
+    },
+    "E04-T10": {
+      "ratio_m2": 0.1761527528268435,
+      "ecart_log": 0.48381062527318014,
+      "projets_reels": 6
+    },
+    "E04-T11": {
+      "ratio_m2": 0.7587859277271787,
+      "ecart_log": 1.542082923698251,
+      "projets_reels": 2
+    },
+    "E04-T14": {
+      "ratio_m2": 0.23291288183529021,
+      "ecart_log": 0.505074066361074,
+      "projets_reels": 3
+    },
+    "E05-T07": {
+      "ratio_m2": 0.7892266891964896,
+      "ecart_log": 0.8512144216611199,
+      "projets_reels": 10
+    },
+    "E05-T08": {
+      "ratio_m2": 4.097589219969961,
+      "ecart_log": 0.5526133851883572,
+      "projets_reels": 11
+    },
+    "E05-T16": {
+      "ratio_m2": 0.028125,
+      "ecart_log": 0.5547464052391556,
+      "projets_reels": 5
+    }
+  }
+}

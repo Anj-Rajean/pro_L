@@ -1,0 +1,652 @@
+{
+  "documents": 12,
+  "batiments": 16,
+  "tous": {
+    "app": {
+      "mae_log": 0.5054653776633978,
+      "ecart_median_pct": 51.12579785661773,
+      "n": 157,
+      "part_sous_20_pct": 26.11464968152866
+    },
+    "A": {
+      "mae_log": 0.488820413498026,
+      "ecart_median_pct": 40.8877237842262,
+      "n": 157,
+      "part_sous_20_pct": 29.936305732484076
+    },
+    "B": {
+      "mae_log": 0.500477439111964,
+      "ecart_median_pct": 45.590759346184306,
+      "n": 157,
+      "part_sous_20_pct": 28.662420382165603
+    },
+    "C": {
+      "mae_log": 0.49159196686702045,
+      "ecart_median_pct": 38.246055796183164,
+      "n": 157,
+      "part_sous_20_pct": 30.573248407643312
+    },
+    "D": {
+      "mae_log": 0.49868509717120674,
+      "ecart_median_pct": 36.38342345919232,
+      "n": 157,
+      "part_sous_20_pct": 29.29936305732484
+    }
+  },
+  "maisons (500 m² au plus)": {
+    "app": {
+      "mae_log": 0.4920383591365987,
+      "ecart_median_pct": 49.8454383649253,
+      "n": 96,
+      "part_sous_20_pct": 25.0
+    },
+    "A": {
+      "mae_log": 0.4840350302343479,
+      "ecart_median_pct": 45.39329641386492,
+      "n": 96,
+      "part_sous_20_pct": 28.125
+    },
+    "B": {
+      "mae_log": 0.4969549988789043,
+      "ecart_median_pct": 48.88714614398069,
+      "n": 96,
+      "part_sous_20_pct": 27.083333333333332
+    },
+    "C": {
+      "mae_log": 0.503234123714328,
+      "ecart_median_pct": 43.88218228615881,
+      "n": 96,
+      "part_sous_20_pct": 28.125
+    },
+    "D": {
+      "mae_log": 0.4808300715540888,
+      "ecart_median_pct": 34.78518745085781,
+      "n": 96,
+      "part_sous_20_pct": 28.125
+    }
+  },
+  "par_activite_maisons": {
+    "E02-T01": {
+      "n": 7,
+      "app": 31.1,
+      "A": 33.9,
+      "B": 43.8,
+      "C": 43.8,
+      "D": 71.8
+    },
+    "E02-T02": {
+      "n": 8,
+      "app": 32.3,
+      "A": 33.0,
+      "B": 43.6,
+      "C": 43.6,
+      "D": 32.0
+    },
+    "E02-T03": {
+      "n": 9,
+      "app": 102.3,
+      "A": 57.8,
+      "B": 98.9,
+      "C": 98.9,
+      "D": 33.9
+    },
+    "E03-T03": {
+      "n": 9,
+      "app": 64.2,
+      "A": 63.6,
+      "B": 63.6,
+      "C": 110.0,
+      "D": 106.3
+    },
+    "E03-T04": {
+      "n": 10,
+      "app": 65.6,
+      "A": 52.2,
+      "B": 39.5,
+      "C": 39.5,
+      "D": 47.2
+    },
+    "E03-T05": {
+      "n": 7,
+      "app": 92.5,
+      "A": 129.1,
+      "B": 129.1,
+      "C": 44.0,
+      "D": 44.0
+    },
+    "E03-T06": {
+      "n": 5,
+      "app": 26.9,
+      "A": 29.4,
+      "B": 29.4,
+      "C": 33.1,
+      "D": 56.4
+    },
+    "E03-T12": {
+      "n": 8,
+      "app": 19.8,
+      "A": 51.6,
+      "B": 43.7,
+      "C": 43.7,
+      "D": 14.7
+    },
+    "E04-T09": {
+      "n": 10,
+      "app": 44.0,
+      "A": 43.4,
+      "B": 43.4,
+      "C": 57.9,
+      "D": 21.1
+    },
+    "E04-T10": {
+      "n": 5,
+      "app": 62.0,
+      "A": 68.0,
+      "B": 20.2,
+      "C": 20.2,
+      "D": 52.7
+    },
+    "E05-T07": {
+      "n": 7,
+      "app": 56.3,
+      "A": 21.2,
+      "B": 21.4,
+      "C": 21.4,
+      "D": 21.2
+    },
+    "E05-T08": {
+      "n": 9,
+      "app": 28.6,
+      "A": 46.3,
+      "B": 69.6,
+      "C": 18.5,
+      "D": 30.9
+    },
+    "E05-T16": {
+      "n": 2,
+      "app": 23.0,
+      "A": 18.3,
+      "B": 49.9,
+      "C": 49.9,
+      "D": 13.9
+    }
+  },
+  "formules": {
+    "E02-T01": {
+      "A": {
+        "diviseur": "surface",
+        "ratio": 0.10346603596113559,
+        "estimateur": "moyenne",
+        "ecart_log": 0.6911529774968517,
+        "batiments": 9,
+        "documents": 5
+      },
+      "B": {
+        "diviseur": "surface",
+        "ratio": 0.10346603596113559,
+        "estimateur": "moyenne",
+        "ecart_log": 0.7334179763864855,
+        "batiments": 9,
+        "documents": 5
+      },
+      "C": {
+        "diviseur": "surface",
+        "ratio": 0.10346603596113559,
+        "estimateur": "moyenne",
+        "ecart_log": 0.7334179763864855,
+        "batiments": 9,
+        "documents": 5
+      },
+      "D": {
+        "diviseur": "E02-T02",
+        "ratio": 0.5925925925925926,
+        "estimateur": "médiane",
+        "ecart_log": 0.888217201309395,
+        "batiments": 9,
+        "documents": 5
+      }
+    },
+    "E02-T02": {
+      "A": {
+        "diviseur": "surface",
+        "ratio": 0.12847776929673596,
+        "estimateur": "moyenne",
+        "ecart_log": 0.6126260684536357,
+        "batiments": 13,
+        "documents": 9
+      },
+      "B": {
+        "diviseur": "surface/√niveaux",
+        "ratio": 0.22395698503567113,
+        "estimateur": "médiane",
+        "ecart_log": 0.6534600393844957,
+        "batiments": 13,
+        "documents": 9
+      },
+      "C": {
+        "diviseur": "surface/√niveaux",
+        "ratio": 0.22395698503567113,
+        "estimateur": "médiane",
+        "ecart_log": 0.6534600393844957,
+        "batiments": 13,
+        "documents": 9
+      },
+      "D": {
+        "diviseur": "surface/niveaux",
+        "ratio": 0.3783629622587698,
+        "estimateur": "médiane",
+        "ecart_log": 0.7756629804026007,
+        "batiments": 13,
+        "documents": 9
+      }
+    },
+    "E02-T03": {
+      "A": {
+        "diviseur": "surface",
+        "ratio": 0.06297174089950365,
+        "estimateur": "médiane",
+        "ecart_log": 0.6575060917066335,
+        "batiments": 14,
+        "documents": 10
+      },
+      "B": {
+        "diviseur": "surface/√niveaux",
+        "ratio": 0.12042785980645342,
+        "estimateur": "médiane",
+        "ecart_log": 0.7152606136345806,
+        "batiments": 14,
+        "documents": 10
+      },
+      "C": {
+        "diviseur": "surface/√niveaux",
+        "ratio": 0.12042785980645342,
+        "estimateur": "médiane",
+        "ecart_log": 0.7152606136345806,
+        "batiments": 14,
+        "documents": 10
+      },
+      "D": {
+        "diviseur": "surface/niveaux",
+        "ratio": 0.21460884711327655,
+        "estimateur": "médiane",
+        "ecart_log": 0.7068970892945423,
+        "batiments": 14,
+        "documents": 10
+      }
+    },
+    "E03-T03": {
+      "A": {
+        "diviseur": "surface",
+        "ratio": 0.18492218230412308,
+        "estimateur": "moyenne",
+        "ecart_log": 0.944522680063978,
+        "batiments": 14,
+        "documents": 10
+      },
+      "B": {
+        "diviseur": "surface",
+        "ratio": 0.18492218230412308,
+        "estimateur": "moyenne",
+        "ecart_log": 0.944522680063978,
+        "batiments": 14,
+        "documents": 10
+      },
+      "C": {
+        "diviseur": "surface",
+        "ratio": 0.18492218230412308,
+        "estimateur": "moyenne",
+        "ecart_log": 1.1086097775897696,
+        "batiments": 14,
+        "documents": 10
+      },
+      "D": {
+        "diviseur": "surface",
+        "ratio": 0.188046650046934,
+        "estimateur": "médiane",
+        "ecart_log": 1.0613610482291478,
+        "batiments": 14,
+        "documents": 10
+      }
+    },
+    "E03-T04": {
+      "A": {
+        "diviseur": "surface",
+        "ratio": 1.2030851795418076,
+        "estimateur": "médiane",
+        "ecart_log": 0.5450575295418942,
+        "batiments": 15,
+        "documents": 11
+      },
+      "B": {
+        "diviseur": "surface/√niveaux",
+        "ratio": 1.988737822087165,
+        "estimateur": "médiane",
+        "ecart_log": 0.63208758679993,
+        "batiments": 15,
+        "documents": 11
+      },
+      "C": {
+        "diviseur": "surface/√niveaux",
+        "ratio": 1.988737822087165,
+        "estimateur": "médiane",
+        "ecart_log": 0.63208758679993,
+        "batiments": 15,
+        "documents": 11
+      },
+      "D": {
+        "diviseur": "surface",
+        "ratio": 1.2030851795418076,
+        "estimateur": "médiane",
+        "ecart_log": 0.5198992791086842,
+        "batiments": 15,
+        "documents": 11
+      }
+    },
+    "E03-T05": {
+      "A": {
+        "diviseur": "surface",
+        "ratio": 12.590672752591255,
+        "estimateur": "moyenne",
+        "ecart_log": 0.8963326624428851,
+        "batiments": 12,
+        "documents": 10
+      },
+      "B": {
+        "diviseur": "surface",
+        "ratio": 12.590672752591255,
+        "estimateur": "moyenne",
+        "ecart_log": 0.8963326624428851,
+        "batiments": 12,
+        "documents": 10
+      },
+      "C": {
+        "diviseur": "beton_total",
+        "ratio": 53.48464466561042,
+        "estimateur": "médiane",
+        "ecart_log": 0.7971950147266427,
+        "batiments": 10,
+        "documents": 8
+      },
+      "D": {
+        "diviseur": "beton_total",
+        "ratio": 53.48464466561042,
+        "estimateur": "médiane",
+        "ecart_log": 0.8003237198496482,
+        "batiments": 10,
+        "documents": 8
+      }
+    },
+    "E03-T06": {
+      "A": {
+        "diviseur": "surface",
+        "ratio": 1.8561772354539672,
+        "estimateur": "moyenne",
+        "ecart_log": 0.7442667770997016,
+        "batiments": 10,
+        "documents": 9
+      },
+      "B": {
+        "diviseur": "surface",
+        "ratio": 1.8561772354539672,
+        "estimateur": "moyenne",
+        "ecart_log": 0.7442667770997016,
+        "batiments": 10,
+        "documents": 9
+      },
+      "C": {
+        "diviseur": "beton_total",
+        "ratio": 6.395673907673374,
+        "estimateur": "moyenne",
+        "ecart_log": 0.7370099033015962,
+        "batiments": 9,
+        "documents": 8
+      },
+      "D": {
+        "diviseur": "beton_total",
+        "ratio": 6.300013216891073,
+        "estimateur": "médiane",
+        "ecart_log": 0.8012886136270019,
+        "batiments": 9,
+        "documents": 8
+      }
+    },
+    "E03-T12": {
+      "A": {
+        "diviseur": "surface",
+        "ratio": 0.3976234052261303,
+        "estimateur": "moyenne",
+        "ecart_log": 0.531245730604225,
+        "batiments": 12,
+        "documents": 8
+      },
+      "B": {
+        "diviseur": "surface/niveaux",
+        "ratio": 1.0099568678479613,
+        "estimateur": "médiane",
+        "ecart_log": 0.34748527052026673,
+        "batiments": 12,
+        "documents": 8
+      },
+      "C": {
+        "diviseur": "surface/niveaux",
+        "ratio": 1.0099568678479613,
+        "estimateur": "médiane",
+        "ecart_log": 0.34748527052026673,
+        "batiments": 12,
+        "documents": 8
+      },
+      "D": {
+        "diviseur": "surface/niveaux",
+        "ratio": 1.0099568678479613,
+        "estimateur": "médiane",
+        "ecart_log": 0.24744726798151123,
+        "batiments": 12,
+        "documents": 8
+      }
+    },
+    "E04-T09": {
+      "A": {
+        "diviseur": "surface",
+        "ratio": 3.6864982432658526,
+        "estimateur": "médiane",
+        "ecart_log": 0.5076114086575539,
+        "batiments": 15,
+        "documents": 11
+      },
+      "B": {
+        "diviseur": "surface",
+        "ratio": 3.6864982432658526,
+        "estimateur": "médiane",
+        "ecart_log": 0.5076114086575539,
+        "batiments": 15,
+        "documents": 11
+      },
+      "C": {
+        "diviseur": "surface",
+        "ratio": 3.6864982432658526,
+        "estimateur": "médiane",
+        "ecart_log": 0.6661376976776218,
+        "batiments": 15,
+        "documents": 11
+      },
+      "D": {
+        "diviseur": "E03-T04",
+        "ratio": 2.3874441988471373,
+        "estimateur": "médiane",
+        "ecart_log": 0.7115089201946988,
+        "batiments": 15,
+        "documents": 11
+      }
+    },
+    "E04-T10": {
+      "A": {
+        "diviseur": "surface",
+        "ratio": 0.1805616923057082,
+        "estimateur": "médiane",
+        "ecart_log": 0.4198197173462403,
+        "batiments": 9,
+        "documents": 8
+      },
+      "B": {
+        "diviseur": "surface/niveaux",
+        "ratio": 0.5489929867446419,
+        "estimateur": "médiane",
+        "ecart_log": 0.259096460330615,
+        "batiments": 9,
+        "documents": 8
+      },
+      "C": {
+        "diviseur": "surface/niveaux",
+        "ratio": 0.5489929867446419,
+        "estimateur": "médiane",
+        "ecart_log": 0.259096460330615,
+        "batiments": 9,
+        "documents": 8
+      },
+      "D": {
+        "diviseur": "surface",
+        "ratio": 0.1805616923057082,
+        "estimateur": "médiane",
+        "ecart_log": 0.3834841446418531,
+        "batiments": 9,
+        "documents": 8
+      }
+    },
+    "E04-T14": {
+      "A": {
+        "diviseur": "surface",
+        "ratio": 0.2361162230143366,
+        "estimateur": "moyenne",
+        "ecart_log": 0.14581319946201593,
+        "batiments": 3,
+        "documents": 3
+      },
+      "B": {
+        "diviseur": "surface",
+        "ratio": 0.2361162230143366,
+        "estimateur": "moyenne",
+        "ecart_log": 0.14581319946201593,
+        "batiments": 3,
+        "documents": 3
+      },
+      "C": {
+        "diviseur": "surface",
+        "ratio": 0.2361162230143366,
+        "estimateur": "moyenne",
+        "ecart_log": 0.14581319946201593,
+        "batiments": 3,
+        "documents": 3
+      },
+      "D": {
+        "diviseur": "surface",
+        "ratio": 0.23291288183529021,
+        "estimateur": "médiane",
+        "ecart_log": 0.14581319946201593,
+        "batiments": 3,
+        "documents": 3
+      }
+    },
+    "E05-T07": {
+      "A": {
+        "diviseur": "surface",
+        "ratio": 0.7335391917584714,
+        "estimateur": "médiane",
+        "ecart_log": 0.9306725932788453,
+        "batiments": 12,
+        "documents": 9
+      },
+      "B": {
+        "diviseur": "surface/√niveaux",
+        "ratio": 1.3251362613373432,
+        "estimateur": "médiane",
+        "ecart_log": 0.9531900350960787,
+        "batiments": 12,
+        "documents": 9
+      },
+      "C": {
+        "diviseur": "surface/√niveaux",
+        "ratio": 1.3251362613373432,
+        "estimateur": "médiane",
+        "ecart_log": 0.9531900350960787,
+        "batiments": 12,
+        "documents": 9
+      },
+      "D": {
+        "diviseur": "surface",
+        "ratio": 0.7335391917584714,
+        "estimateur": "médiane",
+        "ecart_log": 0.8961395928682221,
+        "batiments": 12,
+        "documents": 9
+      }
+    },
+    "E05-T08": {
+      "A": {
+        "diviseur": "surface",
+        "ratio": 3.792664776706339,
+        "estimateur": "moyenne",
+        "ecart_log": 0.5054586079877952,
+        "batiments": 14,
+        "documents": 10
+      },
+      "B": {
+        "diviseur": "surface/√niveaux",
+        "ratio": 6.053646852956161,
+        "estimateur": "moyenne",
+        "ecart_log": 0.593213233766701,
+        "batiments": 14,
+        "documents": 10
+      },
+      "C": {
+        "diviseur": "E04-T09",
+        "ratio": 1.1513094722299786,
+        "estimateur": "moyenne",
+        "ecart_log": 0.30748909029720733,
+        "batiments": 14,
+        "documents": 10
+      },
+      "D": {
+        "diviseur": "E04-T09",
+        "ratio": 1.0841955696466767,
+        "estimateur": "médiane",
+        "ecart_log": 0.34607587074149226,
+        "batiments": 14,
+        "documents": 10
+      }
+    },
+    "E05-T16": {
+      "A": {
+        "diviseur": "surface",
+        "ratio": 0.028125,
+        "estimateur": "médiane",
+        "ecart_log": 0.4519102395436653,
+        "batiments": 5,
+        "documents": 5
+      },
+      "B": {
+        "diviseur": "surface",
+        "ratio": 0.028125,
+        "estimateur": "médiane",
+        "ecart_log": 0.5136682401048528,
+        "batiments": 5,
+        "documents": 5
+      },
+      "C": {
+        "diviseur": "surface",
+        "ratio": 0.028125,
+        "estimateur": "médiane",
+        "ecart_log": 0.5136682401048528,
+        "batiments": 5,
+        "documents": 5
+      },
+      "D": {
+        "diviseur": "surface",
+        "ratio": 0.028125,
+        "estimateur": "médiane",
+        "ecart_log": 0.44612423950175806,
+        "batiments": 5,
+        "documents": 5
+      }
+    }
+  }
+}

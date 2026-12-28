@@ -1,0 +1,7 @@
+# Copies de travail : les originaux sont dans models/, ml/data/processed/ et hors dépôt.
+*.joblib
+datasets/**/*.csv
+# Données réelles sourcées : elles n'existent qu'ici.
+!datasets/**/reel_*.csv
+!datasets/**/a_verifier_*.csv
+!datasets/**/corrections_devis.csv

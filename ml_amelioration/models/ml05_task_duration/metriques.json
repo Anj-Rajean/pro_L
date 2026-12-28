@@ -1,0 +1,116 @@
+{
+  "modele_retenu": "réentraîné",
+  "projets_reels": 13,
+  "mesures": 48,
+  "avant": {
+    "mae_log": 0.8361094983533149,
+    "ecart_median_pct": 134.75821171025282,
+    "n": 48
+  },
+  "apres": {
+    "mae_log": 0.5808711182507581,
+    "ecart_median_pct": 55.6575805745271,
+    "n": 48
+  },
+  "mode": "prudent",
+  "estimateur": [
+    "moyenne",
+    1
+  ],
+  "cles_recalees": [
+    "T05",
+    "T06"
+  ],
+  "par_cle": {
+    "T01": {
+      "n": 5,
+      "avant_ecart_median_pct": 154.1358526216344,
+      "apres_ecart_median_pct": 154.1358526216344
+    },
+    "T02": {
+      "n": 3,
+      "avant_ecart_median_pct": 1.7070477473980938,
+      "apres_ecart_median_pct": 1.7070477473980938
+    },
+    "T03": {
+      "n": 12,
+      "avant_ecart_median_pct": 90.14355035128034,
+      "apres_ecart_median_pct": 90.14355035128034
+    },
+    "T04": {
+      "n": 7,
+      "avant_ecart_median_pct": 49.43385500715214,
+      "apres_ecart_median_pct": 49.43385500715214
+    },
+    "T05": {
+      "n": 7,
+      "avant_ecart_median_pct": 412.5000000000001,
+      "apres_ecart_median_pct": 32.88101912424346
+    },
+    "T06": {
+      "n": 7,
+      "avant_ecart_median_pct": 184.44444603882508,
+      "apres_ecart_median_pct": 27.232397881147108
+    },
+    "T07": {
+      "n": 1,
+      "avant_ecart_median_pct": 50.588235294117645,
+      "apres_ecart_median_pct": 50.588235294117645
+    },
+    "T08": {
+      "n": 1,
+      "avant_ecart_median_pct": 189.35186056403296,
+      "apres_ecart_median_pct": 189.35186056403296
+    },
+    "T09": {
+      "n": 4,
+      "avant_ecart_median_pct": 91.48542155126759,
+      "apres_ecart_median_pct": 143.91309538919558
+    },
+    "T19": {
+      "n": 1,
+      "avant_ecart_median_pct": 12.67006802721089,
+      "apres_ecart_median_pct": 12.67006802721089
+    }
+  },
+  "essai_foret_augmentee": {
+    "mae_log": 0.9069725568656676,
+    "ecart_median_pct": 132.6193947044978,
+    "n": 48
+  },
+  "essai_reel_seul": {
+    "reel_seul": {
+      "mae_log": 0.6189522584400671,
+      "ecart_median_pct": 76.51741676630314,
+      "n": 45
+    },
+    "bareme_memes_lignes": {
+      "mae_log": 0.8563417712981929,
+      "ecart_median_pct": 135.60118688128563,
+      "n": 45
+    }
+  },
+  "facteurs_appliques": {
+    "T05": 4.408316710036346,
+    "T06": 0.3888960656228778
+  },
+  "taches_au_bareme_de_depart": [
+    "T01",
+    "T02",
+    "T03",
+    "T04",
+    "T07",
+    "T08",
+    "T09",
+    "T10",
+    "T11",
+    "T12",
+    "T13",
+    "T14",
+    "T15",
+    "T16",
+    "T17",
+    "T18",
+    "T19"
+  ]
+}

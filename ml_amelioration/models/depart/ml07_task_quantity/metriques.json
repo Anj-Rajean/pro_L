@@ -1,0 +1,120 @@
+{
+  "validation": "un projet malgache écarté à chaque tour",
+  "projets_reels": 7,
+  "candidats": {
+    "foret": {
+      "mae_log": 0.6979317841339323,
+      "ecart_median_pct": 55.69878899888856,
+      "n": 62
+    },
+    "projets_generes": {
+      "mae_log": 0.662580891627179,
+      "ecart_median_pct": 59.79604149939304,
+      "n": 62
+    },
+    "ratio_k0": {
+      "mae_log": 0.648415491480445,
+      "ecart_median_pct": 55.283754629817096,
+      "n": 62
+    },
+    "ratio_k1": {
+      "mae_log": 0.6087052966858808,
+      "ecart_median_pct": 55.42032726582116,
+      "n": 62
+    },
+    "ratio_k2": {
+      "mae_log": 0.6137404285990213,
+      "ecart_median_pct": 49.938570080516456,
+      "n": 62
+    },
+    "ratio_k4": {
+      "mae_log": 0.6145744404944249,
+      "ecart_median_pct": 48.44833111419442,
+      "n": 62
+    },
+    "ratio_k8": {
+      "mae_log": 0.619443334293389,
+      "ecart_median_pct": 59.01488392462393,
+      "n": 62
+    }
+  },
+  "retenu": "ratio_k1",
+  "part_dans_la_fourchette_pct": 73.91304347826086,
+  "activites": {
+    "E02-T01": {
+      "ratio_m2": 0.1144512726001406,
+      "ecart_log": 0.567856645620752,
+      "projets_reels": 4
+    },
+    "E02-T02": {
+      "ratio_m2": 0.12820757776788047,
+      "ecart_log": 0.9099884402618739,
+      "projets_reels": 6
+    },
+    "E02-T03": {
+      "ratio_m2": 0.04737902460253698,
+      "ecart_log": 1.0129845816052623,
+      "projets_reels": 7
+    },
+    "E03-T03": {
+      "ratio_m2": 0.19494340090637113,
+      "ecart_log": 0.8893347502027966,
+      "projets_reels": 5
+    },
+    "E03-T04": {
+      "ratio_m2": 1.079838671582939,
+      "ecart_log": 0.6192527874381336,
+      "projets_reels": 3
+    },
+    "E03-T05": {
+      "ratio_m2": 14.18707066142222,
+      "ecart_log": 0.7357109016882688,
+      "projets_reels": 5
+    },
+    "E03-T06": {
+      "ratio_m2": 1.5300037466874064,
+      "ecart_log": 0.8112838054131828,
+      "projets_reels": 5
+    },
+    "E03-T12": {
+      "ratio_m2": 0.42741262404752994,
+      "ecart_log": 0.6543028880259344,
+      "projets_reels": 6
+    },
+    "E04-T09": {
+      "ratio_m2": 3.360063948541513,
+      "ecart_log": 0.7216032535767989,
+      "projets_reels": 5
+    },
+    "E04-T10": {
+      "ratio_m2": 0.1446813069951733,
+      "ecart_log": 0.5668345878379264,
+      "projets_reels": 5
+    },
+    "E04-T11": {
+      "ratio_m2": 0.2501412352841664,
+      "ecart_log": 1.2338271458933436,
+      "projets_reels": 2
+    },
+    "E04-T14": {
+      "ratio_m2": 0.23611622301433655,
+      "ecart_log": 0.5967503183727311,
+      "projets_reels": 3
+    },
+    "E05-T07": {
+      "ratio_m2": 0.5496697587773475,
+      "ecart_log": 1.3100489519410625,
+      "projets_reels": 5
+    },
+    "E05-T08": {
+      "ratio_m2": 4.422068489077603,
+      "ecart_log": 0.6764203479922307,
+      "projets_reels": 4
+    },
+    "E05-T16": {
+      "ratio_m2": 0.026004755938554898,
+      "ecart_log": 0.6870554477943203,
+      "projets_reels": 4
+    }
+  }
+}

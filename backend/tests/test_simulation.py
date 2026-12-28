@@ -37,7 +37,7 @@ class TestVisitorSimulation:
         assert response.status_code == 200, response.text
         body = response.json()
         assert body["method"] == "modele"
-        assert body["model_name"] == "ml_complet_v1"
+        assert body["model_name"] == "ml_complet_v2_mada"
         assert body["cost"] == body["cost_per_m2"] * 120
         assert body["cost_per_m2"] > 0
         assert body["duration_months"] > 0
@@ -310,7 +310,7 @@ class TestEstimationAdministration:
         assert metrics["better_than_rules"] is True and model["active"] is True
 
         estimate = _estimate(client, construction_type="beton_arme").json()
-        assert estimate["method"] == "modele" and estimate["model_name"] == "ml_complet_v1"
+        assert estimate["method"] == "modele" and estimate["model_name"] == "ml_complet_v2_mada"
         # Le catalogue entraîné reste la source des simulations, indépendamment du Ridge historique.
         assert estimate["cost_per_m2"] > 0
 

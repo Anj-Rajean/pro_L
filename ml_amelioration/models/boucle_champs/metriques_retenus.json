@@ -1,0 +1,273 @@
+{
+  "ML01": {
+    "champs": "montant du gros œuvre",
+    "documents": 11,
+    "mae_log": 0.24700596077174064,
+    "ecart_median_pct": 18.563569467094744,
+    "n": 11,
+    "part_sous_20_pct": 54.54545454545454,
+    "but_atteint": true,
+    "par_cle": {
+      "total": {
+        "n": 11,
+        "documents": 11,
+        "ecart_median_pct": 18.6
+      }
+    }
+  },
+  "ML02": {
+    "champs": "surface, apprise sur les chantiers réels",
+    "documents": 7,
+    "mae_log": 0.22575420163843848,
+    "ecart_median_pct": 17.664595485211485,
+    "n": 7,
+    "part_sous_20_pct": 71.42857142857143,
+    "but_atteint": true,
+    "par_cle": {
+      "duree": {
+        "n": 7,
+        "documents": 7,
+        "ecart_median_pct": 17.7
+      }
+    },
+    "sensibilite_au_reglage": {
+      "0.3": 25.28491911806876,
+      "1.0": 17.664595485211485,
+      "3.0": 2.6754099557003252
+    }
+  },
+  "ML03": {
+    "champs": "emprise (toiture), béton total (acier), surface (carrelage)",
+    "documents": 12,
+    "mae_log": 0.3329906299118607,
+    "ecart_median_pct": 18.372169375388104,
+    "n": 37,
+    "part_sous_20_pct": 51.35135135135135,
+    "but_atteint": true,
+    "par_cle": {
+      "total_carrelage_m2": {
+        "n": 13,
+        "documents": 10,
+        "ecart_median_pct": 18.1
+      },
+      "total_fer_beton_kg": {
+        "n": 12,
+        "documents": 10,
+        "ecart_median_pct": 40.5
+      },
+      "total_toiture_m2": {
+        "n": 12,
+        "documents": 8,
+        "ecart_median_pct": 9.6
+      }
+    }
+  },
+  "ML05": {
+    "champs": "rendement par jour et nombre de manœuvres",
+    "documents": 13,
+    "mae_log": 0.16132110512643436,
+    "ecart_median_pct": 14.694990746133296,
+    "n": 54,
+    "part_sous_20_pct": 72.22222222222221,
+    "but_atteint": true,
+    "par_cle": {
+      "T01": {
+        "n": 5,
+        "documents": 5,
+        "ecart_median_pct": 39.2
+      },
+      "T02": {
+        "n": 3,
+        "documents": 3,
+        "ecart_median_pct": 43.2
+      },
+      "T03": {
+        "n": 19,
+        "documents": 12,
+        "ecart_median_pct": 13.0
+      },
+      "T04": {
+        "n": 9,
+        "documents": 7,
+        "ecart_median_pct": 17.4
+      },
+      "T05": {
+        "n": 7,
+        "documents": 7,
+        "ecart_median_pct": 12.5
+      },
+      "T06": {
+        "n": 7,
+        "documents": 7,
+        "ecart_median_pct": 18.3
+      },
+      "T09": {
+        "n": 4,
+        "documents": 4,
+        "ecart_median_pct": 2.2
+      }
+    }
+  },
+  "ML07": {
+    "champs": "une formule de métier par tâche",
+    "documents": 12,
+    "mae_log": 0.33019121419657516,
+    "ecart_median_pct": 23.500554710634212,
+    "n": 171,
+    "part_sous_20_pct": 47.953216374269005,
+    "but_atteint": false,
+    "par_cle": {
+      "E02-T01": {
+        "n": 9,
+        "documents": 5,
+        "ecart_median_pct": 43.3
+      },
+      "E02-T02": {
+        "n": 13,
+        "documents": 9,
+        "ecart_median_pct": 22.2
+      },
+      "E02-T03": {
+        "n": 14,
+        "documents": 10,
+        "ecart_median_pct": 31.2
+      },
+      "E02-T05": {
+        "n": 12,
+        "documents": 8,
+        "ecart_median_pct": 24.8
+      },
+      "E03-T03": {
+        "n": 13,
+        "documents": 9,
+        "ecart_median_pct": 30.4
+      },
+      "E03-T04": {
+        "n": 14,
+        "documents": 10,
+        "ecart_median_pct": 15.3
+      },
+      "E03-T05": {
+        "n": 10,
+        "documents": 8,
+        "ecart_median_pct": 35.7
+      },
+      "E03-T06": {
+        "n": 9,
+        "documents": 8,
+        "ecart_median_pct": 21.8
+      },
+      "E03-T12": {
+        "n": 12,
+        "documents": 8,
+        "ecart_median_pct": 9.2
+      },
+      "E04-T09": {
+        "n": 14,
+        "documents": 10,
+        "ecart_median_pct": 19.9
+      },
+      "E04-T10": {
+        "n": 13,
+        "documents": 9,
+        "ecart_median_pct": 23.5
+      },
+      "E05-T07": {
+        "n": 12,
+        "documents": 9,
+        "ecart_median_pct": 22.8
+      },
+      "E05-T08": {
+        "n": 14,
+        "documents": 10,
+        "ecart_median_pct": 32.6
+      },
+      "E05-T16": {
+        "n": 12,
+        "documents": 9,
+        "ecart_median_pct": 19.2
+      }
+    }
+  },
+  "ML07 règle uniforme": {
+    "champs": "tâche liée, surface et emprise pour toutes les tâches",
+    "documents": 12,
+    "mae_log": 0.38309454887132327,
+    "ecart_median_pct": 31.523637435632,
+    "n": 173,
+    "part_sous_20_pct": 38.15028901734104,
+    "but_atteint": false,
+    "par_cle": {
+      "E02-T01": {
+        "n": 9,
+        "documents": 5,
+        "ecart_median_pct": 31.9
+      },
+      "E02-T02": {
+        "n": 13,
+        "documents": 9,
+        "ecart_median_pct": 47.9
+      },
+      "E02-T03": {
+        "n": 14,
+        "documents": 10,
+        "ecart_median_pct": 40.5
+      },
+      "E02-T05": {
+        "n": 12,
+        "documents": 8,
+        "ecart_median_pct": 28.3
+      },
+      "E03-T03": {
+        "n": 13,
+        "documents": 9,
+        "ecart_median_pct": 118.0
+      },
+      "E03-T04": {
+        "n": 14,
+        "documents": 10,
+        "ecart_median_pct": 19.9
+      },
+      "E03-T05": {
+        "n": 11,
+        "documents": 9,
+        "ecart_median_pct": 50.0
+      },
+      "E03-T06": {
+        "n": 9,
+        "documents": 8,
+        "ecart_median_pct": 35.7
+      },
+      "E03-T12": {
+        "n": 12,
+        "documents": 8,
+        "ecart_median_pct": 9.2
+      },
+      "E04-T09": {
+        "n": 15,
+        "documents": 11,
+        "ecart_median_pct": 36.9
+      },
+      "E04-T10": {
+        "n": 13,
+        "documents": 9,
+        "ecart_median_pct": 31.5
+      },
+      "E05-T07": {
+        "n": 12,
+        "documents": 9,
+        "ecart_median_pct": 15.7
+      },
+      "E05-T08": {
+        "n": 14,
+        "documents": 10,
+        "ecart_median_pct": 20.8
+      },
+      "E05-T16": {
+        "n": 12,
+        "documents": 9,
+        "ecart_median_pct": 59.2
+      }
+    }
+  }
+}
