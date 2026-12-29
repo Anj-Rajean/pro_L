@@ -11,7 +11,8 @@ test('simulation publique sans compte', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('banner').getByRole('link', { name: 'Simulation' }).click()
   await expect(page).toHaveURL(/\/simulation$/)
-  await page.waitForLoadState('networkidle')
+  // L’accueil a aussi un champ « Surface habitable » : attendre la page de simulation.
+  await expect(page.getByRole('heading', { name: 'Simulation de construction' })).toBeVisible()
   await page.getByLabel(/Surface habitable/).fill('5')
   await page.getByRole('button', { name: 'Simuler mon projet' }).click()
   await expect(page.getByText('Le modèle accepte de 40 à 500.')).toBeVisible()

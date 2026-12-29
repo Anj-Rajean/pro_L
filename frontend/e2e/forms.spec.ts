@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test'
 import { fillLogin, PASSWORD, registerClient, uniqueEmail } from './support/fixtures'
 
-for (const [route, count] of [
-  ['/simulation', 4],
-  ['/simulation/ia', 9],
+for (const [route, count, action] of [
+  ['/simulation', 4, 'Simuler mon projet'],
+  ['/simulation/ia', 7, 'Estimer'],
 ] as const) {
   test(`${route} : refuser les saisies numériques invalides avant le calcul`, async ({ page }) => {
     const calls: string[] = []
@@ -13,7 +13,7 @@ for (const [route, count] of [
     await page.goto(route)
     const fields = page.locator('form input[type=number]')
     await expect(fields).toHaveCount(count)
-    const submit = page.getByRole('button', { name: 'Estimer' })
+    const submit = page.getByRole('button', { name: action })
     for (const field of await fields.all()) {
       const original = await field.inputValue()
       const max = await field.getAttribute('max')
