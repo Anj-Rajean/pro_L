@@ -414,3 +414,35 @@ def test_bug13_database_outage_is_a_503(client, monkeypatch) -> None:
     assert response.status_code == 503 and response.headers["Retry-After"]
     assert response.json()["error"]["code"] == "service_unavailable"
     assert "secret" not in response.text
+
+
+def test_tiff_disguised_as_png_is_never_decoded() -> None:
+    """CVE-2026-137940 (Pillow) : l'image piégée est un TIFF ; ce décodeur n'est pas essayé."""
+    from io import BytesIO
+
+    import pytest
+    from PIL import Image
+
+    from app.core.errors import AppError
+    from app.projects import photos
+    from app.users import avatars
+
+    buffer = BytesIO()
+    Image.new("I", (2, 2), -(2**31)).save(buffer, format="TIFF")
+    for module in (photos, avatars):
+        with pytest.raises(AppError) as refused:
+            module.store(buffer.getvalue())
+        assert refused.value.status_code == 422
+
+
+def test_vulnerable_library_functions_are_not_used() -> None:
+    """Failles sans version corrigée : la fonction touchée ne doit pas entrer dans le code.
+
+    LightGBM CVE-2026-92786 : contributions SHAP d'un modèle texte. Pillow : ImageMath."""
+    from pathlib import Path
+
+    import app
+
+    source = "\n".join(p.read_text() for p in Path(app.__path__[0]).rglob("*.py"))
+    for name in ("pred_contrib", "model_file=", "model_from_string", "ImageMath"):
+        assert name not in source, name

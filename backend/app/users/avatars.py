@@ -12,7 +12,7 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 from app.core.config import get_settings
 from app.core.errors import AppError
 
-ALLOWED_FORMATS = {"JPEG", "PNG", "WEBP"}
+ALLOWED_FORMATS = ("JPEG", "PNG", "WEBP")
 MAX_PIXELS = 4096 * 4096
 OUTPUT_SIZE = 512
 KEY_RE = re.compile(r"^[A-Za-z0-9_-]{22,64}\.webp$")
@@ -34,18 +34,15 @@ def store(data: bytes) -> str:
         raise _invalid("Image trop volumineuse (2 Mo maximum).")
     Image.MAX_IMAGE_PIXELS = MAX_PIXELS
     try:
-        with Image.open(io.BytesIO(data)) as probe:
-            if probe.format not in ALLOWED_FORMATS:
-                raise _invalid("Formats acceptés : JPEG, PNG ou WebP.")
+        # Seuls ces décodeurs sont essayés : un TIFF piégé n'est jamais lu.
+        with Image.open(io.BytesIO(data), formats=ALLOWED_FORMATS) as probe:
             probe.verify()
-        with Image.open(io.BytesIO(data)) as source:
+        with Image.open(io.BytesIO(data), formats=ALLOWED_FORMATS) as source:
             oriented = ImageOps.exif_transpose(source).convert("RGB")
             square = ImageOps.fit(oriented, (OUTPUT_SIZE, OUTPUT_SIZE), Image.Resampling.LANCZOS)
             output = io.BytesIO()
             # Ré-encodage : supprime métadonnées EXIF et tout contenu caché.
             square.save(output, format="WEBP", quality=85, method=4)
-    except AppError:
-        raise
     # Pillow signale les PNG corrompus (CRC, données tronquées) par SyntaxError.
     except (UnidentifiedImageError, OSError, ValueError, SyntaxError, Image.DecompressionBombError):
         raise _invalid("Le fichier n'est pas une image valide.") from None

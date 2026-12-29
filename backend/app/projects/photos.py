@@ -12,7 +12,7 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 from app.core.config import get_settings
 from app.core.errors import AppError
 
-ALLOWED_FORMATS = {"JPEG", "PNG", "WEBP"}
+ALLOWED_FORMATS = ("JPEG", "PNG", "WEBP")
 MAX_BYTES = 8 * 1024 * 1024
 MAX_PIXELS = 8192 * 8192
 MAX_SIDE = 1600
@@ -34,17 +34,14 @@ def store(data: bytes) -> str:
         raise _invalid("Photo trop volumineuse (8 Mo maximum).")
     Image.MAX_IMAGE_PIXELS = MAX_PIXELS
     try:
-        with Image.open(io.BytesIO(data)) as probe:
-            if probe.format not in ALLOWED_FORMATS:
-                raise _invalid("Formats acceptés : JPEG, PNG ou WebP.")
+        # Seuls ces décodeurs sont essayés : un TIFF piégé n'est jamais lu.
+        with Image.open(io.BytesIO(data), formats=ALLOWED_FORMATS) as probe:
             probe.verify()
-        with Image.open(io.BytesIO(data)) as source:
+        with Image.open(io.BytesIO(data), formats=ALLOWED_FORMATS) as source:
             image = ImageOps.exif_transpose(source).convert("RGB")
             image.thumbnail((MAX_SIDE, MAX_SIDE), Image.Resampling.LANCZOS)
             output = io.BytesIO()
             image.save(output, format="WEBP", quality=82, method=4)
-    except AppError:
-        raise
     except (UnidentifiedImageError, OSError, ValueError, SyntaxError, Image.DecompressionBombError):
         raise _invalid("Le fichier n'est pas une image valide.") from None
     key = f"{secrets.token_urlsafe(24)}.webp"

@@ -3,9 +3,9 @@
 from bisect import bisect_right
 from collections import defaultdict
 from datetime import date, timedelta
+from html import escape
 from io import BytesIO
 from uuid import UUID
-from xml.sax.saxutils import escape
 
 from reportlab.lib import colors
 from reportlab.lib.styles import getSampleStyleSheet
