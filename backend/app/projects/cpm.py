@@ -152,6 +152,11 @@ def is_working_day(day: date) -> bool:
     return day.weekday() < 5 and day not in holidays(day.year)
 
 
+def working_days(start: date, end: date) -> int:
+    """Jours ouvrés de `start` à `end`, bornes comprises."""
+    return sum(is_working_day(start + timedelta(days=i)) for i in range((end - start).days + 1))
+
+
 class WorkCalendar:
     """Convertit un rang de jour ouvré en date (0 = premier jour ouvré à partir de `start`)."""
 

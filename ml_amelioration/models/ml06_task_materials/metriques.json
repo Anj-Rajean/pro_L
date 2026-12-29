@@ -1,84 +1,92 @@
 {
-  "modele_retenu": "départ (inchangé)",
-  "projets_reels": 11,
-  "mesures": 76,
+  "modele_retenu": "réentraîné",
+  "projets_reels": 12,
+  "mesures": 78,
   "avant": {
-    "mae_log": 0.18254257445333724,
-    "ecart_median_pct": 11.249421028253813,
-    "n": 76
+    "mae_log": 0.21263434136739454,
+    "ecart_median_pct": 13.33333333333333,
+    "n": 78
   },
   "apres": {
-    "mae_log": 0.17704172702682397,
-    "ecart_median_pct": 7.499922216114729,
-    "n": 76
+    "mae_log": 0.1310223447887416,
+    "ecart_median_pct": 6.066017177982119,
+    "n": 78
   },
-  "mode": "prudent",
+  "mode": "complet",
   "estimateur": [
-    "moyenne",
-    0
+    "médiane",
+    1
   ],
   "cles_recalees": [
+    "T03 | béton 1:4:8 | ciment_kg",
     "T03 | béton 1:4:8 | gravier_m3",
     "T03 | béton 1:4:8 | sable_m3",
     "T03 | béton armé M25 | ciment_kg",
+    "T03 | béton armé M25 | eau_L",
+    "T03 | béton armé M25 | gravier_m3",
+    "T03 | béton armé M25 | sable_m3",
+    "T04 | brique | briques_u",
+    "T04 | mortier des murs | ciment_kg",
+    "T04 | mortier des murs | sable_m3",
     "T05 | acier Fe 500 | acier_kg",
-    "T09 | mortier 1:6 | ciment_kg"
+    "T09 | mortier 1:6 | ciment_kg",
+    "T09 | mortier 1:6 | sable_m3"
   ],
   "par_cle": {
     "T03 | béton 1:4:8 | ciment_kg": {
       "n": 7,
-      "avant_ecart_median_pct": 13.333333333333396,
-      "apres_ecart_median_pct": 10.064241629820824
+      "avant_ecart_median_pct": 13.33333333333333,
+      "apres_ecart_median_pct": 1.804126125684169
     },
     "T03 | béton 1:4:8 | gravier_m3": {
       "n": 7,
       "avant_ecart_median_pct": 11.249619366626074,
-      "apres_ecart_median_pct": 1.597913574770038
+      "apres_ecart_median_pct": 1.534603276618851
     },
     "T03 | béton 1:4:8 | sable_m3": {
       "n": 7,
-      "avant_ecart_median_pct": 17.4995129553867,
-      "apres_ecart_median_pct": 8.815612894047288
+      "avant_ecart_median_pct": 17.49951295538672,
+      "apres_ecart_median_pct": 7.628592769695475
     },
     "T03 | béton armé M25 | ciment_kg": {
-      "n": 10,
-      "avant_ecart_median_pct": 14.285714285714302,
-      "apres_ecart_median_pct": 0.0
+      "n": 9,
+      "avant_ecart_median_pct": 14.28571428571428,
+      "apres_ecart_median_pct": 1.4947433403861066
     },
     "T03 | béton armé M25 | eau_L": {
       "n": 2,
-      "avant_ecart_median_pct": 8.46522890932806,
-      "apres_ecart_median_pct": 8.46522890932806
+      "avant_ecart_median_pct": 8.465228909328083,
+      "apres_ecart_median_pct": 8.465228909328083
     },
     "T03 | béton armé M25 | gravier_m3": {
       "n": 9,
       "avant_ecart_median_pct": 6.249935515821825,
-      "apres_ecart_median_pct": 6.25
+      "apres_ecart_median_pct": 5.53670489958018
     },
     "T03 | béton armé M25 | sable_m3": {
-      "n": 10,
+      "n": 9,
       "avant_ecart_median_pct": 7.499922216114729,
-      "apres_ecart_median_pct": 11.026048523570209
+      "apres_ecart_median_pct": 11.933144208125457
     },
     "T04 | brique | briques_u": {
       "n": 4,
       "avant_ecart_median_pct": 10.096376512636063,
-      "apres_ecart_median_pct": 16.9112648714993
+      "apres_ecart_median_pct": 14.533381923138332
     },
-    "T04 | brique | ciment_kg": {
-      "n": 2,
-      "avant_ecart_median_pct": 141.2260350791349,
-      "apres_ecart_median_pct": 141.2260350791349
+    "T04 | mortier des murs | ciment_kg": {
+      "n": 5,
+      "avant_ecart_median_pct": 129.99999999999997,
+      "apres_ecart_median_pct": 37.465103395456545
     },
-    "T04 | brique | sable_m3": {
-      "n": 2,
-      "avant_ecart_median_pct": 158.11246212499145,
-      "apres_ecart_median_pct": 158.11246212499145
+    "T04 | mortier des murs | sable_m3": {
+      "n": 5,
+      "avant_ecart_median_pct": 135.40915018545792,
+      "apres_ecart_median_pct": 31.199776578259364
     },
     "T05 | acier Fe 500 | acier_kg": {
       "n": 6,
       "avant_ecart_median_pct": 5.000000000000004,
-      "apres_ecart_median_pct": 0.0
+      "apres_ecart_median_pct": 0.8164846051901042
     },
     "T07 | grès cérame | ciment_kg": {
       "n": 1,
@@ -87,47 +95,80 @@
     },
     "T07 | grès cérame | sable_m3": {
       "n": 1,
-      "avant_ecart_median_pct": 71.20053535694126,
-      "apres_ecart_median_pct": 71.20053535694126
+      "avant_ecart_median_pct": 71.20053535694122,
+      "apres_ecart_median_pct": 71.20053535694122
     },
     "T09 | mortier 1:6 | ciment_kg": {
-      "n": 4,
-      "avant_ecart_median_pct": 35.015379992212246,
-      "apres_ecart_median_pct": 59.90325913624115
+      "n": 3,
+      "avant_ecart_median_pct": 45.833278004422006,
+      "apres_ecart_median_pct": 23.127665601331103
     },
     "T09 | mortier 1:6 | sable_m3": {
-      "n": 4,
-      "avant_ecart_median_pct": 41.42135623730947,
-      "apres_ecart_median_pct": 60.40726844783067
+      "n": 3,
+      "avant_ecart_median_pct": 29.788168747302436,
+      "apres_ecart_median_pct": 39.9235412817694
     }
   },
   "essai_reel_seul": {
     "reel_seul": {
-      "mae_log": 0.11476665400388747,
-      "ecart_median_pct": 7.870831160386915,
-      "n": 74
+      "mae_log": 0.12018275041943154,
+      "ecart_median_pct": 8.090503095510604,
+      "n": 76
     },
     "bareme_memes_lignes": {
-      "mae_log": 0.1747660416343546,
-      "ecart_median_pct": 11.249619366626074,
-      "n": 74
+      "mae_log": 0.2101249138375084,
+      "ecart_median_pct": 13.33333333333333,
+      "n": 76
+    }
+  },
+  "par_tache": {
+    "T03": {
+      "mae_log": 0.0710340731438037,
+      "ecart_median_pct": 5.722129423413991,
+      "n": 50
+    },
+    "T04": {
+      "mae_log": 0.25791253546082776,
+      "ecart_median_pct": 27.77205543822163,
+      "n": 14
+    },
+    "T05": {
+      "mae_log": 0.005421129352159118,
+      "ecart_median_pct": 0.8164846051901042,
+      "n": 6
+    },
+    "T07": {
+      "mae_log": 0.6326069981532516,
+      "ecart_median_pct": 88.25118926585382,
+      "n": 2
+    },
+    "T09": {
+      "mae_log": 0.29325382791010185,
+      "ecart_median_pct": 31.25722456571962,
+      "n": 6
     }
   },
   "facteurs_appliques": {
-    "T03 | béton 1:4:8 | gravier_m3": 0.8878541814908564,
-    "T03 | béton 1:4:8 | sable_m3": 0.895130681359197,
-    "T03 | béton armé M25 | ciment_kg": 0.8799538752665215,
-    "T05 | acier Fe 500 | acier_kg": 0.9523809523809523,
-    "T09 | mortier 1:6 | ciment_kg": 1.3959865365459965
+    "T03 | béton 1:4:8 | ciment_kg": 0.8962662554189199,
+    "T03 | béton 1:4:8 | gravier_m3": 0.9109379241125656,
+    "T03 | béton 1:4:8 | sable_m3": 0.868397254789499,
+    "T03 | béton armé M25 | ciment_kg": 0.8867623542572073,
+    "T03 | béton armé M25 | eau_L": 0.9942242296573118,
+    "T03 | béton armé M25 | gravier_m3": 0.9469001653069549,
+    "T03 | béton armé M25 | sable_m3": 1.0417654144333521,
+    "T04 | brique | briques_u": 0.944943222750229,
+    "T04 | mortier des murs | ciment_kg": 0.49952834498879284,
+    "T04 | mortier des murs | sable_m3": 0.48994487261899217,
+    "T05 | acier Fe 500 | acier_kg": 0.9590422577143811,
+    "T09 | mortier 1:6 | ciment_kg": 1.3270658652323697,
+    "T09 | mortier 1:6 | sable_m3": 1.21597971078564
   },
   "materiaux_inchanges": [
     "aluminium_kg",
     "appareil_sanitaire_u",
     "bois_m3",
-    "briques_u",
     "carrelage_m2",
     "couverture_m2",
-    "eau_L",
     "grillage_m2",
     "moellons_m3",
     "panneau_bois_m2",

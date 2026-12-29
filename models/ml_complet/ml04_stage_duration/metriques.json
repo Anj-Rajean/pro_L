@@ -1,146 +1,480 @@
 {
-  "validation": {
-    "mediane": {
-      "tout": {
-        "n": 750,
-        "mae": 12.669333333333332,
-        "rmse": 23.295664832753754,
-        "mape": 120.62530975283934,
-        "r2": -0.1394392804004707
-      },
-      "reel": {
-        "n": 33,
-        "mae": 14.878787878787879,
-        "rmse": 27.679442103328512,
-        "mape": 111.12544733434704,
-        "r2": -0.18029537834740905
-      },
-      "synthetique": {
-        "n": 717,
-        "mae": 12.567642956764296,
-        "rmse": 23.073861149367847,
-        "mape": 121.0625419143599,
-        "r2": -0.13766595676753557
-      }
+  "modele_retenu": "réentraîné",
+  "projets_reels": 9,
+  "mesures": 37,
+  "avant": {
+    "mae_log": 0.7190212006398453,
+    "ecart_median_pct": 80.88040004391155,
+    "n": 37,
+    "ecart_relatif_median_pct": 48.31852383609087,
+    "ecart_relatif_moyen_pct": 51.771679200183165,
+    "a_moins_de_20_pct": 6
+  },
+  "apres": {
+    "mae_log": 0.33250476098174714,
+    "ecart_median_pct": 25.461951581563035,
+    "n": 37,
+    "ecart_relatif_median_pct": 23.382395858212224,
+    "ecart_relatif_moyen_pct": 37.66932204141485,
+    "a_moins_de_20_pct": 17
+  },
+  "toutes": {
+    "etapes": 37,
+    "avant": {
+      "mae_log": 0.7190212006398453,
+      "ecart_median_pct": 80.88040004391155,
+      "n": 37,
+      "ecart_relatif_median_pct": 48.31852383609087,
+      "ecart_relatif_moyen_pct": 51.771679200183165,
+      "a_moins_de_20_pct": 6
     },
-    "ridge": {
-      "tout": {
-        "n": 750,
-        "mae": 6.750435722340456,
-        "rmse": 37.67385268458614,
-        "mape": 35.72234706127676,
-        "r2": -1.9800327640814928
-      },
-      "reel": {
-        "n": 33,
-        "mae": 27.80545528893512,
-        "rmse": 131.42707283517532,
-        "mape": 63.67474518997101,
-        "r2": -25.610051339261375
-      },
-      "synthetique": {
-        "n": 717,
-        "mae": 5.781376244380033,
-        "rmse": 26.261157326844963,
-        "mape": 34.43583501351258,
-        "r2": -0.4736757457610081
-      }
+    "sans_correction": {
+      "mae_log": 0.35673096576385704,
+      "ecart_median_pct": 33.893208078538684,
+      "n": 37,
+      "ecart_relatif_median_pct": 25.313612665593688,
+      "ecart_relatif_moyen_pct": 40.44226427495643,
+      "a_moins_de_20_pct": 13
     },
-    "foret": {
-      "tout": {
-        "n": 750,
-        "mae": 1.5000704525286097,
-        "rmse": 3.2942216597485827,
-        "mape": 10.614341763584344,
-        "r2": 0.9772151273647423
-      },
-      "reel": {
-        "n": 33,
-        "mae": 3.341216596397906,
-        "rmse": 8.191022159485911,
-        "mape": 19.93090587634507,
-        "r2": 0.896640061205111
-      },
-      "synthetique": {
-        "n": 717,
-        "mae": 1.4153315086685165,
-        "rmse": 2.874613164224615,
-        "mape": 10.185545925758536,
-        "r2": 0.9823423447641398
-      }
-    },
-    "boosting": {
-      "tout": {
-        "n": 750,
-        "mae": 1.699938934455348,
-        "rmse": 3.4646509870333873,
-        "mape": 12.487899702612685,
-        "r2": 0.9747965523522311
-      },
-      "reel": {
-        "n": 33,
-        "mae": 3.1841781363009876,
-        "rmse": 7.212472547342765,
-        "mape": 20.34994863245177,
-        "r2": 0.9198609134263005
-      },
-      "synthetique": {
-        "n": 717,
-        "mae": 1.631626669935256,
-        "rmse": 3.1877998687595497,
-        "mape": 12.126048078226788,
-        "r2": 0.9782851762036058
-      }
+    "apres": {
+      "mae_log": 0.33250476098174714,
+      "ecart_median_pct": 25.461951581563035,
+      "n": 37,
+      "ecart_relatif_median_pct": 23.382395858212224,
+      "ecart_relatif_moyen_pct": 37.66932204141485,
+      "a_moins_de_20_pct": 17
     }
   },
-  "test": {
-    "boosting": {
-      "tout": {
-        "n": 706,
-        "mae": 1.2820999029173343,
-        "rmse": 2.481398314120152,
-        "mape": 10.502156799641075,
-        "r2": 0.985682636266061
-      },
-      "reel": {
-        "n": 48,
-        "mae": 1.0650550494730207,
-        "rmse": 1.583032679382303,
-        "mape": 11.22361402887248,
-        "r2": 0.9965326460225654
-      },
-      "synthetique": {
-        "n": 658,
-        "mae": 1.2979329621351567,
-        "rmse": 2.5345013545923116,
-        "mape": 10.449527700852158,
-        "r2": 0.9841680274341842
-      }
+  "madagascar_seul": {
+    "etapes": 11,
+    "avant": {
+      "mae_log": 0.7790452042475544,
+      "ecart_median_pct": 80.88040004391155,
+      "n": 11,
+      "ecart_relatif_median_pct": 46.94330204564383,
+      "ecart_relatif_moyen_pct": 48.734092724414865,
+      "a_moins_de_20_pct": 2
     },
-    "mediane": {
-      "tout": {
-        "n": 706,
-        "mae": 12.086402266288951,
-        "rmse": 22.07664347152525,
-        "mape": 119.34873294750761,
-        "r2": -0.13327727659317512
-      },
-      "reel": {
-        "n": 48,
-        "mae": 16.0625,
-        "rmse": 30.186572622056097,
-        "mape": 64.95433105768772,
-        "r2": -0.26079951188782546
-      },
-      "synthetique": {
-        "n": 658,
-        "mae": 11.796352583586627,
-        "rmse": 21.364900340636968,
-        "mape": 123.31671363247929,
-        "r2": -0.12499791087584589
-      }
+    "sans_correction": {
+      "mae_log": 0.39047719298812084,
+      "ecart_median_pct": 47.69061763562961,
+      "n": 11,
+      "ecart_relatif_median_pct": 32.290891865106865,
+      "ecart_relatif_moyen_pct": 41.85181933517551,
+      "a_moins_de_20_pct": 5
+    },
+    "apres": {
+      "mae_log": 0.36764581203943353,
+      "ecart_median_pct": 38.19863224467801,
+      "n": 11,
+      "ecart_relatif_median_pct": 27.640383717436556,
+      "ecart_relatif_moyen_pct": 38.03053704234291,
+      "a_moins_de_20_pct": 5
     }
   },
-  "modele_retenu": "boosting",
-  "critere": "reel"
+  "mesurees_seules": {
+    "etapes": 17,
+    "avant": {
+      "mae_log": 0.6934194051074783,
+      "ecart_median_pct": 88.87762220725284,
+      "n": 17,
+      "ecart_relatif_median_pct": 50.05753254743974,
+      "ecart_relatif_moyen_pct": 55.574406433500336,
+      "a_moins_de_20_pct": 3
+    },
+    "sans_correction": {
+      "mae_log": 0.39612468723220606,
+      "ecart_median_pct": 33.893208078538684,
+      "n": 17,
+      "ecart_relatif_median_pct": 25.313612665593688,
+      "ecart_relatif_moyen_pct": 47.70632298614073,
+      "a_moins_de_20_pct": 6
+    },
+    "apres": {
+      "mae_log": 0.38482963513500595,
+      "ecart_median_pct": 26.333579612679102,
+      "n": 17,
+      "ecart_relatif_median_pct": 23.382395858212224,
+      "ecart_relatif_moyen_pct": 45.78193290788406,
+      "a_moins_de_20_pct": 7
+    }
+  },
+  "delai_connu": {
+    "etapes": 31,
+    "avant": {
+      "mae_log": 0.7040328473622796,
+      "ecart_median_pct": 79.6128032966786,
+      "n": 31,
+      "ecart_relatif_median_pct": 47.47236075374626,
+      "ecart_relatif_moyen_pct": 50.61766502389665,
+      "a_moins_de_20_pct": 6
+    },
+    "sans_correction": {
+      "mae_log": 0.34655443726905877,
+      "ecart_median_pct": 25.01627223177445,
+      "n": 31,
+      "ecart_relatif_median_pct": 22.193983253241157,
+      "ecart_relatif_moyen_pct": 41.67785498303064,
+      "a_moins_de_20_pct": 12
+    },
+    "apres": {
+      "mae_log": 0.31763928962589527,
+      "ecart_median_pct": 23.731874226487328,
+      "n": 31,
+      "ecart_relatif_median_pct": 19.18008142594435,
+      "ecart_relatif_moyen_pct": 38.36821425267457,
+      "a_moins_de_20_pct": 16
+    }
+  },
+  "autres_tirages_mae_log": [
+    0.33250476098174714,
+    0.3513118771470207,
+    0.3373425291658113,
+    0.33600287066484064,
+    0.3380562253167355
+  ],
+  "par_etape": [
+    {
+      "projet": "MG-DIEGO",
+      "etape": "E02",
+      "nature": "mesurée",
+      "reel": 20,
+      "avant": 17.0,
+      "sans_correction": 20.7,
+      "apres": 19.0
+    },
+    {
+      "projet": "MG-DIEGO",
+      "etape": "E03",
+      "nature": "mesurée",
+      "reel": 42,
+      "avant": 42.2,
+      "sans_correction": 42.1,
+      "apres": 38.6
+    },
+    {
+      "projet": "MG-DIEGO",
+      "etape": "E04+E05",
+      "nature": "mesurée",
+      "reel": 21,
+      "avant": 30.9,
+      "sans_correction": 64.4,
+      "apres": 59.1
+    },
+    {
+      "projet": "MG-IVA",
+      "etape": "E02",
+      "nature": "prévue",
+      "reel": 44,
+      "avant": 16.5,
+      "sans_correction": 29.7,
+      "apres": 31.8
+    },
+    {
+      "projet": "MG-IVA",
+      "etape": "E03",
+      "nature": "prévue",
+      "reel": 173,
+      "avant": 124.9,
+      "sans_correction": 101.7,
+      "apres": 108.7
+    },
+    {
+      "projet": "MG-IVA",
+      "etape": "E04",
+      "nature": "prévue",
+      "reel": 96,
+      "avant": 13.0,
+      "sans_correction": 44.7,
+      "apres": 47.8
+    },
+    {
+      "projet": "MG-IVA",
+      "etape": "E05",
+      "nature": "prévue",
+      "reel": 68,
+      "avant": 14.1,
+      "sans_correction": 46.0,
+      "apres": 49.2
+    },
+    {
+      "projet": "MG-ANR",
+      "etape": "E02",
+      "nature": "prévue",
+      "reel": 39,
+      "avant": 21.6,
+      "sans_correction": 35.3,
+      "apres": 31.5
+    },
+    {
+      "projet": "MG-ANR",
+      "etape": "E03",
+      "nature": "prévue",
+      "reel": 70,
+      "avant": 101.3,
+      "sans_correction": 82.8,
+      "apres": 73.8
+    },
+    {
+      "projet": "MG-ANR",
+      "etape": "E04",
+      "nature": "prévue",
+      "reel": 39,
+      "avant": 19.1,
+      "sans_correction": 45.0,
+      "apres": 40.1
+    },
+    {
+      "projet": "MG-ANR",
+      "etape": "E05",
+      "nature": "prévue",
+      "reel": 84,
+      "avant": 19.6,
+      "sans_correction": 43.7,
+      "apres": 39.0
+    },
+    {
+      "projet": "IN-CHENNAI",
+      "etape": "E02",
+      "nature": "mesurée",
+      "reel": 8,
+      "avant": 22.1,
+      "sans_correction": 26.1,
+      "apres": 23.8
+    },
+    {
+      "projet": "IN-CHENNAI",
+      "etape": "E03",
+      "nature": "mesurée",
+      "reel": 42,
+      "avant": 48.8,
+      "sans_correction": 50.5,
+      "apres": 45.9
+    },
+    {
+      "projet": "IN-CHENNAI",
+      "etape": "E04",
+      "nature": "mesurée",
+      "reel": 40,
+      "avant": 19.9,
+      "sans_correction": 37.9,
+      "apres": 34.5
+    },
+    {
+      "projet": "IN-CHENNAI",
+      "etape": "E05",
+      "nature": "mesurée",
+      "reel": 42,
+      "avant": 21.0,
+      "sans_correction": 41.2,
+      "apres": 37.5
+    },
+    {
+      "projet": "DZ-BISKRA",
+      "etape": "E03",
+      "nature": "mesurée",
+      "reel": 74,
+      "avant": 123.8,
+      "sans_correction": 110.0,
+      "apres": 110.0
+    },
+    {
+      "projet": "DZ-BISKRA",
+      "etape": "E04",
+      "nature": "mesurée",
+      "reel": 122,
+      "avant": 38.1,
+      "sans_correction": 76.6,
+      "apres": 76.6
+    },
+    {
+      "projet": "DZ-BISKRA",
+      "etape": "E05",
+      "nature": "mesurée",
+      "reel": 74,
+      "avant": 32.6,
+      "sans_correction": 77.7,
+      "apres": 77.7
+    },
+    {
+      "projet": "DZ-BISKRA",
+      "etape": "E02",
+      "nature": "mesurée",
+      "reel": 65,
+      "avant": 20.6,
+      "sans_correction": 22.9,
+      "apres": 22.9
+    },
+    {
+      "projet": "DZ-BISKRA",
+      "etape": "E03",
+      "nature": "mesurée",
+      "reel": 71,
+      "avant": 43.2,
+      "sans_correction": 53.0,
+      "apres": 53.0
+    },
+    {
+      "projet": "DZ-BISKRA",
+      "etape": "E05",
+      "nature": "mesurée",
+      "reel": 31,
+      "avant": 16.4,
+      "sans_correction": 38.2,
+      "apres": 38.2
+    },
+    {
+      "projet": "ID-AMBON",
+      "etape": "E02",
+      "nature": "mesurée",
+      "reel": 10,
+      "avant": 14.7,
+      "sans_correction": 14.3,
+      "apres": 17.3
+    },
+    {
+      "projet": "ID-AMBON",
+      "etape": "E03",
+      "nature": "mesurée",
+      "reel": 35,
+      "avant": 20.3,
+      "sans_correction": 31.6,
+      "apres": 38.1
+    },
+    {
+      "projet": "ID-AMBON",
+      "etape": "E04",
+      "nature": "mesurée",
+      "reel": 35,
+      "avant": 9.8,
+      "sans_correction": 22.9,
+      "apres": 27.7
+    },
+    {
+      "projet": "ID-AMBON",
+      "etape": "E05",
+      "nature": "mesurée",
+      "reel": 47,
+      "avant": 8.7,
+      "sans_correction": 21.2,
+      "apres": 25.6
+    },
+    {
+      "projet": "ID-KERTOSONO",
+      "etape": "E02",
+      "nature": "prévue",
+      "reel": 14,
+      "avant": 14.1,
+      "sans_correction": 11.2,
+      "apres": 13.8
+    },
+    {
+      "projet": "ID-KERTOSONO",
+      "etape": "E03",
+      "nature": "prévue",
+      "reel": 29,
+      "avant": 15.0,
+      "sans_correction": 21.5,
+      "apres": 26.4
+    },
+    {
+      "projet": "ID-KERTOSONO",
+      "etape": "E04",
+      "nature": "prévue",
+      "reel": 13,
+      "avant": 7.4,
+      "sans_correction": 18.0,
+      "apres": 22.1
+    },
+    {
+      "projet": "ID-KERTOSONO",
+      "etape": "E05",
+      "nature": "prévue",
+      "reel": 14,
+      "avant": 6.6,
+      "sans_correction": 17.1,
+      "apres": 21.0
+    },
+    {
+      "projet": "ID-MARTAPURA",
+      "etape": "E02",
+      "nature": "prévue",
+      "reel": 6,
+      "avant": 10.8,
+      "sans_correction": 8.4,
+      "apres": 7.5
+    },
+    {
+      "projet": "ID-MARTAPURA",
+      "etape": "E03",
+      "nature": "prévue",
+      "reel": 14,
+      "avant": 13.8,
+      "sans_correction": 16.3,
+      "apres": 14.6
+    },
+    {
+      "projet": "ID-MARTAPURA",
+      "etape": "E04",
+      "nature": "prévue",
+      "reel": 10,
+      "avant": 6.5,
+      "sans_correction": 12.1,
+      "apres": 10.8
+    },
+    {
+      "projet": "ID-MARTAPURA",
+      "etape": "E05",
+      "nature": "prévue",
+      "reel": 8,
+      "avant": 5.3,
+      "sans_correction": 11.5,
+      "apres": 10.3
+    },
+    {
+      "projet": "ID-SORONG",
+      "etape": "E02",
+      "nature": "prévue",
+      "reel": 7,
+      "avant": 9.7,
+      "sans_correction": 20.3,
+      "apres": 19.0
+    },
+    {
+      "projet": "ID-SORONG",
+      "etape": "E03",
+      "nature": "prévue",
+      "reel": 49,
+      "avant": 44.5,
+      "sans_correction": 46.3,
+      "apres": 43.2
+    },
+    {
+      "projet": "ID-SORONG",
+      "etape": "E04",
+      "nature": "prévue",
+      "reel": 23,
+      "avant": 4.8,
+      "sans_correction": 22.2,
+      "apres": 20.7
+    },
+    {
+      "projet": "ID-SORONG",
+      "etape": "E05",
+      "nature": "prévue",
+      "reel": 20,
+      "avant": 5.0,
+      "sans_correction": 21.6,
+      "apres": 20.2
+    }
+  ],
+  "projets_generes_ecart_median_pct": {
+    "avant": 145.46329633454937,
+    "apres": 60.31746648616229
+  },
+  "planning_calcule_ecart_median_pct": {
+    "avant": 7.10270127505821,
+    "apres": 137.41718607170975
+  },
+  "limite": "3 chantiers malgaches sur 9, dont un seul mesuré ; l'effectif n'est connu que pour 10 étapes"
 }

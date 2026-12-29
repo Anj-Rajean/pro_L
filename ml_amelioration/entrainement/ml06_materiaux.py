@@ -22,24 +22,37 @@ from commun import (
 DOSSIER = "ml06_task_materials"
 BETON_ARME, PROPRETE = "béton armé M25", "béton 1:4:8"
 MIXTE = "béton 1:4:8 + béton armé M25"
+MORTIER = ("ciment_kg", "sable_m3")  # mêmes joints pour la brique et le bloc : un seul facteur pour tous les murs
 CIBLES = {("ciment", "kg"): ("ciment_kg", 1), ("sable", "m3"): ("sable_m3", 1), ("gravillon", "m3"): ("gravier_m3", 1),
           ("acier", "kg"): ("acier_kg", 1), ("brique", "u"): ("briques_u", 1), ("eau", "l"): ("eau_L", 1), ("eau", "m3"): ("eau_L", 1000)}
 
 
 def type_materiau(tache: str, designation: str) -> str | None:
-    """Type du modèle correspondant à l'ouvrage malgache ; None si aucun ne correspond (parpaing, brique de 10 cm…)."""
+    """Type du modèle correspondant à l'ouvrage malgache ; None si aucun ne correspond (chape, cloison de 10 cm…)."""
     if tache == "T03":
+        if designation.startswith("chape"):
+            return None
         dosage = int(re.search(r"(\d+) kg/m³", designation).group(1))
         return BETON_ARME if dosage >= 300 else PROPRETE if dosage <= 200 else None
     if tache == "T04":
-        return "brique" if "brique" in designation and "10 cm" not in designation else None
+        if "10 cm" in designation or "10x20" in designation:
+            return None
+        return "brique" if "brique" in designation else "bloc AAC"  # parpaing : le bloc du barème, pour le mortier seulement
     return {"T05": "acier Fe 500", "T07": "grès cérame", "T09": "mortier 1:6"}.get(tache)
 
 
+def enduits_impossibles(r: pd.DataFrame) -> set[str]:
+    """Sous-détails dont le sable (en m³ par m²) remplit moins que l'épaisseur d'enduit annoncée."""
+    epaisseur = r.designation.str.extract(r"^enduit (\d+(?:,\d+)?) cm")[0].str.replace(",", ".").astype(float) / 100
+    return set(r.sous_detail_id[(r.material == "sable") & (r.quantite_par_unite < epaisseur)])
+
+
 def reels(bareme: pd.DataFrame) -> pd.DataFrame:
+    """Rapport (log) entre chaque quantité relevée et le barème, qui vaut donc 0."""
     r = pd.read_csv(DONNEES / DOSSIER / "reel_materiaux_par_unite.csv")
     # Moins de 1 kg d'acier acheté par kg posé est impossible : erreur du sous-détail.
     r = r[~((r.task_code == "T05") & (r.material == "acier") & (r.quantite_par_unite < 1))]
+    r = r[~r.sous_detail_id.isin(enduits_impossibles(r))]
     sortie = []
     for x in r.itertuples():
         type_, cible = type_materiau(x.task_code, x.designation), CIBLES.get((x.material, x.unit))
@@ -47,10 +60,11 @@ def reels(bareme: pd.DataFrame) -> pd.DataFrame:
             continue
         depart = bareme.loc[(x.task_code, type_), cible[0]]
         if depart > 0:
-            sortie.append((x.project_id, x.task_code, type_, cible[0], np.log(depart), np.log(x.quantite_par_unite * cible[1])))
+            sortie.append((x.project_id, x.task_code, type_, cible[0], 0.0, np.log(x.quantite_par_unite * cible[1] / depart)))
     d = pd.DataFrame(sortie, columns=["project_id", "tache", "type", "cible", "log_bareme", "log_reel"])
     d = d.groupby(["project_id", "tache", "type", "cible"], as_index=False).mean()
-    return d.assign(cle=d.tache + " | " + d.type + " | " + d.cible)
+    murs = (d.tache == "T04") & d.cible.isin(MORTIER)
+    return d.assign(cle=d.tache + " | " + d.type.mask(murs, "mortier des murs") + " | " + d.cible)
 
 
 def main() -> None:
@@ -66,20 +80,26 @@ def main() -> None:
     mesures["avant"] = resume(d.log_bareme - d.log_reel)
     facteurs = {}
     retenues = lignes[lignes.cle.isin(mesures["cles_recalees"])]
-    for (tache, type_, cible), g in retenues.groupby(["tache", "type", "cible"]):
-        f = float(np.exp(recaler(g.log_bareme.iloc[0], g.log_reel, mesures["estimateur"]) - g.log_bareme.iloc[0]))
-        facteurs[f"{tache} | {type_} | {cible}"] = f
-        types = [type_] + ([MIXTE] if type_ == BETON_ARME else []) + (["granit", "granit + grès cérame"] if tache == "T07" else [])
-        unitaires.loc[(train.task_type == tache) & train.material_type.isin(types), cible] *= f
+    for cle, g in retenues.groupby("cle"):
+        facteurs[cle] = f = float(np.exp(recaler(0.0, g.log_reel, mesures["estimateur"])))
+        tache, type_, cible = cle.split(" | ")
+        concernees = train.task_type == tache
+        if tache == "T03":  # la même tâche mêle deux bétons
+            concernees &= train.material_type.isin([type_, MIXTE] if type_ == BETON_ARME else [type_])
+        if tache == "T09":  # le barème mêle deux épaisseurs selon les projets : la valeur évaluée est la médiane
+            unitaires.loc[concernees, cible] = bareme.loc[(tache, type_), cible]
+        unitaires.loc[concernees, cible] *= f
     modeles = dict(depart["modeles"])
     for cible in sorted(set(retenues.cible)):  # les autres matériaux gardent leur modèle de départ
         modeles[cible] = foret().fit(train[NUMERIQUES + CATEGORIELLES], unitaires[cible])
     artefact = {**depart, "modeles": modeles,
                 "avertissement": "Barème APSR 2021 recalé sur des sous-détails de prix malgaches (études, pas des chantiers mesurés)."}
     mesures["essai_reel_seul"] = reel_seul(lignes)
+    retenu = meilleur(mesures)
+    mesures["par_tache"] = {t: resume(e) for t, e in (mesures["ecarts_apres"] if retenu else d.log_bareme - d.log_reel).groupby(lignes.tache)}
     mesures["facteurs_appliques"] = facteurs
     mesures["materiaux_inchanges"] = sorted(set(cibles) - set(retenues.cible))
-    enregistrer(DOSSIER, f"{DOSSIER}.joblib", artefact, mesures, meilleur(mesures))
+    enregistrer(DOSSIER, f"{DOSSIER}.joblib", artefact, mesures, retenu)
 
 
 if __name__ == "__main__":

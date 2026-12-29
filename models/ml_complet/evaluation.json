@@ -1,0 +1,116 @@
+{
+  "ML01": {
+    "ecart_pct": 31.5,
+    "valeurs": 13
+  },
+  "ML02": {
+    "ecart_pct": 61.6,
+    "valeurs": 7
+  },
+  "ML03": {
+    "ecart_pct": 30.3,
+    "valeurs": 30
+  },
+  "ML04": {
+    "ecart_pct": 25.5,
+    "valeurs": 37,
+    "par_cle": {
+      "E02": {
+        "ecart_pct": 38.4,
+        "valeurs": 9
+      },
+      "E03": {
+        "ecart_pct": 9.6,
+        "valeurs": 10
+      },
+      "E04": {
+        "ecart_pct": 21.0,
+        "valeurs": 8
+      },
+      "E04+E05": {
+        "ecart_pct": 181.4,
+        "valeurs": 1
+      },
+      "E05": {
+        "ecart_pct": 28.8,
+        "valeurs": 9
+      }
+    }
+  },
+  "ML05": {
+    "ecart_pct": 55.7,
+    "valeurs": 48,
+    "par_cle": {
+      "T01": {
+        "ecart_pct": 154.1,
+        "valeurs": 5
+      },
+      "T02": {
+        "ecart_pct": 1.7,
+        "valeurs": 3
+      },
+      "T03": {
+        "ecart_pct": 90.1,
+        "valeurs": 12
+      },
+      "T04": {
+        "ecart_pct": 49.4,
+        "valeurs": 7
+      },
+      "T05": {
+        "ecart_pct": 32.9,
+        "valeurs": 7
+      },
+      "T06": {
+        "ecart_pct": 27.2,
+        "valeurs": 7
+      },
+      "T07": {
+        "ecart_pct": 50.6,
+        "valeurs": 1
+      },
+      "T08": {
+        "ecart_pct": 189.4,
+        "valeurs": 1
+      },
+      "T09": {
+        "ecart_pct": 91.5,
+        "valeurs": 4
+      },
+      "T19": {
+        "ecart_pct": 12.7,
+        "valeurs": 1
+      }
+    }
+  },
+  "ML06": {
+    "ecart_pct": 6.1,
+    "valeurs": 78,
+    "par_cle": {
+      "T03": {
+        "ecart_pct": 5.7,
+        "valeurs": 50
+      },
+      "T04": {
+        "ecart_pct": 27.8,
+        "valeurs": 14
+      },
+      "T05": {
+        "ecart_pct": 0.8,
+        "valeurs": 6
+      },
+      "T07": {
+        "ecart_pct": 88.3,
+        "valeurs": 2
+      },
+      "T09": {
+        "ecart_pct": 31.3,
+        "valeurs": 6
+      }
+    }
+  },
+  "ML07": {
+    "ecart_pct": 23.5,
+    "valeurs": 171
+  }
+}

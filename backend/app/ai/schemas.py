@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from typing import Literal, cast
+from datetime import date
+from typing import Literal, Self, cast
 
 from pydantic import Field, ValidationInfo, field_validator, model_validator
 
@@ -153,12 +154,28 @@ class StageAiIn(InputModel):
     region: str = "Analamanga"
     start_year: int | None = Field(default=None, ge=2000, le=2035)
     start_month: int | None = Field(default=None, ge=1, le=12)
+    # Début et échéance contractuelle du chantier : un délai long annonce des étapes plus longues.
+    site_start: date | None = None
+    site_end: date | None = None
+    # Nombre moyen d'ouvriers présents pendant l'étape.
+    average_workers: float | None = Field(default=None, ge=1, le=500)
 
     @field_validator("region")
     @classmethod
     def _check_region(cls, v: str) -> str:
         _region(v)
         return v
+
+    @model_validator(mode="after")
+    def _check_site_dates(self) -> Self:
+        if (self.site_start is None) != (self.site_end is None):
+            raise ValueError("Indiquez le début et la fin du chantier, ou aucun des deux.")
+        if self.site_start and self.site_end:
+            if self.site_end <= self.site_start:
+                raise ValueError("La fin du chantier doit suivre son début.")
+            if (self.site_end - self.site_start).days > 365 * 10:
+                raise ValueError("Le délai du chantier dépasse dix ans.")
+        return self
 
 
 class TaskAiIn(InputModel):

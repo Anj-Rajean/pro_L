@@ -6,7 +6,6 @@ cd ml_amelioration/entrainement
 ../../backend/.venv/bin/python ml05_main_oeuvre.py     # un seul
 ../../backend/.venv/bin/python preparer_mada.py       # tables malgaches mada_*.csv (lancé par lancer_tout.py)
 ../../backend/.venv/bin/python evaluer.py              # tableau avant / après de ML01 à ML07
-../../ml/.venv/bin/python augmenter_ml04.py            # avant tout, si augmentation.csv manque (lit MLdata/)
 ```
 
 Chaque script lit `../datasets/`, écrit dans `../models/` et compare au modèle de l'application
@@ -45,7 +44,14 @@ des projets malgaches baisse ; sinon le modèle de départ reste. `metriques.jso
 Les projets générés servent à l'entraînement et au réglage, jamais au score.
 
 - ML01 à ML03 : 36 000 projets générés sans bruit s'ajoutent aux 4 000 d'origine ; cible en logarithme ; quatre réglages comparés.
-- ML04 : 6 000 projets générés (24 000 étapes) à partir des seuls projets d'entraînement ; cinq réglages comparés.
+- ML04 : 4 000 chantiers malgaches générés (16 000 étapes) avec les quantités par m², les heures par unité et les équipes relevées.
+  Une forêt les apprend. Une régression apprend les étapes réelles : durée selon l'étape et la surface.
+  Une seconde forêt apprend 2 000 chantiers générés avec dates, effectif et délai (`generer_chantiers.py` en écrit la table).
+  La durée est la moyenne, en logarithme, du modèle de départ, des deux forêts et de la régression ; la seconde forêt compte pour moitié.
+  Le délai du chantier, quand il est connu, la corrige encore légèrement.
+  Essayés sans gain sur les étapes réelles : forêt ou boosting seul, XGBoost, facteur par étape, effectif en entrée,
+  part de chaque étape tirée de 28 chantiers de la base DSLIB (surtout belges : écart de 0,614 à 0,706).
+  `augmenter_ml04.py`, qui générait des projets indiens, n'est plus utilisé.
 - ML05 à ML07 : moyenne ou médiane, cinq poids du barème, choisis sans le projet jugé. Copier les relevés réels
   avec du bruit a été essayé pour ML05 : écart de 158 % contre 54 %, donc abandonné.
 

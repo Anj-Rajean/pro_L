@@ -303,6 +303,10 @@ export function buildStageParameters({
     project.stages.find((s) => s.id === stageId)?.start_date ??
     leaves.flatMap((leaf) => (leaf.start_date ? [leaf.start_date] : [])).sort()[0] ??
     project.start_date
+  // Effectif moyen, pondéré par la durée ; il manque si une tâche n’a pas le sien.
+  const manDays = leaves.reduce((sum, t) => sum + (t.planned_workers ?? NaN) * (t.duration_days ?? NaN), 0)
+  const taskDays = leaves.reduce((sum, t) => sum + (t.duration_days ?? NaN), 0)
+  const workers = Math.round((manDays / taskDays) * 10) / 10
   let startYear: number | null = null
   let startMonth: number | null = null
   if (start && /^\d{4}-\d{2}/.test(start)) {
@@ -331,6 +335,14 @@ export function buildStageParameters({
       region: projectRegion,
       start_year: startYear,
       start_month: startMonth,
+      ...(workers >= 1 && workers <= 500 && { average_workers: workers }),
+      // Un délai long annonce des étapes plus longues ; l’échéance vient du contrat, pas du planning.
+      ...(project.start_date &&
+        project.contract_end_date &&
+        project.contract_end_date > project.start_date && {
+          site_start: project.start_date,
+          site_end: project.contract_end_date,
+        }),
     },
   }
 }

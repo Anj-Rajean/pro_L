@@ -75,6 +75,7 @@ def test_projet_visiteur_prix_durees_quantites_ouvriers(client: TestClient) -> N
     assert body["model_version"] == "ml_complet_v2_mada"
     assert "defaults_used" not in body
     assert "synthétiques" in body["notice"]
+    assert "Écart habituel : 32 % pour le prix, 62 % pour la durée." in body["notice"]
 
 
 def test_projet_annee_future_utilise_les_prix_de_reference(

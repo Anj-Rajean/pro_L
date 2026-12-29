@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import uuid
-from datetime import datetime, timedelta
+from datetime import datetime
 from decimal import ROUND_HALF_UP, Decimal
 from functools import lru_cache
 from pathlib import Path
@@ -140,8 +140,15 @@ def list_estimates(db: Session, auth: AuthContext, project_id: uuid.UUID) -> lis
 
 
 def _snapshot(db: Session, project: Project, task: Task) -> dict[str, Any]:
+    # Relu en base : sinon une même durée s'écrit « 3 » ou « 3.00 » et l'estimation paraît périmée.
+    db.refresh(task)
     materials = list(
-        db.scalars(select(Material).where(Material.task_id == task.id).order_by(Material.id))
+        db.scalars(
+            select(Material)
+            .where(Material.task_id == task.id)
+            .order_by(Material.id)
+            .execution_options(populate_existing=True)
+        )
     )
     dependencies = service._dependencies(db, project)
     return {
@@ -193,7 +200,7 @@ def _stage_snapshot(db: Session, stage: Stage, predicted: float) -> dict[str, An
     end = max(t.end_date for t in leaves if t.end_date)
     if (end - start).days > 365 * 20:
         return {}
-    days = sum(cpm.is_working_day(start + timedelta(days=i)) for i in range((end - start).days + 1))
+    days = cpm.working_days(start, end)
     return {
         "comparison": {
             "start_date": str(start),

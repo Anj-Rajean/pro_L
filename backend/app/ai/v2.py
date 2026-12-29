@@ -30,6 +30,13 @@ NOTICE = (
 _lock = threading.Lock()
 
 
+def _gaps() -> str:
+    price, duration = predictor.usual_gap("ML01"), predictor.usual_gap("ML02")
+    if price is None or duration is None:
+        return ""
+    return f" Écart habituel : {price} pour le prix, {duration} pour la durée."
+
+
 class OutOfDomainError(ValueError):
     """Saisie en dehors du domaine d'entraînement des modèles (message, champ)."""
 
@@ -270,7 +277,7 @@ def predict_project(
         "adaptations": adaptations or [],
         "warnings": warnings,
         "model_version": str(a.get("version", v2.PROJECT)),
-        "notice": NOTICE,
+        "notice": NOTICE + _gaps(),
     }
 
 

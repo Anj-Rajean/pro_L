@@ -19,6 +19,7 @@ elle est vide quand elle n'est pas connue.
 | `relationnel/reel_couts_par_lot.csv` | 159 | coût HT de chaque lot, 12 projets |
 | `ml02_v2_materiaux/reel_prix_materiaux.csv` | 79 | prix unitaires de matériaux, 2006 à 2026 |
 | `ml04_stage_duration/reel_durees.csv` | 88 | délais, colonne `mesuree` |
+| `ml04_stage_duration/reel_etapes.csv` | 37 | durée réelle ou prévue de chaque étape, quantités par tâche, source et page : trois chantiers malgaches, quatre indonésiens, un algérien, un indien |
 | `ml05_task_duration/reel_main_oeuvre.csv` | 57 | heures par unité, par qualification |
 | `ml06_task_materials/reel_materiaux_par_unite.csv` | 139 | quantité de matériau par unité d'ouvrage |
 | `ml06_task_materials/a_verifier_quantites_materiaux.csv` | 200 | quantités d'une collecte antérieure |
@@ -41,6 +42,15 @@ elle est vide quand elle n'est pas connue.
 
 - Les lignes `PRJ-…` de `train.csv`, `validation.csv` et `test.csv` (ML04 à ML06) portent `donnee_synthetique = False`
   mais viennent d'Inde. Seuls les projets `MG-…` sont malgaches.
+- `reel_etapes.csv`, relecture du 29/12/2026 : effectif de six ouvriers pour ID-AMBON ; pour ID-SORONG, remblai et fouilles étaient
+  additionnés en T01, ils sont séparés (T01, T02) et la fondation en pierre est ajoutée. Le béton et les murs de ce mémoire ne sont
+  pas repris : ses calculs de volume sont incohérents.
+- `synthetique_chantiers.csv` (ML04) : 2 000 chantiers inventés par `entrainement/generer_chantiers.py`, `donnee_synthetique = True`. Non versionné.
+- `reel_etapes.csv`, colonne `delai_jours` : délai publié du chantier, du premier au dernier jour, dans la même unité que les étapes ;
+  vide pour l'école de Biskra. MG-IVA et MG-ANR : semaines du planning × 5.
+- `reel_etapes.csv` : bâtiments neufs en maçonnerie, surface publiée, étape complète. Écartés : école de Mahatsinjo
+  (<http://construisonspourmadagascar.unblog.fr/>, surface non publiée, bénévoles), Lagun'ISA (bénévoles), base DSLIB
+  (<https://doi.org/10.1016/j.ijproman.2014.09.004>, aucune surface), maison d'Amravati, en Inde (surface non publiée).
 - `mada_*.csv` : tables dérivées, produites par `entrainement/preparer_mada.py`, non versionnées.
 
 ## Corrections du 28/12/2026
@@ -121,3 +131,9 @@ Copies de Web Archive : les adresses d'origine ne sont plus accessibles.
 
 Manquent 2009, 2021 (fichier tronqué), 2023 (sans montant) et 2025. Sont écartés : réhabilitations, extensions,
 achèvements, études, fournitures, clôtures, doublons et montants sous 5 millions d'ariary.
+
+## Correction du 29/12/2026
+
+`reel_materiaux_par_unite.csv`, SD024 (MG-ANR) : la désignation « béton 400 kg/m³ » devient « chape 400 kg/m³ », comme dans le
+tableau 83 du mémoire. SD025 (même projet) est gardé dans la table mais écarté du calage : 0,01 m³ de sable pour 1 m² d'enduit
+de 1,5 cm.

@@ -23,10 +23,12 @@ Entraînés le 10/12/2026 avec scikit-learn 1.10.0 (les charger avec la même ve
 | ML01 | `ml01_budget/ml01_budget.joblib` | G. C + perte absolue | 37.3 % (52 lignes réelles) | 16.0 % |
 | ML02 | `ml02_project_duration/ml02_project_duration.joblib` | G. C + perte absolue | 27.1 % (19 lignes réelles) | 19.7 % |
 | ML03 | `ml03_project_materials/ml03_project_materials.joblib` | 1 modèle par matériau (boosting) | 25.1 % (médiane des 10 matériaux) | — |
-| ML04 | `ml04_stage_duration/ml04_stage_duration.joblib` | boosting | 11.2 % (48 lignes réelles) | 10.4 % |
+| ML04 | `ml04_stage_duration/ml04_stage_duration.joblib` | moyenne de quatre modèles | écart médian 25,5 % (37 étapes réelles, chaque chantier prédit sans lui) | — |
 | ML05 (T01–T19) | `ml05_task_duration/ml05_task_duration.joblib` | foret | sans objet (barème) | ≤ 0,4 % par tâche |
-| ML06 (17 matériaux) | `ml06_task_materials/ml06_task_materials.joblib` | 1 forêt par matériau | sans objet (barème) | 0 à 5,1 % par matériau |
+| ML06 (17 matériaux) | `ml06_task_materials/ml06_task_materials.joblib` | 1 forêt par matériau | écart médian 6,1 % (78 valeurs réelles, chaque projet prédit sans lui) | — |
 | ML07 | `ml07_task_quantity/ml07_task_quantity.joblib` | formules de métier | écart médian 23,5 % (chaque devis prédit sans lui) | — |
+
+`evaluation.json` : écart mesuré des modèles installés, affiché par l'application.
 
 Chaque dossier contient le modèle (`.joblib`), ses métriques (`metriques.json`) et ses graphiques (`figures/`).
 
@@ -49,12 +51,13 @@ Les entrées doivent être préparées comme dans les scripts (complétion des v
 « Exemple d'utilisation » de chaque script.
 
 ML05 et ML06 réapprennent le barème APSR : leurs erreurs quasi nulles ne mesurent rien de réel.
-Exception : ML05 est recalé sur des études de prix malgaches pour le ferraillage (T05) et le coffrage (T06) ; écart médian
-134,8 % à 55,7 % sur 48 valeurs. Dans `complet/`, l'acier (× 0,50), le carrelage (× 0,56) et la toiture (× 0,77) sont recalés
+Exceptions : ML05 est recalé sur des études de prix malgaches pour le ferraillage (T05) et le coffrage (T06) ; écart médian
+134,8 % à 55,7 % sur 48 valeurs. ML06 est recalé de la même façon pour le béton (T03), les murs (T04), l'acier (T05) et
+l'enduit (T09) : 13,3 % à 6,1 %. Dans `complet/`, l'acier (× 0,50), le carrelage (× 0,56) et la toiture (× 0,77) sont recalés
 sur des devis malgaches : 81,5 % à 30,3 %. Le modèle `relationnel/` reçoit les mêmes facteurs : 65 % à 33 %.
 Ces fichiers sont écrits par `ml_amelioration/entrainement/installer.py`.
 
-ML05, ML06 (7,6 Mo) et ML07 datent du 28/12/2026 (`make ml-train`) ; les graphiques
+ML05 et ML07 datent du 28/12/2026, ML06 du 29/12/2026 (`make ml-train`) ; les graphiques
 (`figures/`) de ML05 et ML06 datent encore du 10/12/2026.
 
 ⚠️ Données majoritairement synthétiques : ne pas déployer comme opérationnel (cahier des charges, §35).

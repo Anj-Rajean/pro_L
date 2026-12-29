@@ -7,7 +7,6 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ICI = Path(__file__).resolve().parent
-# ML04 lit augmentation.csv, produit par augmenter_ml04.py (à relancer seulement si le train change).
 SCRIPTS = ["ml04_etapes", "ml05_main_oeuvre", "ml06_materiaux", "ml07_quantites", "ml07_champs", "ml05_champs", "plafonds", "boucle_champs", "boucle_retenus", "complet", "ml02_v2_materiaux", "relationnel"]
 
 

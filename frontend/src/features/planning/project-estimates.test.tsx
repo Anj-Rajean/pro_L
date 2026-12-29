@@ -24,7 +24,7 @@ import { aiCatalog } from '@/test/ai'
 
 import { AiTaskCostTable } from '../ai/AiResultParts'
 import { StageTool, TaskTool } from './EstimateForms'
-import { buildTaskParameters } from './estimateInputs'
+import { buildStageParameters, buildTaskParameters } from './estimateInputs'
 import { ProjectEstimateDialog, ProjectEstimatesSection, type ProjectEstimate } from './ProjectEstimates'
 
 const TASK_RESULT: AiTaskResult = {
@@ -173,6 +173,36 @@ describe('Estimations du planning', () => {
       })
     expect(build(3).parameters).toMatchObject({ task_type: 'T16', material_type: 'lavabo' })
     expect(build(1.5).reason).toMatch(/nombre entier/)
+  })
+
+  it('joint à l’étape l’effectif moyen, seulement si chaque tâche a le sien', () => {
+    const base = site().tasks[0]!
+    const build = (planned_workers: number | null) =>
+      buildStageParameters({
+        catalog: aiCatalog(),
+        project: site({
+          tasks: [base, { ...base, id: 't-2', duration_days: 1, planned_workers }],
+        }),
+        stageId: 's-1',
+        stageName: 'Gros œuvre',
+        region: 'Analamanga',
+      }).parameters
+    expect(build(10)).toMatchObject({ average_workers: 7 })
+    expect(build(null)).not.toHaveProperty('average_workers')
+  })
+
+  it('joint à l’étape le délai du contrat, seulement s’il est cohérent', () => {
+    const build = (contract_end_date: string | null) =>
+      buildStageParameters({
+        catalog: aiCatalog(),
+        project: site({ contract_end_date }),
+        stageId: 's-1',
+        stageName: 'Gros œuvre',
+        region: 'Analamanga',
+      }).parameters
+    expect(build('2027-07-30')).toMatchObject({ site_start: '2027-01-04', site_end: '2027-07-30' })
+    expect(build(null)).not.toHaveProperty('site_end')
+    expect(build('2026-12-01')).not.toHaveProperty('site_end')
   })
 
   it('réserve la section à l’ingénieur responsable ou aux lecteurs globaux', async () => {
@@ -833,6 +863,7 @@ describe('Estimations du planning', () => {
         region: 'Analamanga',
         start_year: 2027,
         start_month: 1,
+        average_workers: 6,
       },
     ])
 

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import math
 from decimal import Decimal
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -33,13 +34,119 @@ def test_ml04_identique_a_l_exemple_du_script() -> None:
         "tasks": 5, "quantity_kg": 6000, "quantity_m": 0, "quantity_m2": 900, "quantity_m3": 60,
         "quantity_point": 0, "surface_m2": 300, "num_floors": 3, "start_year": 2026, "start_month": 3,
         "stage_code": "E03", "country": "Madagascar", "building_type": "maison individuelle (R+2)",
-        "region": "Analamanga",
+        "region": "Analamanga", "delai_jours": np.nan, "effectif_moyen": np.nan,
     })  # fmt: skip
     body = StageAiIn(
         stage_code="E03", tasks=5, quantity_kg=6000, quantity_m2=900, quantity_m3=60,
         surface_m2=300, num_floors=3, start_year=2026, start_month=3,
     )  # fmt: skip
     assert predictor.predict_stage(body)["duration_days"] == pytest.approx(expected, abs=0.05)
+
+
+def test_ml04_plus_long_quand_le_batiment_grandit() -> None:
+    durations = [
+        predictor.predict_stage(
+            StageAiIn(
+                stage_code="E03", tasks=5, surface_m2=s, num_floors=2,
+                quantity_m3=0.35 * s, quantity_m2=4.5 * s, quantity_kg=20 * s,
+            )
+        )["duration_days"]
+        for s in (60, 200, 600)
+    ]  # fmt: skip
+    assert durations == sorted(durations)
+    assert durations[-1] > 2 * durations[0]
+
+
+def test_ml04_suit_le_delai_du_chantier() -> None:
+    base = {"stage_code": "E03", "tasks": 5, "surface_m2": 200, "num_floors": 2, "quantity_m2": 900}
+
+    def days(**dates: str) -> float:
+        return float(predictor.predict_stage(StageAiIn(**base, **dates))["duration_days"])
+
+    alone = days()
+    short = days(site_start="2026-01-05", site_end="2026-04-30")
+    long = days(site_start="2026-01-05", site_end="2027-01-29")
+    assert short < long
+    # Un délai absurde ne donne pas une durée absurde.
+    assert alone / 3 < days(site_start="2026-01-05", site_end="2026-01-06") < alone
+    assert alone < days(site_start="2026-01-05", site_end="2035-01-05") < alone * 3
+
+
+def test_ecart_habituel_affiche(monkeypatch: pytest.MonkeyPatch) -> None:
+    stage = StageAiIn(stage_code="E03", tasks=5, surface_m2=200, num_floors=2, quantity_m2=900)
+    task = TaskAiIn(
+        task_type="T03", material_type="béton armé M25", stage_code="E03", work_quantity=40
+    )
+    monkeypatch.setattr(
+        predictor,
+        "_evaluation",
+        lambda: {
+            "ML04": {"ecart_pct": 25.5, "valeurs": 37, "par_cle": {}},
+            "ML05": {
+                "ecart_pct": 55.7,
+                "valeurs": 48,
+                "par_cle": {"T03": {"ecart_pct": 49.4, "valeurs": 7}},
+            },
+            "ML06": {
+                "ecart_pct": 6.1,
+                "valeurs": 78,
+                "par_cle": {
+                    "T03": {"ecart_pct": 5.7, "valeurs": 50},
+                    "T07": {"ecart_pct": 88.3, "valeurs": 2},
+                },
+            },
+        },
+    )
+    assert "Écart habituel : 26 %." in predictor.predict_stage(stage)["notice"]
+    expected = "Écart habituel : 49 % pour les heures, 6 % pour les matériaux."
+    assert expected in predictor.predict_task(task)["notice"]
+    # Matériaux trop peu vérifiés pour cette tâche : l'écart du modèle entier serait trompeur.
+    tiles = TaskAiIn(task_type="T07", material_type="grès cérame", work_quantity=40)
+    assert "pour les matériaux" not in predictor.predict_task(tiles)["notice"]
+    # Trop peu de valeurs pour la tâche : écart du modèle entier.
+    few = {"ecart_pct": 55.7, "valeurs": 48, "par_cle": {"T03": {"ecart_pct": 2, "valeurs": 3}}}
+    monkeypatch.setattr(predictor, "_evaluation", lambda: {"ML05": few})
+    assert predictor.usual_gap("ML05", "T03") == "56 %"
+    monkeypatch.setattr(predictor, "_evaluation", dict)
+    assert "Écart habituel" not in predictor.predict_stage(stage)["notice"]
+
+
+def test_evaluation_absente_ou_illisible(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setattr(predictor, "models_dir", lambda: tmp_path)
+    predictor._evaluation.cache_clear()
+    try:
+        assert predictor.usual_gap("ML01") is None
+        predictor._evaluation.cache_clear()
+        (tmp_path / "evaluation.json").write_text("[", encoding="utf-8")
+        assert predictor.usual_gap("ML01") is None
+    finally:
+        predictor._evaluation.cache_clear()
+
+
+def test_ml04_plus_court_avec_plus_d_ouvriers() -> None:
+    days = [
+        predictor.predict_stage(
+            StageAiIn(
+                stage_code="E03", tasks=5, surface_m2=200, num_floors=2, average_workers=w,
+                quantity_m3=70, quantity_m2=900, quantity_kg=4000,
+            )
+        )["duration_days"]
+        for w in (4, 10, 25)
+    ]  # fmt: skip
+    assert days == sorted(days, reverse=True) and days[0] > days[-1]
+
+
+@pytest.mark.parametrize(
+    "dates",
+    [
+        {"site_start": "2026-01-05"},
+        {"site_start": "2026-01-05", "site_end": "2026-01-05"},
+        {"site_start": "2026-01-05", "site_end": "2046-01-05"},
+    ],
+)
+def test_ml04_refuse_un_delai_incoherent(dates: dict[str, str]) -> None:
+    with pytest.raises(ValidationError):
+        StageAiIn(stage_code="E03", tasks=1, surface_m2=100, num_floors=1, **dates)
 
 
 def test_ml05_identique_a_l_exemple_du_script() -> None:
@@ -115,6 +222,37 @@ def test_nouvelles_taches_fideles_au_bareme(
     assert out["labour_hours"] == pytest.approx(hours * 10, rel=0.02)
     found = {m["code"]: m["quantity"] for m in out["materials"]}
     assert found[code] == pytest.approx(quantity * 10, rel=0.02)
+
+
+@pytest.mark.parametrize(
+    ("task", "material", "code", "low", "high"),
+    [
+        ("T03", "béton armé M25", "ciment_kg", 345, 365),
+        ("T03", "béton 1:4:8", "ciment_kg", 145, 165),
+        ("T04", "brique", "ciment_kg", 5, 9),
+        ("T09", "mortier 1:6", "ciment_kg", 4, 6),
+    ],
+)
+def test_materiaux_proches_des_etudes_malgaches(
+    task: str, material: str, code: str, low: float, high: float
+) -> None:
+    """Fourchette lue dans les sous-détails de prix de `reel_materiaux_par_unite.csv`."""
+    out = predictor.predict_task(
+        TaskAiIn(task_type=task, material_type=material, work_quantity=100)
+    )  # type: ignore[arg-type]
+    found = {m["code"]: m["quantity"] / 100 for m in out["materials"]}
+    assert low <= found[code] <= high
+    assert "matériaux viennent d’études de prix malgaches" in out["warnings"][0]
+
+
+def test_origine_des_heures_et_des_materiaux() -> None:
+    assert predictor._basis(False, None).startswith("Les heures viennent d’un barème")
+    both = predictor._basis(True, True)
+    assert (
+        both == "Les heures et les matériaux viennent d’études de prix malgaches, pas de chantiers."
+    )
+    mixed = predictor._basis(True, False)
+    assert "malgaches ; les matériaux viennent d’un barème" in mixed
 
 
 def test_plomberie_donne_la_longueur_de_tube() -> None:
@@ -254,7 +392,7 @@ def test_ml05_recale_annonce_son_origine() -> None:
         for t, m in (("T05", "acier Fe 500"), ("T04", "brique"))
     )
     assert "études de prix malgaches" in steel["warnings"][0]
-    assert "barème de référence" in wall["warnings"][0] and "malgaches" not in wall["warnings"][0]
+    assert wall["warnings"][0].startswith("Les heures viennent d’un barème de référence")
 
 
 def _measured(task: str, stage: str | None = None, **values: float) -> dict[str, object]:

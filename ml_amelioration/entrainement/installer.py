@@ -1,10 +1,12 @@
 """Installe dans l'application (`models/ml_complet/`) les modèles retenus sur les documents malgaches.
 
-- ML03 (dans `complet/`) et ML05 : modèles recalés, même format que ceux de départ.
+- ML03 (dans `complet/`), ML05 et ML06 : modèles recalés, même format que ceux de départ.
 - Modèle relationnel : ses quantités d'acier, de carrelage et de toiture reçoivent les facteurs de ML03, sans autre
   changement. C'est lui que la page de simulation affiche ; l'écart passe de 65 % à 33 % sur 39 mesures malgaches.
 - ML07 : une formule de métier par tâche, avec son écart mesuré ; T11 et T14 gardent leur ratio par m² bâti.
-- ML01, ML02, ML04 et ML06 ne changent pas : aucun candidat ne fait mieux de façon fiable.
+- ML04 : moyenne du modèle de départ, de deux forêts apprises sur des chantiers malgaches générés et d'une régression
+  apprise sur les étapes réelles. Deux entrées facultatives s'ajoutent : le délai du chantier et l'effectif moyen.
+- ML01 et ML02 ne changent pas : aucun candidat ne fait mieux de façon fiable.
 
 Les modèles de départ sont d'abord copiés dans `../models/depart/`, que les scripts d'entraînement relisent.
 """
@@ -18,8 +20,9 @@ import numpy as np
 import boucle_champs as b
 import boucle_retenus as r
 from commun import APPLICATION, COPIE_DEPART, MODELES, charger_depart
+from evaluer import ecrire_evaluation
 
-RECALES = {"complet": "modeles_complets.joblib", "ml05_task_duration": "ml05_task_duration.joblib"}
+RECALES = {"complet": "modeles_complets.joblib"} | {d: f"{d}.joblib" for d in ("ml04_stage_duration", "ml05_task_duration", "ml06_task_materials")}
 ML07 = "ml07_task_quantity"
 RELATIONNEL = ("relationnel", "modeles_mada.joblib")
 MATERIAUX = {"total_fer_beton_kg": "MAT_FER", "total_carrelage_m2": "MAT_CAR", "total_toiture_m2": "MAT_TOL"}
@@ -85,7 +88,7 @@ def ml07() -> dict:
 
 
 def main() -> None:
-    for dossier in (*RECALES, "ml06_task_materials", ML07, RELATIONNEL[0]):
+    for dossier in (*RECALES, ML07, RELATIONNEL[0]):
         copie = COPIE_DEPART / dossier
         if not copie.exists():
             shutil.copytree(APPLICATION / dossier, copie, ignore=shutil.ignore_patterns("figures", "*.py", "*.csv"))
@@ -93,7 +96,7 @@ def main() -> None:
         mesures = json.loads((MODELES / dossier / "metriques.json").read_text(encoding="utf-8"))
         a = joblib.load(MODELES / dossier / fichier)
         if "facteurs_appliques" in mesures:
-            a["taches_recalees"] = sorted(mesures["facteurs_appliques"])
+            a["taches_recalees"] = sorted({cle.split(" | ")[0] for cle in mesures["facteurs_appliques"]})
         joblib.dump(a, APPLICATION / dossier / fichier, compress=3)
         shutil.copy(MODELES / dossier / "metriques.json", APPLICATION / dossier / "metriques.json")
     facteurs = json.loads((MODELES / "complet" / "metriques.json").read_text(encoding="utf-8"))["ML03"]["facteurs"]
@@ -104,6 +107,7 @@ def main() -> None:
     joblib.dump(a, APPLICATION / ML07 / f"{ML07}.joblib", compress=3)
     globales = json.loads((MODELES / "boucle_champs" / "metriques_retenus.json").read_text(encoding="utf-8"))["ML07"]
     (APPLICATION / ML07 / "metriques.json").write_text(json.dumps({"evaluation": globales, "activites": a["activites"]}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    ecrire_evaluation()
     for cle, v in a["activites"].items():
         print(cle, v["projets_reels"], "devis, écart", v["ecart_pct"] and round(v["ecart_pct"], 1), "fourchette ×", round(float(np.exp(v["ecart_log"])), 2))
 

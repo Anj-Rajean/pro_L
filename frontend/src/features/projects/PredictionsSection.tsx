@@ -29,16 +29,21 @@ function ProposalSummary({ prediction }: { prediction: Prediction }) {
           <dd className="text-headline font-semibold tabular-nums">{formatAr(prediction.cost)}</dd>
         </div>
         <div>
-          <dt className="text-footnote text-label-2">Durée</dt>
-          <dd className="text-headline font-semibold">
-            {formatNumber(prediction.duration_months)} mois ({p.total_days} jours)
-          </dd>
+          <dt className="text-footnote text-label-2">Durée estimée des travaux</dt>
+          <dd className="text-headline font-semibold">{formatNumber(prediction.duration_months)} mois</dd>
         </div>
         <div>
           <dt className="text-footnote text-label-2">Effectif moyen</dt>
           <dd className="text-headline font-semibold">{p.workers} ouvriers</dd>
         </div>
       </dl>
+      {/* Le modèle fait se chevaucher des étapes ; le planning proposé les place l'une après l'autre. */}
+      {p.total_days > Math.round(prediction.duration_months * 30) ? (
+        <p className="text-body text-label-2">
+          Le planning proposé dure {formatNumber(p.total_days)} jours calendaires : il compte les études et
+          place les étapes l’une après l’autre.
+        </p>
+      ) : null}
       {p.warnings?.map((warning) => (
         <Alert key={warning} tone="warning">
           {warning}

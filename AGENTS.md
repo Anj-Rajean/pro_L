@@ -61,9 +61,13 @@ migrations et les tests font foi.
 - ML04 = durée d'étape (comparaison avec le planning, jamais répartie entre les tâches) ; ML05 =
   main-d'œuvre ; ML06 = matériaux ; ML07 = quantité
   (formules de métier, `app/ai/quantities.py`). Réentraînement : `make ml-train`, qui se termine par
-  `ml_amelioration/entrainement/installer.py` (recale ML03, ML05, ML07 et le modèle relationnel).
+  `ml_amelioration/entrainement/installer.py` (recale ML03, ML04, ML05, ML06, ML07 et le modèle relationnel).
+  ML04 reprend aussi le délai du contrat (`start_date`, `contract_end_date`) et l'effectif prévu des tâches
+  quand ils sont connus, sans les demander.
   Au-delà de 20 % d'écart, l'UI ouvre le métré avant ML07. Préremplir les informations connues du projet (surface, région,
   niveaux, dates, effectif) et ne demander que les entrées ML manquantes.
+- L'écart habituel affiché avec une estimation vient de `models/ml_complet/evaluation.json`, écrit par
+  `ml_amelioration/entrainement/evaluer.py` : ne pas le recopier dans le code. Fichier absent → rien n'est affiché.
 - Métré du plan (`app/ai/takeoff.py`) et rendement saisi (`daily_output`) sont des calculs demandés par
   l'ingénieur, présentés comme tels : jamais un repli automatique quand ML05 ou ML07 manque.
 - Lecture réservée à l'ingénieur responsable ou à `projects.read_all`. Création : `tasks.create`.

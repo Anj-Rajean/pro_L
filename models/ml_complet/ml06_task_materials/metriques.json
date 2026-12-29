@@ -1,22 +1,179 @@
 {
-  "test_mape_par_materiau": {
-    "ciment_kg": 2.257672828029773,
-    "sable_m3": 1.8711806221581997,
-    "gravier_m3": 0.06051166510081101,
-    "acier_kg": 8.788129159418044e-06,
-    "briques_u": 5.094220020675252,
-    "bois_m3": 0.0036345118972099513,
-    "carrelage_m2": 0.0009336103318198696,
-    "peinture_L": 0.00048070713151560085,
-    "couverture_m2": 0.00029105367811643745,
-    "eau_L": 0.32046861480507133,
-    "moellons_m3": 1.1102230246251565e-13,
-    "panneau_bois_m2": 1.1102230246251565e-13,
-    "aluminium_kg": 2.6016226210382837e-13,
-    "plaque_platre_m2": 2.3425705819590803e-13,
-    "appareil_sanitaire_u": 3.552713678800501e-13,
-    "tuyau_m": 3.1086244689504383e-13,
-    "grillage_m2": 2.9624451040414595e-13
+  "modele_retenu": "réentraîné",
+  "projets_reels": 12,
+  "mesures": 78,
+  "avant": {
+    "mae_log": 0.21263434136739454,
+    "ecart_median_pct": 13.33333333333333,
+    "n": 78
   },
-  "lignes_entrainement": 4625
+  "apres": {
+    "mae_log": 0.1310223447887416,
+    "ecart_median_pct": 6.066017177982119,
+    "n": 78
+  },
+  "mode": "complet",
+  "estimateur": [
+    "médiane",
+    1
+  ],
+  "cles_recalees": [
+    "T03 | béton 1:4:8 | ciment_kg",
+    "T03 | béton 1:4:8 | gravier_m3",
+    "T03 | béton 1:4:8 | sable_m3",
+    "T03 | béton armé M25 | ciment_kg",
+    "T03 | béton armé M25 | eau_L",
+    "T03 | béton armé M25 | gravier_m3",
+    "T03 | béton armé M25 | sable_m3",
+    "T04 | brique | briques_u",
+    "T04 | mortier des murs | ciment_kg",
+    "T04 | mortier des murs | sable_m3",
+    "T05 | acier Fe 500 | acier_kg",
+    "T09 | mortier 1:6 | ciment_kg",
+    "T09 | mortier 1:6 | sable_m3"
+  ],
+  "par_cle": {
+    "T03 | béton 1:4:8 | ciment_kg": {
+      "n": 7,
+      "avant_ecart_median_pct": 13.33333333333333,
+      "apres_ecart_median_pct": 1.804126125684169
+    },
+    "T03 | béton 1:4:8 | gravier_m3": {
+      "n": 7,
+      "avant_ecart_median_pct": 11.249619366626074,
+      "apres_ecart_median_pct": 1.534603276618851
+    },
+    "T03 | béton 1:4:8 | sable_m3": {
+      "n": 7,
+      "avant_ecart_median_pct": 17.49951295538672,
+      "apres_ecart_median_pct": 7.628592769695475
+    },
+    "T03 | béton armé M25 | ciment_kg": {
+      "n": 9,
+      "avant_ecart_median_pct": 14.28571428571428,
+      "apres_ecart_median_pct": 1.4947433403861066
+    },
+    "T03 | béton armé M25 | eau_L": {
+      "n": 2,
+      "avant_ecart_median_pct": 8.465228909328083,
+      "apres_ecart_median_pct": 8.465228909328083
+    },
+    "T03 | béton armé M25 | gravier_m3": {
+      "n": 9,
+      "avant_ecart_median_pct": 6.249935515821825,
+      "apres_ecart_median_pct": 5.53670489958018
+    },
+    "T03 | béton armé M25 | sable_m3": {
+      "n": 9,
+      "avant_ecart_median_pct": 7.499922216114729,
+      "apres_ecart_median_pct": 11.933144208125457
+    },
+    "T04 | brique | briques_u": {
+      "n": 4,
+      "avant_ecart_median_pct": 10.096376512636063,
+      "apres_ecart_median_pct": 14.533381923138332
+    },
+    "T04 | mortier des murs | ciment_kg": {
+      "n": 5,
+      "avant_ecart_median_pct": 129.99999999999997,
+      "apres_ecart_median_pct": 37.465103395456545
+    },
+    "T04 | mortier des murs | sable_m3": {
+      "n": 5,
+      "avant_ecart_median_pct": 135.40915018545792,
+      "apres_ecart_median_pct": 31.199776578259364
+    },
+    "T05 | acier Fe 500 | acier_kg": {
+      "n": 6,
+      "avant_ecart_median_pct": 5.000000000000004,
+      "apres_ecart_median_pct": 0.8164846051901042
+    },
+    "T07 | grès cérame | ciment_kg": {
+      "n": 1,
+      "avant_ecart_median_pct": 106.99999673553293,
+      "apres_ecart_median_pct": 106.99999673553293
+    },
+    "T07 | grès cérame | sable_m3": {
+      "n": 1,
+      "avant_ecart_median_pct": 71.20053535694122,
+      "apres_ecart_median_pct": 71.20053535694122
+    },
+    "T09 | mortier 1:6 | ciment_kg": {
+      "n": 3,
+      "avant_ecart_median_pct": 45.833278004422006,
+      "apres_ecart_median_pct": 23.127665601331103
+    },
+    "T09 | mortier 1:6 | sable_m3": {
+      "n": 3,
+      "avant_ecart_median_pct": 29.788168747302436,
+      "apres_ecart_median_pct": 39.9235412817694
+    }
+  },
+  "essai_reel_seul": {
+    "reel_seul": {
+      "mae_log": 0.12018275041943154,
+      "ecart_median_pct": 8.090503095510604,
+      "n": 76
+    },
+    "bareme_memes_lignes": {
+      "mae_log": 0.2101249138375084,
+      "ecart_median_pct": 13.33333333333333,
+      "n": 76
+    }
+  },
+  "par_tache": {
+    "T03": {
+      "mae_log": 0.0710340731438037,
+      "ecart_median_pct": 5.722129423413991,
+      "n": 50
+    },
+    "T04": {
+      "mae_log": 0.25791253546082776,
+      "ecart_median_pct": 27.77205543822163,
+      "n": 14
+    },
+    "T05": {
+      "mae_log": 0.005421129352159118,
+      "ecart_median_pct": 0.8164846051901042,
+      "n": 6
+    },
+    "T07": {
+      "mae_log": 0.6326069981532516,
+      "ecart_median_pct": 88.25118926585382,
+      "n": 2
+    },
+    "T09": {
+      "mae_log": 0.29325382791010185,
+      "ecart_median_pct": 31.25722456571962,
+      "n": 6
+    }
+  },
+  "facteurs_appliques": {
+    "T03 | béton 1:4:8 | ciment_kg": 0.8962662554189199,
+    "T03 | béton 1:4:8 | gravier_m3": 0.9109379241125656,
+    "T03 | béton 1:4:8 | sable_m3": 0.868397254789499,
+    "T03 | béton armé M25 | ciment_kg": 0.8867623542572073,
+    "T03 | béton armé M25 | eau_L": 0.9942242296573118,
+    "T03 | béton armé M25 | gravier_m3": 0.9469001653069549,
+    "T03 | béton armé M25 | sable_m3": 1.0417654144333521,
+    "T04 | brique | briques_u": 0.944943222750229,
+    "T04 | mortier des murs | ciment_kg": 0.49952834498879284,
+    "T04 | mortier des murs | sable_m3": 0.48994487261899217,
+    "T05 | acier Fe 500 | acier_kg": 0.9590422577143811,
+    "T09 | mortier 1:6 | ciment_kg": 1.3270658652323697,
+    "T09 | mortier 1:6 | sable_m3": 1.21597971078564
+  },
+  "materiaux_inchanges": [
+    "aluminium_kg",
+    "appareil_sanitaire_u",
+    "bois_m3",
+    "carrelage_m2",
+    "couverture_m2",
+    "grillage_m2",
+    "moellons_m3",
+    "panneau_bois_m2",
+    "peinture_L",
+    "plaque_platre_m2",
+    "tuyau_m"
+  ]
 }
